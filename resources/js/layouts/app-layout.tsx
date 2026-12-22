@@ -9,6 +9,10 @@ const GROWTH_PAGE_BREADCRUMBS: Record<string, BreadcrumbItem[]> = {
         { title: 'مدیریت کل لنیا', href: '/admin' },
         { title: 'مرکز هوشمندی', href: '/admin/intelligence' },
     ],
+    '/admin/account-deletion-requests': [
+        { title: 'مدیریت کل لنیا', href: '/admin' },
+        { title: 'درخواست‌های بررسی حذف حساب', href: '/admin/account-deletion-requests' },
+    ],
     '/admin/growth': [{ title: 'رشد لنیا', href: '/admin/growth' }],
     '/admin/growth/content': [
         { title: 'رشد لنیا', href: '/admin/growth' },

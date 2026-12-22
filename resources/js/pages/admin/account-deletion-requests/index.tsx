@@ -1,4 +1,5 @@
-import { router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 
 type DeletionRequest = {
@@ -28,6 +29,8 @@ type Props = {
         data: DeletionRequest[];
         current_page: number;
         last_page: number;
+        prev_page_url: string | null;
+        next_page_url: string | null;
     };
 };
 
@@ -54,6 +57,11 @@ export default function AccountDeletionRequestsIndex({ requests }: Props) {
     }
 
     return (
+        <AppLayout breadcrumbs={[
+            { title: 'مدیریت کل لنیا', href: '/admin' },
+            { title: 'درخواست‌های بررسی حذف حساب', href: '/admin/account-deletion-requests' },
+        ]}>
+        <Head title="درخواست‌های بررسی حذف حساب" />
         <main className="mx-auto w-full max-w-6xl space-y-6 p-4" dir="rtl">
             <header>
                 <h1 className="text-xl font-semibold">درخواست‌های بررسی حذف حساب</h1>
@@ -109,6 +117,20 @@ export default function AccountDeletionRequestsIndex({ requests }: Props) {
                     <p className="rounded-xl border p-6 text-sm text-muted-foreground">درخواستی ثبت نشده است.</p>
                 )}
             </div>
+            {(requests.prev_page_url || requests.next_page_url) && (
+                <nav aria-label="صفحه‌بندی درخواست‌ها" className="flex items-center justify-between border-t pt-4 text-sm">
+                    {requests.prev_page_url ? (
+                        <Link className="underline underline-offset-4" href={requests.prev_page_url}>صفحه قبل</Link>
+                    ) : <span />}
+                    <span className="text-muted-foreground">
+                        صفحه {requests.current_page.toLocaleString('fa-IR')} از {requests.last_page.toLocaleString('fa-IR')}
+                    </span>
+                    {requests.next_page_url ? (
+                        <Link className="underline underline-offset-4" href={requests.next_page_url}>صفحه بعد</Link>
+                    ) : <span />}
+                </nav>
+            )}
         </main>
+        </AppLayout>
     );
 }
