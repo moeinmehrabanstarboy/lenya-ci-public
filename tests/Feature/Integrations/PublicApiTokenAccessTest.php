@@ -598,6 +598,3 @@ final class PublicApiTokenAccessTest extends TestCase
     }
 
 }
-
-
-}
