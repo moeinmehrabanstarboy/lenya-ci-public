@@ -420,3 +420,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Food-batch creation applies the configured `require_expiry_date` and minimum remaining shelf-life policy to `best_before`, relative to `production_date` when present.
 - Transition to `produced` now requires an explicit actual-output quantity. Transition to `released` rechecks minimum remaining shelf life against the current date and requires the configured quality-check reference.
 - Added regression source for missing/short best-before date, missing actual quantity, missing release quality reference and the successful production/quality/release path. Tests remain deferred to the final run.
+
+
+## Delivered increment — Food Retail canonical Operations supplier linkage
+
+- Added optional `supplier_code` to the Food Lot schema and resolve it case-insensitively to an existing `operations_parties` supplier/both row in the same tenant and Workspace. New links require active supplier status.
+- Persisted `linked_supplier_party_id` with a composite tenant/Workspace foreign key. The linked supplier card is visible only to `operations.view` members and shows code, name and current status.
+- Users without Operations visibility have supplier_code removed from the definition schema, details, editable fields, history labels and CSV projection. Unrelated edits preserve an existing hidden supplier link; creating, replacing or clearing it requires the Operations permission.
+- Added source regressions for case-insensitive supplier code matching, supplier type/status validation, permission redaction, preserved hidden link and denied link changes. Tests remain authored and unexecuted pending final validation.
+- The link has no Procurement/Finance side effects: it does not create suppliers, quotes, orders, receipts, stock movements, payables, payments or journal entries.
