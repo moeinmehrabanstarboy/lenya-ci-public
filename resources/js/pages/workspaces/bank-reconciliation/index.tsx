@@ -84,8 +84,7 @@ export default function BankReconciliationPage() {
         props.transactions.data.forEach((item) => {
             values[`match.${item.id}.ledger_entry_id`] =
                 entryIds[item.id] ?? '';
-            values[`ignore.${item.id}.reason`] =
-                ignoreReasons[item.id] ?? '';
+            values[`ignore.${item.id}.reason`] = ignoreReasons[item.id] ?? '';
         });
         return values;
     }, [props.transactions.data, entryIds, ignoreReasons]);
@@ -130,9 +129,7 @@ export default function BankReconciliationPage() {
 
     function focusActionField(transactionId: number, field: string): void {
         window.requestAnimationFrame(() => {
-            document.getElementById(
-                `bank-${field}-${transactionId}`,
-            )?.focus();
+            document.getElementById(`bank-${field}-${transactionId}`)?.focus();
         });
     }
 
@@ -200,11 +197,7 @@ export default function BankReconciliationPage() {
     function match(item: Transaction) {
         if (busy !== null) return;
 
-        const field = actionFieldKey(
-            item.id,
-            'match',
-            'ledger_entry_id',
-        );
+        const field = actionFieldKey(item.id, 'match', 'ledger_entry_id');
         if (!actionValidation.validateField(field)) {
             setNotice(translate(locale, 'forms.validation.summary'));
             focusActionField(item.id, 'ledger-entry');
@@ -669,7 +662,8 @@ export default function BankReconciliationPage() {
                                             onChange={(event) => {
                                                 setEntryIds((current) => ({
                                                     ...current,
-                                                    [item.id]: event.target.value,
+                                                    [item.id]:
+                                                        event.target.value,
                                                 }));
                                                 actionValidation.clearFieldError(
                                                     actionFieldKey(
@@ -767,10 +761,14 @@ export default function BankReconciliationPage() {
                                                     ignoreReasons[item.id] ?? ''
                                                 }
                                                 onChange={(event) => {
-                                                    setIgnoreReasons((values) => ({
-                                                        ...values,
-                                                        [item.id]: event.target.value,
-                                                    }));
+                                                    setIgnoreReasons(
+                                                        (values) => ({
+                                                            ...values,
+                                                            [item.id]:
+                                                                event.target
+                                                                    .value,
+                                                        }),
+                                                    );
                                                     actionValidation.clearFieldError(
                                                         actionFieldKey(
                                                             item.id,
