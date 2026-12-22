@@ -1289,13 +1289,26 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $owner,
             'ORDER-STORE-PERMISSION-001',
         );
-        DB::table('financial_receivables')->insert([
+        $receivableJournalId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'sale',
+            'amount' => '1000.0000',
+            'currency' => 'EUR',
+            'description' => 'سند دفترکل آزمون وصول سفارش',
+            'occurred_at' => now(),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $receivableId = (int) DB::table('financial_receivables')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'branch_id' => $branch->getKey(),
             'customer_party_id' => null,
             'sale_order_id' => $postedOrderId,
-            'journal_entry_id' => null,
+            'journal_entry_id' => $receivableJournalId,
             'document_number' => 'AR-DIST-COLLECTION-001',
             'issue_date' => now()->toDateString(),
             'due_date' => now()->addDays(30)->toDateString(),
@@ -1404,6 +1417,47 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('750.0000', $authorizedStopRow['collectionSummary']['remainingAmount']);
         $this->assertSame('EUR', $authorizedStopRow['collectionSummary']['currency']);
         $this->assertSame('partially_paid', $authorizedStopRow['collectionSummary']['status']);
+
+        // Collection figures are displayed only for a journal-backed, same-branch
+        // receivable whose monetary balance and status agree with one another.
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'journal_entry_id' => null,
+        ]);
+        $withoutJournal = $service->pageData($workspace, $branch, $owner);
+        $withoutJournalStop = collect($withoutJournal['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNull($withoutJournalStop['collectionSummary']);
+
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'journal_entry_id' => $receivableJournalId,
+        ]);
+        DB::table('ledger_entries')->where('id', $receivableJournalId)->update([
+            'branch_id' => null,
+        ]);
+        $wrongBranchJournal = $service->pageData($workspace, $branch, $owner);
+        $wrongBranchJournalStop = collect($wrongBranchJournal['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNull($wrongBranchJournalStop['collectionSummary']);
+
+        DB::table('ledger_entries')->where('id', $receivableJournalId)->update([
+            'branch_id' => $branch->getKey(),
+        ]);
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'received_amount' => '1001.0000',
+        ]);
+        $overReceived = $service->pageData($workspace, $branch, $owner);
+        $overReceivedStop = collect($overReceived['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNull($overReceivedStop['collectionSummary']);
+
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'received_amount' => '250.0000',
+            'status' => 'open',
+        ]);
+        $inconsistentStatus = $service->pageData($workspace, $branch, $owner);
+        $inconsistentStatusStop = collect($inconsistentStatus['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNull($inconsistentStatusStop['collectionSummary']);
+
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'status' => 'partially_paid',
+        ]);
 
         $planned = $service->transition(
             $workspace,
