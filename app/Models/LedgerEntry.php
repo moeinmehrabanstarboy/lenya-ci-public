@@ -46,6 +46,7 @@ class LedgerEntry extends Model
         'type',
         'amount',
         'currency',
+        'base_currency',
         'exchange_rate',
         'base_amount',
         'description',
