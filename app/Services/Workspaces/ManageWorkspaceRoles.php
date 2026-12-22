@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class ManageWorkspaceRoles
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermissionCatalog $catalog,
+        private readonly WorkspacePermission $permissions,
         private readonly RecordAuditEvent $auditEvents,
     ) {}
 
@@ -40,7 +42,8 @@ class ManageWorkspaceRoles
         DB::transaction(function () use ($workspace, $tenant, $actor, $name, $permissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
-            $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $actorRole = $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $this->assertCanDelegatePermissions($actorRole, $lockedWorkspace, $permissions);
 
             $duplicate = DB::table('workspace_roles')
                 ->where('tenant_id', $tenant->getKey())
@@ -109,7 +112,8 @@ class ManageWorkspaceRoles
         DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey, $name, $permissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
-            $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $actorRole = $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $this->assertCanDelegatePermissions($actorRole, $lockedWorkspace, $permissions);
 
             $role = DB::table('workspace_roles')
                 ->where('tenant_id', $tenant->getKey())
@@ -201,7 +205,7 @@ class ManageWorkspaceRoles
         DB::transaction(function () use ($workspace, $tenant, $actor, $sourceRoleKey, $name, $requestedPermissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
-            $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $actorRole = $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
 
             $source = DB::table('workspace_roles')
                 ->where('tenant_id', $tenant->getKey())
@@ -241,6 +245,7 @@ class ManageWorkspaceRoles
             $permissionsToCopy = $requestedPermissions
                 ?? (is_array($sourcePermissions) ? $sourcePermissions : []);
             $permissions = $this->catalog->normalize($permissionsToCopy);
+            $this->assertCanDelegatePermissions($actorRole, $lockedWorkspace, $permissions);
 
             $roleKey = (string) Str::uuid();
             $roleId = DB::table('workspace_roles')->insertGetId([
@@ -330,7 +335,7 @@ class ManageWorkspaceRoles
             ->firstOrFail();
     }
 
-    private function assertRoleAdministrator(Workspace $workspace, Tenant $tenant, User $actor): void
+    private function assertRoleAdministrator(Workspace $workspace, Tenant $tenant, User $actor): string
     {
         $membership = $workspace->users()
             ->whereKey($actor->getKey())
@@ -340,6 +345,37 @@ class ManageWorkspaceRoles
 
         if (! $membership || ! in_array($membership->pivot->role, ['owner', 'admin'], true)) {
             throw new AuthorizationException('Only the workspace owner or administrator can manage custom roles.');
+        }
+
+        return (string) $membership->pivot->role;
+    }
+
+    /**
+     * Administrators may delegate only permissions that their built-in role
+     * already grants. Owners retain the full catalog ceiling. This is a
+     * fail-closed guard if future catalog entries become more privileged.
+     *
+     * @param  list<string>  $permissions
+     */
+    private function assertCanDelegatePermissions(
+        string $actorRole,
+        Workspace $workspace,
+        array $permissions,
+    ): void {
+        if ($actorRole === 'owner') {
+            return;
+        }
+
+        $actorPermissions = $this->permissions->permissionsFor(
+            $actorRole,
+            (int) $workspace->getKey(),
+        );
+        $notDelegable = array_values(array_diff($permissions, $actorPermissions));
+
+        if ($notDelegable !== []) {
+            throw ValidationException::withMessages([
+                'permissions' => 'نمی‌توانید مجوزهایی را واگذار کنید که نقش فعلی شما در این فضای کاری ندارد.',
+            ]);
         }
     }
 }
