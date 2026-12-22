@@ -37,6 +37,10 @@ final class PlatformFeatureCatalog
         ['key' => 'operations.sale.return', 'module' => 'operations', 'label' => 'ثبت مرجوعی فروش'],
         ['key' => 'operations.sale.finalize', 'module' => 'operations', 'label' => 'نهایی‌سازی فروش'],
         ['key' => 'operations.pos.finalize', 'module' => 'operations', 'label' => 'نهایی‌سازی فروش POS'],
+        ['key' => 'workspace.member.bulk_status.update', 'module' => 'workspace', 'label' => 'تغییر گروهی وضعیت اعضای فضا'],
+        ['key' => 'workspace.invitation.bulk_revoke', 'module' => 'workspace', 'label' => 'لغو گروهی دعوت‌نامه‌ها'],
+        ['key' => 'workspace.branch.member.bulk_status.update', 'module' => 'workspace', 'label' => 'تغییر گروهی وضعیت اعضای شعبه'],
+        ['key' => 'workspace.announcement.bulk_mark_read', 'module' => 'workspace', 'label' => 'خوانده‌شده کردن گروهی اعلان‌ها'],
     ];
 
     /**
