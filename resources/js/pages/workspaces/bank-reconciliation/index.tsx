@@ -254,11 +254,9 @@ export default function BankReconciliationPage() {
         }
         if (
             !window.confirm(
-                translate(
-                    locale,
-                    'bankReconciliation.confirm.chequeMatch',
-                    { transaction: item.id },
-                ),
+                translate(locale, 'bankReconciliation.confirm.chequeMatch', {
+                    transaction: item.id,
+                }),
             )
         ) {
             return;
