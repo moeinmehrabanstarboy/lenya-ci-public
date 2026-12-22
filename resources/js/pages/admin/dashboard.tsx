@@ -372,8 +372,9 @@ export default function PlatformAdminDashboard({
                             label="بازپرداخت نیازمند بررسی"
                             value={overview.payments.refund_review}
                             detail={
-                                number(overview.payments.last_paid_at ? 1 : 0) +
-                                ' آخرین ثبت پرداخت موفق'
+                                overview.payments.last_paid_at
+                                    ? 'آخرین پرداخت موفق ' + dateLabel(overview.payments.last_paid_at)
+                                    : 'هنوز پرداخت موفقی ثبت نشده است'
                             }
                             icon={<CreditCard aria-hidden="true" />}
                             tone="violet"
