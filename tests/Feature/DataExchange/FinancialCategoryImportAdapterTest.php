@@ -151,7 +151,7 @@ final class FinancialCategoryImportAdapterTest extends TestCase
             null,
         ));
         $this->assertCount(1, $incomeRows);
-        $this->assertSame('درآمد', $incomeRows[0]['type']);
+        $this->assertSame('income', $incomeRows[0]['type']);
 
         $branchOnlyRows = iterator_to_array($exports->get('financial_categories')->rows(
             (int) $tenant->getKey(),
