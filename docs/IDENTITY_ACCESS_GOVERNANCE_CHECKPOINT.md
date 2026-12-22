@@ -107,3 +107,8 @@
 3. Finish the remaining safe implementation and test additions without running the full suite prematurely.
 4. Only after implementation is complete, run the consolidated test, route coverage, migration, static-analysis, formatting, build and regression checks; record actual results here.
 5. Commit and push only to `feature/lenya-identity-access-governance-v4`. Deliver the branch for local review. Do not merge it.
+
+
+### Driver-specific migration note
+
+Migration 120001 restores assigned-role update/delete guards on MySQL and MariaDB and keeps SQLite's equivalent guard. Migration 120005 adds the role membership/invitation integrity triggers on MariaDB, whose driver name differs from MySQL in Laravel. Trigger drops in migrations 120001 and 120004 are guarded by supported driver checks so SQLite/MySQL/MariaDB migrations do not issue vendor-specific DROP TRIGGER syntax on PostgreSQL or SQL Server. Those latter drivers still need dedicated database-trigger implementations before equivalent DB-level enforcement is claimed.

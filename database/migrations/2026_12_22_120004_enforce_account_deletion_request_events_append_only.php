@@ -88,7 +88,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
-        DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
+        $driver = DB::getDriverName();
+
+        if (in_array($driver, ['mysql', 'mariadb'], true) || $driver === 'sqlite') {
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
+        }
     }
 };

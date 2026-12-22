@@ -8,9 +8,8 @@ return new class extends Migration
     public function up(): void
     {
         $driver = DB::getDriverName();
-        DB::unprepared('DROP TRIGGER IF EXISTS workspace_roles_protect_assigned_update');
-
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            DB::unprepared('DROP TRIGGER IF EXISTS workspace_roles_protect_assigned_update');
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER workspace_roles_protect_assigned_update
                 BEFORE UPDATE ON workspace_roles
@@ -66,6 +65,8 @@ return new class extends Migration
                 END
             SQL);
         } elseif ($driver === 'sqlite') {
+            DB::unprepared('DROP TRIGGER IF EXISTS workspace_roles_protect_assigned_update');
+
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER workspace_roles_protect_assigned_update
                 BEFORE UPDATE ON workspace_roles
@@ -99,9 +100,8 @@ return new class extends Migration
     public function down(): void
     {
         $driver = DB::getDriverName();
-        DB::unprepared('DROP TRIGGER IF EXISTS workspace_roles_protect_assigned_update');
-
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            DB::unprepared('DROP TRIGGER IF EXISTS workspace_roles_protect_assigned_update');
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER workspace_roles_protect_assigned_update
                 BEFORE UPDATE ON workspace_roles
@@ -148,6 +148,8 @@ return new class extends Migration
                 END
             SQL);
         } elseif ($driver === 'sqlite') {
+            DB::unprepared('DROP TRIGGER IF EXISTS workspace_roles_protect_assigned_update');
+
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER workspace_roles_protect_assigned_update
                 BEFORE UPDATE ON workspace_roles

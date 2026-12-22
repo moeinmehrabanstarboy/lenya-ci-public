@@ -43,3 +43,8 @@ This document describes the current implementation boundary. It is an engineerin
 ## Append-only request evidence
 
 The account deletion review timeline is stored separately in `account_deletion_request_events`. MySQL, MariaDB and SQLite migrations install database triggers that reject ordinary UPDATE and DELETE operations. A narrowly-scoped foreign-key `ON DELETE SET NULL` operation may clear only the actor reference when an actor account is deleted; event identity, request reference, status transition, note and timestamps remain immutable. The request itself cannot be deleted while evidence events reference it. PostgreSQL and SQL Server do not receive these vendor-specific triggers yet and require an equivalent implementation before this append-only guarantee can be claimed there.
+
+
+## MariaDB role integrity
+
+The identity branch adds MariaDB-specific role-assignment validation triggers for membership and invitation insert/update operations. These complement the shared service-level checks and the assigned-role versioning/delete guards. PostgreSQL and SQL Server currently use the application-level resolver and service protections; equivalent database-trigger enforcement is not claimed for those drivers in this branch.
