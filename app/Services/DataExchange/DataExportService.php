@@ -116,7 +116,7 @@ final class DataExportService
 
     private function assertResourceScope(string $resourceKey, ?array $allowedBranchIds): void
     {
-        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'workspace_bundle'], true)) {
+        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'workspace_bundle'], true)) {
             throw new AuthorizationException(
                 'خروجی این منبع شامل داده‌های سطح کل فضای کاری است و برای اعضای محدود به شعبه در دسترس نیست.'
             );
@@ -186,11 +186,31 @@ final class DataExportService
             ->where('workspace_id', $workspace->getKey());
 
         if (! $financeAllowed) {
-            $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'financial_payables', 'financial_receivables', 'price_lists', 'workspace_bundle']);
+            $exportsQuery->whereNotIn('resource_key', [
+                'sales',
+                'purchases',
+                'ledger',
+                'financial_payables',
+                'financial_receivables',
+                'price_lists',
+                'financial_categories',
+                'cost_centers',
+                'financial_budgets',
+                'financial_exchange_rates',
+                'workspace_bundle',
+            ]);
         }
 
         if ($allowedBranchIds !== null) {
-            $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'workspace_bundle']);
+            $exportsQuery->whereNotIn('resource_key', [
+                'parties',
+                'products',
+                'loyalty_members',
+                'loyalty_points_ledger',
+                'financial_categories',
+                'financial_exchange_rates',
+                'workspace_bundle',
+            ]);
         }
 
         $importsQuery = DB::table('data_imports')
@@ -255,6 +275,7 @@ final class DataExportService
             'financial_categories' => ['type', 'is_active'],
             'cost_centers' => ['is_active'],
             'financial_budgets' => ['is_active', 'currency', 'category_name'],
+            'financial_exchange_rates' => ['base_currency', 'quote_currency', 'source'],
             default => [],
         };
         $resourceFilters = [];
@@ -289,6 +310,21 @@ final class DataExportService
                 throw ValidationException::withMessages(['currency' => 'کد ارز باید سه حرفی باشد.']);
             }
             $filters['currency'] = $currency;
+        }
+
+        foreach (['base_currency', 'quote_currency'] as $currencyFilter) {
+            if (isset($filters[$currencyFilter])) {
+                $currencyValue = strtoupper(trim((string) $filters[$currencyFilter]));
+                if (preg_match('/^[A-Z]{3}$/D', $currencyValue) !== 1) {
+                    throw ValidationException::withMessages([$currencyFilter => 'کد ارز باید سه حرفی باشد.']);
+                }
+                $filters[$currencyFilter] = $currencyValue;
+            }
+        }
+
+        if (isset($filters['source'])
+            && ! in_array($filters['source'], \App\Services\Financial\ManageWorkspaceExchangeRates::SOURCES, true)) {
+            throw ValidationException::withMessages(['source' => 'نوع منبع نرخ ارز معتبر نیست.']);
         }
 
         if (isset($filters['category_name'])) {
