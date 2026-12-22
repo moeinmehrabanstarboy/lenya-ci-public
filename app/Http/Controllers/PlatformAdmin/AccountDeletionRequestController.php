@@ -16,7 +16,7 @@ final class AccountDeletionRequestController extends Controller
     public function index(): Response
     {
         $requests = AccountDeletionRequest::query()
-            ->with(['user:id,name,email', 'reviewer:id,name'])
+            ->with(['user:id,name,email', 'reviewer:id,name', 'events.actor:id,name'])
             ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'in_review' THEN 1 ELSE 2 END")
             ->orderByDesc('requested_at')
             ->paginate(50)
@@ -31,6 +31,15 @@ final class AccountDeletionRequestController extends Controller
                 'reviewedAt' => $request->reviewed_at?->toIso8601String(),
                 'reviewerName' => $request->reviewer?->name,
                 'reviewNote' => $request->review_note,
+                'events' => $request->events->map(static fn ($event): array => [
+                    'id' => (int) $event->getKey(),
+                    'eventKey' => (string) $event->event_key,
+                    'fromStatus' => $event->from_status,
+                    'toStatus' => (string) $event->to_status,
+                    'actorName' => $event->actor?->name,
+                    'note' => $event->note,
+                    'createdAt' => $event->created_at?->toIso8601String(),
+                ])->all(),
             ]);
 
         return Inertia::render('admin/account-deletion-requests/index', [

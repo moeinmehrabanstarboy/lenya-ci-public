@@ -12,6 +12,15 @@ type DeletionRequest = {
     reviewedAt: string | null;
     reviewerName: string | null;
     reviewNote: string | null;
+    events: {
+        id: number;
+        eventKey: string;
+        fromStatus: string | null;
+        toStatus: string;
+        actorName: string | null;
+        note: string | null;
+        createdAt: string | null;
+    }[];
 };
 
 type Props = {
@@ -64,6 +73,24 @@ export default function AccountDeletionRequestsIndex({ requests }: Props) {
                             <span className="rounded-full border px-3 py-1 text-xs">{statusLabel(item.status)}</span>
                         </div>
                         {item.reviewNote && <p className="text-sm">{item.reviewNote}</p>}
+                        {item.events.length > 0 && (
+                            <ol className="space-y-2 border-r pr-3 text-xs text-muted-foreground">
+                                {item.events.map((event) => (
+                                    <li key={event.id} className="space-y-1">
+                                        <p className="font-medium text-foreground">
+                                            {statusLabel(event.toStatus)}
+                                            {event.actorName ? ' · ' + event.actorName : ''}
+                                        </p>
+                                        {event.note && <p>{event.note}</p>}
+                                        {event.createdAt && (
+                                            <time dateTime={event.createdAt}>
+                                                {new Date(event.createdAt).toLocaleString('fa-IR')}
+                                            </time>
+                                        )}
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
                         {item.status === 'pending' && (
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={() => review(item, 'in_review')}>شروع بررسی</Button>

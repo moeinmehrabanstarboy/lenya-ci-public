@@ -41,6 +41,13 @@ final class RequestAccountDeletion
                 'requested_at' => now(),
             ]);
 
+            $deletionRequest->events()->create([
+                'actor_user_id' => $user->getKey(),
+                'event_key' => 'requested',
+                'from_status' => null,
+                'to_status' => 'pending',
+            ]);
+
             Log::notice('security.identity.account_deletion_requested', [
                 'user_id' => (string) $user->getKey(),
                 'request_id' => (string) $deletionRequest->getKey(),

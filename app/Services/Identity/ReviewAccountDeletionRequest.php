@@ -62,6 +62,7 @@ final class ReviewAccountDeletionRequest
                 ]);
             }
 
+            $previousStatus = (string) $locked->status;
             $now = now();
             $locked->forceFill([
                 'status' => $decision,
@@ -72,6 +73,14 @@ final class ReviewAccountDeletionRequest
                 'reviewed_at' => $decision === 'in_review' ? null : $now,
                 'review_note' => $note,
             ])->save();
+
+            $locked->events()->create([
+                'actor_user_id' => $lockedReviewer->getKey(),
+                'event_key' => $decision,
+                'from_status' => $previousStatus,
+                'to_status' => $decision,
+                'note' => $note,
+            ]);
 
             Log::notice('security.identity.account_deletion_request_reviewed', [
                 'request_id' => (string) $locked->getKey(),

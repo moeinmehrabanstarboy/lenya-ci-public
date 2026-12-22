@@ -64,6 +64,16 @@ class AccountDeletionRequestTest extends TestCase
             'user_id' => $user->getKey(),
             'status' => 'cancelled',
         ]);
+        $this->assertDatabaseHas('account_deletion_request_events', [
+            'event_key' => 'requested',
+            'from_status' => null,
+            'to_status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('account_deletion_request_events', [
+            'event_key' => 'cancelled',
+            'from_status' => 'pending',
+            'to_status' => 'cancelled',
+        ]);
     }
 
     public function test_platform_admin_can_review_request_without_deleting_or_disabling_the_account(): void
@@ -102,6 +112,20 @@ class AccountDeletionRequestTest extends TestCase
             'id' => $deletionRequest->getKey(),
             'status' => 'approved_for_manual_processing',
             'reviewed_by' => $admin->getKey(),
+        ]);
+        $this->assertDatabaseHas('account_deletion_request_events', [
+            'account_deletion_request_id' => $deletionRequest->getKey(),
+            'event_key' => 'in_review',
+            'from_status' => 'pending',
+            'to_status' => 'in_review',
+            'actor_user_id' => $admin->getKey(),
+        ]);
+        $this->assertDatabaseHas('account_deletion_request_events', [
+            'account_deletion_request_id' => $deletionRequest->getKey(),
+            'event_key' => 'approved_for_manual_processing',
+            'from_status' => 'in_review',
+            'to_status' => 'approved_for_manual_processing',
+            'actor_user_id' => $admin->getKey(),
         ]);
     }
 }

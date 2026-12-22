@@ -36,6 +36,13 @@ final class CancelAccountDeletionRequest
                 'cancelled_at' => now(),
             ])->save();
 
+            $deletionRequest->events()->create([
+                'actor_user_id' => $user->getKey(),
+                'event_key' => 'cancelled',
+                'from_status' => 'pending',
+                'to_status' => 'cancelled',
+            ]);
+
             Log::notice('security.identity.account_deletion_request_cancelled', [
                 'user_id' => (string) $user->getKey(),
                 'request_id' => (string) $deletionRequest->getKey(),
