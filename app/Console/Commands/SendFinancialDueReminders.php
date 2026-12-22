@@ -68,8 +68,11 @@ final class SendFinancialDueReminders extends Command
                 $membership = DB::table('workspace_user')
                     ->join('tenant_user', function ($join): void {
                         $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
-                            ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id');
+                            ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id')
+                            ->where('tenant_user.status', '=', 'active');
                     })
+                    ->join('users', 'users.id', '=', 'workspace_user.user_id')
+                    ->whereNull('users.disabled_at')
                     ->where('workspace_user.tenant_id', $tenant->getKey())
                     ->where('workspace_user.workspace_id', $workspace->getKey())
                     ->where('workspace_user.status', 'active')
@@ -109,25 +112,17 @@ final class SendFinancialDueReminders extends Command
                         'due_date' => (string) $invoice->due_date,
                     ];
 
-                    $this->sms->queueEvent(
+                    if ($this->queueReminderEvent(
+                        (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
+                        $actor,
                         (int) $invoice->customer_party_id,
-                        $actor,
                         'financial.receivable.due_reminder',
                         (int) $invoice->id,
                         $payload,
-                        true,
-                    );
-
-                    $this->webhooks->queueEvent(
-                        (int) $workspace->getKey(),
-                        $actor,
-                        'financial.receivable.due_reminder',
-                        (int) $invoice->id,
-                        $payload,
-                        true,
-                    );
-                    $processedReminders++;
+                    )) {
+                        $processedReminders++;
+                    }
                 }
 
                 $payables = DB::table('financial_payables')
@@ -152,25 +147,17 @@ final class SendFinancialDueReminders extends Command
                         'due_date' => (string) $payable->due_date,
                     ];
 
-                    $this->sms->queueEvent(
+                    if ($this->queueReminderEvent(
+                        (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
+                        $actor,
                         (int) $payable->supplier_party_id,
-                        $actor,
                         'financial.payable.due_reminder',
                         (int) $payable->id,
                         $payload,
-                        true,
-                    );
-
-                    $this->webhooks->queueEvent(
-                        (int) $workspace->getKey(),
-                        $actor,
-                        'financial.payable.due_reminder',
-                        (int) $payable->id,
-                        $payload,
-                        true,
-                    );
-                    $processedReminders++;
+                    )) {
+                        $processedReminders++;
+                    }
                 }
             } finally {
                 $this->currentTenant->set(null);
@@ -181,4 +168,98 @@ final class SendFinancialDueReminders extends Command
 
         return self::SUCCESS;
     }
+
+    /**
+     * Queue reminder outbox entries only while the selected actor and scope
+     * remain active. The locks are held across both queue operations so account
+     * disablement or membership suspension cannot race the system task's actor
+     * validation.
+     *
+     * @param  array<string,mixed>  $payload
+     */
+    private function queueReminderEvent(
+        int $tenantId,
+        int $workspaceId,
+        User $candidateActor,
+        int $partyId,
+        string $eventKey,
+        int $sourceId,
+        array $payload,
+    ): bool {
+        return DB::transaction(function () use (
+            $tenantId,
+            $workspaceId,
+            $candidateActor,
+            $partyId,
+            $eventKey,
+            $sourceId,
+            $payload,
+        ): bool {
+            $actor = User::query()
+                ->whereKey($candidateActor->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $actor || $actor->disabled_at !== null) {
+                return false;
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+
+            if (! $tenantMembership) {
+                return false;
+            }
+
+            $workspaceMembership = DB::table('workspace_user')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+
+            if (! $workspaceMembership) {
+                return false;
+            }
+
+            $workspace = DB::table('workspaces')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $workspaceId)
+                ->where('type', 'business')
+                ->whereNull('archived_at')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if (! $workspace) {
+                return false;
+            }
+
+            $this->sms->queueEvent(
+                $workspaceId,
+                $partyId,
+                $actor,
+                $eventKey,
+                $sourceId,
+                $payload,
+                true,
+            );
+
+            $this->webhooks->queueEvent(
+                $workspaceId,
+                $actor,
+                $eventKey,
+                $sourceId,
+                $payload,
+                true,
+            );
+
+            return true;
+        }, 3);
+    }
+
 }
