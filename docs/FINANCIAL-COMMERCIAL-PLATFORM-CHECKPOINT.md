@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `1868c8bceda5c757e0936192474ce55df85d53a86`
+- Latest implementation commit before this checkpoint update: `3c77c0abbe895ab147853c3b0448fc3059b8c050`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 329 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 340 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,7 +20,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 |---|---:|---|
 | Financial platform | 45% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
 | Commercial operations | 30% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact replay and changed financial-payload regression coverage added for both return directions; sale posting audit now records discount/approval policy and per-line margin snapshot metadata; additional return-edge and broader concurrency tests remain |
-| External integrations | 40% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and Vandar IPG refund notification reconciliation exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; provider notifications are matched against stored identifiers and amounts, and incomplete/failed refunds remain in manual review. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and related contracts exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase and price-list Import groups are bounded and atomic. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
+| External integrations | 41% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and Vandar IPG refund notification reconciliation exist; callback items are correlated against opaque payment tokens, refund transaction IDs and exact amounts; callback replay is idempotent; partial/failed refunds remain in manual review; payment history exposes pending-review states to owners. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
@@ -1133,3 +1133,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `1868c8bceda5c757e0936192474ce55df85d53a86`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 329 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue Vandar refund/manual-review lifecycle and financial integration edge cases, then complete remaining commercial/platform items before the final consolidated test matrix.
+
+
+## Vandar refund callback replay, bounds and payment-history UX — 2026-12-22
+
+- Final callback replay is now a semantic no-op even when the provider retries the same terminal refund item with a different callback ID. A conflicting terminal status for the same refund transaction remains rejected; duplicate processing does not append another provider event.
+- Provider event identifiers are now bounded: the callback ID is SHA-256 hashed before composition with Payment and refund transaction IDs. A maximum-length callback identifier cannot overflow the `payment_events.provider_event_id` column.
+- Callback URL preflight now rejects URLs longer than 2,048 characters, plus credentials, query strings and fragments, before the Payment is changed to `refund_pending` or any HTTP request is sent.
+- Added regression coverage for a 255-character callback ID, semantic replay with a different callback ID, provider event-ID length bounds, and an overlong callback URL leaving Payment status and external request count unchanged.
+- Updated the Plans payment-history labels for `refund_pending` and `refund_failed`, and expanded the owner-only payment-history test to verify these two states are shown distinctly rather than as unknown.
+- Files changed: `app/Services/Payments/VandarRefundService.php`, `tests/Feature/Payments/VandarRefundTest.php`, `app/Http/Controllers/Plans/ShowPlansController.php`, `tests/Feature/Plans/PlansPageTest.php`.
+- Commits: `291ba6d49136833471df9b6c4a1f5749c1525881`, `49c053744889342e64e2cd10826e8aba5684e05a`, `e7a0c2f1741991b36bc9a8d4b55f29a10a6e57b8`, `3c77c0abbe895ab147853c3b0448fc3059b8c050`, `6a4540bf674358469797630e63bb419defeade78`, `114f998ba828c28617342d1e3891a07cbdf24b91`.
+- Source review confirmed the callback and UI mappings are present, and the Vandar refund test file currently has unique test method names. PHPUnit/Pest, PHP lint and provider sandbox checks remain unexecuted; final consolidated validation is still pending. No CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `3c77c0abbe895ab147853c3b0448fc3059b8c050`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 340 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue financial/payment integration hardening and the remaining commercial/platform lifecycle gaps before final consolidated validation.
