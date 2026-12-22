@@ -1655,7 +1655,25 @@ export default function OperationsLivePage({
             'order.currency': (
                 values.currency ?? props.workspace.currency
             ).toUpperCase(),
+            'pos.finalization.financial_account_id':
+                values.pos_account ?? '',
             'order.items': lineItems,
+            ...Object.fromEntries(
+                (section === 'purchasing'
+                    ? []
+                    : orders.filter(
+                          (order) =>
+                              String(order.status) === 'draft' &&
+                              String(
+                                  order.currency ?? props.workspace.currency,
+                              ).toUpperCase() !==
+                                  String(props.workspace.currency).toUpperCase(),
+                      )
+                ).map((order) => [
+                    'sales.post.' + order.id + '.exchange_rate',
+                    values['sale_post_exchange_rate_' + order.id] ?? '',
+                ]),
+
             ...Object.fromEntries(
                 stocktakeLines.flatMap((line, index) => [
                     [
@@ -1821,6 +1839,8 @@ export default function OperationsLivePage({
             stocktakeLines,
             lineItems,
             orderItems,
+            orders,
+            section,
             props.workspace.currency,
         ],
     );
@@ -2128,6 +2148,34 @@ export default function OperationsLivePage({
             },
         };
 
+        schema['pos.finalization.financial_account_id'] = {
+            label: 'حساب دریافت POS',
+            type: 'number',
+            integer: true,
+            required: section === 'pos' && canManageFinancials,
+            min: 1,
+        };
+
+        (section === 'purchasing'
+            ? []
+            : orders.filter(
+                  (order) =>
+                      String(order.status) === 'draft' &&
+                      String(
+                          order.currency ?? props.workspace.currency,
+                      ).toUpperCase() !==
+                          String(props.workspace.currency).toUpperCase(),
+              )
+        ).forEach((order) => {
+            schema['sales.post.' + order.id + '.exchange_rate'] = {
+                label: 'نرخ تبدیل سفارش',
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+        });
+
         stocktakeLines.forEach((_, index) => {
             schema[`inventory.stocktake.items.${index}.product_id`] = {
                 label: 'کالای موجودی‌گیری',
@@ -2401,6 +2449,8 @@ export default function OperationsLivePage({
         stocktakeLines.length,
         lineItems,
         orderItems,
+        orders,
+        section,
         values,
     ]);
 
@@ -6237,9 +6287,25 @@ export default function OperationsLivePage({
                                 'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
                                 <div className="grid gap-3">
                                     <SelectField
+                                        id="pos-finalization-account"
                                         label="حساب دریافت"
                                         value={val('pos_account')}
-                                        onChange={(v) => set('pos_account', v)}
+                                        onChange={(value) => {
+                                            set('pos_account', value);
+                                            clearOperationFieldError(
+                                                'pos.finalization.financial_account_id',
+                                                'financial_account_id',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'pos.finalization.financial_account_id',
+                                            )
+                                        }
+                                        error={operationFieldError(
+                                            'pos.finalization.financial_account_id',
+                                            'financial_account_id',
+                                        )}
                                         options={optionRows(accounts)}
                                         required
                                     />
@@ -6457,22 +6523,7 @@ export default function OperationsLivePage({
                                     placeholder="کد مورد توافق"
                                     required
                                 />
-                                {section !== 'purchasing' &&
-                                    val(
-                                        'currency',
-                                        props.workspace.currency,
-                                    ).toUpperCase() !==
-                                        props.workspace.currency && (
-                                        <Field
-                                            label={`نرخ تبدیل هر واحد به ${props.workspace.currency}`}
-                                            value={val('exchange_rate')}
-                                            onChange={(v) =>
-                                                set('exchange_rate', v)
-                                            }
-                                            placeholder="مثلاً 42000"
-                                            required
-                                        />
-                                    )}
+                                {null}
                             </div>
                             {section === 'pos' ? (
                                 <div className="space-y-2 rounded-lg border p-3">
@@ -7289,67 +7340,184 @@ export default function OperationsLivePage({
                                                 ) : null}
                                                 {!purchase &&
                                                 row.status === 'draft' ? (
-                                                    <Button
-                                                        size="sm"
-                                                        disabled={
-                                                            !canManage ||
-                                                            (section ===
-                                                                'pos' &&
-                                                                (!canManageFinancials ||
-                                                                    !val(
-                                                                        'pos_account',
-                                                                    ))) ||
-                                                            processing
-                                                        }
-                                                        onClick={() =>
-                                                            section === 'pos'
-                                                                ? confirmAndSend(
-                                                                      'فروش POS و دریافت وجه به حساب انتخاب‌شده نهایی شود؟ این عملیات اثر مالی ثبت می‌کند.',
-                                                                      `/pos/sales/${row.id}/post`,
-                                                                      {
-                                                                          payment_amount:
-                                                                              String(
-                                                                                  row.total_amount,
-                                                                              ),
-                                                                          financial_account_id:
-                                                                              Number(
-                                                                                  val(
-                                                                                      'pos_account',
-                                                                                  ),
-                                                                              ),
-                                                                          ...(val(
-                                                                              'exchange_rate',
-                                                                          )
-                                                                              ? {
-                                                                                    exchange_rate:
-                                                                                        val(
-                                                                                            'exchange_rate',
-                                                                                        ),
-                                                                                }
-                                                                              : {}),
-                                                                      },
-                                                                  )
-                                                                : confirmAndSend(
-                                                                      'فروش نهایی شود؟ پس از ثبت، اصلاح آن از مسیر برگشت انجام خواهد شد.',
-                                                                      `/sales/${row.id}/post`,
-                                                                      val(
-                                                                          'exchange_rate',
-                                                                      )
-                                                                          ? {
-                                                                                exchange_rate:
-                                                                                    val(
-                                                                                        'exchange_rate',
-                                                                                    ),
-                                                                            }
-                                                                          : {},
-                                                                  )
-                                                        }
+                                                    <div
+                                                        id={`sale-post-${row.id}-settings`}
+                                                        className="grid gap-2"
                                                     >
-                                                        نهایی‌سازی{' '}
-                                                        {section === 'pos'
-                                                            ? 'فروش و دریافت'
-                                                            : 'فروش'}
-                                                    </Button>
+                                                        {String(
+                                                            row.currency ??
+                                                                props.workspace.currency,
+                                                        ).toUpperCase() !==
+                                                        String(
+                                                            props.workspace.currency,
+                                                        ).toUpperCase() ? (
+                                                            <Field
+                                                                id={`sale-post-${row.id}-exchange-rate`}
+                                                                label={`نرخ تبدیل هر واحد به ${props.workspace.currency}`}
+                                                                type="number"
+                                                                min={0.0001}
+                                                                step="any"
+                                                                value={val(
+                                                                    'sale_post_exchange_rate_' +
+                                                                        row.id,
+                                                                )}
+                                                                onChange={(value) => {
+                                                                    set(
+                                                                        'sale_post_exchange_rate_' +
+                                                                            row.id,
+                                                                        value,
+                                                                    );
+                                                                    clearOperationFieldError(
+                                                                        'sales.post.' +
+                                                                            row.id +
+                                                                            '.exchange_rate',
+                                                                        'exchange_rate',
+                                                                    );
+                                                                }}
+                                                                onBlur={() =>
+                                                                    operationsValidation.validateField(
+                                                                        'sales.post.' +
+                                                                            row.id +
+                                                                            '.exchange_rate',
+                                                                    )
+                                                                }
+                                                                error={operationFieldError(
+                                                                    'sales.post.' +
+                                                                        row.id +
+                                                                        '.exchange_rate',
+                                                                    'exchange_rate',
+                                                                )}
+                                                                required
+                                                            />
+                                                        ) : null}
+                                                        <Button
+                                                            size="sm"
+                                                            disabled={
+                                                                !canManage ||
+                                                                (section === 'pos' &&
+                                                                    !canManageFinancials) ||
+                                                                processing
+                                                            }
+                                                            onClick={() => {
+                                                                const isPos =
+                                                                    section === 'pos';
+                                                                const isForeignCurrency =
+                                                                    String(
+                                                                        row.currency ??
+                                                                            props.workspace.currency,
+                                                                    ).toUpperCase() !==
+                                                                    String(
+                                                                        props.workspace.currency,
+                                                                    ).toUpperCase();
+                                                                const exchangeRateField =
+                                                                    'sales.post.' +
+                                                                    row.id +
+                                                                    '.exchange_rate';
+                                                                const accountValid =
+                                                                    !isPos ||
+                                                                    operationsValidation.validateField(
+                                                                        'pos.finalization.financial_account_id',
+                                                                    );
+                                                                const exchangeRateValid =
+                                                                    !isForeignCurrency ||
+                                                                    operationsValidation.validateField(
+                                                                        exchangeRateField,
+                                                                    );
+                                                                const paymentAmount =
+                                                                    Number(row.total_amount);
+
+                                                                if (
+                                                                    isPos &&
+                                                                    (!Number.isFinite(
+                                                                        paymentAmount,
+                                                                    ) ||
+                                                                        paymentAmount <= 0)
+                                                                ) {
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        'مبلغ نهایی POS باید بیشتر از صفر باشد.',
+                                                                    );
+                                                                    return;
+                                                                }
+
+                                                                if (
+                                                                    !accountValid ||
+                                                                    !exchangeRateValid
+                                                                ) {
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        translate(
+                                                                            locale,
+                                                                            'forms.validation.summary',
+                                                                        ),
+                                                                    );
+                                                                    if (
+                                                                        isPos &&
+                                                                        !accountValid
+                                                                    ) {
+                                                                        focusOperationFormError(
+                                                                            'pos-finalization-settings',
+                                                                        );
+                                                                    } else {
+                                                                        focusOperationFormError(
+                                                                            'sale-post-' +
+                                                                                row.id +
+                                                                                '-settings',
+                                                                        );
+                                                                    }
+                                                                    return;
+                                                                }
+
+                                                                const exchangeRate =
+                                                                    isForeignCurrency
+                                                                        ? val(
+                                                                              'sale_post_exchange_rate_' +
+                                                                                  row.id,
+                                                                          )
+                                                                        : '';
+                                                                const exchangeRatePayload =
+                                                                    exchangeRate
+                                                                        ? {
+                                                                              exchange_rate:
+                                                                                  exchangeRate,
+                                                                          }
+                                                                        : {};
+
+                                                                return isPos
+                                                                    ? confirmAndSend(
+                                                                          'فروش POS و دریافت وجه به حساب انتخاب‌شده نهایی شود؟ این عملیات اثر مالی ثبت می‌کند.',
+                                                                          `/pos/sales/${row.id}/post`,
+                                                                          {
+                                                                              payment_amount:
+                                                                                  String(
+                                                                                      row.total_amount,
+                                                                                  ),
+                                                                              financial_account_id:
+                                                                                  Number(
+                                                                                      val(
+                                                                                          'pos_account',
+                                                                                      ),
+                                                                                  ),
+                                                                              ...exchangeRatePayload,
+                                                                          },
+                                                                      )
+                                                                    : confirmAndSend(
+                                                                          'فروش نهایی شود؟ پس از ثبت، اصلاح آن از مسیر برگشت انجام خواهد شد.',
+                                                                          `/sales/${row.id}/post`,
+                                                                          exchangeRatePayload,
+                                                                      );
+                                                            }}
+                                                        >
+                                                            نهایی‌سازی{' '}
+                                                            {section === 'pos'
+                                                                ? 'فروش و دریافت'
+                                                                : 'فروش'}
+                                                        </Button>
+                                                    </div>
                                                 ) : null}
                                                 {purchase &&
                                                 [
