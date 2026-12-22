@@ -160,6 +160,9 @@ class ReverseFinancialTransaction
                 (int) $reversal->getKey(),
                 [
                     'currency' => $reversal->currency,
+                    'base_currency' => $reversal->base_currency,
+                    'exchange_rate' => $reversal->exchange_rate,
+                    'base_amount' => $reversal->base_amount,
                     'reversal_of_id' => (int) $original->getKey(),
                 ],
             );
