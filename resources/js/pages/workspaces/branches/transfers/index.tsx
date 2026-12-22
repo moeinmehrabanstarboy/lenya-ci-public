@@ -310,14 +310,16 @@ export default function BranchTransfersPage({
                     return false;
                 }
 
-                return items.findIndex(
-                    (candidate) =>
-                        candidate.product_id === item.product_id &&
-                        candidate.source_warehouse_id ===
-                            item.source_warehouse_id &&
-                        candidate.destination_warehouse_id ===
-                            item.destination_warehouse_id,
-                ) !== index;
+                return (
+                    items.findIndex(
+                        (candidate) =>
+                            candidate.product_id === item.product_id &&
+                            candidate.source_warehouse_id ===
+                                item.source_warehouse_id &&
+                            candidate.destination_warehouse_id ===
+                                item.destination_warehouse_id,
+                    ) !== index
+                );
             },
         );
 
@@ -740,8 +742,12 @@ export default function BranchTransfersPage({
 
                             <div
                                 id="branch-transfer-items"
-                                tabIndex={transferServerErrors.items ? -1 : undefined}
-                                aria-invalid={Boolean(transferServerErrors.items)}
+                                tabIndex={
+                                    transferServerErrors.items ? -1 : undefined
+                                }
+                                aria-invalid={Boolean(
+                                    transferServerErrors.items,
+                                )}
                                 aria-describedby={
                                     transferServerErrors.items
                                         ? 'branch-transfer-items-error'
