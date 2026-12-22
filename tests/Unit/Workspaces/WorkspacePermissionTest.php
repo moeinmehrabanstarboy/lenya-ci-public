@@ -100,6 +100,22 @@ class WorkspacePermissionTest extends TestCase
         }
     }
 
+    public function test_every_custom_role_permission_is_within_the_builtin_admin_delegation_ceiling(): void
+    {
+        $catalog = new WorkspacePermissionCatalog;
+        $permissions = new WorkspacePermission;
+
+        $assignable = $catalog->assignableKeys();
+        $adminGrants = $permissions->permissionsFor('admin');
+
+        $this->assertNotEmpty($assignable);
+        $this->assertSame(
+            [],
+            array_values(array_diff($assignable, $adminGrants)),
+            'Custom roles must never delegate a permission the built-in administrator cannot exercise.',
+        );
+    }
+
     public function test_custom_manage_permissions_automatically_include_the_matching_read_permission(): void
     {
         $catalog = new WorkspacePermissionCatalog;
