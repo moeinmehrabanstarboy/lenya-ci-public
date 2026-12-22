@@ -39,17 +39,6 @@ final class ManufacturingService
     {
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
-        $workspaceQuery = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId);
-        if ($shouldLock) {
-            $workspaceQuery->lockForUpdate();
-        }
-        $workspace = $workspaceQuery->firstOrFail();
-
-        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
-        $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
-
         $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -58,8 +47,6 @@ final class ManufacturingService
         if ($shouldLock) {
             $membershipQuery->lockForUpdate();
         }
-        $membership = $membershipQuery->first();
-
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
@@ -73,6 +60,19 @@ final class ManufacturingService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
+
+        $membership = $membershipQuery->first();
+
         $tenantMembershipExists = $tenantMembershipQuery->first(['user_id']) !== null;
         if (! $accountIsEnabled || ! $membership || ! $tenantMembershipExists) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
