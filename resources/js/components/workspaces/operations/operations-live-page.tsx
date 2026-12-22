@@ -5744,7 +5744,15 @@ export default function OperationsLivePage({
                         'شروع شیفت صندوق',
                         'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
                         <form
-                            onSubmit={submitConfirmed(
+                            id="cash-open-shift-form"
+                            noValidate
+                            onSubmit={submitCashConfirmed(
+                                'cash-open-shift-form',
+                                [
+                                    'cash.open.financial_account_id',
+                                    'cash.open.branch_id',
+                                    'cash.open.opening_amount',
+                                ],
                                 '/cash-register/shifts',
                                 () => ({
                                     financial_account_id: Number(
@@ -5760,23 +5768,71 @@ export default function OperationsLivePage({
                             className="grid gap-3 md:grid-cols-4"
                         >
                             <SelectField
+                                id="cash-open-account"
                                 label="حساب صندوق"
                                 value={val('financial_account_id')}
-                                onChange={(v) => set('financial_account_id', v)}
+                                onChange={(value) => {
+                                    set('financial_account_id', value);
+                                    clearCashFieldError(
+                                        'cash.open.financial_account_id',
+                                        'financial_account_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.open.financial_account_id',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.open.financial_account_id',
+                                    'financial_account_id',
+                                )}
                                 options={optionRows(accounts)}
                                 required
                             />
                             <SelectField
+                                id="cash-open-branch"
                                 label="شعبه"
                                 value={val('branch_id')}
-                                onChange={(v) => set('branch_id', v)}
+                                onChange={(value) => {
+                                    set('branch_id', value);
+                                    clearCashFieldError(
+                                        'cash.open.branch_id',
+                                        'branch_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.open.branch_id',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.open.branch_id',
+                                    'branch_id',
+                                )}
                                 options={optionRows(branches)}
                             />
                             <Field
+                                id="cash-opening-amount"
                                 label="موجودی آغازین (ورودی)"
                                 type="number"
                                 value={val('opening_amount')}
-                                onChange={(v) => set('opening_amount', v)}
+                                onChange={(value) => {
+                                    set('opening_amount', value);
+                                    clearCashFieldError(
+                                        'cash.open.opening_amount',
+                                        'opening_amount',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.open.opening_amount',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.open.opening_amount',
+                                    'opening_amount',
+                                )}
                                 min={0}
                                 money
                                 currency={props.workspace.currency}
@@ -5794,7 +5850,18 @@ export default function OperationsLivePage({
                         'ثبت دریافت / پرداخت',
                         'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.',
                         <form
-                            onSubmit={submitConfirmed(
+                            id="cash-movement-form"
+                            noValidate
+                            onSubmit={submitCashConfirmed(
+                                'cash-movement-form',
+                                [
+                                    'cash.movement.shift_id',
+                                    'cash.movement.direction',
+                                    'cash.movement.amount',
+                                    'cash.movement.currency',
+                                    'cash.movement.category_id',
+                                    'cash.movement.reason',
+                                ],
                                 `/cash-register/shifts/${val('shift_id')}/movements`,
                                 () => ({
                                     direction: val('direction', 'in'),
@@ -5811,28 +5878,76 @@ export default function OperationsLivePage({
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <SelectField
+                                id="cash-movement-shift"
                                 label="شیفت باز"
                                 value={val('shift_id')}
-                                onChange={(v) => set('shift_id', v)}
+                                onChange={(value) => {
+                                    set('shift_id', value);
+                                    clearCashFieldError(
+                                        'cash.movement.shift_id',
+                                        'shift',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.movement.shift_id',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.movement.shift_id',
+                                    'shift',
+                                )}
                                 options={optionRows(
                                     shifts.filter((s) => s.status === 'open'),
                                 )}
                                 required
                             />
                             <SelectField
+                                id="cash-movement-direction"
                                 label="نوع"
                                 value={val('direction', 'in')}
-                                onChange={(v) => set('direction', v)}
+                                onChange={(value) => {
+                                    set('direction', value);
+                                    clearCashFieldError(
+                                        'cash.movement.direction',
+                                        'direction',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.movement.direction',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.movement.direction',
+                                    'direction',
+                                )}
                                 options={[
                                     { value: 'in', label: 'دریافت' },
                                     { value: 'out', label: 'پرداخت' },
                                 ]}
                             />
                             <Field
+                                id="cash-movement-amount"
                                 label="مبلغ"
                                 type="number"
                                 value={val('amount')}
-                                onChange={(v) => set('amount', v)}
+                                onChange={(value) => {
+                                    set('amount', value);
+                                    clearCashFieldError(
+                                        'cash.movement.amount',
+                                        'amount',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.movement.amount',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.movement.amount',
+                                    'amount',
+                                )}
                                 min={0.0001}
                                 money
                                 currency={val(
@@ -5842,17 +5957,50 @@ export default function OperationsLivePage({
                                 required
                             />
                             <Field
+                                id="cash-movement-currency"
                                 label="واحد پول"
                                 value={val('currency')}
-                                onChange={(v) =>
-                                    set('currency', v.toUpperCase())
+                                onChange={(value) => {
+                                    set(
+                                        'currency',
+                                        value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                    );
+                                    clearCashFieldError(
+                                        'cash.movement.currency',
+                                        'currency',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.movement.currency',
+                                    )
                                 }
+                                error={cashFieldError(
+                                    'cash.movement.currency',
+                                    'currency',
+                                )}
                                 required
                             />
                             <SelectField
+                                id="cash-movement-category"
                                 label="دسته مالی"
                                 value={val('category_id')}
-                                onChange={(v) => set('category_id', v)}
+                                onChange={(value) => {
+                                    set('category_id', value);
+                                    clearCashFieldError(
+                                        'cash.movement.category_id',
+                                        'category_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.movement.category_id',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.movement.category_id',
+                                    'category_id',
+                                )}
                                 options={optionRows(
                                     val('direction', 'in') === 'in'
                                         ? incomeCategories
@@ -5861,9 +6009,25 @@ export default function OperationsLivePage({
                                 required
                             />
                             <Field
+                                id="cash-movement-reason"
                                 label="شرح"
                                 value={val('reason')}
-                                onChange={(v) => set('reason', v)}
+                                onChange={(value) => {
+                                    set('reason', value);
+                                    clearCashFieldError(
+                                        'cash.movement.reason',
+                                        'reason',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    cashValidation.validateField(
+                                        'cash.movement.reason',
+                                    )
+                                }
+                                error={cashFieldError(
+                                    'cash.movement.reason',
+                                    'reason',
+                                )}
                             />
                             <Button
                                 disabled={!canManageFinancials || processing}
@@ -5912,43 +6076,70 @@ export default function OperationsLivePage({
                                     render: (row) =>
                                         row.status === 'open' ? (
                                             <div className="flex items-center gap-2">
-                                                <MoneyInput
-                                                    aria-label="موجودی پایان شیفت"
-                                                    value={val(
-                                                        `close_${row.id}`,
-                                                    )}
-                                                    onValueChange={(value) =>
-                                                        set(
+                                                <div
+                                                    id={`cash-close-shift-${row.id}`}
+                                                    className="min-w-0 space-y-1"
+                                                >
+                                                    <MoneyInput
+                                                        id={`cash-close-${row.id}-closing_amount`}
+                                                        aria-label="موجودی پایان شیفت"
+                                                        aria-invalid={Boolean(
+                                                            cashFieldError(
+                                                                `cash.close.${row.id}.closing_amount`,
+                                                                'closing_amount',
+                                                            ),
+                                                        )}
+                                                        aria-describedby={
+                                                            cashFieldError(
+                                                                `cash.close.${row.id}.closing_amount`,
+                                                                'closing_amount',
+                                                            )
+                                                                ? `cash-close-${row.id}-closing_amount-error`
+                                                                : undefined
+                                                        }
+                                                        onBlur={() =>
+                                                            cashValidation.validateField(
+                                                                `cash.close.${row.id}.closing_amount`,
+                                                            )
+                                                        }
+                                                        value={val(
                                                             `close_${row.id}`,
-                                                            value,
-                                                        )
-                                                    }
-                                                    currency={
-                                                        props.workspace.currency
-                                                    }
-                                                    min="0"
-                                                    density="compact"
-                                                    placeholder="موجودی پایان"
-                                                />
+                                                        )}
+                                                        onValueChange={(value) => {
+                                                            set(
+                                                                `close_${row.id}`,
+                                                                value,
+                                                            );
+                                                            clearCashFieldError(
+                                                                `cash.close.${row.id}.closing_amount`,
+                                                                'closing_amount',
+                                                            );
+                                                        }}
+                                                        currency={
+                                                            props.workspace.currency
+                                                        }
+                                                        min="0"
+                                                        density="compact"
+                                                        placeholder="موجودی پایان"
+                                                    />
+                                                    <InputError
+                                                        id={`cash-close-${row.id}-closing_amount-error`}
+                                                        role="alert"
+                                                        message={cashFieldError(
+                                                            `cash.close.${row.id}.closing_amount`,
+                                                            'closing_amount',
+                                                        )}
+                                                    />
+                                                </div>
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
                                                     disabled={
                                                         !canManageFinancials ||
-                                                        processing ||
-                                                        !val(`close_${row.id}`)
+                                                        processing
                                                     }
                                                     onClick={() =>
-                                                        confirmAndSend(
-                                                            'شیفت صندوق بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
-                                                            `/cash-register/shifts/${row.id}/close`,
-                                                            {
-                                                                closing_amount:
-                                                                    val(
-                                                                        `close_${row.id}`,
-                                                                    ),
-                                                            },
-                                                        )
+                                                        closeCashShift(Number(row.id))
                                                     }
                                                 >
                                                     بستن شیفت
