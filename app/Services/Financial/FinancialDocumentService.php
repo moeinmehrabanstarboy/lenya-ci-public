@@ -2784,6 +2784,7 @@ class FinancialDocumentService
                 ->where('financial_account_id', $accountId)
                 ->whereBetween('transaction_date', [$periodStart, $periodEnd])
                 ->orderBy('id')
+                ->lockForUpdate()
                 ->cursor();
 
             $statementMovement = '0.0000';
@@ -3432,6 +3433,31 @@ class FinancialDocumentService
                     $fingerprint = $occurrence === 1
                         ? $baseFingerprint
                         : hash('sha256', $baseFingerprint.'|occurrence:'.$occurrence);
+
+                    $closedPeriod = DB::table('financial_bank_reconciliation_runs')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('financial_account_id', $accountId)
+                        ->whereDate('period_start', '<=', $date)
+                        ->whereDate('period_end', '>=', $date)
+                        ->exists();
+
+                    if ($closedPeriod) {
+                        $alreadyImported = DB::table('financial_bank_transactions')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('fingerprint', $fingerprint)
+                            ->exists();
+
+                        if (! $alreadyImported) {
+                            throw ValidationException::withMessages([
+                                'file' => "ردیف {$rows} تاریخ {$date} دارد و این دوره بانکی قبلاً بسته شده است؛ برای حفظ Snapshot نهایی، تراکنش جدید به دوره بسته وارد نمی‌شود.",
+                            ]);
+                        }
+
+                        $duplicates++;
+                        continue;
+                    }
 
                     $inserted = DB::table('financial_bank_transactions')->insertOrIgnore([
                         'tenant_id' => $tenant->getKey(),
