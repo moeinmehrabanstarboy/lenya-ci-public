@@ -112,6 +112,10 @@ export default function DataExchangeIndex({
         status: '',
         branch_id: '',
         search: '',
+        type: '',
+        is_active: '',
+        currency: '',
+        category_name: '',
         idempotency_key: '',
     });
     const selectedExport = exportResources[exportForm.data.resource_key];
@@ -135,6 +139,10 @@ export default function DataExchangeIndex({
         exportForm.transform((data) => ({
             ...data,
             branch_id: data.branch_id ? Number(data.branch_id) : null,
+            type: data.type || null,
+            is_active: data.is_active === '' ? null : data.is_active === 'true',
+            currency: data.currency.trim() || null,
+            category_name: data.category_name.trim() || null,
             columns:
                 exportForm.data.resource_key === 'workspace_bundle'
                     ? []
@@ -284,6 +292,10 @@ export default function DataExchangeIndex({
                                             ),
                                         );
                                         exportForm.setData('branch_id', '');
+                                        exportForm.setData('type', '');
+                                        exportForm.setData('is_active', '');
+                                        exportForm.setData('currency', '');
+                                        exportForm.setData('category_name', '');
                                         if (resourceKey === 'workspace_bundle')
                                             exportForm.setData(
                                                 'format',
@@ -391,6 +403,56 @@ export default function DataExchangeIndex({
                                     placeholder="مثلاً posted یا active"
                                 />
                             </label>
+                            {exportForm.data.resource_key === 'financial_categories' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>نوع دسته مالی</span>
+                                    <select
+                                        value={exportForm.data.type}
+                                        onChange={(e) => exportForm.setData('type', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه انواع</option>
+                                        <option value="income">درآمد</option>
+                                        <option value="expense">هزینه</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {['financial_categories', 'cost_centers', 'financial_budgets'].includes(exportForm.data.resource_key) ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت فعال بودن</span>
+                                    <select
+                                        value={exportForm.data.is_active}
+                                        onChange={(e) => exportForm.setData('is_active', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه</option>
+                                        <option value="true">فعال</option>
+                                        <option value="false">غیرفعال</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_budgets' ? (
+                                <>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز بودجه</span>
+                                        <Input
+                                            value={exportForm.data.currency}
+                                            onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً EUR"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>نام دقیق دسته هزینه</span>
+                                        <Input
+                                            value={exportForm.data.category_name}
+                                            onChange={(e) => exportForm.setData('category_name', e.target.value)}
+                                            placeholder="نام دسته"
+                                            maxLength={180}
+                                        />
+                                    </label>
+                                </>
+                            ) : null}
                             <label className="grid gap-1 text-sm md:col-span-3">
                                 <span>جست‌وجو</span>
                                 <Input
