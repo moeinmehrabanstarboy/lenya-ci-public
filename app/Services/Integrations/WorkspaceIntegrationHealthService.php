@@ -116,7 +116,7 @@ final class WorkspaceIntegrationHealthService
                 'by_status' => $importStatusCounts,
                 'stale_processing' => (int) $scope(DB::table('data_imports'))
                     ->whereIn('status', ['validating', 'processing'])
-                    ->where(function ($query) use ($staleBefore): void {
+                    ->where(function ($query) use ($dataExchangeStaleBefore): void {
                         $query->where(function ($active) use ($dataExchangeStaleBefore): void {
                             $active->whereNotNull('processing_at')
                                 ->where('processing_at', '<=', $dataExchangeStaleBefore);
