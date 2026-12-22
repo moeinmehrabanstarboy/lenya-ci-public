@@ -2639,6 +2639,36 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($domain === 'food_retail' && in_array($recordType, ['food_lot', 'food_batch'], true)) {
+            $referenceField = $recordType === 'food_lot' ? 'lot_reference' : 'batch_reference';
+            $reference = trim((string) ($details[$referenceField] ?? ''));
+
+            $duplicateReference = $reference !== '' && IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'food_retail')
+                ->where('record_type', $recordType)
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
+                ->lockForUpdate()
+                ->get(['id', 'details'])
+                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
+                    Str::lower(trim((string) ($existing->details[$referenceField] ?? '')))
+                    === Str::lower($reference)
+                );
+
+            if ($duplicateReference) {
+                throw ValidationException::withMessages([
+                    'details.'.$referenceField => $recordType === 'food_lot'
+                        ? 'شناسه محموله در این شعبه قبلاً ثبت شده است.'
+                        : 'شناسه بچ تولید در این شعبه قبلاً ثبت شده است.',
+                ]);
+            }
+        }
+
         if ($domain === 'sports_facility' && $recordType === 'attendance_entry') {
             $bookingReference = trim((string) ($details['booking_reference'] ?? ''));
             $memberReference = trim((string) ($details['member_reference'] ?? ''));
