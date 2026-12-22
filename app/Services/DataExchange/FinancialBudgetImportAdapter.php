@@ -14,12 +14,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-final class FinancialBudgetImportAdapter implements ImportAdapter
+final class FinancialBudgetImportAdapter implements ImportAdapter, PermissionAwareImportAdapter
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly CreateFinancialBudget $createBudget,
     ) {}
+
+    public function requiredPermission(): string
+    {
+        return 'finance.manage';
+    }
 
     public function key(): string
     {
