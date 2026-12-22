@@ -429,6 +429,11 @@ function ItemCard({
                                 این مرجع فقط نوع ورق و موجودی دفتری همین شعبه را تطبیق می‌دهد؛ حواله و مصرف مواد اولیه باید جداگانه در Inventory ثبت شود.
                             </p>
                         )}
+                        {item.recordType === 'support_case' && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                این اتصال فقط شناسه کالای مرجع را مشخص می‌کند؛ به‌تنهایی سابقه خرید، اعتبار ضمانت یا استحقاق تعمیر را تأیید نمی‌کند و هیچ قطعه‌ای رزرو یا مصرف نمی‌شود.
+                            </p>
+                        )}
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}

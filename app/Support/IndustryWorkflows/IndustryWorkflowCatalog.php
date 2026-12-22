@@ -687,6 +687,7 @@ final class IndustryWorkflowCatalog
                         'transitions' => ['opened' => ['triaged', 'rejected'], 'triaged' => ['awaiting_parts', 'in_service', 'rejected'], 'awaiting_parts' => ['in_service', 'rejected'], 'in_service' => ['ready', 'awaiting_parts'], 'ready' => ['closed'], 'closed' => [], 'rejected' => []],
                         'fields' => [
                             'product_name' => ['label' => 'نام کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'store_sku' => ['label' => 'SKU کالای مرجع در Store', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'serial_number' => ['label' => 'شماره سریال', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
                             'issue_summary' => ['label' => 'شرح درخواست', 'type' => 'textarea', 'required' => true, 'rules' => ['required', 'string', 'max:1200']],
                             'warranty_reference' => ['label' => 'مرجع ضمانت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],

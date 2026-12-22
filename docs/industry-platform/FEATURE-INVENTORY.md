@@ -124,3 +124,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - An optional Store SKU can identify the board/material product for a Wood/MDF production job. The read-only linked product card displays selected-branch book stock and the Store's own base unit.
 - No conversion between sheet_count and the Store unit is inferred. No reservation, material issue, stock consumption, saw/CNC instruction or journal posting occurs; the material issue reference remains separate and Inventory-owned.
 - The new field, link card and linked data require operations.view; the SKU is omitted from generic report export.
+
+
+## After-sales Store product reference — 2026-12-22
+
+- Support cases can optionally reference an active canonical Store product in the same Workspace using `store_sku`; the linked card shows product identity and selected-branch book stock only under `operations.view`.
+- This is not a warranty or purchase verification, not a serial-number-to-traceability assertion, and not a repair eligibility decision. Warranty/purchase references remain independent evidence fields; no parts reservation or stock use occurs.
+- Supplier RMA, warranty-provider APIs, SLA integration and authorized parts workflows remain open.

@@ -7666,6 +7666,158 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_after_sales_store_product_reference_is_read_only_permission_gated_and_not_warranty_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'AFTER-SALES-STORE-PRODUCT-001',
+            'name' => 'ترازوی دیجیتال نمونه',
+            'type' => 'product',
+            'unit' => 'each',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'tracking_mode' => 'none',
+            'requires_expiry_date' => false,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $warehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'AFTER-SALES-STORE-WH-01',
+            'name' => 'انبار کالای مرجع خدمات',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '15.0000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $case = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'support_case',
+            'title' => 'درخواست بررسی ترازوی دیجیتال',
+            'idempotency_key' => 'industry-workflow.after-sales.store-link.case.0001',
+            'details' => [
+                'product_name' => 'ترازوی دیجیتال نمونه',
+                'serial_number' => 'AS-SERIAL-001',
+                'issue_summary' => 'درخواست بررسی خطای نمایشگر',
+                'store_sku' => 'after-sales-store-product-001',
+            ],
+        ]);
+        $this->assertSame($productId, (int) $case->linked_product_id);
+        $this->assertEmpty($case->details['warranty_reference'] ?? null);
+        $this->assertEmpty($case->details['purchase_reference'] ?? null);
+
+        $page = $service->pageData($workspace, $branch, $owner);
+        $row = collect($page['items'])->firstWhere('id', (int) $case->getKey());
+        $this->assertSame($productId, (int) $row['linkedProduct']['id']);
+        $this->assertSame('AFTER-SALES-STORE-PRODUCT-001', $row['linkedProduct']['sku']);
+        $this->assertSame('15.0000', $row['linkedProduct']['branchOnHand']);
+
+        $report = $service->reportExportData($workspace, $branch, $owner);
+        $selectedColumns = $report['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+
+        $ownerRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->value('role');
+        $this->assertNotEmpty($ownerRole);
+        $restrictedRole = 'after.sales.workflow.without.operations.view';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $restrictedRole,
+            'name' => 'مسئول خدمات بدون مشاهده عملیات',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $restrictedRole, 'updated_at' => now()]);
+
+        $restrictedDefinition = $service->definition($workspace, $branch, $owner);
+        $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['support_case']['fields']);
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $case->getKey());
+        $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'store_sku',
+        ));
+
+        $safeEdit = $service->updateDetails(
+            $workspace,
+            $branch,
+            $case,
+            $owner,
+            ['inspection_summary' => 'بررسی اولیه بدون تأیید ضمانت ثبت شد'],
+            1,
+            'industry-workflow.after-sales.store-link.hidden-preserved.0001',
+        );
+        $this->assertSame($productId, (int) $safeEdit->linked_product_id);
+        $this->assertSame('after-sales-store-product-001', $safeEdit->details['store_sku']);
+        $this->assertEmpty($safeEdit->details['warranty_reference'] ?? null);
+        $this->assertEmpty($safeEdit->details['purchase_reference'] ?? null);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $safeEdit,
+                $owner,
+                ['store_sku' => ''],
+                2,
+                'industry-workflow.after-sales.store-link.unlink-denied.0001',
+            );
+            $this->fail('Clearing a canonical Store product reference requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $case->getKey(),
+                'linked_product_id' => $productId,
+                'revision' => 2,
+            ]);
+        }
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $ownerRole, 'updated_at' => now()]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '15.0000',
+        ]);
+    }
+
     public function test_after_sales_settings_gate_warranty_inspection_and_resolution_evidence(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');

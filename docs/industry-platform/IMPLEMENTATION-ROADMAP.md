@@ -571,3 +571,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - `operations.view` gates the field and the linked product card; workflow-only users retain a hidden link on unrelated edits and cannot clear it. Generic report export excludes the raw SKU.
 - Added regression source for cross-branch stock exclusion, role redaction, hidden-link preservation, denied unlink, CSV exclusion and unchanged Store balances. Tests remain authored only; no manual test command was run.
 - Trusted Industry Pack version advanced from `1.26.19` to `1.26.20`; 22 settings schemas retained.
+
+
+## After-sales — read-only Store product identity — 2026-12-22
+
+- Added optional `store_sku` to After-sales `support_case`, resolving to an active canonical Store product in the same tenant and Workspace. The common linked-product card displays Store identity and selected-branch book stock under `operations.view`.
+- Product identity is intentionally not treated as purchase proof, warranty evidence, entitlement, serial-number match, or repair eligibility. Warranty and purchase references remain separate evidence fields and are not inferred or auto-populated. No parts are reserved or consumed.
+- Workflow-only users cannot see the field/card; unrelated edits preserve the hidden relationship and unlinking is denied. Generic report export excludes the raw SKU.
+- Added Feature regression source for same-Workspace active product matching, absence of implied warranty/purchase evidence, report exclusion, restricted-role redaction, hidden-link preservation, denied unlink and unchanged Store balance. Tests remain authored only; no manual test command was run.
+- Trusted Industry Pack version advanced from `1.26.20` to `1.26.21`; 22 settings schemas retained.

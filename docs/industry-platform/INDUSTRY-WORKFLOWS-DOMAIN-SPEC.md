@@ -65,7 +65,7 @@ The following domains are currently registered in `IndustryWorkflowCatalog`. Pro
 | `property_agency` | Real estate agency | Property listing | Listing, visit, negotiation, reserve and close states. Contract drafting, escrow, regulated brokerage and legal workflow are not automated. |
 | `hair_salon` | Hair salon | Appointment | Service/staff booking and appointment progression. Staff commissions, payroll and customer packages require further acceptance. |
 | `car_wash` | Car wash | Service order | Queue, bay, service, quality check and delivery lifecycle; capacity-conflict and invoicing integrations remain open. |
-| `after_sales` | After-sales service | Support case | Product/serial/warranty request, awaiting parts, service, ready and close states. Supplier RMA and external warranty APIs remain open. |
+| `after_sales` | After-sales service | Support case | Product/serial/warranty request, inspection, awaiting parts, repair/replacement, ready and close states. Optional `store_sku` resolves to an active canonical Store product in the same Workspace and displays its selected-branch book stock as a product-identity reference only. The field/card require `operations.view`; the link does not imply purchase history, warranty entitlement, repair eligibility, serial traceability, parts reservation or stock consumption. Generic reports exclude the raw SKU. Supplier RMA and external warranty APIs remain open. |
 
 ## Common payload and workflow rules
 
