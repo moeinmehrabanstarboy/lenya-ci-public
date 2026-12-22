@@ -205,11 +205,19 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
         $staleWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
         $staleManualRetryWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'retrying');
+        $futureRetryWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'retrying');
         $freshWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        $futureWebhookDueAt = now()->addMinutes(30)->format('Y-m-d H:i:s');
         DB::table('api_webhook_deliveries')->where('id', $staleManualRetryWebhookId)->update([
             'attempts' => 1,
             'manual_retry_count' => 2,
             'next_attempt_at' => now()->subMinute(),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+        DB::table('api_webhook_deliveries')->where('id', $futureRetryWebhookId)->update([
+            'attempts' => 1,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => $futureWebhookDueAt,
             'updated_at' => now()->subMinutes(20),
         ]);
         DB::table('api_webhook_deliveries')->whereIn('id', [$staleWebhookId, $freshWebhookId])->update([
@@ -263,6 +271,10 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             SendWebhookDeliveryJob::class,
             fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleManualRetryWebhookId && $job->generation === 2,
         );
+        Bus::assertNotDispatched(
+            SendWebhookDeliveryJob::class,
+            fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $futureRetryWebhookId,
+        );
         Bus::assertNotDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $freshWebhookId);
         Bus::assertDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $staleImportId);
         Bus::assertNotDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $freshImportId);
@@ -304,6 +316,13 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'id' => $staleWebhookId,
             'status' => 'retrying',
             'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $futureRetryWebhookId,
+            'status' => 'retrying',
+            'attempts' => 1,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => $futureWebhookDueAt,
         ]);
         $this->assertDatabaseHas('data_imports', [
             'id' => $staleImportId,
