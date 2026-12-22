@@ -2004,3 +2004,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Regression commits: `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
 - No tests, formatter/static analysis, frontend build, DB parity, security audit, browser or WAMP acceptance were run. Consolidated validation remains deferred.
 - No merge/rebase/cherry-pick/force update or PR merge; `development` and `main` remain untouched.
+
+
+## Owner reassignment and repository governance reconciliation — 2026-12-21
+
+- The repository's prior `AGENTS.md` and branch registry treated this historical feature branch as frozen. The project owner explicitly reassigned `feature/lenya-industry-pack-platform` for continued Industry Pack work on 2026-12-21.
+- Recorded this exact, narrow owner authorization in `AGENTS.md` and `docs/coordination/branch-governance.md`; no other frozen branch was reactivated.
+- Scope remains Industry Pack only. `development` and `main` are not targets. PR #174 remains Draft/open/unmerged; its existence does not authorize merge, rebase or integration.
+- Updated `IMPLEMENTATION-ROADMAP.md` to reconcile all-domain CSV report coverage and added explicit acceptance criteria for permission-filtered export schemas, formula neutralization, nosniff and least-privilege Distribution projections.
+- Governance/documentation commits: `34b292f1bbe18a492774557bdca3598f20efef00`, `4278bce6dfe4aac11fe64fb87bc6a4fc8ba34361`, `58cd086b72d50e978702409cfcdfa74bfcd1ad06`, `13d50f94d537b71da21a51a0cbaede16d72ac542`.
+- Validation not run; exact-head test/quality phase remains deferred.
