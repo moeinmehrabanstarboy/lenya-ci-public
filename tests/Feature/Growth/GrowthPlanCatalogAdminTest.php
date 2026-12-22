@@ -109,9 +109,9 @@ class GrowthPlanCatalogAdminTest extends TestCase
 
             if (
                 ! $disabledDuringMiddleware
+                && str_starts_with(ltrim($sql), 'select')
                 && str_contains($sql, 'users')
-                && str_contains($sql, 'disabled_at')
-                && str_contains($sql, 'is null')
+                && str_contains($sql, 'where')
             ) {
                 $disabledDuringMiddleware = true;
                 DB::table('users')
