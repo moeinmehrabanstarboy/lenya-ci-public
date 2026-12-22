@@ -867,6 +867,28 @@ final class DataImportService
         string $expectedStatus,
         string $processingToken,
     ): bool {
+        $job = DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->where('status', $expectedStatus)
+            ->where('processing_token', $processingToken)
+            ->first();
+
+        if (! $job) {
+            return false;
+        }
+
+        try {
+            // Reauthorize the import owner at each batch heartbeat so account,
+            // Tenant, Workspace, role and entitlement changes stop processing.
+            $this->jobContext($job);
+        } catch (Throwable) {
+            return false;
+        } finally {
+            $this->currentTenant->set($tenant);
+        }
+
         $query = DB::table('data_imports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
