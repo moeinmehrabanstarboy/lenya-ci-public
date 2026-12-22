@@ -291,6 +291,45 @@ export default function BranchTransfersPage({
             return;
         }
 
+        if (form.data.items.length > 100) {
+            form.setError(
+                'items',
+                translate(locale, 'branchTransfers.validation.maxItems'),
+            );
+            focusFirstInvalid();
+            return;
+        }
+
+        const duplicateItemIndex = form.data.items.findIndex(
+            (item, index, items) => {
+                if (
+                    !item.product_id ||
+                    !item.source_warehouse_id ||
+                    !item.destination_warehouse_id
+                ) {
+                    return false;
+                }
+
+                return items.findIndex(
+                    (candidate) =>
+                        candidate.product_id === item.product_id &&
+                        candidate.source_warehouse_id ===
+                            item.source_warehouse_id &&
+                        candidate.destination_warehouse_id ===
+                            item.destination_warehouse_id,
+                ) !== index;
+            },
+        );
+
+        if (duplicateItemIndex >= 0) {
+            form.setError(
+                'items',
+                translate(locale, 'branchTransfers.validation.duplicateItem'),
+            );
+            focusFirstInvalid();
+            return;
+        }
+
         form.transform((data) => ({
             ...data,
             idempotency_key: crypto.randomUUID(),
@@ -341,6 +380,12 @@ export default function BranchTransfersPage({
         if (needsReason && (typeof confirmed !== 'string' || !confirmed.trim()))
             return;
         if (!needsReason && !confirmed) return;
+        if (needsReason && String(confirmed).trim().length > 2000) {
+            setNotice(
+                translate(locale, 'branchTransfers.validation.reasonMax'),
+            );
+            return;
+        }
 
         const url =
             '/branches/' +
@@ -693,7 +738,17 @@ export default function BranchTransfersPage({
                                 </div>
                             </div>
 
-                            <div className="space-y-3">
+                            <div
+                                id="branch-transfer-items"
+                                tabIndex={transferServerErrors.items ? -1 : undefined}
+                                aria-invalid={Boolean(transferServerErrors.items)}
+                                aria-describedby={
+                                    transferServerErrors.items
+                                        ? 'branch-transfer-items-error'
+                                        : undefined
+                                }
+                                className="space-y-3"
+                            >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h3 className="font-medium">
                                         {translate(
@@ -721,7 +776,18 @@ export default function BranchTransfersPage({
                                         />
                                         افزودن قلم
                                     </Button>
+                                    <span
+                                        className="text-xs text-muted-foreground"
+                                        aria-live="polite"
+                                    >
+                                        {form.data.items.length}/100
+                                    </span>
                                 </div>
+                                <InputError
+                                    id="branch-transfer-items-error"
+                                    role="alert"
+                                    message={transferServerErrors.items}
+                                />
                                 {form.data.items.map((item, index) => {
                                     const targetWarehouses =
                                         destinationWarehouses.filter(
@@ -731,10 +797,9 @@ export default function BranchTransfersPage({
                                         );
                                     const itemServerError =
                                         transferServerErrors[`items.${index}`];
-                                    const productError = itemFieldError(
-                                        index,
-                                        'product_id',
-                                    );
+                                    const productError =
+                                        itemFieldError(index, 'product_id') ??
+                                        itemServerError;
                                     const sourceWarehouseError = itemFieldError(
                                         index,
                                         'source_warehouse_id',
