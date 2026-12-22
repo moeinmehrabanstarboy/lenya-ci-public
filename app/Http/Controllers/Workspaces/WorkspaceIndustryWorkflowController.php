@@ -189,9 +189,17 @@ final class WorkspaceIndustryWorkflowController extends Controller
         $recordTypes = $export['recordTypes'];
         $detailFieldsByType = [];
         foreach ($recordTypes as $recordType => $recordDefinition) {
-            $detailFieldsByType[$recordType] = IndustryWorkflowCatalog::reportExportFields(
+            $allowlistedFields = IndustryWorkflowCatalog::reportExportFields(
                 (string) $export['domainKey'],
                 (string) $recordType,
+            );
+
+            // Apply the service's permission-filtered schema after consulting
+            // the central allowlist. Re-loading the full schema here would
+            // reintroduce fields that reportExportData intentionally removed.
+            $detailFieldsByType[$recordType] = array_intersect_key(
+                $allowlistedFields,
+                $recordDefinition['fields'] ?? [],
             );
         }
 
