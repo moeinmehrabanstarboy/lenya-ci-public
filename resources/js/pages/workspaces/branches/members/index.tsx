@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 
@@ -175,6 +176,10 @@ export default function BranchMembersPage({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.branch.member.bulk_status.update',
+                    );
                     clearSelectedMembers();
                     setNotice(
                         'عملیات گروهی انجام شد؛ نتیجه هر عضو در گزارش زیر آمده است.',
