@@ -188,6 +188,7 @@ class ManageWorkspaceRoles
         User $actor,
         string $sourceRoleKey,
         string $name,
+        ?array $requestedPermissions = null,
     ): void {
         $name = trim($name);
 
@@ -197,7 +198,7 @@ class ManageWorkspaceRoles
             ]);
         }
 
-        DB::transaction(function () use ($workspace, $tenant, $actor, $sourceRoleKey, $name): void {
+        DB::transaction(function () use ($workspace, $tenant, $actor, $sourceRoleKey, $name, $requestedPermissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
@@ -237,7 +238,9 @@ class ManageWorkspaceRoles
             $sourcePermissions = is_string($source->permissions)
                 ? json_decode($source->permissions, true)
                 : $source->permissions;
-            $permissions = $this->catalog->normalize(is_array($sourcePermissions) ? $sourcePermissions : []);
+            $permissionsToCopy = $requestedPermissions
+                ?? (is_array($sourcePermissions) ? $sourcePermissions : []);
+            $permissions = $this->catalog->normalize($permissionsToCopy);
 
             $roleKey = (string) Str::uuid();
             $roleId = DB::table('workspace_roles')->insertGetId([
