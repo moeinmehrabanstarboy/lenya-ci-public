@@ -45,13 +45,24 @@ class KnowledgeLifecycleTest extends TestCase
             (int) $workspace->getKey(),
             (int) $access->assertCanView($owner)->getKey(),
         );
+        $this->assertSame(
+            (int) $workspace->getKey(),
+            (int) $access->assertCanManage($owner)->getKey(),
+        );
 
         $tenant->subscription()->firstOrFail()->update([
             'status' => Subscription::STATUS_SUSPENDED,
         ]);
 
+        // Read access remains available to existing members of a read-only
+        // Workspace, while all AI knowledge writes must honor plan entitlements.
+        $this->assertSame(
+            (int) $workspace->getKey(),
+            (int) $access->assertCanManage($owner)->getKey(),
+        );
+
         $this->expectException(AuthorizationException::class);
-        $access->assertCanManage($owner);
+        $access->assertCanWrite($owner);
     }
 
     public function test_knowledge_write_access_rechecks_account_and_memberships_inside_transaction(): void
@@ -69,7 +80,7 @@ class KnowledgeLifecycleTest extends TestCase
             ->update(['disabled_at' => now()]);
 
         try {
-            DB::transaction(fn () => $access->assertCanManage($owner));
+            DB::transaction(fn () => $access->assertCanWrite($owner));
             $this->fail('A disabled account must fail the transactional AI knowledge access check.');
         } catch (AuthorizationException) {
             $this->assertDatabaseHas('users', [
@@ -86,7 +97,7 @@ class KnowledgeLifecycleTest extends TestCase
             ->update(['status' => 'inactive']);
 
         try {
-            DB::transaction(fn () => $access->assertCanManage($owner));
+            DB::transaction(fn () => $access->assertCanWrite($owner));
             $this->fail('An inactive Tenant membership must fail the transactional AI knowledge access check.');
         } catch (AuthorizationException) {
             $this->assertDatabaseHas('tenant_user', [
@@ -107,7 +118,7 @@ class KnowledgeLifecycleTest extends TestCase
             ->update(['status' => 'inactive']);
 
         try {
-            DB::transaction(fn () => $access->assertCanManage($owner));
+            DB::transaction(fn () => $access->assertCanWrite($owner));
             $this->fail('An inactive Workspace membership must fail the transactional AI knowledge access check.');
         } catch (AuthorizationException) {
             $this->assertDatabaseHas('workspace_user', [
