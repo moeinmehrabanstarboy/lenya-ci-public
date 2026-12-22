@@ -31,6 +31,10 @@ class ManageWorkspaceMembers
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
 
+            if ($actorMembership !== null) {
+                $this->assertCanDelegateRole($tenant, $lockedWorkspace, (string) $actorMembership->role, $role);
+            }
+
             if ($role === 'admin' && $actorMembership?->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can grant the admin role.');
             }
@@ -204,8 +208,19 @@ class ManageWorkspaceMembers
                 return false;
             }
 
-            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
-            $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
+            $roleGrantIsNew = $role !== $membership->role
+                || ($status === 'active' && $membership->status !== 'active');
+
+            if ($roleGrantIsNew) {
+                $this->assertCanDelegateRole($tenant, $lockedWorkspace, (string) $actorMembership->role, $role);
+            }
+
+            $currentPermissions = $this->workspacePermissions->permissionsFor(
+                $membership->role,
+                (int) $lockedWorkspace->getKey(),
+                (int) $tenant->getKey(),
+            );
+            $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey(), (int) $tenant->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
 
             if ($grantsAdditionalPermissions && $member->disabled_at !== null) {
@@ -390,6 +405,39 @@ class ManageWorkspaceMembers
             ->where('user_id', $user->getKey())
             ->where('status', 'active')
             ->exists();
+    }
+
+    /**
+     * Never let an administrator assign or reactivate a custom role whose
+     * effective grants exceed the administrator's own built-in role.
+     */
+    private function assertCanDelegateRole(
+        Tenant $tenant,
+        Workspace $workspace,
+        string $actorRole,
+        string $targetRole,
+    ): void {
+        if ($actorRole === 'owner') {
+            return;
+        }
+
+        $tenantId = (int) $tenant->getKey();
+        $workspaceId = (int) $workspace->getKey();
+        $actorPermissions = $this->workspacePermissions->permissionsFor(
+            $actorRole,
+            $workspaceId,
+            $tenantId,
+        );
+        $targetPermissions = $this->workspacePermissions->permissionsFor(
+            $targetRole,
+            $workspaceId,
+            $tenantId,
+        );
+        $notDelegable = array_values(array_diff($targetPermissions, $actorPermissions));
+
+        if ($notDelegable !== []) {
+            throw new AuthorizationException('نمی‌توانید نقشی را واگذار یا دوباره فعال کنید که مجوزهای آن از نقش فعلی شما بیشتر است.');
+        }
     }
 
     private function assertRole(Workspace $workspace, Tenant $tenant, string $role): void
