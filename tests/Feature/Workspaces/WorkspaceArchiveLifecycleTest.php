@@ -43,6 +43,7 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             'member',
         );
 
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
         Bus::fake();
         $endpointId = (int) DB::table('api_webhook_endpoints')->insertGetId([
             'tenant_id' => $tenant->getKey(),
