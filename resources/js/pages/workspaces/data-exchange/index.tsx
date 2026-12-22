@@ -409,7 +409,7 @@ export default function DataExchangeIndex({
     
                                 </>
                             ) : null}
-                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates'].includes(exportForm.data.resource_key) ? (
+                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates', 'financial_bank_transactions'].includes(exportForm.data.resource_key) ? (
                                 <label className="grid gap-1 text-sm">
                                     <span>وضعیت</span>
                                     <Input
@@ -425,7 +425,22 @@ export default function DataExchangeIndex({
                                 </label>
     
                             ) : null}
-                            {exportForm.data.resource_key === 'financial_cheques' ? (
+                            {exportForm.data.resource_key === 'financial_bank_transactions' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت تطبیق بانکی</span>
+                                    <select
+                                        value={exportForm.data.status}
+                                        onChange={(e) => exportForm.setData('status', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه وضعیت‌ها</option>
+                                        <option value="unmatched">تطبیق‌نشده</option>
+                                        <option value="matched">تطبیق‌شده</option>
+                                        <option value="ignored">نادیده‌گرفته‌شده</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {['financial_cheques', 'financial_bank_transactions'].includes(exportForm.data.resource_key) ? (
                                 <>
                                     <label className="grid gap-1 text-sm">
                                         <span>جهت چک</span>
@@ -440,7 +455,7 @@ export default function DataExchangeIndex({
                                         </select>
                                     </label>
                                     <label className="grid gap-1 text-sm">
-                                        <span>ارز چک</span>
+                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : 'ارز تراکنش بانکی'}</span>
                                         <Input
                                             value={exportForm.data.currency}
                                             onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
