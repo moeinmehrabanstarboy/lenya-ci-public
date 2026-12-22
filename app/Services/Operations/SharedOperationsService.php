@@ -1249,6 +1249,7 @@ class SharedOperationsService
                     'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
                     'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
                     'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+                    'minimum_margin_percent' => $policy ? (string) $policy->minimum_margin_percent : '0.00',
                     'revision' => $policy ? (int) $policy->revision : 0,
                 ];
             }
@@ -4980,6 +4981,7 @@ class SharedOperationsService
             $approvalLevelOneThreshold = '0.00';
             $approvalLevelTwoThreshold = '0.00';
             $discountPolicyRevision = null;
+            $minimumMarginPercent = '0.00';
             $discountReason = null;
 
             if ($kind === 'sale') {
@@ -4993,6 +4995,7 @@ class SharedOperationsService
                     $discountMaximum = (string) $discountPolicy->max_discount_percent;
                     $approvalLevelOneThreshold = (string) $discountPolicy->approval_level_1_threshold_percent;
                     $approvalLevelTwoThreshold = (string) $discountPolicy->approval_level_2_threshold_percent;
+                    $minimumMarginPercent = (string) $discountPolicy->minimum_margin_percent;
                     $discountPolicyRevision = (int) $discountPolicy->revision;
                 }
 
@@ -5036,6 +5039,26 @@ class SharedOperationsService
                     'items' => 'یکی از کالاها یا خدمات غیرفعال است یا به این Workspace تعلق ندارد.',
                 ]);
             }
+
+            $trackedProductIds = $kind === 'sale'
+                ? $products
+                    ->filter(static fn (object $product): bool => (bool) $product->track_inventory)
+                    ->keys()
+                    ->map(static fn ($id): int => (int) $id)
+                    ->sort()
+                    ->values()
+                : collect();
+            $stockBalances = $trackedProductIds->isEmpty()
+                ? collect()
+                : DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', $warehouse->id)
+                    ->whereIn('product_id', $trackedProductIds)
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
 
             $lines = [];
             foreach ($data['items'] as $line) {
@@ -5148,6 +5171,36 @@ class SharedOperationsService
                     $maximumAppliedDiscount = $discountPercent;
                 }
 
+                $unitCostSnapshot = null;
+                $grossMarginSnapshot = null;
+                $marginCurrency = null;
+
+                if ($kind === 'sale' && $product->track_inventory) {
+                    $balance = $stockBalances->get((int) $product->id);
+                    if ($balance !== null
+                        && $balance->average_unit_cost !== null
+                        && $balance->valuation_currency !== null
+                        && strtoupper((string) $balance->valuation_currency) === strtoupper((string) $data['currency'])) {
+                        $unitCostSnapshot = Decimal::add((string) $balance->average_unit_cost, '0');
+                        $grossMarginSnapshot = $this->grossMarginPercent($price, $unitCostSnapshot);
+                        $marginCurrency = strtoupper((string) $balance->valuation_currency);
+                    }
+
+                    if (Decimal::compare($minimumMarginPercent, '0') > 0) {
+                        if ($unitCostSnapshot === null || $grossMarginSnapshot === null || $marginCurrency === null) {
+                            throw ValidationException::withMessages([
+                                'minimum_margin_percent' => 'برای کنترل حاشیه سود این کالا، ارزش‌گذاری موجودی با همان ارز سفارش لازم است؛ ابتدا بهای میانگین موجودی را ثبت یا اصلاح کنید.',
+                            ]);
+                        }
+
+                        if (Decimal::compare($grossMarginSnapshot, $minimumMarginPercent) < 0) {
+                            throw ValidationException::withMessages([
+                                'items' => 'حاشیه سود ناخالص یکی از کالاهای موجودی‌دار از حداقل سیاست فروش Workspace کمتر است.',
+                            ]);
+                        }
+                    }
+                }
+
                 $lineRecord = [
                     'product_id' => $product->id,
                     'quantity' => $quantity,
@@ -5168,6 +5221,9 @@ class SharedOperationsService
                 if ($kind === 'sale') {
                     $lineRecord['discount_percent'] = $discountPercent;
                     $lineRecord['discount_amount'] = $discountAmount;
+                    $lineRecord['unit_cost_snapshot'] = $unitCostSnapshot;
+                    $lineRecord['gross_margin_percent_snapshot'] = $grossMarginSnapshot;
+                    $lineRecord['margin_currency'] = $marginCurrency;
                 }
                 $lines[] = $lineRecord;
             }
@@ -5218,7 +5274,10 @@ class SharedOperationsService
                 $orderValues['gross_total_amount'] = $grossTotal;
                 $orderValues['discount_total_amount'] = $discountTotal;
                 $orderValues['discount_reason'] = $hasDiscount ? $discountReason : null;
-                $orderValues['discount_policy_revision'] = $hasDiscount ? $discountPolicyRevision : null;
+                $orderValues['discount_policy_revision'] = $hasDiscount || Decimal::compare($minimumMarginPercent, '0') > 0
+                    ? $discountPolicyRevision
+                    : null;
+                $orderValues['minimum_margin_percent'] = $minimumMarginPercent;
                 $orderValues['discount_approval_required_level'] = $requiredApprovalLevel;
                 $orderValues['discount_approval_completed_level'] = 0;
                 $orderValues['discount_approval_status'] = $requiredApprovalLevel > 0
@@ -5238,6 +5297,7 @@ class SharedOperationsService
                     'gross_total_amount' => $grossTotal,
                     'discount_total_amount' => $discountTotal,
                     'discount_policy_revision' => $discountPolicyRevision,
+                    'minimum_margin_percent' => $minimumMarginPercent,
                     'discount_approval_required_level' => $requiredApprovalLevel,
                 ] : []),
             ]);
@@ -5642,6 +5702,7 @@ class SharedOperationsService
             'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
             'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
             'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+            'minimum_margin_percent' => $policy ? (string) $policy->minimum_margin_percent : '0.00',
             'revision' => $policy ? (int) $policy->revision : 0,
         ];
     }
@@ -5678,6 +5739,10 @@ class SharedOperationsService
                 $data['approval_level_2_threshold_percent'] ?? null,
                 'approval_level_2_threshold_percent',
             );
+            $minimumMargin = $this->normalizeDiscountPercent(
+                $data['minimum_margin_percent'] ?? '0.00',
+                'minimum_margin_percent',
+            );
 
             if (Decimal::compare($levelOne, $maximum) > 0
                 || Decimal::compare($levelTwo, $maximum) > 0
@@ -5698,6 +5763,7 @@ class SharedOperationsService
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'max_discount_percent' => $maximum,
+                'minimum_margin_percent' => $minimumMargin,
                 'approval_level_1_threshold_percent' => $levelOne,
                 'approval_level_2_threshold_percent' => $levelTwo,
                 'revision' => $revision,
@@ -5725,12 +5791,37 @@ class SharedOperationsService
                 $current ? (int) $current->id : $policyId,
                 [
                     'max_discount_percent' => $maximum,
+                    'minimum_margin_percent' => $minimumMargin,
                     'approval_level_1_threshold_percent' => $levelOne,
                     'approval_level_2_threshold_percent' => $levelTwo,
                     'revision' => $revision,
                 ],
             );
         });
+    }
+
+    /**
+     * Calculate gross margin percentage against a positive selling price using
+     * decimal arithmetic. Negative values are retained so below-cost pricing is
+     * never rounded up to zero.
+     */
+    private function grossMarginPercent(string $unitPrice, string $unitCost): ?string
+    {
+        if (Decimal::compare($unitPrice, '0') <= 0) {
+            return null;
+        }
+
+        $comparison = Decimal::compare($unitPrice, $unitCost);
+        if ($comparison === 0) {
+            return '0.0000';
+        }
+
+        $difference = $comparison > 0
+            ? Decimal::subtract($unitPrice, $unitCost)
+            : Decimal::subtract($unitCost, $unitPrice);
+        $margin = Decimal::multiplyDivide($difference, '100.0000', $unitPrice);
+
+        return $comparison > 0 ? $margin : '-'.$margin;
     }
 
     /**
