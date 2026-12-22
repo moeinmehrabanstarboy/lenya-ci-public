@@ -389,3 +389,11 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - The report query selects only required JSON paths (`expires_on`, `planned_quantity`, `actual_quantity`, `waste_quantity`, `unit`) and never loads complete details payloads, personal data or monetary fields.
 - Malformed legacy expiry/quantity values are counted and skipped without failing the report. A unit with no valid batch rows is not displayed.
 - The page labels values as operational summaries only; no stock availability, recipe cost, sale, valuation or ledger effect is inferred. Tests cover date windows, unit-separated exact sums, corrupt legacy rows and branch isolation. Tests are authored but remain pending final exact-head validation.
+
+
+## Food Retail branch-scoped lot and batch identifiers
+
+- `food_lot.lot_reference` and `food_batch.batch_reference` must each be unique case-insensitively within the same tenant, Workspace, branch and record type.
+- Create and edit operations recheck the canonical reference under the Workspace write lock; an edit excludes its own record from the duplicate search.
+- The same textual reference may be used by a different branch or by the other record type. A duplicate/mixed-case collision in the same branch returns a field validation error and leaves the record revision/event history unchanged.
+- Regression source covers mixed-case duplicate creates and edits for both record types and confirms the same lot reference is accepted in another branch. Tests remain deferred to exact-head validation.
