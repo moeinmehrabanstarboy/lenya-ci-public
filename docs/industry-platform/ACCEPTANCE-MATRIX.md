@@ -371,3 +371,12 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Distribution roles without `store.view` may see operational run/stop state but must not receive order references, manifest content, linked/unlinked reconciliation counts, customer references or driver identity in either the report payload or generic CSV.
 - Distribution report read projections select only route name, expected stop count, stop run reference and stop sequence for workflow-only viewers. Manifest references are selected only when Store view permission is granted. Complete stop/run JSON detail payloads are not selected for report aggregation.
 - The custom-role Feature regression exercises the real report and CSV endpoints, and checks that seeded private order/customer/driver values are absent. These regression assertions are authored but remain unexecuted until the consolidated final validation stage.
+
+
+## Food Retail canonical Store product links
+
+- Food lots and food batches may optionally resolve `store_sku` to an active `operations_products` product in the same tenant and Workspace. The workflow row stores a nullable composite-FK-backed `linked_product_id`; a missing or inactive SKU is rejected for a new link.
+- The link is a reference only. It must not create or adjust stock, reservations, purchase receipts, sales, valuation, tax or ledger entries. The Store product remains the authority for every inventory and financial effect.
+- The linked product card may show SKU, name and status only to members with `operations.view`. Its on-hand quantity is a read-only total across warehouses in the selected branch only, and must be labelled as recorded on-hand rather than available stock.
+- Members without `operations.view` must not receive `store_sku`, product details, branch stock or SKU-change event labels in page data, editable data or report CSV. They may still edit unrelated workflow fields on an already-linked lot/batch; the existing product link must remain unchanged. Creating, replacing or clearing a link requires `operations.view`.
+- Regression coverage checks canonical lot and batch links, same-Workspace SKU resolution, inactive product handling, exact selected-branch on-hand totals, report exclusion, redaction and preserving unrelated edits for workflow-only roles. Source tests are authored but not executed before final validation.
