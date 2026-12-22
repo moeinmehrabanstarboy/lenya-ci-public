@@ -26,6 +26,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
         Route::patch('/items/{item}/details', [WorkspaceIndustryWorkflowController::class, 'updateDetails'])
             ->middleware('throttle:hospitality-write')
             ->name('workspaces.industry-workflows.items.update-details');
+        Route::post('/items/{item}/delivery-lines', [WorkspaceIndustryWorkflowController::class, 'updateDeliveryLines'])
+            ->middleware('throttle:hospitality-write')
+            ->name('workspaces.industry-workflows.items.update-delivery-lines');
         Route::post('/items/{item}/transition', [WorkspaceIndustryWorkflowController::class, 'transition'])
             ->middleware('throttle:hospitality-critical')
             ->name('workspaces.industry-workflows.items.transition');
