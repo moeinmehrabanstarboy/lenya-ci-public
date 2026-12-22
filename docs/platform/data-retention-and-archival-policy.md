@@ -70,6 +70,22 @@
 5. دوره‌های فعلی Import/Export/Telemetry با اطلاع‌رسانی محصول و قرارداد پردازش داده هماهنگ شوند.
 6. مسئول هر فرآیند، مسیر استثنا، Hold، درخواست دسترسی/حذف، تأیید purge و گزارش اجرای Scheduler مشخص شود.
 
+## پیش‌نمایش پاک‌سازی Growth Tracking
+
+فرمان `growth:tracking-prune-events` پیش از حذف واقعی می‌تواند فقط تعداد رویدادهایی را که از مرز نگهداری گذشته‌اند محاسبه کند:
+
+```bash
+php artisan growth:tracking-prune-events --dry-run
+```
+
+برای بررسی یک بازه مشخص:
+
+```bash
+php artisan growth:tracking-prune-events --days=365 --dry-run
+```
+
+این حالت هیچ رکوردی را تغییر یا حذف نمی‌کند. پس از بررسی خروجی و تأیید مسئول نگهداری داده، اجرای بدون `--dry-run` حذف batch-limited را انجام می‌دهد. مقدار `days` همچنان بین ۳۰ تا ۷۳۰ روز و اندازه batch بین ۱۰۰ تا ۵۰۰۰ محدود می‌شود.
+
 ## ۷. تغییرات این مأموریت
 
 - افزوده‌شدن `PruneGrowthTrackingEvents` برای داده‌های ناشناس‌شده Growth Tracking، با پیش‌فرض ۳۶۵ روز و batch قابل کنترل.
