@@ -47,6 +47,15 @@ final class ReviewAccountDeletionRequest
                 throw new AuthorizationException('Disabled accounts cannot review deletion requests.');
             }
 
+            $platformAdminIds = config('growth.platform_admin_ids', []);
+
+            if (
+                ! is_array($platformAdminIds)
+                || ! in_array((int) $lockedReviewer->getKey(), $platformAdminIds, true)
+            ) {
+                throw new AuthorizationException('Only an allowlisted platform administrator can review account-deletion requests.');
+            }
+
             $locked = AccountDeletionRequest::query()
                 ->whereKey($request->getKey())
                 ->lockForUpdate()

@@ -101,6 +101,40 @@ class AccountDeletionRequestTest extends TestCase
         }
     }
 
+    public function test_non_allowlisted_user_cannot_review_a_deletion_request_through_the_service(): void
+    {
+        $subject = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($subject);
+        $this->actingAs($subject)
+            ->delete(route('profile.destroy'), ['password' => 'password']);
+
+        $request = AccountDeletionRequest::query()
+            ->where('user_id', $subject->getKey())
+            ->firstOrFail();
+
+        $nonAdmin = User::factory()->create();
+        config()->set('growth.platform_admin_ids', []);
+
+        try {
+            app(\App\Services\Identity\ReviewAccountDeletionRequest::class)->execute(
+                $request,
+                $nonAdmin,
+                'in_review',
+                'Direct service call should be denied.',
+            );
+            $this->fail('A non-allowlisted user must not review deletion requests through the service.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseHas('account_deletion_requests', [
+                'id' => $request->getKey(),
+                'status' => 'pending',
+            ]);
+            $this->assertDatabaseMissing('account_deletion_request_events', [
+                'account_deletion_request_id' => $request->getKey(),
+                'event_key' => 'in_review',
+            ]);
+        }
+    }
+
     public function test_rejected_request_is_visible_as_closed_and_user_can_submit_a_new_request(): void
     {
         $user = User::factory()->create();
