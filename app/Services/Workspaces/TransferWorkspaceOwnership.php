@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,6 +32,50 @@ class TransferWorkspaceOwnership
         }
 
         return DB::transaction(function () use ($workspace, $tenant, $actor, $newOwner): WorkspaceOwnershipTransfer {
+            $userIds = [(int) $actor->getKey(), (int) $newOwner->getKey()];
+            sort($userIds);
+
+            $accounts = DB::table('users')
+                ->whereIn('id', $userIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'disabled_at'])
+                ->keyBy('id');
+
+            $actorAccount = $accounts->get($actor->getKey());
+            $targetAccount = $accounts->get($newOwner->getKey());
+
+            if (! $actorAccount || $actorAccount->disabled_at !== null) {
+                throw new AuthorizationException('Disabled or unavailable accounts cannot transfer Workspace ownership.');
+            }
+
+            if (! $targetAccount || $targetAccount->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'owner' => 'حساب مالک جدید باید فعال باشد.',
+                ]);
+            }
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', $userIds)
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get(['user_id', 'status'])
+                ->keyBy('user_id');
+
+            $actorTenantMembership = $tenantMemberships->get($actor->getKey());
+            $targetTenantMembership = $tenantMemberships->get($newOwner->getKey());
+
+            if (! $actorTenantMembership || $actorTenantMembership->status !== 'active') {
+                throw new AuthorizationException('The current owner must have active Tenant membership.');
+            }
+
+            if (! $targetTenantMembership || $targetTenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'owner' => 'مالک جدید باید عضو فعال همین Tenant باشد.',
+                ]);
+            }
+
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -66,17 +111,6 @@ class TransferWorkspaceOwnership
             ) {
                 throw ValidationException::withMessages([
                     'owner' => 'مالک جدید باید عضو فعال همین فضای کاری باشد.',
-                ]);
-            }
-
-            $targetBelongsToTenant = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $newOwner->getKey())
-                ->exists();
-
-            if (! $targetBelongsToTenant) {
-                throw ValidationException::withMessages([
-                    'owner' => 'مالک جدید باید عضو فعال همین حساب باشد.',
                 ]);
             }
 
