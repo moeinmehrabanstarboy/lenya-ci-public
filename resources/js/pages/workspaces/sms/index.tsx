@@ -277,6 +277,9 @@ function UnknownOutcomeResolutionForm({
                 {form.errors.resolution ? (
                     <p className="text-xs text-destructive">{form.errors.resolution}</p>
                 ) : null}
+                {form.errors.message ? (
+                    <p className="text-xs text-destructive">{form.errors.message}</p>
+                ) : null}
             </div>
             <Button type="submit" size="sm" disabled={form.processing}>
                 {form.processing ? 'در حال ثبت…' : 'ثبت نتیجه بررسی‌شده'}
