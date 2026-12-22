@@ -5421,6 +5421,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.selectOption': 'Choisir une option',
         'ai.requiredField': 'Ce champ est obligatoire.',
         'ai.requiredFieldsSummary':
+            '{count} champs obligatoires restent à compléter.',
         'tenant.members.title': 'Gérer les membres du compte',
         'tenant.members.description': 'Gérez les membres de ce Tenant. La suspension ne supprime pas l’historique des adhésions aux espaces de travail ou aux succursales.',
         'tenant.members.active': 'Actif',
@@ -5432,7 +5433,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.empty': 'Aucun membre à afficher.',
         'tenant.members.owner': 'Propriétaire du compte',
         'tenant.members.member': 'Membre du compte',
-            '{count} champs obligatoires restent à compléter.',
         'ai.reviewRequiredFields':
             'Complétez les champs signalés avant de demander un aperçu.',
         'ai.saveDraft': 'Enregistrer le brouillon',
