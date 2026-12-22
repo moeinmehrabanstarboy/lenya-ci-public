@@ -3274,3 +3274,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added form, server-owned catalog, report allowlist, regression assertions and acceptance criteria; bumped the trusted Industry Pack version to `1.26.3`. Source inventory: 66 Industry Workflow Feature tests, 18 Workflow Catalog Unit tests and 37 Registry Unit tests. These were not executed.
 - No tests, formatting/static/frontend, MySQL, dependency audit, browser or WAMP validation was run. All consolidated testing remains deferred.
 - `development` and `main` remain untouched; PR #174 remains Draft and unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — Food Retail canonical Store product links — 2026-12-21
+
+- All implementation remains on `feature/lenya-industry-pack-platform`; feature head before this append: `7a9b9ac80438a98c213e21832a97153ca2b06c5c`.
+- Added optional canonical SKU links for Food Retail lots and batches, backed by a nullable tenant/Workspace composite-FK field on Industry workflow items. The resolver only accepts active Store products in the same tenant and Workspace.
+- `operations.view` gates product link creation/change/removal and all product metadata. Without it, SKU fields, detail values, linked product cards, stock and SKU-change history labels are redacted. Existing links survive unrelated workflow edits by workflow managers lacking Store visibility; attempted unlink/relink is denied.
+- Linked product cards include a read-only recorded on-hand sum from warehouses in the currently selected branch only. This is not available-to-promise; no stock, receipt, reservation, sales, valuation or ledger mutation occurs in the Industry workflow service.
+- Added Feature/Unit source coverage for food lot and batch linking, inactive products, selected-branch stock isolation, report exclusion, role redaction, denied link changes and unrelated edits with an existing link. Counts: 67 Feature, 18 Workflow Catalog Unit, 37 Registry Unit methods/attributes. Not executed locally.
+- Industry Pack version bumped to `1.26.4`; domain spec, gap matrix, acceptance matrix and roadmap updated. See `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` for commit inventory.
+- No manual PHPUnit/Pint/static/frontend/MySQL/browser/WAMP checks run. GitHub push workflows at exact head `7a9b9ac80438a98c213e21832a97153ca2b06c5c`: operations-mysql/security-audit in progress; tests pending at checkpoint time.
+- Latest observed development SHA: `56debb2442f9e1c9c27b26a1cc4fffbab7897773`; main SHA: `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified by this work. PR #174 is Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
