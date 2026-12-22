@@ -847,6 +847,64 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_admin_cannot_reactivate_member_with_custom_permissions_the_admin_does_not_hold(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش تولید ویژه',
+            ['manufacturing.manage'],
+        );
+
+        $roleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش تولید ویژه')
+            ->value('role_key');
+
+        $admin = $this->addMember($tenant, $workspace, 'reactivation-admin', 'admin');
+        $member = $this->addMember($tenant, $workspace, 'reactivation-member', 'member');
+
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+            $roleKey,
+            'active',
+        );
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $workspace,
+                $tenant,
+                $admin,
+                $member,
+                $roleKey,
+                'active',
+            );
+            $this->fail('Reactivation must not restore permissions outside the actor grant set.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => $roleKey,
+                'status' => 'inactive',
+            ]);
+        }
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
