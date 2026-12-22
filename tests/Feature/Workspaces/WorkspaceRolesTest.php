@@ -751,6 +751,102 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_admin_cannot_delegate_owner_only_custom_permissions_through_members_or_invitations(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر تولید',
+            ['manufacturing.manage'],
+        );
+
+        $roleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مدیر تولید')
+            ->value('role_key');
+
+        $this->assertNotSame('', $roleKey);
+        $this->assertFalse(app(WorkspacePermission::class)->allows('admin', 'manufacturing.manage'));
+
+        $admin = $this->addMember($tenant, $workspace, 'delegation-admin', 'admin');
+        $member = $this->addMember($tenant, $workspace, 'delegation-member', 'member');
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.members.store', $workspace), [
+                'email' => 'delegated-invite@example.com',
+                'role' => $roleKey,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'delegated-invite@example.com',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.members.update', [$workspace, $member]), [
+                'role' => $roleKey,
+                'status' => 'active',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $directAddCandidate = User::factory()->create([
+            'email' => 'direct-add-candidate@example.com',
+        ]);
+        $tenant->users()->attach($directAddCandidate->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $admin,
+                $directAddCandidate->email,
+                $roleKey,
+            );
+            $this->fail('An administrator must not add a member with a permission outside their own grant set.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $directAddCandidate->getKey(),
+            ]);
+        }
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.members.update', [$workspace, $member]), [
+                'role' => $roleKey,
+                'status' => 'active',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
