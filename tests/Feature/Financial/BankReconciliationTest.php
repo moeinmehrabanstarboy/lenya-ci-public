@@ -16,6 +16,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -296,6 +297,64 @@ class BankReconciliationTest extends TestCase
                 'matched_ledger_entry_id' => null,
             ]);
         }
+    }
+
+    public function test_tenant_suspension_after_preflight_blocks_bank_transaction_ignore(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            now($timezone)->toDateString().',19.0000,USD,تراکنش برای آزمون تعلیق,REF-SUSPEND-RACE',
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-suspend-race.csv', $csv),
+            (int) $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $membershipSuspended = false;
+        DB::listen(function (QueryExecuted $query) use (&$membershipSuspended, $tenant, $owner): void {
+            if ($membershipSuspended || ! str_contains(strtolower($query->sql), 'workspace_user')) {
+                return;
+            }
+
+            $membershipSuspended = true;
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update(['status' => 'suspended']);
+        });
+
+        try {
+            $documents->ignoreBankTransaction(
+                (int) $workspace->getKey(),
+                $bankTransactionId,
+                $owner,
+                'نباید با عضویت تعلیق‌شده ثبت شود.',
+            );
+            $this->fail('Tenant suspension after preflight must block the bank transaction mutation.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            // The transaction-boundary scope check must see the current membership state.
+        }
+
+        $this->assertTrue($membershipSuspended);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'unmatched',
+            'last_ignored_by' => null,
+        ]);
     }
 
     public function test_ignored_bank_transaction_can_be_restored_with_complete_audit_history(): void
