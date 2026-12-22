@@ -409,7 +409,7 @@ export default function DataExchangeIndex({
     
                                 </>
                             ) : null}
-                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates', 'financial_bank_transactions', 'financial_bank_reconciliation_runs'].includes(exportForm.data.resource_key) ? (
+                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets'].includes(exportForm.data.resource_key) ? (
                                 <label className="grid gap-1 text-sm">
                                     <span>وضعیت</span>
                                     <Input
@@ -440,7 +440,7 @@ export default function DataExchangeIndex({
                                     </select>
                                 </label>
                             ) : null}
-                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs'].includes(exportForm.data.resource_key) ? (
+                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets'].includes(exportForm.data.resource_key) ? (
                                 <>
                                     {exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? (
                                 <label className="grid gap-1 text-sm">
@@ -453,6 +453,22 @@ export default function DataExchangeIndex({
                                         <option value="">همه دوره‌ها</option>
                                         <option value="closed_balanced">بسته‌شده و متوازن</option>
                                         <option value="closed_with_discrepancy">بسته‌شده با مغایرت</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {exportForm.data.resource_key === 'fixed_assets' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت دارایی ثابت</span>
+                                    <select
+                                        value={exportForm.data.status}
+                                        onChange={(e) => exportForm.setData('status', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه وضعیت‌ها</option>
+                                        <option value="active">فعال</option>
+                                        <option value="idle">بدون استفاده</option>
+                                        <option value="maintenance">در حال تعمیر</option>
+                                        <option value="disposed">اسقاط‌شده</option>
                                     </select>
                                 </label>
                             ) : null}
@@ -471,7 +487,7 @@ export default function DataExchangeIndex({
                                         </label>
                                     ) : null}
                                     <label className="grid gap-1 text-sm">
-                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : 'ارز دوره تطبیق')}</span>
+                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : (exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? 'ارز دوره تطبیق' : 'ارز دارایی'))}</span>
                                         <Input
                                             value={exportForm.data.currency}
                                             onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
