@@ -1979,3 +1979,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No PHPUnit, Pint/static, frontend, DB parity, dependency/security audit, browser or WAMP validation was run. Consolidated tests remain deferred.
 - Next: continue defensive authorization/data-projection review across specialist report/export endpoints, then complete policy-independent operational gaps.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge.
+
+
+## Distribution report least-privilege projection hardening — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Generic workflow CSV detail keys now intersect the catalog allowlist with the permission-filtered record schema produced by the service. This prevents a controller-side catalog lookup from reintroducing Distribution order references after `store.view` redaction.
+- The Distribution report aggregate no longer loads full `details` JSON for recent runs or stops. It selects only route name, expected stop count, stop run reference and sequence; manifest references are selected only for users with Store view permission. Driver/customer fields and order-reference payloads are not included in the workflow-only read projection.
+- The custom-role regression now checks the generic CSV and serialized report payload for order, customer and driver data leakage. Tests remain authored and unexecuted.
+- Implementation commits: `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `f7b7d0674f89c802e65f24352b817fd0bee2e0d1`, `e2e97a38c0531571f9ea938d082cc66edb217a66`; regression commits: `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
+- Source inspection confirms no full `runItem->details`, `stopItem->details` or `runStop->details` references remain in the report projection. No tests were run.
+- No PHPUnit/Pint/static/frontend/DB parity/security/browser/WAMP validation was executed; consolidated validation remains deferred.
+- Next: continue the same role-by-route and data-projection audit for specialist exports, then close remaining policy-independent operational gaps.
+- `development` and `main` untouched; no merge/rebase/cherry-pick/force update or PR merge.
