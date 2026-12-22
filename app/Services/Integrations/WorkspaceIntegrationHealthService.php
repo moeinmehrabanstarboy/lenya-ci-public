@@ -31,6 +31,8 @@ final class WorkspaceIntegrationHealthService
         $now = now();
         $staleBefore = $now->copy()->subMinutes(15);
         $smsRetryStaleBefore = $now->copy()->subMinutes(80);
+        // Data Exchange recovery commands use a one-hour worker lease window.
+        $dataExchangeStaleBefore = $now->copy()->subHour();
 
         $scope = fn ($query) => $query
             ->where('tenant_id', $tenant->getKey())
@@ -115,12 +117,12 @@ final class WorkspaceIntegrationHealthService
                 'stale_processing' => (int) $scope(DB::table('data_imports'))
                     ->whereIn('status', ['validating', 'processing'])
                     ->where(function ($query) use ($staleBefore): void {
-                        $query->where(function ($active) use ($staleBefore): void {
+                        $query->where(function ($active) use ($dataExchangeStaleBefore): void {
                             $active->whereNotNull('processing_at')
-                                ->where('processing_at', '<=', $staleBefore);
-                        })->orWhere(function ($unclaimed) use ($staleBefore): void {
+                                ->where('processing_at', '<=', $dataExchangeStaleBefore);
+                        })->orWhere(function ($unclaimed) use ($dataExchangeStaleBefore): void {
                             $unclaimed->whereNull('processing_at')
-                                ->where('updated_at', '<=', $staleBefore);
+                                ->where('updated_at', '<=', $dataExchangeStaleBefore);
                         });
                     })
                     ->count(),
@@ -129,12 +131,12 @@ final class WorkspaceIntegrationHealthService
                 'by_status' => $exportStatusCounts,
                 'stale_queued' => (int) $scope(DB::table('data_exports'))
                     ->where('status', 'queued')
-                    ->where('updated_at', '<=', $staleBefore)
+                    ->where('updated_at', '<=', $dataExchangeStaleBefore)
                     ->count(),
                 'stale_processing' => (int) $scope(DB::table('data_exports'))
                     ->where('status', 'processing')
                     ->whereNotNull('processing_at')
-                    ->where('processing_at', '<=', $staleBefore)
+                    ->where('processing_at', '<=', $dataExchangeStaleBefore)
                     ->count(),
             ],
         ];
