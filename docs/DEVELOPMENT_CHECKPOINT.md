@@ -3322,3 +3322,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Trusted pack version is `1.26.6`. No local tests, formatting/static/frontend, MySQL migration, dependency audit, browser or WAMP validation was run; exact-head Actions lookup for the checkpoint head had no workflow runs or commit statuses. Testing remains for the final consolidated phase.
 - Current comparison: 1,455 ahead / 2,644 behind development, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` observed at `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched.
 - PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — Catering event and food-safety analytics — 2026-12-21
+
+- Continued only on `feature/lenya-industry-pack-platform`; source head before checkpoint append: `f9f64f5a968aade1fe3e4031af85fee0275d1db8`.
+- Added branch-scoped Catering report metrics for total orders, past incomplete events, upcoming event windows (7 and 8–30 days), missing/invalid event dates, missing food-safety references and total planned guests. Invalid historical guest counts are counted and skipped.
+- The report selects only status, event date, guest count and food-safety reference JSON paths. It never selects the service location, customer/contact identity, menu detail, full record details or money. The guest sum is explicitly planned volume, not attendance.
+- Added Persian report UI and Feature regression source including other-branch isolation and corrupt legacy row handling.
+- Trusted Industry Pack schema version is now `1.26.7`. Authored source inventory: 70 Feature, 18 Workflow Catalog Unit and 37 Registry Unit methods/attributes. No test was executed.
+- Exact-head GitHub Actions/status lookup for `f9f64f5a968aade1fe3e4031af85fee0275d1db8` had zero runs/statuses. No local PHPUnit, formatter/static/frontend, MySQL, dependency, security, browser or WAMP validation was run; consolidated checks remain deferred.
+- Comparison: 1,466 ahead / 2,644 behind development; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` at `96f0c501fe05f650dbc23b50f427153a7721f0b8`, `main` at `0339f608ea3055254128e7008210a1311838a14d`; both untouched. PR #174 remains Draft/open/unmerged.
