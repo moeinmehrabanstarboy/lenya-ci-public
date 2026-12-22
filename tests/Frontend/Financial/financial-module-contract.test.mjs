@@ -156,12 +156,12 @@ await test('payroll corrections and slips use active-locale date-time formatting
 });
 
 await test('cheque status transitions are confirmed, guarded, localized and tracked on success', async () => {
-    const [page, locale, catalog, routes] = await Promise.all([
+    const [page, locale, catalog, routes] = [
         read('resources/js/pages/workspaces/cheques/index.tsx'),
         read('resources/js/lib/locale.ts'),
         read('app/Support/PlatformIntelligence/PlatformFeatureCatalog.php'),
         read('routes/advanced-finance.php'),
-    ]);
+    ];
 
     const transition =
         page
