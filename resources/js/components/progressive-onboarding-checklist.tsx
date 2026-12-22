@@ -8,7 +8,7 @@ import {
     Clock3,
     Sparkles,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
@@ -74,9 +74,31 @@ export default function ProgressiveOnboardingChecklist() {
         { style: 'percent', maximumFractionDigits: 0 },
     );
     const serverStatuses = props.uxPreferences?.onboardingChecklist ?? {};
+    const lastServerStatuses = useRef(serverStatuses);
     const [statuses, setStatuses] = useState<StepStatus>(serverStatuses);
     const [pendingStep, setPendingStep] = useState<StepId | null>(null);
     const [message, setMessage] = useState('');
+
+    useEffect(() => {
+        if (lastServerStatuses.current === serverStatuses) {
+            return;
+        }
+
+        lastServerStatuses.current = serverStatuses;
+        setStatuses((current) => {
+            const next = { ...serverStatuses };
+
+            if (pendingStep !== null) {
+                if (current[pendingStep] === undefined) {
+                    delete next[pendingStep];
+                } else {
+                    next[pendingStep] = current[pendingStep];
+                }
+            }
+
+            return next;
+        });
+    }, [serverStatuses, pendingStep]);
 
     useEffect(() => {
         const handleCompleted = (event: Event) => {
