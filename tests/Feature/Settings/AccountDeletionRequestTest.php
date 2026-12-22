@@ -101,6 +101,57 @@ class AccountDeletionRequestTest extends TestCase
         }
     }
 
+    public function test_rejected_request_is_visible_as_closed_and_user_can_submit_a_new_request(): void
+    {
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'));
+
+        $firstRequest = AccountDeletionRequest::query()
+            ->where('user_id', $user->getKey())
+            ->firstOrFail();
+
+        $admin = User::factory()->create();
+        config()->set('growth.platform_admin_ids', [(int) $admin->getKey()]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.account-deletion-requests.review', $firstRequest), [
+                'decision' => 'in_review',
+                'review_note' => 'بررسی اولیه',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.account-deletion-requests.review', $firstRequest), [
+                'decision' => 'rejected',
+                'review_note' => 'اطلاعات لازم برای ادامه درخواست کامل نیست.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $firstRequest->getKey(),
+            'status' => 'rejected',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('accountDeletionRequest', null)
+                ->where('canDeleteAccount', true)
+                ->where('deletionRequiresReview', true));
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('status', 'account-deletion-requested');
+
+        $this->assertDatabaseCount('account_deletion_requests', 2);
+    }
+
     public function test_platform_admin_can_review_request_without_deleting_or_disabling_the_account(): void
     {
         $user = User::factory()->create();

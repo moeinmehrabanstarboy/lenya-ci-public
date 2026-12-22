@@ -35,7 +35,9 @@ class ProfileUpdateTest extends TestCase
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
-                ->where('canDeleteAccount', false),
+                ->where('canDeleteAccount', true)
+                ->where('deletionRequiresReview', true)
+                ->where('accountDeletionRequest', null),
             );
     }
 
@@ -148,9 +150,14 @@ class ProfileUpdateTest extends TestCase
                 'password' => 'password',
             ])
             ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'account-deletion-requested');
 
         $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'user_id' => $user->getKey(),
+            'status' => 'pending',
+        ]);
         $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
         $this->assertDatabaseHas('tenants', ['id' => $tenant->getKey()]);
         $this->assertDatabaseHas('tenant_user', [
@@ -210,9 +217,14 @@ class ProfileUpdateTest extends TestCase
                 'password' => 'password',
             ])
             ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'account-deletion-requested');
 
         $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'user_id' => $user->getKey(),
+            'status' => 'pending',
+        ]);
         $this->assertDatabaseHas('tenant_user', [
             'tenant_id' => $tenant->getKey(),
             'user_id' => $user->getKey(),
@@ -236,9 +248,14 @@ class ProfileUpdateTest extends TestCase
                 'password' => 'password',
             ])
             ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'account-deletion-requested');
 
         $this->assertAuthenticatedAs($personalOwner);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'user_id' => $personalOwner->getKey(),
+            'status' => 'pending',
+        ]);
         $this->assertDatabaseHas('tenants', [
             'id' => $tenant->getKey(),
             'personal_owner_id' => $personalOwner->getKey(),

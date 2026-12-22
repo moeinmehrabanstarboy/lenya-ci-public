@@ -111,6 +111,8 @@ final class AiRequestIdentityAccessTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        app(CurrentTenant::class)->set($tenant);
+
         $workspace = Workspace::query()->create([
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
@@ -129,7 +131,6 @@ final class AiRequestIdentityAccessTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        app(CurrentTenant::class)->set($tenant);
         app(CurrentWorkspace::class)->set($workspace);
 
         $conversation = AiConversation::query()->create([

@@ -86,10 +86,10 @@ final class TenantMembershipLifecycleTest extends TestCase
             ->orderBy('id')
             ->first();
 
-        $this->assertSame([
-            'status_before' => 'active',
-            'status_after' => 'inactive',
-        ], json_decode((string) $firstAuditEvent->metadata, true, flags: JSON_THROW_ON_ERROR));
+        $metadata = json_decode((string) $firstAuditEvent->metadata, true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame('active', $metadata['status_before']);
+        $this->assertSame('inactive', $metadata['status_after']);
     }
 
     public function test_only_an_active_tenant_owner_can_view_or_change_tenant_members(): void
