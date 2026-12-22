@@ -271,7 +271,14 @@ class ProfileController extends Controller
                 throw ValidationException::withMessages([
                     'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
                 ]);
+            }            if ($activeDeletionRequest?->status === AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION) {
+                $activeDeletionRequest->forceFill([
+                    'status' => AccountDeletionRequest::STATUS_COMPLETED,
+                    'completed_at' => now(),
+                ])->save();
             }
+
+
 
             $lockedUser->delete();
         });
