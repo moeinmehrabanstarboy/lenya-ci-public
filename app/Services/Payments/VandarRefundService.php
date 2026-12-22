@@ -305,13 +305,17 @@ class VandarRefundService
                 && $failedCount === 0
                 && $completedAmount === (int) $payment->amount;
             $hasFailure = $failedCount > 0;
+            $resolvedTotalMismatch = $allResolved
+                && ! $hasFailure
+                && $completedAmount !== (int) $payment->amount;
+            $requiresManualReview = $hasFailure || $resolvedTotalMismatch;
 
             $nextStatus = $allRefunded
                 ? 'refunded'
-                : ($hasFailure ? 'refund_failed' : 'refund_pending');
+                : ($requiresManualReview ? 'refund_failed' : 'refund_pending');
             $providerStatus = $allRefunded
                 ? 'completed'
-                : ($hasFailure ? 'manual_review_required' : 'partially_confirmed');
+                : ($requiresManualReview ? 'manual_review_required' : 'partially_confirmed');
 
             $previousPaymentStatus = (string) $payment->status;
             $updatedSnapshot = [
@@ -323,6 +327,7 @@ class VandarRefundService
                 'refund_provider_callback_received_at' => $occurredAt->toIso8601String(),
                 ...($allRefunded ? ['refund_provider_completed_at' => $occurredAt->toIso8601String()] : []),
                 ...($hasFailure ? ['refund_provider_manual_review_reason' => 'one_or_more_refund_items_failed'] : []),
+                ...($resolvedTotalMismatch ? ['refund_provider_manual_review_reason' => 'resolved_refund_total_mismatch'] : []),
             ];
 
             $payment->forceFill([
