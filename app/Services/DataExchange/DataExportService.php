@@ -347,7 +347,7 @@ final class DataExportService
         }
 
         if (filled($filters['branch_id'] ?? null)
-            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'workspace_bundle'], true)) {
+            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'workspace_bundle'], true)) {
             throw ValidationException::withMessages([
                 'branch_id' => 'این منبع مالکیت شعبه‌ای ندارد؛ خروجی آن فقط در سطح کل فضای کاری قابل تهیه است.',
             ]);
