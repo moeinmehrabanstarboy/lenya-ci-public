@@ -115,6 +115,28 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $sportsBookingFields = array_keys(IndustryWorkflowCatalog::forRecordType('sports_facility', 'facility_booking')['fields']);
         $this->assertContains('booking_reference', $sportsBookingFields);
         $this->assertContains('attendance_reference', $sportsBookingFields);
+
+        $sportsAttendance = IndustryWorkflowCatalog::forRecordType('sports_facility', 'attendance_entry');
+        $sportsAttendanceFields = array_keys($sportsAttendance['fields']);
+        $this->assertContains('booking_reference', $sportsAttendanceFields);
+        $this->assertContains('member_reference', $sportsAttendanceFields);
+        $this->assertContains('attendance_date', $sportsAttendanceFields);
+        $this->assertContains('attendance_result', $sportsAttendanceFields);
+        $this->assertSame([], $sportsAttendance['transitions']['recorded']);
+        $this->assertSame(
+            ['prohibited'],
+            IndustryWorkflowCatalog::createRules('sports_facility', 'attendance_entry')['title'],
+        );
+        $this->assertSame(
+            ['prohibited'],
+            IndustryWorkflowCatalog::createRules('sports_facility', 'attendance_entry')['contact_name'],
+        );
+        $attendanceExportFields = IndustryWorkflowCatalog::reportExportFields('sports_facility', 'attendance_entry');
+        $this->assertArrayHasKey('booking_reference', $attendanceExportFields);
+        $this->assertArrayHasKey('attendance_date', $attendanceExportFields);
+        $this->assertArrayHasKey('attendance_result', $attendanceExportFields);
+        $this->assertArrayNotHasKey('member_reference', $attendanceExportFields);
+
         $beautyFields = array_keys(IndustryWorkflowCatalog::forRecordType('beauty_clinic', 'appointment')['fields']);
         $this->assertContains('consent_reference', $beautyFields);
         $this->assertContains('service_completion_reference', $beautyFields);
