@@ -18,88 +18,101 @@ class PruneGrowthMediaAssets extends Command
 
     protected $description = 'Delete expired private Growth media assets and record the retention audit.';
 
-    public function handle(ServerUploadQuota $uploadQuota): int
-    {
+    public function handle(
+        ServerUploadQuota $uploadQuota,
+        RecordRetentionRunStatus $runStatus,
+    ): int {
         $limit = max(1, min(500, (int) $this->option('limit')));
-        $assetIds = GrowthMediaAsset::query()
-            ->whereNotNull('retention_until')
-            ->where('retention_until', '<=', now())
-            ->orderBy('id')
-            ->limit($limit)
-            ->pluck('id');
-
-        if ($this->option('dry-run')) {
-            $eligible = 0;
-            $candidateCount = $assetIds->count();
-
-            foreach ($assetIds as $assetId) {
-                $asset = GrowthMediaAsset::query()->find($assetId);
-                if (! $asset
-                    || $asset->retention_until === null
-                    || $asset->retention_until->isFuture()
-                    || ! $this->isPrivateMediaPath($asset)
-                    || $this->hasPublishedReference($asset)) {
-                    continue;
-                }
-
-                $eligible++;
-            }
-
-            $this->info("Dry run: {$eligible} of {$candidateCount} selected expired Growth media asset(s) are eligible for pruning; no files or records were deleted.");
-
-            return self::SUCCESS;
-        }
-
+        $dryRun = (bool) $this->option('dry-run');
+        $runId = $runStatus->start('growth_media_assets', $dryRun, null, $limit);
+        $candidateCount = 0;
+        $eligible = 0;
         $pruned = 0;
 
-        foreach ($assetIds as $assetId) {
-            DB::transaction(function () use ($assetId, &$pruned, $uploadQuota): void {
-                $uploadQuota->lockForMutation();
-                $asset = GrowthMediaAsset::query()->lockForUpdate()->find($assetId);
-                if (! $asset || $asset->retention_until === null || $asset->retention_until->isFuture()) {
-                    return;
+        try {
+            $assetIds = GrowthMediaAsset::query()
+                ->whereNotNull('retention_until')
+                ->where('retention_until', '<=', now())
+                ->orderBy('id')
+                ->limit($limit)
+                ->pluck('id');
+            $candidateCount = $assetIds->count();
+
+            if ($dryRun) {
+                foreach ($assetIds as $assetId) {
+                    $asset = GrowthMediaAsset::query()->find($assetId);
+                    if (! $asset
+                        || $asset->retention_until === null
+                        || $asset->retention_until->isFuture()
+                        || ! $this->isPrivateMediaPath($asset)
+                        || $this->hasPublishedReference($asset)) {
+                        continue;
+                    }
+
+                    $eligible++;
                 }
 
-                if ($this->hasPublishedReference($asset)) {
-                    $this->warn("Skipped asset {$asset->id}: it is referenced by a published landing page or an article.");
+                $runStatus->complete($runId, $candidateCount, $eligible, 0);
+                $this->info("Dry run: {$eligible} of {$candidateCount} selected expired Growth media asset(s) are eligible for pruning; no files or records were deleted.");
 
-                    return;
-                }
+                return self::SUCCESS;
+            }
 
-                if (! $this->isPrivateMediaPath($asset)) {
-                    $this->warn("Skipped asset {$asset->id}: storage path is outside the private media directory.");
+            foreach ($assetIds as $assetId) {
+                DB::transaction(function () use ($assetId, &$pruned, &$eligible, $uploadQuota): void {
+                    $uploadQuota->lockForMutation();
+                    $asset = GrowthMediaAsset::query()->lockForUpdate()->find($assetId);
+                    if (! $asset || $asset->retention_until === null || $asset->retention_until->isFuture()) {
+                        return;
+                    }
 
-                    return;
-                }
+                    if ($this->hasPublishedReference($asset)) {
+                        $this->warn("Skipped asset {$asset->id}: it is referenced by a published landing page or an article.");
 
-                if (Storage::disk('local')->exists($asset->path)
-                    && ! Storage::disk('local')->delete($asset->path)) {
-                    $this->warn("Skipped asset {$asset->id}: file deletion failed.");
+                        return;
+                    }
 
-                    return;
-                }
+                    if (! $this->isPrivateMediaPath($asset)) {
+                        $this->warn("Skipped asset {$asset->id}: storage path is outside the private media directory.");
 
-                GrowthAuditLog::query()->create([
-                    'actor_id' => null,
-                    'action' => 'media.asset_pruned',
-                    'subject_type' => GrowthMediaAsset::class,
-                    'subject_id' => $asset->id,
-                    'before' => [
-                        'sha256' => $asset->sha256,
-                        'size_bytes' => $asset->size_bytes,
-                        'retention_until' => $asset->retention_until->toIso8601String(),
-                    ],
-                    'after' => ['reason' => 'retention_expired'],
-                ]);
+                        return;
+                    }
 
-                $asset->delete();
-                $pruned++;
-            }, 3);
+                    $eligible++;
+                    if (Storage::disk('local')->exists($asset->path)
+                        && ! Storage::disk('local')->delete($asset->path)) {
+                        $this->warn("Skipped asset {$asset->id}: file deletion failed.");
+
+                        return;
+                    }
+
+                    GrowthAuditLog::query()->create([
+                        'actor_id' => null,
+                        'action' => 'media.asset_pruned',
+                        'subject_type' => GrowthMediaAsset::class,
+                        'subject_id' => $asset->id,
+                        'before' => [
+                            'sha256' => $asset->sha256,
+                            'size_bytes' => $asset->size_bytes,
+                            'retention_until' => $asset->retention_until->toIso8601String(),
+                        ],
+                        'after' => ['reason' => 'retention_expired'],
+                    ]);
+
+                    $asset->delete();
+                    $pruned++;
+                }, 3);
+            }
+
+            $runStatus->complete($runId, $candidateCount, $eligible, $pruned);
+            $this->info("Pruned {$pruned} expired Growth media asset(s).");
+
+            return self::SUCCESS;
+        } catch (Throwable $exception) {
+            $runStatus->fail($runId, $exception, $candidateCount, $eligible, $pruned);
+
+            throw $exception;
         }
-
-        $this->info("Pruned {$pruned} expired Growth media asset(s).");
-
-        return self::SUCCESS;
     }
 
     private function hasPublishedReference(GrowthMediaAsset $asset): bool
