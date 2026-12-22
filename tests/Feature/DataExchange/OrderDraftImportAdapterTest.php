@@ -178,6 +178,209 @@ final class OrderDraftImportAdapterTest extends TestCase
             ->count());
     }
 
+    public function test_sales_and_purchase_batch_adapters_create_single_multi_line_drafts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('سفارش چندقلمی واردشده');
+        $workspaceId = (int) $workspace->getKey();
+        $operations = app(SharedOperationsService::class);
+
+        $customerId = $operations->storeParty($workspaceId, $owner, [
+            'name' => 'مشتری سفارش چندقلمی',
+            'type' => 'customer',
+        ]);
+        $supplierId = $operations->storeParty($workspaceId, $owner, [
+            'name' => 'تأمین‌کننده سفارش چندقلمی',
+            'type' => 'supplier',
+        ]);
+        $firstProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'multi-line-order-product-0001',
+            'sku' => 'MULTI-LINE-01',
+            'name' => 'قلم اول',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $secondProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'multi-line-order-product-0002',
+            'sku' => 'MULTI-LINE-02',
+            'name' => 'قلم دوم',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'انبار سفارش چندقلمی',
+        ]);
+
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customerId)->value('code');
+        $supplierCode = (string) DB::table('operations_parties')->where('id', $supplierId)->value('code');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+        $firstSku = (string) DB::table('operations_products')->where('id', $firstProductId)->value('sku');
+        $secondSku = (string) DB::table('operations_products')->where('id', $secondProductId)->value('sku');
+
+        $sales = new SalesOrderDraftImportAdapter();
+        $salesRows = [
+            [
+                'source_reference' => 'ERP-MULTI-SALE-001',
+                'party_code' => $customerCode,
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'USD',
+                'product_sku' => $firstSku,
+                'quantity' => '2.0000',
+                'unit_price' => '10.5000',
+            ],
+            [
+                'source_reference' => 'ERP-MULTI-SALE-001',
+                'party_code' => $customerCode,
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'USD',
+                'product_sku' => $secondSku,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ],
+        ];
+
+        $this->assertSame($sales->groupKey($salesRows[0]), $sales->groupKey($salesRows[1]));
+        $this->assertSame([], $sales->validateGroup($salesRows, (int) $tenant->getKey(), $workspaceId));
+        foreach ($salesRows as $row) {
+            $this->assertSame([], $sales->validateRow($row, (int) $tenant->getKey(), $workspaceId));
+        }
+
+        $sale = $sales->importGroup(
+            $operations,
+            $workspaceId,
+            $owner,
+            $salesRows,
+            null,
+            'reject',
+            'data-import:multi-line-sales:group:'.(string) $sales->groupKey($salesRows[0]),
+        );
+
+        $this->assertSame('imported', $sale['status']);
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'id' => $sale['resource_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'source_reference' => 'ERP-MULTI-SALE-001',
+            'status' => 'draft',
+            'currency' => 'USD',
+            'total_amount' => '25.0000',
+            'ledger_entry_id' => null,
+        ]);
+        $this->assertSame(2, DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sale_order_id', $sale['resource_id'])
+            ->count());
+
+        $salesDuplicate = $sales->findDuplicate((int) $tenant->getKey(), $workspaceId, $salesRows[0]);
+        $skipped = $sales->importGroup(
+            $operations,
+            $workspaceId,
+            $owner,
+            $salesRows,
+            $salesDuplicate,
+            'skip',
+            'data-import:multi-line-sales:duplicate',
+        );
+        $this->assertSame('skipped', $skipped['status']);
+        $this->assertSame((int) $sale['resource_id'], (int) $skipped['resource_id']);
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-MULTI-SALE-001')
+            ->count());
+
+        $purchases = new PurchaseOrderDraftImportAdapter();
+        $purchaseRows = [
+            [
+                'source_reference' => 'ERP-MULTI-PURCHASE-001',
+                'party_code' => $supplierCode,
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'EUR',
+                'product_sku' => $firstSku,
+                'quantity' => '3.0000',
+                'unit_price' => '8.0000',
+            ],
+            [
+                'source_reference' => 'ERP-MULTI-PURCHASE-001',
+                'party_code' => $supplierCode,
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'EUR',
+                'product_sku' => $secondSku,
+                'quantity' => '2.0000',
+                'unit_price' => '5.0000',
+            ],
+        ];
+
+        $this->assertSame([], $purchases->validateGroup($purchaseRows, (int) $tenant->getKey(), $workspaceId));
+        foreach ($purchaseRows as $row) {
+            $this->assertSame([], $purchases->validateRow($row, (int) $tenant->getKey(), $workspaceId));
+        }
+
+        $purchase = $purchases->importGroup(
+            $operations,
+            $workspaceId,
+            $owner,
+            $purchaseRows,
+            null,
+            'reject',
+            'data-import:multi-line-purchase:group:'.(string) $purchases->groupKey($purchaseRows[0]),
+        );
+
+        $this->assertSame('imported', $purchase['status']);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $purchase['resource_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'source_reference' => 'ERP-MULTI-PURCHASE-001',
+            'status' => 'draft',
+            'currency' => 'EUR',
+            'total_amount' => '34.0000',
+        ]);
+        $this->assertSame(2, DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('purchase_order_id', $purchase['resource_id'])
+            ->count());
+    }
+
+    public function test_order_group_rejects_inconsistent_shared_fields_and_more_than_one_hundred_lines(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی گروه سفارش');
+        $adapter = new SalesOrderDraftImportAdapter();
+        $base = [
+            'source_reference' => 'ERP-GROUP-VALIDATION-001',
+            'party_code' => 'CUSTOMER-1',
+            'warehouse_code' => 'WAREHOUSE-1',
+            'currency' => 'USD',
+            'product_sku' => 'SKU-1',
+            'quantity' => '1.0000',
+            'unit_price' => '1.0000',
+        ];
+        $differentCurrency = [...$base, 'currency' => 'EUR'];
+
+        $errors = $adapter->validateGroup(
+            [$base, $differentCurrency],
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+        $this->assertArrayHasKey('currency', $errors);
+
+        $tooMany = array_fill(0, 101, $base);
+        $errors = $adapter->validateGroup(
+            $tooMany,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+        $this->assertArrayHasKey('group', $errors);
+
+        $this->assertSame(0, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_order_import_rejects_cross_workspace_references_and_does_not_update_existing_orders(): void
     {
         [$owner, $tenant, $workspace] = $this->business('فضای کاری اول');
