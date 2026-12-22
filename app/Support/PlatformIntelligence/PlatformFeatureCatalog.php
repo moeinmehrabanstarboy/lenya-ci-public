@@ -55,6 +55,7 @@ final class PlatformFeatureCatalog
         ['key' => 'workspace.invitation.bulk_revoke', 'module' => 'workspace', 'label' => 'لغو گروهی دعوت‌نامه‌ها'],
         ['key' => 'workspace.branch.member.bulk_status.update', 'module' => 'workspace', 'label' => 'تغییر گروهی وضعیت اعضای شعبه'],
         ['key' => 'workspace.announcement.bulk_mark_read', 'module' => 'workspace', 'label' => 'خوانده‌شده کردن گروهی اعلان‌ها'],
+        ['key' => 'workspace.announcement.mark_read', 'module' => 'workspace', 'label' => 'خوانده‌شده کردن یک اعلان'],
         ['key' => 'workspace.bank_reconciliation.import', 'module' => 'workspace', 'label' => 'ورود صورت‌حساب بانکی'],
         ['key' => 'workspace.bank_reconciliation.match', 'module' => 'workspace', 'label' => 'تطبیق تراکنش بانکی با دفترکل'],
         ['key' => 'workspace.bank_reconciliation.cheque_match', 'module' => 'workspace', 'label' => 'تطبیق تراکنش بانکی با چک'],
