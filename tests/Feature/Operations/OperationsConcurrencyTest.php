@@ -477,15 +477,15 @@ class OperationsConcurrencyTest extends TestCase
         ];
 
         $logs = $this->runWorkers(
-            'cash-close-race',
+            'mixed',
             $tenant->getKey(),
             $owner->getKey(),
             $workspace->getKey(),
             [
-                ['shift_id' => $shiftId, 'scenario' => 'cash', 'movement' => $movement],
+                ['_scenario' => 'cash', 'shift_id' => $shiftId, 'movement' => $movement],
                 [
+                    '_scenario' => 'cash-close',
                     'shift_id' => $shiftId,
-                    'scenario' => 'cash-close',
                     'closing' => [
                         'closing_amount' => '0.0000',
                         'discrepancy_reason' => 'مغایرت رقابت بستن صندوق',
@@ -1177,6 +1177,11 @@ class OperationsConcurrencyTest extends TestCase
 
         try {
             foreach ($payloads as $index => $payload) {
+                $workerScenario = is_string($payload['_scenario'] ?? null)
+                    ? $payload['_scenario']
+                    : $scenario;
+                unset($payload['_scenario']);
+
                 $workerLogPath = $barrierPath.'.worker-'.$index.'.log';
                 $workerLogPaths[] = $workerLogPath;
 
@@ -1184,7 +1189,7 @@ class OperationsConcurrencyTest extends TestCase
                     [
                         PHP_BINARY,
                         base_path('tests/Support/OperationsMutationWorker.php'),
-                        $scenario,
+                        $workerScenario,
                         (string) $tenantId,
                         (string) $userId,
                         (string) $workspaceId,
