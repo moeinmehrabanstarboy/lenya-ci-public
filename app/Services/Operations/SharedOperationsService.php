@@ -5182,7 +5182,12 @@ class SharedOperationsService
                         && $balance->valuation_currency !== null
                         && strtoupper((string) $balance->valuation_currency) === strtoupper((string) $data['currency'])) {
                         $unitCostSnapshot = Decimal::add((string) $balance->average_unit_cost, '0');
-                        $grossMarginSnapshot = $this->grossMarginPercent($price, $unitCostSnapshot);
+                        $netUnitPrice = Decimal::multiplyDivide(
+                            $price,
+                            Decimal::subtract('100.00', $discountPercent),
+                            '100.00',
+                        );
+                        $grossMarginSnapshot = $this->grossMarginPercent($netUnitPrice, $unitCostSnapshot);
                         $marginCurrency = strtoupper((string) $balance->valuation_currency);
                     }
 
@@ -5980,6 +5985,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $order->warehouse_id)
                 ->where('status', 'active')
+                ->lockForUpdate()
                 ->first();
 
             if (! $warehouse) {
@@ -6019,6 +6025,82 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+
+            $minimumMarginPercent = Decimal::add((string) ($order->minimum_margin_percent ?? '0.00'), '0');
+            $trackedProductIds = $products
+                ->filter(static fn (object $product): bool => (bool) $product->track_inventory)
+                ->keys()
+                ->map(static fn ($id): int => (int) $id)
+                ->sort()
+                ->values();
+
+            // Match reservation/create lock order: catalog rows, stock rows,
+            // then reservation rows. This revalidates margin against the
+            // current weighted-average inventory cost before the sale posts.
+            $stockBalances = $trackedProductIds->isEmpty()
+                ? collect()
+                : DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->whereIn('product_id', $trackedProductIds)
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
+            foreach ($lines as $line) {
+                $product = $products->get((int) $line->product_id);
+                if (! $product || $product->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'items' => 'محصول سفارش غیرفعال شده و قابل نهایی‌سازی نیست.',
+                    ]);
+                }
+
+                if (! $product->track_inventory) {
+                    continue;
+                }
+
+                $balance = $stockBalances->get((int) $line->product_id);
+                $unitCostSnapshot = $balance?->average_unit_cost !== null
+                    ? Decimal::add((string) $balance->average_unit_cost, '0')
+                    : null;
+                $marginCurrency = $balance?->valuation_currency !== null
+                    ? strtoupper((string) $balance->valuation_currency)
+                    : null;
+                $grossMarginSnapshot = null;
+
+                if ($unitCostSnapshot !== null && $marginCurrency === strtoupper((string) $order->currency)) {
+                    $netUnitPrice = Decimal::multiplyDivide(
+                        (string) $line->unit_price,
+                        Decimal::subtract('100.00', (string) ($line->discount_percent ?? '0.00')),
+                        '100.00',
+                    );
+                    $grossMarginSnapshot = $this->grossMarginPercent($netUnitPrice, $unitCostSnapshot);
+                }
+
+                if (Decimal::compare($minimumMarginPercent, '0') > 0
+                    && ($unitCostSnapshot === null
+                        || $marginCurrency !== strtoupper((string) $order->currency)
+                        || $grossMarginSnapshot === null
+                        || Decimal::compare($grossMarginSnapshot, $minimumMarginPercent) < 0)) {
+                    throw ValidationException::withMessages([
+                        'minimum_margin_percent' => 'حاشیه سود فعلی یکی از کالاهای سفارش با حداقل سیاست ثبت‌شده سازگار نیست؛ بهای موجودی یا قیمت فروش را بازبینی کنید.',
+                    ]);
+                }
+
+                DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->where('id', $line->id)
+                    ->update([
+                        'unit_cost_snapshot' => $unitCostSnapshot,
+                        'gross_margin_percent_snapshot' => $grossMarginSnapshot,
+                        'margin_currency' => $marginCurrency,
+                        'updated_at' => now(),
+                    ]);
+            }
 
             $stockReservations = DB::table('operations_stock_reservations')
                 ->where('tenant_id', $tenant->id)
