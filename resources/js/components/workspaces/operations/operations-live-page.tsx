@@ -2794,12 +2794,12 @@ export default function OperationsLivePage({
         processingRef.current = true;
         setProcessing(true);
         setFeedbackType('status');
-        setFeedback('در حال ثبت عملیات...');
+        setFeedback(translate(locale, 'operations.result.processing'));
         const options = {
             preserveScroll: true,
             onSuccess: () => {
                 setFeedbackType('status');
-                setFeedback('عملیات با موفقیت ثبت شد.');
+                setFeedback(translate(locale, 'operations.result.saved'));
                 setOperationServerErrors({});
                 if (featureKey) {
                     recordPlatformFeatureUse('operations', featureKey);
@@ -2849,7 +2849,7 @@ export default function OperationsLivePage({
                 setFeedbackType('alert');
                 setFeedback(
                     Object.values(errors).join(' · ') ||
-                        'اعتبارسنجی انجام نشد.',
+                        translate(locale, 'operations.result.validationFailed'),
                 );
             },
             onFinish: () => {
@@ -7458,7 +7458,7 @@ export default function OperationsLivePage({
                                                                         );
                                                                     } else {
                                                                         setFeedback(
-                                                                            'مقدار یا وزن قابل دریافت وارد نشده است.',
+                                                                            translate(locale, 'operations.result.receiptMissingAmount'),
                                                                         );
                                                                     }
                                                                 }}
@@ -7580,7 +7580,7 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'مبلغ نهایی POS باید بیشتر از صفر باشد.',
+                                                                        translate(locale, 'operations.result.posInvalidAmount'),
                                                                     );
                                                                     return;
                                                                 }
@@ -8292,7 +8292,7 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'مقدار مرجوعی باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.',
+                                                                        translate(locale, 'operations.result.purchaseReturnInvalidQuantity'),
                                                                     );
                                                                     return;
                                                                 }
@@ -8343,7 +8343,7 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.',
+                                                                        translate(locale, 'operations.result.purchaseReturnFinancialRequired'),
                                                                     );
                                                                     return;
                                                                 }
@@ -8408,7 +8408,7 @@ export default function OperationsLivePage({
                                                                     );
                                                                 else
                                                                     setFeedback(
-                                                                        'قلمی برای مرجوعی انتخاب نشده است.',
+                                                                        translate(locale, 'operations.result.purchaseReturnNoItems'),
                                                                     );
                                                             }}
                                                         >
@@ -9041,7 +9041,7 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'مقدار برگشت باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.',
+                                                                        translate(locale, 'operations.result.saleReturnInvalidQuantity'),
                                                                     );
                                                                     return;
                                                                 }
@@ -9092,7 +9092,7 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.',
+                                                                        translate(locale, 'operations.result.saleReturnFinancialRequired'),
                                                                     );
                                                                     return;
                                                                 }
@@ -9157,7 +9157,7 @@ export default function OperationsLivePage({
                                                                     );
                                                                 else
                                                                     setFeedback(
-                                                                        'قلمی برای برگشت انتخاب نشده است.',
+                                                                        translate(locale, 'operations.result.saleReturnNoItems'),
                                                                     );
                                                             }}
                                                         >
