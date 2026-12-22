@@ -3156,3 +3156,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added regression assertions for private order/customer/driver data in the serialized workflow report and actual generic CSV response. These tests are authored, not executed.
 - Implementation: `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `f7b7d0674f89c802e65f24352b817fd0bee2e0d1`, `e2e97a38c0531571f9ea938d082cc66edb217a66`; tests: `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
 - No tests/format/static/frontend/DB/security/browser/WAMP checks were run. `development` and `main` remain untouched; no merge/rebase/PR merge.
+
+
+## Industry Pack — report privacy and export hardening — 2026-12-21
+
+- Work remained on `feature/lenya-industry-pack-platform`.
+- Generic specialist CSV now respects the permission-filtered schema at serialization time after applying the central export allowlist. Added an actual export regression for a workflow-only role without Store visibility.
+- Distribution report read projections now select only route name, stop count, run reference and stop sequence; manifest refs are selected only for Store-authorized roles. Complete JSON details (including driver/customer/order fields) are no longer loaded into this aggregate.
+- Added regressions for no private order/customer/driver data in report payloads, CSV formula neutralization and the `nosniff` header. Tests are authored, not executed.
+- Implementation commits: `d715a3a7036e34b372ad740a220dafb387448fa6`, `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `f7b7d0674f89c802e65f24352b817fd0bee2e0d1`, `e2e97a38c0531571f9ea938d082cc66edb217a66`.
+- Test commits: `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
+- No tests/formatter/static/frontend/DB/security/browser/WAMP checks were run. `development` and `main` remain untouched; no merge/rebase/PR merge.
