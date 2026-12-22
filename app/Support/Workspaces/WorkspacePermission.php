@@ -108,6 +108,22 @@ final class WorkspacePermission
         ));
     }
 
+    /**
+     * Ensure a member manager never assigns a role containing grants they do not hold.
+     */
+    public function assertCanDelegateRole(
+        string $actorRole,
+        string $targetRole,
+        int $workspaceId,
+    ): void {
+        $actorPermissions = $this->permissionsFor($actorRole, $workspaceId);
+        $targetPermissions = $this->permissionsFor($targetRole, $workspaceId);
+
+        if (array_diff($targetPermissions, $actorPermissions) !== []) {
+            throw new AuthorizationException('You cannot assign a Workspace role with permissions you do not hold.');
+        }
+    }
+
     public function isAssignableRole(Workspace $workspace, Tenant $tenant, string $role): bool
     {
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {

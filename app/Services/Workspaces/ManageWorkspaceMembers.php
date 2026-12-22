@@ -31,9 +31,17 @@ class ManageWorkspaceMembers
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
 
-            if ($role === 'admin' && $actorMembership?->role !== 'owner') {
+            abort_unless($actorMembership, 404);
+
+            if ($role === 'admin' && $actorMembership->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can grant the admin role.');
             }
+
+            $this->workspacePermissions->assertCanDelegateRole(
+                (string) $actorMembership->role,
+                $role,
+                (int) $lockedWorkspace->getKey(),
+            );
 
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
@@ -163,6 +171,14 @@ class ManageWorkspaceMembers
                 throw ValidationException::withMessages([
                     'role' => 'نقش و وضعیت مالک فضای کاری قابل تغییر نیست.',
                 ]);
+            }
+
+            if ($membership->role !== $role) {
+                $this->workspacePermissions->assertCanDelegateRole(
+                    (string) $actorMembership->role,
+                    $role,
+                    (int) $lockedWorkspace->getKey(),
+                );
             }
 
             $before = [

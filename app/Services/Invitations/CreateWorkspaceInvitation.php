@@ -76,6 +76,12 @@ class CreateWorkspaceInvitation
                 throw new AuthorizationException('Only the workspace owner can invite an admin.');
             }
 
+            $this->workspacePermissions->assertCanDelegateRole(
+                (string) $actorMembership->pivot->role,
+                $role,
+                (int) $lockedWorkspace->getKey(),
+            );
+
             $existingUser = User::query()
                 ->whereRaw('LOWER(email) = ?', [$email])
                 ->first();
