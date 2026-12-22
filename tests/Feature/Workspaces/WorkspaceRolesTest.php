@@ -828,6 +828,61 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_role_version_history_is_hidden_from_members_with_view_only_permission(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $reader = app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'فقط مشاهده اعضا',
+            ['members.view'],
+        );
+        $readerKey = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'فقط مشاهده اعضا')
+            ->value('role_key');
+        $viewer = $this->addMember($tenant, $workspace, 'role-history-reader', (string) $readerKey);
+
+        $editable = app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش دارای تاریخچه',
+            ['operations.view'],
+        );
+        $editableKey = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش دارای تاریخچه')
+            ->value('role_key');
+
+        app(ManageWorkspaceRoles::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            (string) $editableKey,
+            'نقش دارای تاریخچه به‌روزشده',
+            ['operations.manage'],
+        );
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.members.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->has('roleHistory', 1)
+                ->where('roleHistory.0.nameBefore', 'نقش دارای تاریخچه'));
+
+        $this->actingAs($viewer)
+            ->get(route('workspaces.members.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->has('roleHistory', 0));
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
