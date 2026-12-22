@@ -782,7 +782,9 @@ export default function WorkspaceChequesPage() {
         if (!props.canManage || settlingChequeId !== null) return;
 
         const directionLabel =
-            item.direction === 'incoming' ? 'وصول چک دریافتی' : 'پرداخت چک صادره';
+            item.direction === 'incoming'
+                ? 'وصول چک دریافتی'
+                : 'پرداخت چک صادره';
         if (
             !window.confirm(
                 directionLabel +
@@ -868,10 +870,7 @@ export default function WorkspaceChequesPage() {
                 </header>
 
                 {settlementNotice ? (
-                    <p
-                        role="status"
-                        className="rounded-lg border p-3 text-sm"
-                    >
+                    <p role="status" className="rounded-lg border p-3 text-sm">
                         {settlementNotice}
                     </p>
                 ) : null}
@@ -3475,7 +3474,9 @@ export default function WorkspaceChequesPage() {
                                         <button
                                             type="button"
                                             disabled={settlingChequeId !== null}
-                                            aria-busy={settlingChequeId === item.id}
+                                            aria-busy={
+                                                settlingChequeId === item.id
+                                            }
                                             onClick={() => settleCheque(item)}
                                             className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                                         >
