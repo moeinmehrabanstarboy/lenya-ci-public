@@ -1423,6 +1423,19 @@ class SharedOperationsService
         ];
     }
 
+    /**
+     * Acquire the actor's Workspace write scope before an API controller locks
+     * its token and idempotency rows. Call inside the controller transaction.
+     */
+    public function lockApiPartyWriteContext(int $workspaceId, User $actor): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \\LogicException('API party authorization must run inside the idempotency transaction.');
+        }
+
+        $this->partyContext($workspaceId, $actor, true);
+    }
+
     public function storeParty(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
