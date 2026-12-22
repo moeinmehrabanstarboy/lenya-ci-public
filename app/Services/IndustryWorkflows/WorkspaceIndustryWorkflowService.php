@@ -2722,9 +2722,10 @@ final class WorkspaceIndustryWorkflowService
         $stopAllocations = DB::table('industry_delivery_stop_lines')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
             ->where('delivery_stop_id', $item->getKey())
             ->lockForUpdate()
-            ->get(['quantity_delivered']);
+            ->get(['sales_order_item_id', 'quantity_delivered']);
 
         if ($toStatus === 'failed') {
             foreach ($stopAllocations as $allocation) {
@@ -2769,6 +2770,7 @@ final class WorkspaceIndustryWorkflowService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('sales_order_id', $item->linked_sales_order_id)
+            ->where('branch_id', $branch->getKey())
             ->exists();
 
         if (! $hasLineAllocation) {
@@ -2799,17 +2801,31 @@ final class WorkspaceIndustryWorkflowService
             );
         }
 
+        $currentStopDeliveredByLine = [];
+        foreach ($stopAllocations as $allocation) {
+            $lineId = (int) $allocation->sales_order_item_id;
+            $currentStopDeliveredByLine[$lineId] = Decimal::add(
+                (string) ($currentStopDeliveredByLine[$lineId] ?? '0.0000'),
+                (string) $allocation->quantity_delivered,
+            );
+        }
+
         $hasDeliveredQuantity = false;
         $hasOutstandingQuantity = false;
 
         foreach ($orderLines as $orderLine) {
             $delivered = (string) ($deliveredByLine[(int) $orderLine->id] ?? '0.0000');
+            $currentStopDelivered = (string) ($currentStopDeliveredByLine[(int) $orderLine->id] ?? '0.0000');
             $returned = Decimal::add((string) $orderLine->returned_quantity, '0');
             $resolved = Decimal::add($delivered, $returned);
             $ordered = (string) $orderLine->quantity;
 
-            $hasDeliveredQuantity = $hasDeliveredQuantity || Decimal::compare($delivered, '0') > 0;
-            $hasOutstandingQuantity = $hasOutstandingQuantity || Decimal::compare($resolved, $ordered) < 0;
+            // A stop's partial status reflects the quantity recorded at this
+            // stop, not deliveries made at other stops for the same order.
+            $hasDeliveredQuantity = $hasDeliveredQuantity
+                || Decimal::compare($currentStopDelivered, '0') > 0;
+            $hasOutstandingQuantity = $hasOutstandingQuantity
+                || Decimal::compare($currentStopDelivered, $ordered) < 0;
 
             if ($toStatus === 'delivered' && Decimal::compare($resolved, $ordered) < 0) {
                 throw ValidationException::withMessages([
