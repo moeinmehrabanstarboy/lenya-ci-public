@@ -213,12 +213,18 @@ export default function DashboardLayoutBuilder({
     useEffect(() => {
         if (!editing) return;
 
+        const editor = document.querySelector<HTMLElement>(
+            '.dashboard-layout-editor',
+        );
+        if (!editor) return;
+
         const handleHistoryShortcut = (event: KeyboardEvent) => {
             const isUndoRedoShortcut =
                 (event.ctrlKey || event.metaKey) &&
+                !event.altKey &&
                 event.key.toLowerCase() === 'z';
 
-            if (!isUndoRedoShortcut || saving) return;
+            if (!isUndoRedoShortcut || saving || event.defaultPrevented) return;
 
             const target = event.target;
             if (
@@ -243,9 +249,9 @@ export default function DashboardLayoutBuilder({
             undoRedo.undo();
         };
 
-        window.addEventListener('keydown', handleHistoryShortcut);
+        editor.addEventListener('keydown', handleHistoryShortcut);
         return () =>
-            window.removeEventListener('keydown', handleHistoryShortcut);
+            editor.removeEventListener('keydown', handleHistoryShortcut);
     }, [
         editing,
         saving,
