@@ -6254,3 +6254,18 @@ Six tests were added for:
 - Updated the route-permission matrix and detailed identity checkpoint with the covered handlers and remaining final-stage reconciliation.
 - Source inspection only: no tests, migrations, Pint, PHPStan, TypeScript, frontend build, browser/accessibility review, security scan or local route-list command were executed. These remain deferred to the consolidated final stage.
 - Remaining: finish direct-service account/Tenant/billing/integration review; then reconcile the local Laravel route inventory, execute full backend/frontend/concurrency/static/security checks, and record exact outcomes. Do not treat the feature branch as merged or ready to integrate.
+
+
+---
+
+## Identity governance v2 — Integration and feedback identity hardening — 2026-12-22
+
+- Work remains on `feature/lenya-identity-access-governance-v2`; no protected branch was written.
+- Feature HEAD before this checkpoint update: `5fd706640439e42d888078ff7819a90c48994932`.
+- Observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 241 ahead / 90 behind, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; no branch synchronization attempted.
+- Secured Webhook Endpoint creation with preflight authorization before DNS resolution and a second locked authorization inside the creation transaction.
+- Secured structured product feedback with account and applicable Tenant/Workspace membership locks; added disabled-account regression coverage.
+- Updated the identity route-permission matrix and detailed identity checkpoint.
+- Source inspection only. Tests and all final runtime/build/security validation remain deferred; no passing test or CI result is claimed.
+- Next: trace SMS/Webhook trusted-operation callsites and remaining account-data services, then obtain the local route inventory and execute the consolidated final validation stage.
