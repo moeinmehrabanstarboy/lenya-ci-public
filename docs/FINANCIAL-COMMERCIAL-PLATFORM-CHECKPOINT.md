@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`
-- Current observed `development` HEAD: `96f0c501fe05f650dbc23b50f427153a7721f0b8`
+- Latest implementation commit before this checkpoint update: `39b788abc09fd9f1616b8e8b79c0dbc6d89a7fec`
+- Current observed `development` HEAD: `c6c9c38bf502998fc86063fce16d12005a1c0ac6`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 199 / behind 333; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 201 / behind 335; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 43% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
-| Commercial operations | 25% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item price-change audit and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
+| Commercial operations | 26% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item change audit with currency-specific precision and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
 | External integrations | 28% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, source-referenced order draft imports, operational export adapters (including base-currency ledger FX snapshots), and hospitality/marketplace provider contracts documented; no live OTA/Channel Manager or marketplace provider is connected, grouped multi-line order import and provider-backed verification remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
@@ -687,7 +687,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Source review verified the recovery command's actual one-hour thresholds and the Scheduler declarations. The health queries now use matching one-hour conditions and Workspace/Tenant filters.
 - No automated integration-health tests, queue simulation, SQL execution, TypeScript check, browser test or runtime Scheduler/Worker check was run. Final tests must assert Tenant/Workspace isolation, all supported status counts, the exact one-hour boundary, processing rows without a processing_at timestamp, and absence of file/payload/Secret fields in the response.
 - Latest feature HEAD before this checkpoint update: `ada94b87fdbef797eff3086b26e5785143dfceea`.
-- Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current observed `development`: `c6c9c38bf502998fc86063fce16d12005a1c0ac6`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 192 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue platform control-plane and financial/commercial authorization audits. Preserve the instruction to run the consolidated tests only after implementation of all four domains is complete.
 
@@ -731,7 +731,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### Validation
 
 - Source inspection only. Add a final Feature test asserting that a configured tenant's workspace quota metrics are present in the Admin Dashboard response and grouped by plan; add cases for unconfigured entitlement, no active subscription, archived Workspace quota counting and reward-grant exclusion.
-- Latest feature HEAD before this checkpoint update: `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`.
+- Latest feature HEAD before this checkpoint update: `39b788abc09fd9f1616b8e8b79c0dbc6d89a7fec`.
 - Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 199 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 
@@ -756,6 +756,28 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Add final tests for exact repeated purchase/sales return retry (single header, item, stock movement, journal/refund, loyalty/webhook/SMS side effects), changed quantity/reason/refund/account/category with same key (rejected), reordered identical lines (accepted), concurrent identical submissions (single committed result), and legacy null-hash rows (safe conflict).
 - Latest feature HEAD before this checkpoint update: `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`.
 - Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 199 commits ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR has been performed; `development` and `main` remain untouched.
+- Feature comparison: 201 commits ahead / 335 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR has been performed; `development` and `main` remain untouched.
+- Next: continue financial multi-branch/reconciliation authorization and integration-provider lifecycle audits; then complete remaining platform retention/account lifecycle work before the final test matrix.
+
+
+
+## Price-list currency precision and audit no-op correction — 2026-12-22
+
+- `StoreCatalogExtensionService::setPriceListItem` now applies the canonical `CurrencyPolicy::precision()` for the price-list currency before persisting a unit price.
+- It rejects values that would require rounding to the currency's allowed precision; values are never silently rounded. Examples include zero-decimal currencies such as IRR/JPY and standard two-decimal currencies.
+- Re-submitting the exact existing unit price now returns without updating timestamps or creating a false `operations.price_list.item_set` audit event. Genuine create/update operations retain the previous and new unit-price snapshot, product ID, list currency, branch and change type.
+- Injected the existing `CurrencyPolicy` service through Laravel's container; repository search found no direct construction of `StoreCatalogExtensionService`.
+
+### File and commit
+
+- Updated `app/Services/Operations/StoreCatalogExtensionService.php` — `39b788abc09fd9f1616b8e8b79c0dbc6d89a7fec`.
+
+### Validation
+
+- Source review confirmed the precision check occurs after the active price list is locked and before the product/item mutation. Currency-specific normalization is compared against the original value and mismatch is rejected. No runtime test, PHP lint or currency-specific feature test was executed; add those to the final consolidated test stage.
+- Required tests: IRR/JPY zero-decimal exact acceptance and fractional rejection; USD/EUR two-decimal exact acceptance and third-decimal rejection; supported three-decimal currencies; no-op update produces no row timestamp/audit change; real change records old/new price; branch-only users cannot modify another branch's list.
+- Latest feature HEAD before this checkpoint update: `39b788abc09fd9f1616b8e8b79c0dbc6d89a7fec`.
+- Current observed `development`: `c6c9c38bf502998fc86063fce16d12005a1c0ac6`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 201 commits ahead / 335 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR has been performed; protected branches remain untouched.
 - Next: continue financial multi-branch/reconciliation authorization and integration-provider lifecycle audits; then complete remaining platform retention/account lifecycle work before the final test matrix.
 
