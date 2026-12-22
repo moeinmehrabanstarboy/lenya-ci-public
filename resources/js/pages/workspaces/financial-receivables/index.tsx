@@ -1,10 +1,14 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     formatPersianDate,
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
 import { MoneyInput } from '@/components/ui/money-input';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Account = {
     id: number;
@@ -62,21 +66,125 @@ const labels: Record<string, string> = {
 
 export default function FinancialReceivablesPage() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const [amounts, setAmounts] = useState<Record<number, string>>({});
     const [accounts, setAccounts] = useState<Record<number, string>>({});
     const [rates, setRates] = useState<Record<number, string>>({});
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const [notice, setNotice] = useState(props.flash?.success ?? '');
+    const [paymentErrors, setPaymentErrors] = useState<
+        Record<number, Record<string, string>>
+    >({});
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const validationValues = useMemo(() => {
+        const values: Record<string, unknown> = {};
+        props.receivables.forEach((item) => {
+            values[`receivable.${item.id}.amount`] =
+                amounts[item.id] ?? item.remaining;
+            values[`receivable.${item.id}.financial_account_id`] =
+                accounts[item.id] ?? '';
+            values[`receivable.${item.id}.exchange_rate`] =
+                rates[item.id] ??
+                (item.currency === props.policy.currency ? '1' : '');
+            values[`receivable.${item.id}.note`] = notes[item.id] ?? '';
+        });
+        return values;
+    }, [props.receivables, props.policy.currency, amounts, accounts, rates, notes]);
+    const validationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, unknown>> = {};
+        props.receivables.forEach((item) => {
+            schema[`receivable.${item.id}.amount`] = {
+                label: translate(locale, 'financialPayment.field.amount'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                max: Number(item.remaining),
+                decimalPlaces: 4,
+            };
+            schema[`receivable.${item.id}.financial_account_id`] = {
+                label: translate(locale, 'financialPayment.field.account'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`receivable.${item.id}.exchange_rate`] = {
+                label: translate(locale, 'financialPayment.field.exchangeRate'),
+                type: 'number',
+                required: item.currency !== props.policy.currency,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[`receivable.${item.id}.note`] = {
+                label: translate(locale, 'financialPayment.field.note'),
+                maxLength: 255,
+            };
+        });
+        return schema;
+    }, [props.receivables, props.policy.currency, locale]);
+    const validation = useSmartFormValidation(
+        validationValues,
+        validationSchema,
+        locale,
+    );
+
+    function validationKey(item: Receivable, field: string): string {
+        return `receivable.${item.id}.${field}`;
+    }
+
+    function fieldError(item: Receivable, field: string): string | undefined {
+        return (
+            paymentErrors[item.id]?.[field] ??
+            validation.errors[validationKey(item, field)]
+        );
+    }
+
+    function clearFieldError(item: Receivable, field: string): void {
+        validation.clearFieldError(validationKey(item, field));
+        setPaymentErrors((current) => {
+            const itemErrors = { ...(current[item.id] ?? {}) };
+            delete itemErrors[field];
+            return { ...current, [item.id]: itemErrors };
+        });
+    }
+
+    function focusPaymentField(item: Receivable, field: string): void {
+        window.requestAnimationFrame(() => {
+            document.getElementById(
+                `receivable-${item.id}-${field}`,
+            )?.focus();
+        });
+    }
 
     function receive(item: Receivable) {
         const accountId = accounts[item.id] ?? '';
         const amount = amounts[item.id] ?? item.remaining;
-        if (!accountId || !amount || busy !== null) {
-            setNotice('مبلغ و حساب دریافت را انتخاب کنید.');
+        if (busy !== null) return;
+
+        const fields = [
+            'amount',
+            'financial_account_id',
+            'exchange_rate',
+            'note',
+        ];
+        const isValid = fields
+            .map((field) =>
+                validation.validateField(
+                    validationKey(item, field),
+                ),
+            )
+            .every(Boolean);
+
+        if (!isValid) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            const firstInvalid = fields.find((field) =>
+                fieldError(item, field),
+            );
+            if (firstInvalid) focusPaymentField(item, firstInvalid);
             return;
         }
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -95,11 +203,32 @@ export default function FinancialReceivablesPage() {
             },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('دریافت و سند تسویه ثبت شد.'),
-                onError: () =>
+                onSuccess: () => {
+                    setNotice('دریافت و سند تسویه ثبت شد.');
+                    setPaymentErrors((current) => {
+                        const next = { ...current };
+                        delete next[item.id];
+                        return next;
+                    });
+                    fields.forEach((field) =>
+                        validation.clearFieldError(
+                            validationKey(item, field),
+                        ),
+                    );
+                },
+                onError: (serverErrors) => {
+                    setPaymentErrors((current) => ({
+                        ...current,
+                        [item.id]: serverErrors as Record<string, string>,
+                    }));
                     setNotice(
                         'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
-                    ),
+                    );
+                    const firstInvalid = fields.find((field) =>
+                        (serverErrors as Record<string, string>)[field],
+                    );
+                    if (firstInvalid) focusPaymentField(item, firstInvalid);
+                },
                 onFinish: () => setBusy(null),
             },
         );
@@ -263,34 +392,69 @@ export default function FinancialReceivablesPage() {
                             {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
                                     <label className="space-y-1 text-sm">
-                                        مبلغ دریافت
+                                        {translate(locale, 'financialPayment.field.amount')}
                                         <MoneyInput
+                                            id={`receivable-${item.id}-amount`}
+                                            required
+                                            aria-invalid={Boolean(fieldError(item, 'amount'))}
+                                            aria-describedby={
+                                                fieldError(item, 'amount')
+                                                    ? `receivable-${item.id}-amount-error`
+                                                    : undefined
+                                            }
+                                            onBlur={() =>
+                                                validation.validateField(
+                                                    validationKey(item, 'amount'),
+                                                )
+                                            }
                                             value={
                                                 amounts[item.id] ??
                                                 item.remaining
                                             }
-                                            onValueChange={(value) =>
+                                            onValueChange={(value) => {
                                                 setAmounts((current) => ({
                                                     ...current,
                                                     [item.id]: value,
-                                                }))
-                                            }
+                                                }));
+                                                clearFieldError(item, 'amount');
+                                            }}
                                             currency={item.currency}
                                             min="0.0001"
                                             max={item.remaining}
                                             density="compact"
                                         />
+                                        <InputError
+                                            id={`receivable-${item.id}-amount-error`}
+                                            role="alert"
+                                            message={fieldError(item, 'amount')}
+                                        />
                                     </label>
                                     <label className="space-y-1 text-sm">
-                                        حساب مقصد
+                                        {translate(locale, 'financialPayment.field.account')}
                                         <select
+                                            id={`receivable-${item.id}-financial_account_id`}
+                                            required
                                             className="h-10 w-full rounded-md border bg-background px-3"
                                             value={accounts[item.id] ?? ''}
-                                            onChange={(e) =>
-                                                setAccounts((v) => ({
-                                                    ...v,
-                                                    [item.id]: e.target.value,
-                                                }))
+                                            onChange={(event) => {
+                                                setAccounts((current) => ({
+                                                    ...current,
+                                                    [item.id]: event.target.value,
+                                                }));
+                                                clearFieldError(item, 'financial_account_id');
+                                            }}
+                                            onBlur={() =>
+                                                validation.validateField(
+                                                    validationKey(item, 'financial_account_id'),
+                                                )
+                                            }
+                                            aria-invalid={Boolean(
+                                                fieldError(item, 'financial_account_id'),
+                                            )}
+                                            aria-describedby={
+                                                fieldError(item, 'financial_account_id')
+                                                    ? `receivable-${item.id}-financial_account_id-error`
+                                                    : undefined
                                             }
                                         >
                                             <option value="">
@@ -314,37 +478,80 @@ export default function FinancialReceivablesPage() {
                                                     </option>
                                                 ))}
                                         </select>
+                                        <InputError
+                                            id={`receivable-${item.id}-financial_account_id-error`}
+                                            role="alert"
+                                            message={fieldError(item, 'financial_account_id')}
+                                        />
                                     </label>
                                     {item.currency !==
                                         props.policy.currency && (
                                         <label className="space-y-1 text-sm">
-                                            نرخ تبدیل به {props.policy.currency}
+                                            {translate(locale, 'financialPayment.field.exchangeRate')} · {props.policy.currency}
                                             <input
+                                                id={`receivable-${item.id}-exchange_rate`}
                                                 required
                                                 className="h-10 w-full rounded-md border bg-background px-3"
                                                 inputMode="decimal"
                                                 value={rates[item.id] ?? ''}
-                                                onChange={(e) =>
-                                                    setRates((v) => ({
-                                                        ...v,
-                                                        [item.id]:
-                                                            e.target.value,
-                                                    }))
+                                                onChange={(event) => {
+                                                    setRates((current) => ({
+                                                        ...current,
+                                                        [item.id]: event.target.value,
+                                                    }));
+                                                    clearFieldError(item, 'exchange_rate');
+                                                }}
+                                                onBlur={() =>
+                                                    validation.validateField(
+                                                        validationKey(item, 'exchange_rate'),
+                                                    )
                                                 }
+                                                aria-invalid={Boolean(
+                                                    fieldError(item, 'exchange_rate'),
+                                                )}
+                                                aria-describedby={
+                                                    fieldError(item, 'exchange_rate')
+                                                        ? `receivable-${item.id}-exchange_rate-error`
+                                                        : undefined
+                                                }
+                                            />
+                                            <InputError
+                                                id={`receivable-${item.id}-exchange_rate-error`}
+                                                role="alert"
+                                                message={fieldError(item, 'exchange_rate')}
                                             />
                                         </label>
                                     )}
                                     <label className="space-y-1 text-sm">
-                                        یادداشت
+                                        {translate(locale, 'financialPayment.field.note')}
                                         <input
+                                            id={`receivable-${item.id}-note`}
+                                            maxLength={255}
                                             className="h-10 w-full rounded-md border bg-background px-3"
                                             value={notes[item.id] ?? ''}
-                                            onChange={(e) =>
-                                                setNotes((v) => ({
-                                                    ...v,
-                                                    [item.id]: e.target.value,
-                                                }))
+                                            onChange={(event) => {
+                                                setNotes((current) => ({
+                                                    ...current,
+                                                    [item.id]: event.target.value,
+                                                }));
+                                                clearFieldError(item, 'note');
+                                            }}
+                                            onBlur={() =>
+                                                validation.validateField(
+                                                    validationKey(item, 'note'),
+                                                )
                                             }
+                                            aria-invalid={Boolean(fieldError(item, 'note'))}
+                                            aria-describedby={
+                                                fieldError(item, 'note')
+                                                    ? `receivable-${item.id}-note-error`
+                                                    : undefined
+                                            }
+                                        />
+                                        <InputError
+                                            id={`receivable-${item.id}-note-error`}
+                                            role="alert"
+                                            message={fieldError(item, 'note')}
                                         />
                                     </label>
                                     <button
