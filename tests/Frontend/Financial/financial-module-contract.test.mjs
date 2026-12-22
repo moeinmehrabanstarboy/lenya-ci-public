@@ -154,3 +154,54 @@ await test('payroll corrections and slips use active-locale date-time formatting
     assert.doesNotMatch(corrections, /new Intl\.DateTimeFormat\('fa-IR/);
     assert.doesNotMatch(slip, /new Intl\.DateTimeFormat\('fa-IR/);
 });
+
+await test('cheque status transitions are confirmed, guarded, localized and tracked on success', async () => {
+    const [page, locale, catalog, routes] = await Promise.all([
+        read('resources/js/pages/workspaces/cheques/index.tsx'),
+        read('resources/js/lib/locale.ts'),
+        read('app/Support/PlatformIntelligence/PlatformFeatureCatalog.php'),
+        read('routes/advanced-finance.php'),
+    ]);
+
+    const transition = page
+        .split('function transition(item: Cheque, status: string)')[1]
+        ?.split('function settleCheque')[0] ?? '';
+
+    assert.match(transition, /cheques\.confirm\.transition/);
+    assert.match(transition, /transitioningChequeId !== null/);
+    assert.match(transition, /setTransitioningChequeId\(item\.id\)/);
+    assert.match(
+        transition,
+        /recordPlatformFeatureUse\([\s\S]*?workspace\.cheque\.status\.transition/,
+    );
+    assert.match(transition, /cheques\.status\.updated/);
+    assert.match(transition, /cheques\.status\.updateFailed/);
+    assert.match(routes, /\/cheques\/\{cheque\}\/transition/);
+    assert.match(
+        catalog,
+        /'key' => 'workspace\.cheque\.status\.transition'/,
+    );
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of [
+            'cheques.confirm.transition',
+            'cheques.status.updated',
+            'cheques.status.updateFailed',
+        ]) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
+        }
+    }
+});
