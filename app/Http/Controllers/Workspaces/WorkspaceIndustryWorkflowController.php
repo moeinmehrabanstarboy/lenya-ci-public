@@ -187,21 +187,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
         }
 
         $recordTypes = $export['recordTypes'];
-        $detailFieldsByType = [];
-        foreach ($recordTypes as $recordType => $recordDefinition) {
-            $allowlistedFields = IndustryWorkflowCatalog::reportExportFields(
-                (string) $export['domainKey'],
-                (string) $recordType,
-            );
-
-            // Apply the service's permission-filtered schema after consulting
-            // the central allowlist. Re-loading the full schema here would
-            // reintroduce fields that reportExportData intentionally removed.
-            $detailFieldsByType[$recordType] = array_intersect_key(
-                $allowlistedFields,
-                $recordDefinition['fields'] ?? [],
-            );
-        }
+        $detailFieldsByType = $export['detailFieldsByType'];
 
         return response()->streamDownload(function () use ($export, $recordTypes, $detailFieldsByType): void {
             $stream = fopen('php://output', 'wb');
@@ -236,10 +222,9 @@ final class WorkspaceIndustryWorkflowController extends Controller
                 $type = $recordTypes[$item->record_type] ?? [];
                 $status = $type['statuses'][$item->status] ?? $item->status;
 
-                $details = is_array($item->details) ? $item->details : [];
                 $detailParts = [];
                 foreach ($detailFieldsByType[$item->record_type] ?? [] as $fieldKey => $fieldLabel) {
-                    $value = $details[$fieldKey] ?? null;
+                    $value = $item->{'detail_'.$fieldKey} ?? null;
                     if (! is_scalar($value)) {
                         continue;
                     }
