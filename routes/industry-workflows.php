@@ -17,6 +17,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
         Route::get('/reports.csv', [WorkspaceIndustryWorkflowController::class, 'exportReport'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.reports.export');
+        Route::get('/reports/distribution-delivery-lines.csv', [WorkspaceIndustryWorkflowController::class, 'exportDistributionDeliveryLines'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.distribution-delivery-lines.export');
         Route::get('/reports/distribution-fulfilment.csv', [WorkspaceIndustryWorkflowController::class, 'exportDistributionFulfilment'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.distribution-fulfilment.export');
