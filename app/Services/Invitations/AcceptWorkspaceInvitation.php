@@ -37,8 +37,39 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
-            // Lock in the same order used by create, revoke, and archive:
-            // Workspace first, then its invitation row.
+            // Serialize account and Tenant membership state before acquiring
+            // Workspace/invitation locks. Ownership transfer uses the same
+            // account -> Tenant membership -> Workspace lock order.
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot accept Workspace invitations.');
+            }
+
+            if (! hash_equals(
+                mb_strtolower(trim((string) $candidate->email)),
+                mb_strtolower(trim((string) $lockedUser->email)),
+            )) {
+                throw new AuthorizationException('This invitation belongs to a different email address.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('user_id', $lockedUser->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($tenantMembership !== null && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'invitation' => 'عضویت این حساب در Tenant معلق است؛ ابتدا مالک Tenant باید آن را جداگانه فعال کند.',
+                ]);
+            }
+
+            // Lock Workspace before the invitation row so archive/revoke and
+            // accept operations serialize on the same parent record.
             $workspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $candidate->tenant_id)
                 ->whereKey($candidate->workspace_id)
@@ -68,16 +99,10 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
-            if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
-                throw new AuthorizationException(
-                    'This invitation belongs to a different email address.'
-                );
-            }
-
             $existingMembership = DB::table('workspace_user')
                 ->where('tenant_id', $invitation->tenant_id)
                 ->where('workspace_id', $invitation->workspace_id)
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->lockForUpdate()
                 ->first();
 
@@ -88,6 +113,8 @@ class AcceptWorkspaceInvitation
             }
 
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
+            // insertOrIgnore must never silently preserve an inactive Tenant
+            // membership: that state requires a separate owner-approved action.
             $previousTenant = $this->currentTenant->get();
 
             // Invitation acceptance is the deliberate cross-Tenant entry point.
@@ -114,7 +141,7 @@ class AcceptWorkspaceInvitation
 
                 DB::table('tenant_user')->insertOrIgnore([
                     'tenant_id' => $invitation->tenant_id,
-                    'user_id' => $user->getKey(),
+                    'user_id' => $lockedUser->getKey(),
                     'role' => 'member',
                     'created_at' => $timestamp,
                     'updated_at' => $timestamp,
@@ -132,7 +159,7 @@ class AcceptWorkspaceInvitation
                     $this->auditEvents->execute(
                         Tenant::query()->findOrFail($invitation->tenant_id),
                         $workspace,
-                        $user,
+                        $lockedUser,
                         'workspace.member.reactivated',
                         (int) $user->getKey(),
                         [
@@ -150,7 +177,7 @@ class AcceptWorkspaceInvitation
                     DB::table('workspace_user')->insert([
                         'tenant_id' => $invitation->tenant_id,
                         'workspace_id' => $invitation->workspace_id,
-                        'user_id' => $user->getKey(),
+                        'user_id' => $lockedUser->getKey(),
                         'role' => $invitation->role,
                         'status' => 'active',
                         'created_at' => $timestamp,
@@ -166,7 +193,7 @@ class AcceptWorkspaceInvitation
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $user,
+                    $lockedUser,
                     'workspace.invitation.accepted',
                     (int) $invitation->getKey(),
                     ['role' => $invitation->role],
