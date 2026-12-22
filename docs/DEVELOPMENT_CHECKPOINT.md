@@ -3136,3 +3136,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added unexecuted schema regression coverage for every newly included record type. Static source inspection confirms added keys exist and are not textarea/richtext/file fields; no tests were run.
 - Implementation commits: `779c465d47e13a9d9406bedbd54d87db0ee83107`, `f7ec76e88670de9a74320af6754d05928637825c`, `59cc8ea6c78eed55bf382cd220b16497edd25e4e`; test commits: `38d96ea036cba5858de796aec07de0e35d699ebd`, `552dd06100cc4522b739264003bd24d7a92e5477`, `a805b8c086eb0e35520fc88fa4a41905dcea3520`.
 - `development` and `main` remain untouched; no merge/rebase/PR merge. Consolidated validation remains deferred.
+
+
+## Industry Pack continuation — generic CSV permission redaction and MIME hardening — 2026-12-21
+
+- On `feature/lenya-industry-pack-platform`, corrected a generic Industry Workflow CSV export path that could reintroduce Distribution order-reference fields after the service had redacted them for users without `store.view`.
+- The controller now intersects catalog-approved export keys with the permission-filtered record schema. A regression now exercises the actual generic CSV endpoint and checks that the private order number is absent.
+- Added `X-Content-Type-Options: nosniff` and tests for the header and formula-leading CSV cell neutralization. Tests remain authored and unexecuted.
+- Commits: `d715a3a7036e34b372ad740a220dafb387448fa6`, `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`.
+- No tests/format/static/frontend/DB/security/browser/WAMP checks were run; final validation remains deferred.
+- `development` and `main` remain untouched; no merge/rebase/PR merge.
