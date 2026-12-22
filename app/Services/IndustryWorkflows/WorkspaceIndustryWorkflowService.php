@@ -1257,6 +1257,7 @@ final class WorkspaceIndustryWorkflowService
 
         $distributionFulfilment = null;
         $foodRetailAnalytics = null;
+        $printAnalytics = null;
 
         if ($definition['key'] === 'food_retail') {
             $expiryToday = $today->toDateString();
@@ -1369,6 +1370,87 @@ final class WorkspaceIndustryWorkflowService
                 'batchTotals' => array_values($validBatchTotals),
                 'invalidBatchCount' => $invalidBatchCount,
             ];
+        }
+
+        if ($definition['key'] === 'print_service') {
+            $printAnalytics = [
+                'totalJobs' => 0,
+                'overdueJobs' => 0,
+                'dueWithin7Days' => 0,
+                'missingPromisedDate' => 0,
+                'invalidPromisedDate' => 0,
+                'copiesTotal' => 0,
+                'pageImpressionsTotal' => 0,
+                'missingPageCount' => 0,
+                'invalidNumericCount' => 0,
+                'byColorMode' => [
+                    'mono' => ['jobs' => 0, 'copies' => 0, 'pageImpressions' => 0],
+                    'color' => ['jobs' => 0, 'copies' => 0, 'pageImpressions' => 0],
+                    'unspecified' => ['jobs' => 0, 'copies' => 0, 'pageImpressions' => 0],
+                ],
+            ];
+
+            $printRows = (clone $baseQuery)
+                ->where('record_type', 'print_job')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->promised_date as promised_date',
+                    'details->page_count as page_count',
+                    'details->copy_count as copy_count',
+                    'details->color_mode as color_mode',
+                ]);
+
+            foreach ($printRows as $printRow) {
+                $printAnalytics['totalJobs']++;
+
+                $promisedDate = trim((string) ($printRow->promised_date ?? ''));
+                if ($promisedDate === '') {
+                    $printAnalytics['missingPromisedDate']++;
+                } else {
+                    try {
+                        $promisedOn = CarbonImmutable::parse($promisedDate)->startOfDay();
+                        $isTerminal = in_array((string) $printRow->status, ['delivered', 'cancelled'], true);
+                        if (! $isTerminal && $promisedOn->lt($today)) {
+                            $printAnalytics['overdueJobs']++;
+                        } elseif (
+                            ! $isTerminal
+                            && $promisedOn->gte($today)
+                            && $promisedOn->lte($today->addDays(7))
+                        ) {
+                            $printAnalytics['dueWithin7Days']++;
+                        }
+                    } catch (\Throwable) {
+                        $printAnalytics['invalidPromisedDate']++;
+                    }
+                }
+
+                $rawCopies = trim((string) ($printRow->copy_count ?? ''));
+                if (! ctype_digit($rawCopies) || (int) $rawCopies < 1 || (int) $rawCopies > 100000) {
+                    $printAnalytics['invalidNumericCount']++;
+                    continue;
+                }
+
+                $copies = (int) $rawCopies;
+                $rawPages = trim((string) ($printRow->page_count ?? ''));
+                $pageImpressions = 0;
+                if ($rawPages === '') {
+                    $printAnalytics['missingPageCount']++;
+                } elseif (! ctype_digit($rawPages) || (int) $rawPages < 1 || (int) $rawPages > 100000) {
+                    $printAnalytics['invalidNumericCount']++;
+                } else {
+                    $pageImpressions = (int) $rawPages * $copies;
+                }
+
+                $colorMode = in_array($printRow->color_mode, ['mono', 'color'], true)
+                    ? (string) $printRow->color_mode
+                    : 'unspecified';
+                $printAnalytics['copiesTotal'] += $copies;
+                $printAnalytics['pageImpressionsTotal'] += $pageImpressions;
+                $printAnalytics['byColorMode'][$colorMode]['jobs']++;
+                $printAnalytics['byColorMode'][$colorMode]['copies'] += $copies;
+                $printAnalytics['byColorMode'][$colorMode]['pageImpressions'] += $pageImpressions;
+            }
         }
 
         if ($definition['key'] === 'distribution') {
@@ -1615,6 +1697,7 @@ final class WorkspaceIndustryWorkflowService
             ],
             'distributionFulfilment' => $distributionFulfilment,
             'foodRetailAnalytics' => $foodRetailAnalytics,
+            'printAnalytics' => $printAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
