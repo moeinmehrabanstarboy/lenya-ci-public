@@ -6175,3 +6175,24 @@ Six tests were added for:
   - Search/filter copy and the overall page are not fully localized across all five locales.
   - Other finance and operations workflows remain to be audited; the comprehensive UX mission is not complete.
 - Next action: continue with receivables and payables, identify writable forms and exact server rules, then connect shared validation and accessible errors without altering ledger postings, permissions or audit history. Keep the full test/build phase for the end.
+
+
+
+---
+
+## Identity, Access and Workspace Governance v2 continuation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Branch creation base: `86aa3762671f5a6b6a9c64f0f5db4cb92c188773` on `development`.
+- Latest observed `development`: `10b58492eae2775a596f53caf737d9437d9dbbd8`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged by this work.
+- The pre-existing `feature/lenya-identity-access-governance` branch was left untouched. This v2 branch remains isolated; no merge, rebase, cherry-pick or PR action occurred.
+- Added service-level persisted account, Tenant/Workspace membership and Branch-scope checks and transaction locks across Workspaces, branches, invitations, Tenancy, financial/cheque/payroll, subscriptions, operations/industry modules, integrations, data exchange, Tax, AI, Audit, User Activity, preferences and mission points.
+- Added custom role edit/copy operations. Roles with any historical membership/invitation reference remain immutable; copy is the safe path to a new permission set. Duplicate role create/delete routes were removed and PATCH update / POST copy routes were registered.
+- Hardened scheduled user-attributed reminder/notification creation and queued Import/Export processing so account/tenant/workspace/recipient authorization is revalidated at the relevant write/finalization boundary. System-owned outbox delivery remains a separate trusted operation.
+- Added regression coverage for role editing/copying/immutability, suspended/disabled memberships, invitations, branch administration, ownership transfer, financial refunds/cheques, scheduled reminders, DataExchange, AI memory, Audit/Activity, personal preferences and Tenant status changes.
+- Added `docs/security/identity-route-permission-matrix.md` and the detailed branch handoff at `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
+- Latest observed branch head before this development checkpoint append: `47ae83fbdc8218aadb74aecd01ec6591b3a8fddb`; the current append commit follows it.
+- Validation: tests, migrations, static analysis, formatting, frontend contracts, TypeScript, build, browser, accessibility, security scan and CI have not been run. They remain deferred to the final consolidated phase.
+- Remaining: finish direct-service and queued actor review; document privacy export/analytics-consent boundaries; at final stage run local `php artisan route:list` and reconcile the complete route matrix; then execute all backend/frontend, SQLite/MySQL concurrency, static-analysis, browser/security and production-build checks.
+- No changes were made to `development` or `main`; no integration/merge action was performed.
