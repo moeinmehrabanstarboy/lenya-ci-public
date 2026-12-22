@@ -5171,6 +5171,99 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_hvac_report_aggregates_branch_visits_and_warranty_completeness(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.heating_cooling');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $makeOrder = function (
+            string $suffix,
+            ?string $scheduledAt,
+            ?string $warrantyReference,
+        ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            $data = [
+                'record_type' => 'service_order',
+                'title' => 'سفارش خدمات گزارش '.$suffix,
+                'idempotency_key' => 'industry-workflow.hvac-analytics-'.$suffix.'.0001',
+                'details' => [
+                    'equipment_category' => 'سامانه تهویه',
+                    'equipment_reference' => 'HVAC-EQUIP-'.$suffix,
+                    'serial_number' => 'HVAC-SERIAL-'.$suffix,
+                    'site_location' => 'محل خصوصی '.$suffix,
+                    'service_summary' => 'درخواست بازدید دوره‌ای',
+                ],
+            ];
+            if ($scheduledAt !== null) {
+                $data['scheduled_at'] = $scheduledAt;
+            }
+            if ($warrantyReference !== null) {
+                $data['details']['warranty_reference'] = $warrantyReference;
+            }
+
+            $item = $service->create($workspace, $branch, $owner, $data);
+
+            return $service->transition(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                'scheduled',
+                1,
+                'industry-workflow.hvac-analytics-'.$suffix.'-scheduled.0001',
+            );
+        };
+
+        $makeOrder('PAST', $today->copy()->subDay()->toDateTimeString(), 'HVAC-WARRANTY-PAST-001');
+        $makeOrder('WEEK', $today->copy()->addDays(5)->toDateTimeString(), null);
+        $makeOrder('NO-SCHEDULE', null, null);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر تأسیسات',
+            'code' => 'HVACREPORT02',
+        ]);
+        $otherBranchItem = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'service_order',
+            'title' => 'بازدید شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.hvac-analytics-other-branch.0001',
+            'scheduled_at' => $today->copy()->subDays(3)->toDateTimeString(),
+            'details' => [
+                'equipment_category' => 'چیلر',
+                'equipment_reference' => 'HVAC-OTHER-EQUIP',
+                'serial_number' => 'HVAC-OTHER-SERIAL',
+                'site_location' => 'نشانی شعبه دیگر',
+                'service_summary' => 'درخواست بازدید',
+                'warranty_reference' => 'HVAC-OTHER-WARRANTY',
+            ],
+        ]);
+        $otherBranchScheduled = $service->transition(
+            $workspace,
+            $otherBranch,
+            $otherBranchItem,
+            $owner,
+            'scheduled',
+            1,
+            'industry-workflow.hvac-analytics-other-branch-scheduled.0001',
+        );
+        $this->assertSame((int) $otherBranch->getKey(), (int) $otherBranchScheduled->branch_id);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['hvacAnalytics'];
+
+        $this->assertNotNull($analytics);
+        $this->assertSame(3, $analytics['totalOrders']);
+        $this->assertSame(1, $analytics['overdueVisits']);
+        $this->assertSame(1, $analytics['upcoming7Days']);
+        $this->assertSame(1, $analytics['missingScheduledAt']);
+        $this->assertSame(0, $analytics['invalidScheduledAt']);
+        $this->assertSame(2, $analytics['missingWarrantyReference']);
+
+        $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('HVAC-SERIAL-', $analyticsJson);
+        $this->assertStringNotContainsString('محل خصوصی', $analyticsJson);
+        $this->assertStringNotContainsString('HVAC-OTHER-EQUIP', $analyticsJson);
+    }
+
     public function test_catering_report_aggregates_events_and_food_safety_by_branch(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.catering');
