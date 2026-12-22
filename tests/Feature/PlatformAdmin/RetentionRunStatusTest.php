@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Feature\\PlatformAdmin;
+namespace Tests\Feature\PlatformAdmin;
 
-use App\\Services\\PlatformAdmin\\RecordRetentionRunStatus;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Tests\\TestCase;
+use App\Services\PlatformAdmin\RecordRetentionRunStatus;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
 final class RetentionRunStatusTest extends TestCase
 {
@@ -51,7 +51,7 @@ final class RetentionRunStatusTest extends TestCase
 
         $recorder->fail(
             $failedRunId,
-            new \\RuntimeException('Sensitive path /private/storage/growth-media/tokenized-secret'),
+            new \RuntimeException('Sensitive path /private/storage/growth-media/tokenized-secret'),
             selectedCount: 4,
             eligibleCount: 3,
             affectedCount: 1,
@@ -66,8 +66,8 @@ final class RetentionRunStatusTest extends TestCase
         $this->assertSame(4, (int) $latest->last_run_selected_count);
         $this->assertSame(3, (int) $latest->last_run_eligible_count);
         $this->assertSame(1, (int) $latest->last_run_affected_count);
-        $this->assertSame(\\RuntimeException::class, $latest->last_run_failure_type);
-        $this->assertSame(\\RuntimeException::class, $latest->last_failure_type);
+        $this->assertSame(\RuntimeException::class, $latest->last_run_failure_type);
+        $this->assertSame(\RuntimeException::class, $latest->last_failure_type);
         $this->assertNotNull($latest->last_failure_at);
 
         // Last known good run remains available after the latest attempt fails.
