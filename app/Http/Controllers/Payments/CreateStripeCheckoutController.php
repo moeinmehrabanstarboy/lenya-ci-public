@@ -65,6 +65,7 @@ class CreateStripeCheckoutController extends Controller
         return redirect()->away($checkout->create(
             $tenant,
             $plan,
+            $request->user(),
             (string) $request->user()->email,
             $data['billing_interval'],
         ));
