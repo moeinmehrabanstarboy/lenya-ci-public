@@ -7415,6 +7415,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.previewFallbackTitle': 'Предварительный просмотр действия формы',
         'ai.previewResult': 'Результат предварительного просмотра',
         'ai.previewFallbackDetails':
+            'Сервер вернул предварительный просмотр, но дополнительных сведений нет.',
         'tenant.members.title': 'Управление участниками аккаунта',
         'tenant.members.description': 'Управляйте участниками этого Tenant. Приостановка не удаляет историю членства в рабочих пространствах и филиалах.',
         'tenant.members.active': 'Активен',
@@ -7426,7 +7427,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.empty': 'Нет участников для отображения.',
         'tenant.members.owner': 'Владелец аккаунта',
         'tenant.members.member': 'Участник аккаунта',
-            'Сервер вернул предварительный просмотр, но дополнительных сведений нет.',
         'ai.previewStatus': 'Статус',
         'ai.serverMissingFields': 'Незаполненные поля на сервере: {fields}',
         'ai.previewNotExecution':
