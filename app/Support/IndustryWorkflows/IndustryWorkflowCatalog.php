@@ -284,7 +284,7 @@ final class IndustryWorkflowCatalog
                             'service_order_reference' => ['label' => 'مرجع سفارش سرویس', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:40']],
                             'part_reference' => ['label' => 'شناسه ردیف قطعه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'store_sku' => ['label' => 'SKU قطعه در Store (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
-                            'requested_quantity' => ['label' => 'مقدار درخواستی', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:1000000']],
+                            'requested_quantity' => ['label' => 'مقدار درخواستی', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'decimal:0,4', 'max:1000000']],
                             'unit' => ['label' => 'واحد کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:32']],
                             'required_by_stage' => ['label' => 'مرحله نیاز به قطعه', 'type' => 'select', 'required' => true, 'option_labels' => ['in_service' => 'حین انجام سرویس', 'quality_check' => 'کنترل نهایی'], 'options' => ['in_service', 'quality_check'], 'rules' => ['required', 'string', 'in:in_service,quality_check']],
                         ],
