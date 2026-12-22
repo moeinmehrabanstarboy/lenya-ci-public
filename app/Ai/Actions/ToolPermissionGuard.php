@@ -128,7 +128,8 @@ final class ToolPermissionGuard
             || $workspaceId < 1
             || (int) $workspace->tenant_id !== $tenantId
             || $this->currentTenant->id() !== $tenantId
-            || $this->currentWorkspace->id() !== $workspaceId) {
+            || $this->currentWorkspace->id() !== $workspaceId
+            || ! $this->workspaceIsAvailable($tenantId, $workspaceId)) {
             return [];
         }
 
