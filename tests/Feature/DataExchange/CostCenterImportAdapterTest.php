@@ -8,12 +8,16 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\DataExchange\DataImportService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -167,6 +171,57 @@ final class CostCenterImportAdapterTest extends TestCase
             [],
         ));
         $this->assertCount(0, $noBranchAccess);
+    }
+
+    public function test_cost_center_import_requires_finance_manage_even_when_operations_manage_is_granted(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'ورود عملیات بدون دسترسی مالی',
+            ['operations.view', 'operations.manage'],
+        );
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'ورود عملیات بدون دسترسی مالی')
+            ->firstOrFail();
+
+        $importer = User::factory()->create();
+        $tenant->users()->attach($importer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($importer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+
+        $dashboard = app(DataImportService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $importer,
+        );
+        $this->assertArrayNotHasKey('cost_centers', $dashboard['resources']);
+
+        try {
+            app(DataImportService::class)->upload(
+                (int) $workspace->getKey(),
+                $importer,
+                UploadedFile::fake()->createWithContent(
+                    'cost-centers.csv',
+                    "name\nمرکز هزینه غیرمجاز\n",
+                ),
+                'cost_centers',
+                'cost-center-import-denied-0001',
+            );
+            $this->fail('operations.manage without finance.manage must not allow cost center imports.');
+        } catch (AuthorizationException) {
+            $this->assertSame(0, DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count());
+        }
     }
 
     public function test_cost_center_import_rejects_foreign_or_inactive_branch_codes(): void
