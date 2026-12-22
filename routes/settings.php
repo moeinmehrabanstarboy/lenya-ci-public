@@ -61,6 +61,13 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])
         ->middleware('throttle:6,1')
         ->name('profile.destroy');
+    Route::post('settings/profile/deletion-request', [ProfileController::class, 'requestDeletion'])
+        ->middleware('throttle:3,1')
+        ->name('profile.deletion-request.store');
+    Route::delete('settings/profile/deletion-request/{publicId}', [ProfileController::class, 'cancelDeletionRequest'])
+        ->whereUuid('publicId')
+        ->middleware('throttle:6,1')
+        ->name('profile.deletion-request.destroy');
 });
 
 $verifiedSettingsMiddleware = ['auth'];
