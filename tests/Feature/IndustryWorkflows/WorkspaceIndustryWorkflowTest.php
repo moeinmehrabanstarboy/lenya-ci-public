@@ -1429,6 +1429,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'order_reference',
             $export['recordTypes']['delivery_stop']['fields'],
         );
+        $selectedColumns = $export['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details', $selectedColumns);
+        $this->assertNotContains('details->order_reference as detail_order_reference', $selectedColumns);
+        $this->assertNotContains('details->order_references as detail_order_references', $selectedColumns);
+        $this->assertContains('details->run_reference as detail_run_reference', $selectedColumns);
         $this->assertArrayNotHasKey(
             'order_references',
             $export['recordTypes']['delivery_run']['fields'],
