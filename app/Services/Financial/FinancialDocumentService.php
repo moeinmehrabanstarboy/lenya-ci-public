@@ -617,6 +617,20 @@ class FinancialDocumentService
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspaceId, $actor, $purchaseOrderId, $receiptId, $tenant): ?int {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+            abort_unless($account && $account->disabled_at === null, 403);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+            abort_unless($tenantMembership, 403);
+
             $workspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspaceId)
@@ -628,7 +642,8 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $actor->getKey())
                 ->where('status', 'active')
-                ->first();
+                ->lockForUpdate()
+                ->first(['role']);
 
             if (! $membership) {
                 abort(403);
