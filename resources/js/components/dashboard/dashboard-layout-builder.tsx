@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useUndoRedo } from '@/hooks/use-undo-redo';
 import { translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 const DEFAULT_WIDGET_ORDER = [
     'profile-card',
@@ -420,6 +421,7 @@ export default function DashboardLayoutBuilder({
                 preserveScroll: true,
                 onStart: () => setSaving(true),
                 onSuccess: () => {
+                    recordPlatformFeatureUse('dashboard', 'dashboard.layout.save');
                     setSavedLayout(nextLayout);
                     undoRedo.reset();
                     setStatusMessage(
