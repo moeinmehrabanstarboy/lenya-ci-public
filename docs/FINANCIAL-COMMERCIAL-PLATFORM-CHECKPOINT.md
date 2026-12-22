@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `b7a06ced39ebcd27520e593d3afe9425ff4df5bf`
-- Current observed `development` HEAD: `3d054db3e828461c9c1cf4b2d1bdd017ab1600f1`
+- Latest implementation commit before this checkpoint update: `061d11d87d7202977044dfa3368cd0cc36c16c89`
+- Current observed `development` HEAD: `249699eddb0dac8040ef5297f6516f10bda7e7a7`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 118 / behind 276; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 124 / behind 300; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,8 +18,8 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 35% | Effective-dated Workspace FX policy, AP/AR export adapters and aging, immutable bank period-close snapshots, import freeze, ledger-posting guard against backdating into closed periods, and ledger-based cash-shift reconciliation implemented; cheque regression coverage, translated report completeness and additional reconciliation workflows remain |
-| Commercial operations | 17% | Existing purchase/sales draft, price-list, reservation and two-level discount approval flows reviewed; reservations lock active products, creators cannot self-approve, cash shifts snapshot ledger expected/count/difference and cash movements enforce base-currency account/precision/direction; pricing/margin audit and final concurrency coverage remain |
+| Financial platform | 38% | Effective-dated Workspace FX policy, AP/AR aging and exports, immutable bank periods with import/posting backdate guards, ledger-based cash-shift reconciliation, and advanced-journal P&L summaries/account detail in UI and CSV implemented; cheque regression, multi-currency translation and broader reconciliation coverage remain |
+| Commercial operations | 18% | Existing purchase/sales draft, price-list, reservation and two-level discount approval flows reviewed; policy controls are now exposed in the sales UI with finance-view scoped data, creator self-approval is blocked, inventory reservations lock products, and cash flows enforce account/currency/precision/direction; price-floor/margin controls and concurrency coverage remain |
 | External integrations | 25% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, draft order import/export adapters and hospitality/marketplace provider contract documented; no live OTA/Channel Manager or marketplace provider is connected, further adapters and provider-backed verification remain |
 | Platform management | 22% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and a data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
@@ -309,7 +309,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 - This closes the gap where a ledger transaction could otherwise be added after a bank statement period was closed and silently make the historical ledger comparison stale.
 - New helper: `app/Services/Financial/AssertBankAccountingPeriodOpen.php`.
 - Updated: `app/Services/Financial/RecordFinancialTransaction.php` and `app/Services/Financial/PostFinancialJournalEntry.php`.
-- Commits: `e4fef0ae982bb6bef7942a0f2d55c4a79a5f9ce6`, `8d6ca377a765bde362ac5fc6a6eb19366643b4ee`, `55e127c8abde85de748e9b350cc2394083e3ff03`, `b7a06ced39ebcd27520e593d3afe9425ff4df5bf`.
+- Commits: `e4fef0ae982bb6bef7942a0f2d55c4a79a5f9ce6`, `8d6ca377a765bde362ac5fc6a6eb19366643b4ee`, `55e127c8abde85de748e9b350cc2394083e3ff03`, `061d11d87d7202977044dfa3368cd0cc36c16c89`.
 
 ### External integration readiness
 
@@ -341,9 +341,57 @@ No tests have been executed in this session. Final regression coverage still inc
 
 ### Latest branch state
 
-- Latest implementation commit before this checkpoint update: `b7a06ced39ebcd27520e593d3afe9425ff4df5bf`.
-- Observed `development`: `3d054db3e828461c9c1cf4b2d1bdd017ab1600f1`.
+- Latest implementation commit before this checkpoint update: `061d11d87d7202977044dfa3368cd0cc36c16c89`.
+- Observed `development`: `249699eddb0dac8040ef5297f6516f10bda7e7a7`.
 - Observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Comparison: 118 commits ahead / 276 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Comparison: 124 commits ahead / 300 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR, push to a protected branch or change to `main`/`development` was performed.
-- Next: continue closing financial report coverage and remaining workflow invariants, then complete commercial pricing/margin, import/export provider breadth and platform archive lifecycle before the final test stage.
+- Next: verify pricing/margin controls and order accounting snapshots; then expand remaining integration adapters, recovery, platform archive lifecycle and the final consolidated test matrix.
+
+
+## Advanced-journal financial reporting and sales discount policy UI — 2026-12-21
+
+### Advanced P&L journal reporting
+
+- Found and fixed a report defect: `BuildFinancialReport` previously summarized legacy `income`/`expense` ledger entries but omitted double-entry `journal` rows. Revenue and COGS journals generated for finalized sales could therefore be absent from the report summary.
+- Added a tenant/workspace-scoped aggregate over `ledger_lines`, `ledger_entries` and `financial_chart_accounts`. It includes journal entries and reversals whose original entry is a journal, then derives each income/expense account's net movement using its configured normal side.
+- Reversal entries are included with their posted opposite-side lines; legacy income/expense entries are not duplicated. Existing branch/date filters are applied to the journal query using the same Workspace-local date boundaries.
+- Merged advanced-journal income and expense totals into the existing per-currency summary and recomputed net P&L. Added a per-account breakdown keyed by account/currency.
+- Added responsive account-detail UI (mobile cards and desktop table) to `resources/js/pages/workspaces/financial-reports/index.tsx` and CSV rows for chart-account detail to `WorkspaceFinancialReportController`.
+- Updated UI label from "net income" to "net profit/loss".
+- Commits:
+  - `app/Services/Financial/BuildFinancialReport.php`: `2e8a4444d9fc6c945aaecd99411f3f5f7118231d`
+  - `resources/js/pages/workspaces/financial-reports/index.tsx`: `d6d69bc3f481557f0a07f09cfd75d01d4e74e35d`
+  - `app/Http/Controllers/Workspaces/WorkspaceFinancialReportController.php`: `703f5b49756cd13bf2c78753b2c4e131f4a1cb0e`
+
+### Sales discount policy settings
+
+- The Workspace sales discount policy already had backend persistence, validation and a PATCH route, but the Operations sales screen did not expose a configuration surface.
+- Added a policy panel to the sales page for maximum discount percentage and two approval thresholds. The form submits through the existing Workspace-scoped PATCH endpoint and retains the backend's revisioned policy/audit behavior.
+- Updated the shared Operations submit guard so a policy change can be submitted by a user with `canManageFinancials` even when the broader operations-management permission is absent; the server still independently enforces the finance-write permission.
+- Sales policy configuration data is now included in page props only for users who can view financials. Non-finance viewers receive null rather than policy thresholds.
+- Commits:
+  - `app/Services/Operations/SharedOperationsService.php`: `a03aceb89afd3d26ae21667e726c275e8e520f01`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`: `061d11d87d7202977044dfa3368cd0cc36c16c89`
+
+### Source review and pending validation
+
+- Verified the report component imports and uses `formatCurrencyAmount`, receives the new `chartAccounts` prop, and contains both mobile and desktop presentation. Verified the CSV exporter applies its existing safe-text prefixing to account code/name values.
+- No local PHP, database or Node runtime is available through the GitHub-only execution context. No PHPUnit/Pest, PHP lint/Pint, TypeScript, Vite build, migration, browser or concurrency test has been executed.
+- Final regression cases required: advanced journal vs legacy no-double-count; credit/debit normal-side handling; journal reversal signs; branch/date/timezone filter parity; multi-currency totals; zero/negative net account rows; CSV formula-safety and data export authorization; sales policy validation/access; policy revision snapshot for existing orders; threshold sequencing and approval workflow.
+- Files changed in this section:
+  - `app/Services/Financial/BuildFinancialReport.php`
+  - `resources/js/pages/workspaces/financial-reports/index.tsx`
+  - `app/Http/Controllers/Workspaces/WorkspaceFinancialReportController.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- No schema migration was needed for these report/UI changes; the prior discount-policy migration already exists.
+
+### Latest branch state
+
+- Feature HEAD before checkpoint commit: `061d11d87d7202977044dfa3368cd0cc36c16c89`.
+- Development HEAD observed: `249699eddb0dac8040ef5297f6516f10bda7e7a7`.
+- Main HEAD observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: 124 commits ahead / 300 behind development; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Branch remains intentionally divergent. No merge, rebase, cherry-pick, PR, push to a protected branch or change to `main`/`development` was performed.
+- Next: verify pricing/margin controls and order accounting snapshots; then expand remaining integration adapters, recovery, platform archive lifecycle and the final consolidated test matrix.
