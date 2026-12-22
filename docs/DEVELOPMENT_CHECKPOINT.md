@@ -6138,3 +6138,40 @@ Six tests were added for:
   - Full five-locale localization of the financial account page is not complete.
   - The comprehensive UX mission remains incomplete.
 - Next action: audit fixed asset and financial receivable/payable workflows against controller/service rules, prioritizing high-impact creation/update forms and preserving ledger posting, authorization and audit history. Keep all tests for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — fixed asset registration and management forms — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD at source review before this Checkpoint update: `b5f87799008dd0f2b8312ac8b2160c8fef79dbd2`.
+- Previous Checkpoint blob: `b474117ba20611f076fd5c611fdaed850481e4df`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3596 commits ahead and 0 behind at this review.
+  - No changes were sent to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed:
+  - `resources/js/pages/workspaces/fixed-assets/index.tsx`
+- Delivered:
+  - Fixed-asset creation now uses the shared validator for required asset code (64), name (160), category (100), optional maker/model/serial (120), acquisition date, acquisition cost, currency (3 uppercase letters), source reference (150), optional branch/custodian IDs, location (160) and notes (2000).
+  - Asset code is uppercased and checked against the service's exact allowed-character pattern before the existing POST. The service remains responsible for workspace uniqueness and authoritative validation.
+  - Acquisition cost uses positive/zero-capable numeric validation with a maximum of 16 integer digits and four decimal places, matching the service's strict decimal parser. Currency remains a three-letter uppercase code. Optional branch and custodian IDs accept empty values and otherwise require positive integers.
+  - All creation controls now display field-level client/server errors with ARIA associations and focus recovery. The create endpoint and success reset behavior remain unchanged.
+  - Asset editing now validates editable metadata with the controller's exact max lengths; field errors are connected to their respective controls.
+  - Asset transfer validates optional destination branch/custodian IDs, location (160) and required reason (500), with field-level errors and focus recovery. The server still checks the actor's source/destination branch authority, valid custodian membership and disposed-asset prohibition.
+  - Status transition validates the allowed next status, required reason (500) and conditional disposal date. The date must be on or after the acquisition date, matching the service. The form keeps the existing transition endpoint and status-event behavior.
+  - All four asset forms use `noValidate` with explicit field-level feedback. The existing controller, routes and service authorization, tenant/workspace scoping, revision increments and registered/updated/transferred/status_changed event recording were not changed.
+- Source verification:
+  - Re-read the current fixed-asset page, WorkspaceFixedAssetController, WorkspaceFixedAssetService and `routes/advanced-finance.php` from GitHub.
+  - Confirmed controller max-length/date/decimal rules, service asset-code regex, 16-digit/four-decimal amount parser, branch and custodian authorization, disposed-date comparison, unchanged create/update/transfer/transition routes, and event-history calls.
+  - Confirmed no duplicate static IDs in the fixed-asset page.
+  - These are source inspections only; compile/runtime success is not claimed.
+- Test/build status:
+  - No automated tests, type-check, lint, formatter command, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run. The consolidated test/build phase remains deferred until the final stage as requested.
+- Remaining:
+  - Fixed-asset list filters still rely on their existing server sanitization and have not been migrated to the shared validator.
+  - Search/filter copy and the overall page are not fully localized across all five locales.
+  - Other finance and operations workflows remain to be audited; the comprehensive UX mission is not complete.
+- Next action: continue with receivables and payables, identify writable forms and exact server rules, then connect shared validation and accessible errors without altering ledger postings, permissions or audit history. Keep the full test/build phase for the end.
