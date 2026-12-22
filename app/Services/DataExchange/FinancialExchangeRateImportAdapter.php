@@ -31,6 +31,7 @@ final class FinancialExchangeRateImportAdapter implements ImportAdapter, Permiss
     public function fields(): array
     {
         return [
+            'base_currency' => 'ارز مبنای Workspace',
             'quote_currency' => 'ارز تبدیل (سه حرفی)',
             'rate' => 'نرخ ارز مبنا به ارز تبدیل',
             'effective_on' => 'تاریخ اثر (YYYY-MM-DD)',
@@ -42,28 +43,36 @@ final class FinancialExchangeRateImportAdapter implements ImportAdapter, Permiss
 
     public function requiredFields(): array
     {
-        return ['quote_currency', 'rate', 'effective_on'];
+        return ['base_currency', 'quote_currency', 'rate', 'effective_on'];
     }
 
     public function validateRow(array $mapped, int $tenantId, int $workspaceId): array
     {
         $errors = [];
+        $baseCurrency = strtoupper(trim((string) ($mapped['base_currency'] ?? '')));
         $quoteCurrency = strtoupper(trim((string) ($mapped['quote_currency'] ?? '')));
         $rate = trim((string) ($mapped['rate'] ?? ''));
         $source = trim((string) ($mapped['source'] ?? 'manual'));
         $sourceReference = trim((string) ($mapped['source_reference'] ?? ''));
 
+        $workspaceBaseCurrency = DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->value('currency');
+        $workspaceBaseCurrency = is_string($workspaceBaseCurrency)
+            ? strtoupper(trim($workspaceBaseCurrency))
+            : '';
+
+        if (preg_match('/^[A-Z]{3}$/D', $baseCurrency) !== 1) {
+            $errors['base_currency'][] = 'ارز مبنا باید یک کد سه‌حرفی باشد.';
+        } elseif ($workspaceBaseCurrency === '' || $baseCurrency !== $workspaceBaseCurrency) {
+            $errors['base_currency'][] = 'ارز مبنای فایل با ارز مبنای فعلی Workspace یکسان نیست.';
+        }
+
         if (preg_match('/^[A-Z]{3}$/D', $quoteCurrency) !== 1) {
             $errors['quote_currency'][] = 'کد ارز باید سه حرفی باشد.';
-        } else {
-            $baseCurrency = DB::table('organizations')
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $workspaceId)
-                ->value('currency');
-
-            if (! is_string($baseCurrency) || strtoupper($baseCurrency) === $quoteCurrency) {
-                $errors['quote_currency'][] = 'ارز تبدیل باید با ارز مبنای فعلی Workspace متفاوت باشد.';
-            }
+        } elseif ($quoteCurrency === $baseCurrency || $quoteCurrency === $workspaceBaseCurrency) {
+            $errors['quote_currency'][] = 'ارز تبدیل باید با ارز مبنای Workspace متفاوت باشد.';
         }
 
         if (preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/D', $rate) !== 1
@@ -101,20 +110,16 @@ final class FinancialExchangeRateImportAdapter implements ImportAdapter, Permiss
 
     public function findDuplicate(int $tenantId, int $workspaceId, array $mapped): ?object
     {
-        $baseCurrency = DB::table('organizations')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->value('currency');
-
+        $baseCurrency = strtoupper(trim((string) ($mapped['base_currency'] ?? '')));
         $effectiveOn = $this->validDate($mapped['effective_on'] ?? null);
-        if (! is_string($baseCurrency) || $effectiveOn === null) {
+        if (preg_match('/^[A-Z]{3}$/D', $baseCurrency) !== 1 || $effectiveOn === null) {
             return null;
         }
 
         $query = DB::table('financial_exchange_rates')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('base_currency', strtoupper($baseCurrency))
+            ->where('base_currency', $baseCurrency)
             ->where('quote_currency', strtoupper(trim((string) ($mapped['quote_currency'] ?? ''))))
             ->where('effective_on', $effectiveOn)
             ->where('rate', trim((string) ($mapped['rate'] ?? '')))
@@ -155,6 +160,19 @@ final class FinancialExchangeRateImportAdapter implements ImportAdapter, Permiss
                 ->whereKey($workspaceId)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $applyErrors = $this->validateRow(
+                $mapped,
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+            );
+            if ($applyErrors !== []) {
+                return [
+                    'status' => 'rejected',
+                    'resource_id' => null,
+                    'errors' => $applyErrors,
+                ];
+            }
 
             $freshDuplicate = $this->findDuplicate(
                 (int) $tenant->getKey(),
