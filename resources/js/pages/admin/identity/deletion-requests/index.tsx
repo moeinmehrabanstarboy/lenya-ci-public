@@ -10,6 +10,8 @@ type DeletionRequest = {
     blockers: Record<string, boolean>;
 };
 
+type ReviewStatus = 'needs_resolution' | 'approved_for_deletion' | 'rejected';
+
 type Props = { requests: DeletionRequest[] };
 
 const statusLabels: Record<string, string> = {
@@ -27,7 +29,7 @@ const blockerLabels: Record<string, string> = {
 };
 
 function RequestCard({ item }: { item: DeletionRequest }) {
-    const form = useForm({
+    const form = useForm<{ status: ReviewStatus; decision_code: string }>({
         status: 'needs_resolution',
         decision_code: 'retention_review_required',
     });
@@ -85,7 +87,7 @@ function RequestCard({ item }: { item: DeletionRequest }) {
                         required
                         value={form.data.status}
                         onChange={(event) => {
-                            const status = event.target.value;
+                            const status = event.target.value as ReviewStatus;
                             form.setData({
                                 status,
                                 decision_code:
