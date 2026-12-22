@@ -1265,7 +1265,7 @@ final class WorkspaceProcurementService
                 throw ValidationException::withMessages(['quote' => 'پیشنهاد منتخب منقضی شده یا معتبر نیست.']);
             }
 
-            $lines = $this->assertQuoteStillMatchesRequest($tenant, $workspace, $request, $quote);
+            $lines = collect($this->assertQuoteStillMatchesRequest($tenant, $workspace, $request, $quote));
 
             $orderId = $this->operations->createPurchase((int) $workspace->getKey(), $actor, [
                 'party_id' => (int) $quote->supplier_party_id,
