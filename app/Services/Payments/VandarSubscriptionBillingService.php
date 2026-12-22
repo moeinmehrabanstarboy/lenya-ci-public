@@ -392,12 +392,10 @@ class VandarSubscriptionBillingService
                     'refunded_at' => now(),
                 ])->save();
 
-                $subscription = Subscription::withoutGlobalScopes()
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->where('payment_provider', 'vandar')
-                    ->where('status', Subscription::STATUS_ACTIVE)
-                    ->lockForUpdate()
-                    ->first();
+                $subscription = $this->subscriptionForCurrentWithdrawalPeriod(
+                    $lockedPayment,
+                    $authorizationId,
+                );
 
                 if ($subscription !== null) {
                     app(ApplySubscriptionProviderTransition::class)->execute(
@@ -477,7 +475,8 @@ class VandarSubscriptionBillingService
             ->lockForUpdate()
             ->first();
 
-        if ($subscription === null) {
+        if ($subscription === null
+            || (int) $subscription->plan_id !== (int) $payment->plan_id) {
             return null;
         }
 
@@ -497,7 +496,7 @@ class VandarSubscriptionBillingService
 
             // A late failure/refund from a previous renewal period is still
             // recorded against its Payment, but must not regress a newer,
-            // already-paid Subscription period.
+            // already-paid Subscription period or overwrite a newer plan.
             if ($paymentPeriodEnd->lessThan($subscription->ends_at)) {
                 return null;
             }
