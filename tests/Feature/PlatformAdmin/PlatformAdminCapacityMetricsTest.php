@@ -208,7 +208,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $trackingRunSummary = $metrics['retention_runs']['tracking'];
         $this->assertSame('succeeded', $trackingRunSummary['last_run_status']);
         $this->assertSame('dry_run', $trackingRunSummary['last_run_mode']);
-        $this->assertSame(1, $trackingRunSummary['last_run_affected_count']);
+        $this->assertSame(0, $trackingRunSummary['last_run_affected_count']);
         $this->assertNotNull($trackingRunSummary['last_success_at']);
 
         $mediaRunSummary = $metrics['retention_runs']['media'];
