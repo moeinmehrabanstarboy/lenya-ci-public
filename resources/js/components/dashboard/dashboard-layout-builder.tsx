@@ -422,9 +422,15 @@ export default function DashboardLayoutBuilder({
                 onSuccess: () => {
                     setSavedLayout(nextLayout);
                     undoRedo.reset();
+                    setStatusMessage(
+                        translate(locale, 'dashboard.layout.saved'),
+                    );
                     toast.success(translate(locale, 'dashboard.layout.saved'));
                 },
                 onError: () => {
+                    setStatusMessage(
+                        translate(locale, 'dashboard.layout.saveError'),
+                    );
                     toast.error(
                         translate(locale, 'dashboard.layout.saveError'),
                     );
