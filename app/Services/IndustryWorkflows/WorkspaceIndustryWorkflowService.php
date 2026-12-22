@@ -1312,7 +1312,7 @@ final class WorkspaceIndustryWorkflowService
                         $batchTotalsByUnit[$unit]['wasteQuantity'],
                         (string) ($batchRow->waste_quantity ?? '0'),
                     );
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     $invalidBatchCount++;
                     continue;
                 }
