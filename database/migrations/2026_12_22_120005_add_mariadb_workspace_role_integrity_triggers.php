@@ -15,14 +15,41 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        if (! $this->supportsRoleTriggers()) {
             return;
         }
 
+        $this->dropTriggers();
+        $this->createTriggers();
+    }
+
+    public function down(): void
+    {
+        if (! $this->supportsRoleTriggers()) {
+            return;
+        }
+
+        // These four triggers already existed in the original Workspace-role
+        // migration. Restore them so rolling back only this migration does not
+        // silently remove Tenant/Workspace role-key integrity protections.
+        $this->dropTriggers();
+        $this->createTriggers();
+    }
+
+    private function supportsRoleTriggers(): bool
+    {
+        return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
+    }
+
+    private function dropTriggers(): void
+    {
         foreach (self::TRIGGERS as $trigger) {
             DB::unprepared('DROP TRIGGER IF EXISTS '.$trigger);
         }
+    }
 
+    private function createTriggers(): void
+    {
         DB::unprepared(<<<'SQL'
             CREATE TRIGGER workspace_user_validate_role_insert
             BEFORE INSERT ON workspace_user
@@ -102,16 +129,5 @@ return new class extends Migration
                 END IF;
             END
         SQL);
-    }
-
-    public function down(): void
-    {
-        if (DB::getDriverName() !== 'mariadb') {
-            return;
-        }
-
-        foreach (self::TRIGGERS as $trigger) {
-            DB::unprepared('DROP TRIGGER IF EXISTS '.$trigger);
-        }
     }
 };
