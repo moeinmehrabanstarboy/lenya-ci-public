@@ -77,6 +77,29 @@ type PrintLayout = {
     showReversals: boolean;
     showBankReconciliation: boolean;
 };
+type WorkingCalendar = {
+    configured: boolean;
+    workingDays: number[];
+    overrides: {
+        id: number;
+        calendarDate: string;
+        isWorkingDay: boolean;
+        label: string;
+    }[];
+    events: {
+        id: number;
+        overrideId: number | null;
+        eventKey: string;
+        occurredAt: string;
+        actorName: string | null;
+    }[];
+    updatedAt: string | null;
+    canManage: boolean;
+    scope: string;
+    defaultPolicy: string;
+    adjustmentPolicy: string;
+};
+
 type Props = {
     canManage: boolean;
     workspace: { id: number; name: string };
@@ -100,6 +123,7 @@ type Props = {
     allocatableReceivables: AllocationDocument[];
     printLayout: PrintLayout;
     canManagePrintLayout: boolean;
+    workingCalendar: WorkingCalendar;
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -142,9 +166,20 @@ export default function WorkspaceChequesPage() {
         branch_id: props.filters.branch_id?.toString() ?? '',
         per_page: props.pagination.perPage.toString(),
     });
+    const workingDaysForm = useForm({
+        working_days: props.workingCalendar.workingDays,
+    });
+    const calendarOverrideForm = useForm({
+        calendar_date: '',
+        is_working_day: false,
+        label: '',
+    });
     const [transitioningChequeId, setTransitioningChequeId] = useState<
         number | null
     >(null);
+    const [disablingCalendarOverrideId, setDisablingCalendarOverrideId] =
+        useState<number | null>(null);
+    const [calendarNotice, setCalendarNotice] = useState('');
     const chequeFilterValidation = useSmartFormValidation(
         filterForm.data,
         {
@@ -401,6 +436,35 @@ export default function WorkspaceChequesPage() {
         },
         locale,
     );
+    const workingDaysValidation = useSmartFormValidation(
+        workingDaysForm.data,
+        {
+            working_days: {
+                label: translate(locale, 'cheques.field.workingDays'),
+                required: true,
+                minItems: 1,
+                maxItems: 7,
+            },
+        },
+        locale,
+    );
+    const calendarOverrideValidation = useSmartFormValidation(
+        calendarOverrideForm.data,
+        {
+            calendar_date: {
+                label: translate(locale, 'cheques.field.calendarDate'),
+                type: 'date',
+                required: true,
+            },
+            label: {
+                label: translate(locale, 'cheques.field.calendarLabel'),
+                required: true,
+                minLength: 1,
+                maxLength: 120,
+            },
+        },
+        locale,
+    );
 
     function focusInvalid(formId: string): void {
         window.requestAnimationFrame(() => {
@@ -409,6 +473,107 @@ export default function WorkspaceChequesPage() {
                 ?.focus();
         });
     }
+
+    function submitWorkingDays(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!props.workingCalendar.canManage || workingDaysForm.processing)
+            return;
+
+        if (!workingDaysValidation.validate()) {
+            focusInvalid('cheque-working-calendar-form');
+            return;
+        }
+
+        workingDaysForm.post(
+            '/workspaces/' + props.workspace.id + '/cheques/working-calendar',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    workingDaysValidation.clearErrors();
+                    setCalendarNotice(
+                        translate(locale, 'cheques.calendar.savedDays'),
+                    );
+                },
+                onError: () => focusInvalid('cheque-working-calendar-form'),
+            },
+        );
+    }
+
+    function submitCalendarOverride(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (
+            !props.workingCalendar.canManage ||
+            !props.workingCalendar.configured ||
+            calendarOverrideForm.processing
+        )
+            return;
+
+        if (!calendarOverrideValidation.validate()) {
+            focusInvalid('cheque-calendar-override-form');
+            return;
+        }
+
+        calendarOverrideForm.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheques/working-calendar/overrides',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    calendarOverrideForm.reset();
+                    calendarOverrideValidation.clearErrors();
+                    setCalendarNotice(
+                        translate(locale, 'cheques.calendar.savedOverride'),
+                    );
+                },
+                onError: () =>
+                    focusInvalid('cheque-calendar-override-form'),
+            },
+        );
+    }
+
+    function disableCalendarException(overrideId: number) {
+        if (
+            !props.workingCalendar.canManage ||
+            disablingCalendarOverrideId !== null
+        )
+            return;
+
+        setDisablingCalendarOverrideId(overrideId);
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheques/working-calendar/overrides/' +
+                overrideId +
+                '/disable',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setCalendarNotice(
+                        translate(
+                            locale,
+                            'cheques.calendar.disabledOverride',
+                        ),
+                    ),
+                onError: () =>
+                    setCalendarNotice(
+                        translate(locale, 'cheques.calendar.disableOverride'),
+                    ),
+                onFinish: () => setDisablingCalendarOverrideId(null),
+            },
+        );
+    }
+
+    const calendarEventTranslationKeys: Record<string, string> = {
+        created: 'cheques.calendar.event.created',
+        working_days_updated: 'cheques.calendar.event.workingDaysUpdated',
+        override_created: 'cheques.calendar.event.overrideCreated',
+        override_updated: 'cheques.calendar.event.overrideUpdated',
+        override_reactivated:
+            'cheques.calendar.event.overrideReactivated',
+        override_disabled: 'cheques.calendar.event.overrideDisabled',
+    };
 
     function submitPrintLayout(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -664,6 +829,443 @@ export default function WorkspaceChequesPage() {
                         تاریخچه وضعیت.
                     </p>
                 </header>
+
+                <Card className="min-w-0">
+                    <CardHeader>
+                        <CardTitle>
+                            {translate(locale, 'cheques.calendar.title')}
+                        </CardTitle>
+                        <CardDescription>
+                            {translate(locale, 'cheques.calendar.description')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-5">
+                        <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-sm">
+                            {!props.workingCalendar.configured ? (
+                                <p>
+                                    {translate(
+                                        locale,
+                                        'cheques.calendar.defaultPolicy',
+                                    )}
+                                </p>
+                            ) : null}
+                            <p>
+                                {translate(
+                                    locale,
+                                    'cheques.calendar.adjustmentPolicy',
+                                )}
+                            </p>
+                            {props.workingCalendar.updatedAt ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {translate(
+                                        locale,
+                                        'cheques.calendar.updatedAt',
+                                    )}
+                                    :{' '}
+                                    {formatPersianDate(
+                                        props.workingCalendar.updatedAt,
+                                    )}
+                                </p>
+                            ) : null}
+                        </div>
+
+                        {calendarNotice ? (
+                            <p role="status" className="text-sm text-muted-foreground">
+                                {calendarNotice}
+                            </p>
+                        ) : null}
+
+                        {props.workingCalendar.canManage ? (
+                            <form
+                                id="cheque-working-calendar-form"
+                                noValidate
+                                onSubmit={submitWorkingDays}
+                                className="space-y-3"
+                            >
+                                <fieldset
+                                    id="cheque-working-days"
+                                    tabIndex={
+                                        workingDaysForm.errors.working_days ||
+                                        workingDaysValidation.errors.working_days
+                                            ? -1
+                                            : undefined
+                                    }
+                                    aria-invalid={Boolean(
+                                        workingDaysForm.errors.working_days ??
+                                            workingDaysValidation.errors.working_days,
+                                    )}
+                                    aria-describedby={
+                                        workingDaysForm.errors.working_days ||
+                                        workingDaysValidation.errors.working_days
+                                            ? 'cheque-working-days-error'
+                                            : undefined
+                                    }
+                                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                                >
+                                    <legend className="mb-1 text-sm font-medium">
+                                        {translate(
+                                            locale,
+                                            'cheques.field.workingDays',
+                                        )}
+                                    </legend>
+                                    {[
+                                        [1, 'monday'],
+                                        [2, 'tuesday'],
+                                        [3, 'wednesday'],
+                                        [4, 'thursday'],
+                                        [5, 'friday'],
+                                        [6, 'saturday'],
+                                        [7, 'sunday'],
+                                    ].map(([day, key]) => {
+                                        const weekday = Number(day);
+                                        const translationKey =
+                                            'cheques.calendar.weekday.' + key;
+                                        return (
+                                            <label
+                                                key={weekday}
+                                                className="flex min-h-11 items-center gap-2 rounded-lg border p-3 text-sm"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={workingDaysForm.data.working_days.includes(
+                                                        weekday,
+                                                    )}
+                                                    onChange={(event) => {
+                                                        workingDaysForm.setData(
+                                                            'working_days',
+                                                            event.target.checked
+                                                                ? [
+                                                                      ...workingDaysForm.data.working_days,
+                                                                      weekday,
+                                                                  ]
+                                                                : workingDaysForm.data.working_days.filter(
+                                                                      (value) =>
+                                                                          value !==
+                                                                          weekday,
+                                                                  ),
+                                                        );
+                                                        workingDaysForm.clearErrors(
+                                                            'working_days',
+                                                        );
+                                                        workingDaysValidation.clearFieldError(
+                                                            'working_days',
+                                                        );
+                                                    }}
+                                                    onBlur={() =>
+                                                        workingDaysValidation.validateField(
+                                                            'working_days',
+                                                        )
+                                                    }
+                                                />
+                                                {translate(locale, translationKey)}
+                                            </label>
+                                        );
+                                    })}
+                                </fieldset>
+                                <InputError
+                                    id="cheque-working-days-error"
+                                    role="alert"
+                                    message={
+                                        workingDaysForm.errors.working_days ??
+                                        workingDaysValidation.errors.working_days
+                                    }
+                                />
+                                <div className="flex justify-end">
+                                    <Button
+                                        type="submit"
+                                        disabled={workingDaysForm.processing}
+                                    >
+                                        {translate(
+                                            locale,
+                                            'cheques.calendar.saveWorkingDays',
+                                        )}
+                                    </Button>
+                                </div>
+                            </form>
+                        ) : (
+                            <p role="status" className="text-xs text-muted-foreground">
+                                {translate(locale, 'cheques.calendar.readOnly')}
+                            </p>
+                        )}
+
+                        <div className="space-y-3 border-t pt-4">
+                            <h3 className="font-semibold">
+                                {translate(
+                                    locale,
+                                    'cheques.calendar.overrideTitle',
+                                )}
+                            </h3>
+                            {props.workingCalendar.canManage &&
+                            props.workingCalendar.configured ? (
+                                <form
+                                    id="cheque-calendar-override-form"
+                                    noValidate
+                                    onSubmit={submitCalendarOverride}
+                                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                                >
+                                    <label className="space-y-1 text-sm">
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'cheques.field.calendarDate',
+                                            )}
+                                        </span>
+                                        <input
+                                            id="cheque-calendar-override-date"
+                                            type="date"
+                                            required
+                                            value={
+                                                calendarOverrideForm.data.calendar_date
+                                            }
+                                            onChange={(event) => {
+                                                calendarOverrideForm.setData(
+                                                    'calendar_date',
+                                                    event.target.value,
+                                                );
+                                                calendarOverrideForm.clearErrors(
+                                                    'calendar_date',
+                                                );
+                                                calendarOverrideValidation.clearFieldError(
+                                                    'calendar_date',
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                calendarOverrideValidation.validateField(
+                                                    'calendar_date',
+                                                )
+                                            }
+                                            aria-invalid={Boolean(
+                                                calendarOverrideForm.errors.calendar_date ??
+                                                    calendarOverrideValidation.errors.calendar_date,
+                                            )}
+                                            aria-describedby={
+                                                calendarOverrideForm.errors.calendar_date ||
+                                                calendarOverrideValidation.errors.calendar_date
+                                                    ? 'cheque-calendar-override-date-error'
+                                                    : undefined
+                                            }
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        />
+                                        <InputError
+                                            id="cheque-calendar-override-date-error"
+                                            role="alert"
+                                            message={
+                                                calendarOverrideForm.errors.calendar_date ??
+                                                calendarOverrideValidation.errors.calendar_date
+                                            }
+                                        />
+                                    </label>
+                                    <label className="space-y-1 text-sm">
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'cheques.field.calendarStatus',
+                                            )}
+                                        </span>
+                                        <select
+                                            id="cheque-calendar-override-status"
+                                            required
+                                            value={
+                                                calendarOverrideForm.data.is_working_day
+                                                    ? 'working'
+                                                    : 'holiday'
+                                            }
+                                            onChange={(event) =>
+                                                calendarOverrideForm.setData(
+                                                    'is_working_day',
+                                                    event.target.value === 'working',
+                                                )
+                                            }
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        >
+                                            <option value="working">
+                                                {translate(
+                                                    locale,
+                                                    'cheques.calendar.workingDay',
+                                                )}
+                                            </option>
+                                            <option value="holiday">
+                                                {translate(
+                                                    locale,
+                                                    'cheques.calendar.holiday',
+                                                )}
+                                            </option>
+                                        </select>
+                                    </label>
+                                    <label className="space-y-1 text-sm">
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'cheques.field.calendarLabel',
+                                            )}
+                                        </span>
+                                        <input
+                                            id="cheque-calendar-override-label"
+                                            required
+                                            maxLength={120}
+                                            value={calendarOverrideForm.data.label}
+                                            onChange={(event) => {
+                                                calendarOverrideForm.setData(
+                                                    'label',
+                                                    event.target.value,
+                                                );
+                                                calendarOverrideForm.clearErrors(
+                                                    'label',
+                                                );
+                                                calendarOverrideValidation.clearFieldError(
+                                                    'label',
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                calendarOverrideValidation.validateField(
+                                                    'label',
+                                                )
+                                            }
+                                            aria-invalid={Boolean(
+                                                calendarOverrideForm.errors.label ??
+                                                    calendarOverrideValidation.errors.label,
+                                            )}
+                                            aria-describedby={
+                                                calendarOverrideForm.errors.label ||
+                                                calendarOverrideValidation.errors.label
+                                                    ? 'cheque-calendar-override-label-error'
+                                                    : undefined
+                                            }
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        />
+                                        <InputError
+                                            id="cheque-calendar-override-label-error"
+                                            role="alert"
+                                            message={
+                                                calendarOverrideForm.errors.label ??
+                                                calendarOverrideValidation.errors.label
+                                            }
+                                        />
+                                    </label>
+                                    <div className="flex items-end">
+                                        <Button
+                                            type="submit"
+                                            disabled={calendarOverrideForm.processing}
+                                            className="w-full"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'cheques.calendar.addOverride',
+                                            )}
+                                        </Button>
+                                    </div>
+                                </form>
+                            ) : !props.workingCalendar.configured ? (
+                                <p role="status" className="text-sm text-muted-foreground">
+                                    {translate(
+                                        locale,
+                                        'cheques.calendar.requiresDays',
+                                    )}
+                                </p>
+                            ) : null}
+
+                            {props.workingCalendar.overrides.length > 0 ? (
+                                <ul className="space-y-2">
+                                    {props.workingCalendar.overrides.map((override) => (
+                                        <li
+                                            key={override.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {override.label}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {formatPersianDate(
+                                                        override.calendarDate,
+                                                    )}{' '}
+                                                    ·{' '}
+                                                    {translate(
+                                                        locale,
+                                                        override.isWorkingDay
+                                                            ? 'cheques.calendar.workingDay'
+                                                            : 'cheques.calendar.holiday',
+                                                    )}
+                                                </p>
+                                            </div>
+                                            {props.workingCalendar.canManage ? (
+                                                <Button
+                                                    type="button"
+                                                    color="danger"
+                                                    variant="outline"
+                                                    disabled={
+                                                        disablingCalendarOverrideId !== null
+                                                    }
+                                                    loading={
+                                                        disablingCalendarOverrideId ===
+                                                        override.id
+                                                    }
+                                                    onClick={() =>
+                                                        disableCalendarException(
+                                                            override.id,
+                                                        )
+                                                    }
+                                                >
+                                                    {translate(
+                                                        locale,
+                                                        'cheques.calendar.disableOverride',
+                                                    )}
+                                                </Button>
+                                            ) : null}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    {translate(
+                                        locale,
+                                        'cheques.calendar.noOverrides',
+                                    )}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="space-y-3 border-t pt-4">
+                            <h3 className="font-semibold">
+                                {translate(
+                                    locale,
+                                    'cheques.calendar.history',
+                                )}
+                            </h3>
+                            {props.workingCalendar.events.length > 0 ? (
+                                <ol className="space-y-2">
+                                    {props.workingCalendar.events.slice(0, 20).map((event) => (
+                                        <li
+                                            key={event.id}
+                                            className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/30 p-3 text-sm"
+                                        >
+                                            <span>
+                                                {translate(
+                                                    locale,
+                                                    calendarEventTranslationKeys[event.eventKey] ??
+                                                        'cheques.calendar.history',
+                                                )}
+                                                {event.actorName
+                                                    ? ' · ' + event.actorName
+                                                    : ''}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {formatPersianDate(event.occurredAt)}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    {translate(
+                                        locale,
+                                        'cheques.calendar.noEvents',
+                                    )}
+                                </p>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
 
                 {props.canManagePrintLayout ? (
                     <Card className="min-w-0">
