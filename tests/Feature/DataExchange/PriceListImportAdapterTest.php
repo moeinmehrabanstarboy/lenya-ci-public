@@ -179,17 +179,25 @@ final class PriceListImportAdapterTest extends TestCase
         $duplicate = $adapter->findDuplicate((int) $tenant->getKey(), $workspaceId, $base);
         $this->assertNotNull($duplicate);
 
+        $skipRow = [...$base, 'unit_price' => '13.50'];
         $skip = $adapter->importGroup(
             $operations,
             $workspaceId,
             $owner,
-            [$base],
+            [$skipRow],
             $duplicate,
             'skip',
             'price-list-duplicate-skip-key',
         );
         $this->assertSame('skipped', $skip['status']);
         $this->assertSame((int) $created['resource_id'], (int) $skip['resource_id']);
+        $this->assertDatabaseHas('operations_price_list_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'price_list_id' => $created['resource_id'],
+            'product_id' => $productId,
+            'unit_price' => '12.5000',
+        ]);
 
         $updatedRow = [...$base, 'unit_price' => '14.75'];
         $update = $adapter->importGroup(
