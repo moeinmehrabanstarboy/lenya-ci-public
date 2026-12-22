@@ -1591,12 +1591,30 @@ export default function OperationsLivePage({
                     const fieldPrefix =
                         'operations.receipt.' + orderId + '.' + line.id + '.';
                     return [
-                        [fieldPrefix + 'quantity', values[inputPrefix + '_quantity'] ?? ''],
-                        [fieldPrefix + 'method', values[inputPrefix + '_method'] ?? ''],
-                        [fieldPrefix + 'unit', values[inputPrefix + '_unit'] ?? ''],
-                        [fieldPrefix + 'gross', values[inputPrefix + '_gross'] ?? ''],
-                        [fieldPrefix + 'tare', values[inputPrefix + '_tare'] ?? ''],
-                        [fieldPrefix + 'net', values[inputPrefix + '_net'] ?? ''],
+                        [
+                            fieldPrefix + 'quantity',
+                            values[inputPrefix + '_quantity'] ?? '',
+                        ],
+                        [
+                            fieldPrefix + 'method',
+                            values[inputPrefix + '_method'] ?? '',
+                        ],
+                        [
+                            fieldPrefix + 'unit',
+                            values[inputPrefix + '_unit'] ?? '',
+                        ],
+                        [
+                            fieldPrefix + 'gross',
+                            values[inputPrefix + '_gross'] ?? '',
+                        ],
+                        [
+                            fieldPrefix + 'tare',
+                            values[inputPrefix + '_tare'] ?? '',
+                        ],
+                        [
+                            fieldPrefix + 'net',
+                            values[inputPrefix + '_net'] ?? '',
+                        ],
                     ];
                 }),
             ),
@@ -2022,7 +2040,6 @@ export default function OperationsLivePage({
                 decimalPlaces: 4,
             };
         });
-
 
         orderItems.forEach((line) => {
             const orderId = Number(line.purchase_order_id);
