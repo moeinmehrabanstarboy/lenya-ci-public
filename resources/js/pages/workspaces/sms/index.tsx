@@ -25,6 +25,7 @@ type Template = {
 };
 type Message = {
     id: number;
+    provider_message_id: string | null;
     category: string;
     event_key: string | null;
     status: string;
@@ -209,13 +210,15 @@ function SmsTemplateCard({
 function UnknownOutcomeResolutionForm({
     workspaceId,
     messageId,
+    providerMessageId,
 }: {
     workspaceId: number;
     messageId: number;
+    providerMessageId: string | null;
 }) {
     const form = useForm({
         resolution: 'failed' as 'sent' | 'delivered' | 'failed',
-        provider_message_id: '',
+        provider_message_id: providerMessageId ?? '',
         reason: '',
     });
     const needsProviderId = form.data.resolution !== 'failed';
@@ -1058,6 +1061,7 @@ export default function SmsIndex({
                                                 <UnknownOutcomeResolutionForm
                                                     workspaceId={workspace.id}
                                                     messageId={message.id}
+                                                    providerMessageId={message.provider_message_id}
                                                 />
                                             ) : (
                                                 '—'
