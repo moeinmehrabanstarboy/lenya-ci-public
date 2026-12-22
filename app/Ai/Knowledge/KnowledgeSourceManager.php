@@ -72,7 +72,7 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         [$raw, $mimeType, $extension] = $this->readSafeUpload($file);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
@@ -538,7 +538,7 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
         $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
@@ -809,7 +809,7 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
         $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
@@ -880,7 +880,7 @@ final class KnowledgeSourceManager
         string $expectedUpdatedAt,
         string $expectedRevision,
     ): array {
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
         $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
@@ -1011,7 +1011,7 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         if (! $workspace->isBusiness() || $workspace->isArchived()) {
             throw ValidationException::withMessages(['workspace' => 'Document versioning requires an active business Workspace.']);
         }
@@ -1225,7 +1225,7 @@ final class KnowledgeSourceManager
             ]);
         }
 
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         if (! $workspace->isBusiness() || $workspace->isArchived()) {
             throw ValidationException::withMessages(['workspace' => 'Document version restoration requires an active business Workspace.']);
         }
@@ -1424,7 +1424,7 @@ final class KnowledgeSourceManager
         string $expectedUpdatedAt,
         string $expectedRevision,
     ): array {
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
         $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
@@ -1530,7 +1530,7 @@ final class KnowledgeSourceManager
     public function delete(User $user, int $sourceId): void
     {
         $deletion = DB::transaction(function () use ($user, $sourceId): array {
-            $workspace = $this->access->assertCanManage($user);
+            $workspace = $this->access->assertCanWrite($user);
             $source = AiKnowledgeSource::query()
                 ->where('tenant_id', $workspace->tenant_id)
                 ->where('workspace_id', $workspace->getKey())
@@ -1583,7 +1583,7 @@ final class KnowledgeSourceManager
 
     private function assertManageScope(User $user, int $tenantId, int $workspaceId): void
     {
-        $workspace = $this->access->assertCanManage($user);
+        $workspace = $this->access->assertCanWrite($user);
 
         if (
             (int) $workspace->tenant_id !== $tenantId
