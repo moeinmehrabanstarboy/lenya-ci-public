@@ -51,6 +51,26 @@ type Overview = {
         percent_used: number | null;
     };
     workspace_memberships: number;
+    workspace_capacity: {
+        basis: 'base_plan_entitlement' | string;
+        tenants_with_business_workspaces: number;
+        tenants_without_active_subscription: number;
+        configured_tenants: number;
+        unconfigured_tenants: number;
+        tenants_over_quota: number;
+        total_business_workspaces: number;
+        within_base_plan_capacity: number;
+        over_quota_workspaces: number;
+        by_plan: Record<
+            string,
+            {
+                tenants: number;
+                workspaces: number;
+                within_capacity: number;
+                over_quota: number;
+            }
+        >;
+    };
 };
 
 type RecentUser = {
@@ -294,8 +314,90 @@ export default function PlatformAdminDashboard({
                             icon={<UsersRound aria-hidden="true" />}
                             tone="mint"
                         />
+                        <MetricCard
+                            label="فضاهای بالاتر از سهمیه پایه"
+                            value={overview.workspace_capacity.over_quota_workspaces}
+                            detail={
+                                number(overview.workspace_capacity.tenants_over_quota) +
+                                ' حساب سازمانی نیازمند بازبینی ظرفیت'
+                            }
+                            icon={<Layers3 aria-hidden="true" />}
+                            tone="amber"
+                        />
                     </div>
                 </section>
+
+                {Object.keys(overview.workspace_capacity.by_plan).length > 0 && (
+                    <section
+                        className="admin-console-panel admin-console-section"
+                        aria-labelledby="admin-workspace-capacity-title"
+                        data-dashboard-reveal
+                    >
+                        <div className="admin-console-panel-heading">
+                            <div>
+                                <span className="admin-console-section-kicker">
+                                    WORKSPACE CAPACITY
+                                </span>
+                                <h2 id="admin-workspace-capacity-title">
+                                    مصرف فضای کسب‌وکار به تفکیک پلن
+                                </h2>
+                            </div>
+                            <span className="admin-console-panel-count">
+                                {number(overview.workspace_capacity.total_business_workspaces)} فضا
+                            </span>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            {Object.entries(overview.workspace_capacity.by_plan).map(
+                                ([planCode, metrics]) => (
+                                    <article
+                                        key={planCode}
+                                        className="rounded-xl border bg-card p-4"
+                                    >
+                                        <h3 className="font-semibold">
+                                            {({
+                                                personal: 'شخصی',
+                                                business: 'کسب‌وکار',
+                                                start: 'شروع',
+                                                growth: 'توسعه',
+                                                growth_3: 'توسعه سه',
+                                                professional: 'حرفه‌ای',
+                                                enterprise: 'سازمانی',
+                                            } as Record<string, string>)[planCode] ?? planCode}
+                                        </h3>
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            {number(metrics.tenants)} حساب · {number(metrics.workspaces)} فضای کسب‌وکار
+                                        </p>
+                                        <div className="mt-3 flex items-center justify-between gap-3 text-xs">
+                                            <span className="text-muted-foreground">در ظرفیت پایه</span>
+                                            <strong className="tabular-nums">
+                                                {number(metrics.within_capacity)}
+                                            </strong>
+                                        </div>
+                                        <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+                                            <span className="text-muted-foreground">بالاتر از ظرفیت</span>
+                                            <strong className="tabular-nums">
+                                                {number(metrics.over_quota)}
+                                            </strong>
+                                        </div>
+                                    </article>
+                                ),
+                            )}
+                        </div>
+                        <p className="mt-3 text-xs leading-6 text-muted-foreground">
+                            این گزارش بر مبنای سهمیه تعریف‌شده روی پلن پایه است؛ هدیه‌های موقت اشتراک در این محاسبه منظور نشده‌اند و این عدد جایگزین کنترل دسترسی زنده Workspace نیست.
+                            {overview.workspace_capacity.unconfigured_tenants > 0
+                                ? ' سهمیه ' +
+                                  number(overview.workspace_capacity.unconfigured_tenants) +
+                                  ' حساب نیازمند تکمیل تنظیمات پلن است.'
+                                : ''}
+                            {overview.workspace_capacity.tenants_without_active_subscription > 0
+                                ? ' ' +
+                                  number(overview.workspace_capacity.tenants_without_active_subscription) +
+                                  ' حساب Workspace کسب‌وکاری بدون اشتراک مؤثر دارد.'
+                                : ''}
+                        </p>
+                    </section>
+                )}
 
                 <div
                     className="admin-console-content-grid"
