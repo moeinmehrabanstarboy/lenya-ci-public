@@ -97,6 +97,8 @@ final class WorkspaceIndustryWorkflowService
         $definition = IndustryWorkflowCatalog::forProfile($profile);
         $canViewStoreOrders = $definition['key'] === 'distribution'
             && $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor);
+        $canViewDistributionCollections = $canViewStoreOrders
+            && $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey());
         if ($definition['key'] === 'distribution' && ! $canViewStoreOrders) {
             unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
             unset($definition['record_types']['delivery_run']['fields']['order_references']);
