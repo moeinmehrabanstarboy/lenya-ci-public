@@ -73,6 +73,21 @@ final class BuildVerticalOperationalReport
     private function context(int $workspaceId, ?int $branchId, User $actor, string $vertical): array
     {
         $tenant = $this->currentTenant->require();
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        $tenantMembershipIsActive = $accountIsEnabled && DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipIsActive) {
+            throw new AuthorizationException('An enabled account with active Tenant membership is required to view operational reports.');
+        }
+
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId)
