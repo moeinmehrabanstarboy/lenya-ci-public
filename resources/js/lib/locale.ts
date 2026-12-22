@@ -628,10 +628,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.reversalReason': 'دلیل برگشت تسویه',
         'cheques.holder.transferType.endorsement': 'ظهرنویسی',
         'cheques.holder.transferType.custody': 'انتقال امانی',
-        'cheques.confirm.holderTransfer': 'دارنده چک {cheque} از «{from}» به «{to}» با روش «{type}» تغییر کند؟ این اقدام در سابقه چک ثبت می‌شود.',
+        'cheques.confirm.holderTransfer':
+            'دارنده چک {cheque} از «{from}» به «{to}» با روش «{type}» تغییر کند؟ این اقدام در سابقه چک ثبت می‌شود.',
         'cheques.holder.transferred': 'انتقال دارنده چک {cheque} ثبت شد.',
-        'cheques.holder.transferFailed': 'انتقال دارنده ثبت نشد؛ وضعیت چک و مجوزهای مالی را بررسی کنید.',
-        'cheques.calendar.confirm.disableOverride': 'استثنای تقویم «{label}» در تاریخ {date} غیرفعال شود؟ روز کاری به سیاست پیش‌فرض تقویم بازمی‌گردد.',
+        'cheques.holder.transferFailed':
+            'انتقال دارنده ثبت نشد؛ وضعیت چک و مجوزهای مالی را بررسی کنید.',
+        'cheques.calendar.confirm.disableOverride':
+            'استثنای تقویم «{label}» در تاریخ {date} غیرفعال شود؟ روز کاری به سیاست پیش‌فرض تقویم بازمی‌گردد.',
         'cheques.status.registered': 'ثبت‌شده',
         'cheques.status.deposited': 'واگذار به بانک',
         'cheques.status.issued': 'صادرشده',
@@ -718,12 +721,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.payable.status.partiallyPaid': 'پرداخت جزئی',
         'financialPayment.payable.status.paid': 'تسویه‌شده',
         'financialPayment.payable.status.cancelled': 'بدون مانده قابل پرداخت',
-        'financialPayment.receivable.received': 'دریافت و سند تسویه مطالبات {number} ثبت شد.',
-        'financialPayment.receivable.receiveFailed': 'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
-        'financialPayment.payable.posted': 'سند بدهی {number} در دفترکل ثبت شد.',
-        'financialPayment.payable.postFailed': 'ثبت سند بدهی انجام نشد؛ نرخ ارز و مجوز مالی را بررسی کنید.',
-        'financialPayment.payable.paymentRecorded': 'پرداخت بدهی {number} ثبت شد.',
-        'financialPayment.payable.paymentFailed': 'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
+        'financialPayment.receivable.received':
+            'دریافت و سند تسویه مطالبات {number} ثبت شد.',
+        'financialPayment.receivable.receiveFailed':
+            'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
+        'financialPayment.payable.posted':
+            'سند بدهی {number} در دفترکل ثبت شد.',
+        'financialPayment.payable.postFailed':
+            'ثبت سند بدهی انجام نشد؛ نرخ ارز و مجوز مالی را بررسی کنید.',
+        'financialPayment.payable.paymentRecorded':
+            'پرداخت بدهی {number} ثبت شد.',
+        'financialPayment.payable.paymentFailed':
+            'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
         'financialPayment.paymentStatus.recorded': 'پرداخت ثبت‌شده',
         'financialPayment.paymentStatus.reversed': 'پرداخت برگشت‌خورده',
         'financialPayment.action.receive': 'ثبت دریافت',
@@ -2618,10 +2627,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.reversalReason': 'Settlement reversal reason',
         'cheques.holder.transferType.endorsement': 'Endorsement',
         'cheques.holder.transferType.custody': 'Custody transfer',
-        'cheques.confirm.holderTransfer': 'Transfer cheque {cheque} from holder {from} to {to} using {type}? This action will be recorded in the cheque history.',
-        'cheques.holder.transferred': 'Holder transfer for cheque {cheque} was recorded.',
-        'cheques.holder.transferFailed': 'The holder transfer was not recorded. Check the cheque state and financial permissions.',
-        'cheques.calendar.confirm.disableOverride': 'Disable the calendar exception “{label}” on {date}? The day will return to the calendar default policy.',
+        'cheques.confirm.holderTransfer':
+            'Transfer cheque {cheque} from holder {from} to {to} using {type}? This action will be recorded in the cheque history.',
+        'cheques.holder.transferred':
+            'Holder transfer for cheque {cheque} was recorded.',
+        'cheques.holder.transferFailed':
+            'The holder transfer was not recorded. Check the cheque state and financial permissions.',
+        'cheques.calendar.confirm.disableOverride':
+            'Disable the calendar exception “{label}” on {date}? The day will return to the calendar default policy.',
         'cheques.status.registered': 'Registered',
         'cheques.status.deposited': 'Deposited',
         'cheques.status.issued': 'Issued',
@@ -2704,19 +2717,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.exchangeRate': 'Exchange rate to base currency',
         'financialPayment.field.note': 'Payment / receipt note',
         'financialPayment.receivable.status.open': 'Open',
-        'financialPayment.receivable.status.partiallyPaid': 'Partially received',
+        'financialPayment.receivable.status.partiallyPaid':
+            'Partially received',
         'financialPayment.receivable.status.paid': 'Paid',
         'financialPayment.payable.status.draft': 'Draft',
         'financialPayment.payable.status.open': 'Open payable',
         'financialPayment.payable.status.partiallyPaid': 'Partially paid',
         'financialPayment.payable.status.paid': 'Paid',
         'financialPayment.payable.status.cancelled': 'No payable balance',
-        'financialPayment.receivable.received': 'Receipt and settlement entry for receivable {number} was recorded.',
-        'financialPayment.receivable.receiveFailed': 'The receipt was not recorded. Check the amount, currency and account.',
-        'financialPayment.payable.posted': 'Payable document {number} was posted to the ledger.',
-        'financialPayment.payable.postFailed': 'The payable could not be posted. Check the exchange rate and financial permissions.',
-        'financialPayment.payable.paymentRecorded': 'Payment for payable {number} was recorded.',
-        'financialPayment.payable.paymentFailed': 'The payment was not recorded. Check the remaining balance, account currency and exchange rate.',
+        'financialPayment.receivable.received':
+            'Receipt and settlement entry for receivable {number} was recorded.',
+        'financialPayment.receivable.receiveFailed':
+            'The receipt was not recorded. Check the amount, currency and account.',
+        'financialPayment.payable.posted':
+            'Payable document {number} was posted to the ledger.',
+        'financialPayment.payable.postFailed':
+            'The payable could not be posted. Check the exchange rate and financial permissions.',
+        'financialPayment.payable.paymentRecorded':
+            'Payment for payable {number} was recorded.',
+        'financialPayment.payable.paymentFailed':
+            'The payment was not recorded. Check the remaining balance, account currency and exchange rate.',
         'financialPayment.paymentStatus.recorded': 'Payment recorded',
         'financialPayment.paymentStatus.reversed': 'Payment reversed',
         'financialPayment.action.receive': 'Record receipt',
@@ -4650,10 +4670,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.reversalReason': '冲销结算原因',
         'cheques.holder.transferType.endorsement': '背书',
         'cheques.holder.transferType.custody': '托管转移',
-        'cheques.confirm.holderTransfer': '确认将支票 {cheque} 的持有人从 {from} 更改为 {to}，转移方式为 {type} 吗？此操作将记录在支票历史中。',
+        'cheques.confirm.holderTransfer':
+            '确认将支票 {cheque} 的持有人从 {from} 更改为 {to}，转移方式为 {type} 吗？此操作将记录在支票历史中。',
         'cheques.holder.transferred': '支票 {cheque} 的持有人转移已记录。',
-        'cheques.holder.transferFailed': '未能记录持有人转移。请检查支票状态和财务权限。',
-        'cheques.calendar.confirm.disableOverride': '确认停用 {date} 的日历例外“{label}”吗？该日期将恢复使用日历默认规则。',
+        'cheques.holder.transferFailed':
+            '未能记录持有人转移。请检查支票状态和财务权限。',
+        'cheques.calendar.confirm.disableOverride':
+            '确认停用 {date} 的日历例外“{label}”吗？该日期将恢复使用日历默认规则。',
         'cheques.status.registered': '已登记',
         'cheques.status.deposited': '已交银行',
         'cheques.status.issued': '已签发',
@@ -4735,12 +4758,17 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.payable.status.partiallyPaid': '部分付款',
         'financialPayment.payable.status.paid': '已结清',
         'financialPayment.payable.status.cancelled': '无待付款余额',
-        'financialPayment.receivable.received': '应收单 {number} 的收款及结算分录已记录。',
-        'financialPayment.receivable.receiveFailed': '收款未能记录。请检查金额、币种和账户。',
+        'financialPayment.receivable.received':
+            '应收单 {number} 的收款及结算分录已记录。',
+        'financialPayment.receivable.receiveFailed':
+            '收款未能记录。请检查金额、币种和账户。',
         'financialPayment.payable.posted': '应付单据 {number} 已记入总账。',
-        'financialPayment.payable.postFailed': '无法登记应付单据。请检查汇率和财务权限。',
-        'financialPayment.payable.paymentRecorded': '应付单 {number} 的付款已记录。',
-        'financialPayment.payable.paymentFailed': '付款未能记录。请检查未付余额、账户币种和汇率。',
+        'financialPayment.payable.postFailed':
+            '无法登记应付单据。请检查汇率和财务权限。',
+        'financialPayment.payable.paymentRecorded':
+            '应付单 {number} 的付款已记录。',
+        'financialPayment.payable.paymentFailed':
+            '付款未能记录。请检查未付余额、账户币种和汇率。',
         'financialPayment.paymentStatus.recorded': '已记录付款',
         'financialPayment.paymentStatus.reversed': '付款已冲销',
         'financialPayment.action.receive': '记录收款',
@@ -6520,10 +6548,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.reversalReason': 'Motif d’annulation du règlement',
         'cheques.holder.transferType.endorsement': 'Endossement',
         'cheques.holder.transferType.custody': 'Transfert en garde',
-        'cheques.confirm.holderTransfer': 'Transférer le chèque {cheque} du porteur {from} au porteur {to} par {type} ? Cette opération sera inscrite dans l’historique du chèque.',
-        'cheques.holder.transferred': 'Le transfert du porteur du chèque {cheque} a été enregistré.',
-        'cheques.holder.transferFailed': 'Le transfert du porteur n’a pas été enregistré. Vérifiez le statut du chèque et les autorisations financières.',
-        'cheques.calendar.confirm.disableOverride': 'Désactiver l’exception de calendrier « {label} » du {date} ? La date reviendra à la règle par défaut du calendrier.',
+        'cheques.confirm.holderTransfer':
+            'Transférer le chèque {cheque} du porteur {from} au porteur {to} par {type} ? Cette opération sera inscrite dans l’historique du chèque.',
+        'cheques.holder.transferred':
+            'Le transfert du porteur du chèque {cheque} a été enregistré.',
+        'cheques.holder.transferFailed':
+            'Le transfert du porteur n’a pas été enregistré. Vérifiez le statut du chèque et les autorisations financières.',
+        'cheques.calendar.confirm.disableOverride':
+            'Désactiver l’exception de calendrier « {label} » du {date} ? La date reviendra à la règle par défaut du calendrier.',
         'cheques.status.registered': 'Enregistré',
         'cheques.status.deposited': 'Remis à la banque',
         'cheques.status.issued': 'Émis',
@@ -6613,19 +6645,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Taux de change vers la devise de base',
         'financialPayment.field.note': 'Note de paiement / encaissement',
         'financialPayment.receivable.status.open': 'Ouvert',
-        'financialPayment.receivable.status.partiallyPaid': 'Partiellement encaissé',
+        'financialPayment.receivable.status.partiallyPaid':
+            'Partiellement encaissé',
         'financialPayment.receivable.status.paid': 'Soldé',
         'financialPayment.payable.status.draft': 'Brouillon',
         'financialPayment.payable.status.open': 'À payer',
         'financialPayment.payable.status.partiallyPaid': 'Partiellement payé',
         'financialPayment.payable.status.paid': 'Payé',
         'financialPayment.payable.status.cancelled': 'Aucun solde à payer',
-        'financialPayment.receivable.received': 'L’encaissement et l’écriture de règlement de la créance {number} ont été enregistrés.',
-        'financialPayment.receivable.receiveFailed': 'L’encaissement n’a pas été enregistré. Vérifiez le montant, la devise et le compte.',
-        'financialPayment.payable.posted': 'La dette fournisseur {number} a été enregistrée dans le grand livre.',
-        'financialPayment.payable.postFailed': 'Impossible d’enregistrer la dette. Vérifiez le taux de change et les autorisations financières.',
-        'financialPayment.payable.paymentRecorded': 'Le paiement de la dette {number} a été enregistré.',
-        'financialPayment.payable.paymentFailed': 'Le paiement n’a pas été enregistré. Vérifiez le solde restant, la devise du compte et le taux de change.',
+        'financialPayment.receivable.received':
+            'L’encaissement et l’écriture de règlement de la créance {number} ont été enregistrés.',
+        'financialPayment.receivable.receiveFailed':
+            'L’encaissement n’a pas été enregistré. Vérifiez le montant, la devise et le compte.',
+        'financialPayment.payable.posted':
+            'La dette fournisseur {number} a été enregistrée dans le grand livre.',
+        'financialPayment.payable.postFailed':
+            'Impossible d’enregistrer la dette. Vérifiez le taux de change et les autorisations financières.',
+        'financialPayment.payable.paymentRecorded':
+            'Le paiement de la dette {number} a été enregistré.',
+        'financialPayment.payable.paymentFailed':
+            'Le paiement n’a pas été enregistré. Vérifiez le solde restant, la devise du compte et le taux de change.',
         'financialPayment.paymentStatus.recorded': 'Paiement enregistré',
         'financialPayment.paymentStatus.reversed': 'Paiement extourné',
         'financialPayment.action.receive': 'Enregistrer l’encaissement',
@@ -8677,10 +8716,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.reversalReason': 'Причина отмены погашения',
         'cheques.holder.transferType.endorsement': 'Индоссамент',
         'cheques.holder.transferType.custody': 'Передача на хранение',
-        'cheques.confirm.holderTransfer': 'Передать чек {cheque} от держателя {from} держателю {to} способом «{type}»? Действие будет записано в историю чека.',
-        'cheques.holder.transferred': 'Передача держателя чека {cheque} зарегистрирована.',
-        'cheques.holder.transferFailed': 'Не удалось зарегистрировать передачу держателя. Проверьте статус чека и финансовые разрешения.',
-        'cheques.calendar.confirm.disableOverride': 'Отключить исключение календаря «{label}» на дату {date}? Для дня снова будет действовать политика календаря по умолчанию.',
+        'cheques.confirm.holderTransfer':
+            'Передать чек {cheque} от держателя {from} держателю {to} способом «{type}»? Действие будет записано в историю чека.',
+        'cheques.holder.transferred':
+            'Передача держателя чека {cheque} зарегистрирована.',
+        'cheques.holder.transferFailed':
+            'Не удалось зарегистрировать передачу держателя. Проверьте статус чека и финансовые разрешения.',
+        'cheques.calendar.confirm.disableOverride':
+            'Отключить исключение календаря «{label}» на дату {date}? Для дня снова будет действовать политика календаря по умолчанию.',
         'cheques.status.registered': 'Зарегистрирован',
         'cheques.status.deposited': 'Передан в банк',
         'cheques.status.issued': 'Выписан',
@@ -8771,17 +8814,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.payable.status.partiallyPaid': 'Частично оплачено',
         'financialPayment.payable.status.paid': 'Оплачено',
         'financialPayment.payable.status.cancelled': 'Нет остатка к оплате',
-        'financialPayment.receivable.received': 'Поступление и запись погашения по дебиторской задолженности {number} зарегистрированы.',
-        'financialPayment.receivable.receiveFailed': 'Не удалось зарегистрировать поступление. Проверьте сумму, валюту и счёт.',
-        'financialPayment.payable.posted': 'Документ задолженности {number} зарегистрирован в главной книге.',
-        'financialPayment.payable.postFailed': 'Не удалось зарегистрировать задолженность. Проверьте курс валюты и финансовые разрешения.',
-        'financialPayment.payable.paymentRecorded': 'Платёж по задолженности {number} зарегистрирован.',
-        'financialPayment.payable.paymentFailed': 'Не удалось зарегистрировать платёж. Проверьте остаток, валюту счёта и курс.',
+        'financialPayment.receivable.received':
+            'Поступление и запись погашения по дебиторской задолженности {number} зарегистрированы.',
+        'financialPayment.receivable.receiveFailed':
+            'Не удалось зарегистрировать поступление. Проверьте сумму, валюту и счёт.',
+        'financialPayment.payable.posted':
+            'Документ задолженности {number} зарегистрирован в главной книге.',
+        'financialPayment.payable.postFailed':
+            'Не удалось зарегистрировать задолженность. Проверьте курс валюты и финансовые разрешения.',
+        'financialPayment.payable.paymentRecorded':
+            'Платёж по задолженности {number} зарегистрирован.',
+        'financialPayment.payable.paymentFailed':
+            'Не удалось зарегистрировать платёж. Проверьте остаток, валюту счёта и курс.',
         'financialPayment.paymentStatus.recorded': 'Платёж зарегистрирован',
         'financialPayment.paymentStatus.reversed': 'Платёж сторнирован',
         'financialPayment.action.receive': 'Зарегистрировать поступление',
         'financialPayment.action.receiving': 'Регистрация…',
-        'financialPayment.action.postDocument': 'Зарегистрировать задолженность',
+        'financialPayment.action.postDocument':
+            'Зарегистрировать задолженность',
         'financialPayment.action.pay': 'Зарегистрировать платёж',
         'financialPayment.action.processing': 'Регистрация…',
         'financialPayment.confirm.receiveReceivable':
