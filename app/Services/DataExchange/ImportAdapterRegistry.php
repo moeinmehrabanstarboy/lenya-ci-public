@@ -36,6 +36,7 @@ final class ImportAdapterRegistry
                     'parties' => 'مشتریان و تأمین‌کنندگان',
                     'financial_categories' => 'دسته‌های مالی درآمد و هزینه',
                     'financial_budgets' => 'بودجه‌های مالی و دوره اعتبار',
+                    'financial_exchange_rates' => 'سوابق نرخ ارز و نسخه‌ها',
                     'cost_centers' => 'مراکز هزینه',
                     'products' => 'کالاها و خدمات',
                     'loyalty_members' => 'اعضای باشگاه مشتریان',
