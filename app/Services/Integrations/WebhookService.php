@@ -621,6 +621,31 @@ final class WebhookService
         $attempt = $result['attempt'];
         $generation = $result['generation'];
 
+        // Archive may have acquired the Workspace lock immediately after the
+        // claim transaction committed. Recheck the delivery lease and archive
+        // state at the last internal boundary before starting the HTTP request.
+        $stillSendable = DB::table('api_webhook_deliveries as delivery')
+            ->join('workspaces', function ($join): void {
+                $join->on('workspaces.tenant_id', '=', 'delivery.tenant_id')
+                    ->on('workspaces.id', '=', 'delivery.workspace_id');
+            })
+            ->join('api_webhook_endpoints as endpoint', function ($join): void {
+                $join->on('endpoint.tenant_id', '=', 'delivery.tenant_id')
+                    ->on('endpoint.workspace_id', '=', 'delivery.workspace_id')
+                    ->on('endpoint.id', '=', 'delivery.endpoint_id');
+            })
+            ->where('delivery.id', $deliveryId)
+            ->where('delivery.status', 'sending')
+            ->where('delivery.attempts', $attempt)
+            ->where('delivery.manual_retry_count', $generation)
+            ->whereNull('workspaces.archived_at')
+            ->where('endpoint.is_active', true)
+            ->exists();
+
+        if (! $stillSendable) {
+            return;
+        }
+
         try {
             $resolved = $this->urlPolicy->resolve((string) $endpoint->url);
             $payloadJson = $delivery->payload_ciphertext !== null
