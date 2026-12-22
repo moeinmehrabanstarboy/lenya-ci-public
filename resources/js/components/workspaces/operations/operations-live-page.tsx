@@ -2354,10 +2354,16 @@ export default function OperationsLivePage({
                                               () => ({
                                                   name: val('edit_party_name'),
                                                   type: val('edit_party_type'),
-                                                  phone: val('edit_party_phone'),
-                                                  email: val('edit_party_email'),
+                                                  phone: val(
+                                                      'edit_party_phone',
+                                                  ),
+                                                  email: val(
+                                                      'edit_party_email',
+                                                  ),
                                                   expected_revision: Number(
-                                                      val('edit_party_revision'),
+                                                      val(
+                                                          'edit_party_revision',
+                                                      ),
                                                   ),
                                                   idempotency_key: val(
                                                       'edit_party_idempotency_key',
@@ -2437,7 +2443,10 @@ export default function OperationsLivePage({
                                               label="تلفن"
                                               value={val('edit_party_phone')}
                                               onChange={(value) => {
-                                                  set('edit_party_phone', value);
+                                                  set(
+                                                      'edit_party_phone',
+                                                      value,
+                                                  );
                                                   clearOperationFieldError(
                                                       'party.edit.phone',
                                                       'phone',
@@ -2459,7 +2468,10 @@ export default function OperationsLivePage({
                                               type="email"
                                               value={val('edit_party_email')}
                                               onChange={(value) => {
-                                                  set('edit_party_email', value);
+                                                  set(
+                                                      'edit_party_email',
+                                                      value,
+                                                  );
                                                   clearOperationFieldError(
                                                       'party.edit.email',
                                                       'email',
@@ -2491,7 +2503,9 @@ export default function OperationsLivePage({
                                                   onClick={() => {
                                                       setEditingPartyId(null);
                                                       setValues({});
-                                                      setOperationServerErrors({});
+                                                      setOperationServerErrors(
+                                                          {},
+                                                      );
                                                       operationsValidation.clearErrors();
                                                   }}
                                               >
@@ -2629,9 +2643,14 @@ export default function OperationsLivePage({
                                     () => ({
                                         name: val('unit_name'),
                                         symbol: val('unit_symbol') || null,
-                                        category: val('unit_category', 'custom'),
-                                        ucum_code: val('unit_ucum_code') || null,
-                                        description: val('unit_description') || null,
+                                        category: val(
+                                            'unit_category',
+                                            'custom',
+                                        ),
+                                        ucum_code:
+                                            val('unit_ucum_code') || null,
+                                        description:
+                                            val('unit_description') || null,
                                         factor_to_base:
                                             val('unit_factor_to_base') || null,
                                     }),
@@ -2718,11 +2737,17 @@ export default function OperationsLivePage({
                                     options={[
                                         { value: 'mass', label: 'وزن / جرم' },
                                         { value: 'count', label: 'شمارشی' },
-                                        { value: 'packaging', label: 'بسته‌بندی' },
+                                        {
+                                            value: 'packaging',
+                                            label: 'بسته‌بندی',
+                                        },
                                         { value: 'volume', label: 'حجم' },
                                         { value: 'length', label: 'طول' },
                                         { value: 'area', label: 'سطح' },
-                                        { value: 'custom', label: 'محلی / بدون تبدیل عمومی' },
+                                        {
+                                            value: 'custom',
+                                            label: 'محلی / بدون تبدیل عمومی',
+                                        },
                                     ]}
                                 />
                                 <Field
@@ -2795,7 +2820,9 @@ export default function OperationsLivePage({
                                         type="submit"
                                         disabled={!canManage || processing}
                                     >
-                                        {editingUnitId ? 'ذخیره واحد' : 'ثبت واحد'}
+                                        {editingUnitId
+                                            ? 'ذخیره واحد'
+                                            : 'ثبت واحد'}
                                     </Button>
                                     {editingUnitId ? (
                                         <Button
@@ -3040,7 +3067,10 @@ export default function OperationsLivePage({
                                         from_unit_id: Number(
                                             val('conversion_from_unit_id'),
                                         ),
-                                        purpose: val('conversion_purpose', 'purchase'),
+                                        purpose: val(
+                                            'conversion_purpose',
+                                            'purchase',
+                                        ),
                                         factor: val('conversion_factor'),
                                     }),
                                 )}
@@ -3095,13 +3125,18 @@ export default function OperationsLivePage({
                                         'catalog.conversion.from_unit_id',
                                         'from_unit_id',
                                     )}
-                                    options={unitSelectOptions(availableUnitOptions)}
+                                    options={unitSelectOptions(
+                                        availableUnitOptions,
+                                    )}
                                     required
                                 />
                                 <SelectField
                                     id="catalog-conversion-purpose"
                                     label="کاربرد"
-                                    value={val('conversion_purpose', 'purchase')}
+                                    value={val(
+                                        'conversion_purpose',
+                                        'purchase',
+                                    )}
                                     onChange={(value) => {
                                         set('conversion_purpose', value);
                                         clearOperationFieldError(
@@ -3122,7 +3157,10 @@ export default function OperationsLivePage({
                                         { value: 'purchase', label: 'خرید' },
                                         { value: 'sales', label: 'فروش' },
                                         { value: 'consumption', label: 'مصرف' },
-                                        { value: 'inventory', label: 'گردش موجودی' },
+                                        {
+                                            value: 'inventory',
+                                            label: 'گردش موجودی',
+                                        },
                                         { value: 'all', label: 'همه فرایندها' },
                                     ]}
                                 />
@@ -3189,7 +3227,8 @@ export default function OperationsLivePage({
                                     'operations-catalog-category-form',
                                     ['catalog.category.name'],
                                     editingCategoryId
-                                        ? '/catalog/categories/' + editingCategoryId
+                                        ? '/catalog/categories/' +
+                                              editingCategoryId
                                         : '/catalog/categories',
                                     () => ({ name: val('category_name') }),
                                     editingCategoryId ? 'patch' : 'post',
@@ -3226,7 +3265,9 @@ export default function OperationsLivePage({
                                     type="submit"
                                     disabled={!canManage || processing}
                                 >
-                                    {editingCategoryId ? 'ذخیره دسته' : 'ثبت دسته'}
+                                    {editingCategoryId
+                                        ? 'ذخیره دسته'
+                                        : 'ثبت دسته'}
                                 </Button>
                                 {editingCategoryId ? (
                                     <Button
