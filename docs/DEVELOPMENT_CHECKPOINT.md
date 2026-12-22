@@ -6493,3 +6493,42 @@ Six tests were added for:
   - Complete the remaining mission work: universal drag-and-drop/layout builder, contextual help/onboarding coverage, notifications/collaboration, WCAG 2.2 AA, five-language UI coverage, date/timezone audit, Privacy Dashboard, mobile/performance/offline work, and final regression.
   - Continue auditing financial payment, settlement and bank-reconciliation forms.
 - Next action: continue the remaining financial/bank-reconciliation form audit and then extend bulk-action coverage only where existing backend semantics are established. Keep changes on `development`; do not merge.
+
+
+---
+
+## UX continuation checkpoint — Bank reconciliation confirmations and i18n — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation commit: `f5202510f8d8ef376f6e23b65731ac3a05fbac54`.
+- Previous checkpoint commit: `3c6291de40ab27407a3f83a67d6ad89f8127dc10`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+  - `resources/js/lib/locale.ts`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Bank reconciliation:
+  - Manual ledger match, settled-cheque match, ignore, restore and multi-entry allocation now ask for confirmation before posting.
+  - Allocation still requires at least two unique ledger entries, valid positive decimal amounts and an exact currency-precision total equal to the bank transaction. Existing client and server checks were preserved.
+  - Successful file import, ledger match, cheque match, allocation, ignore and restore actions now record success-only usage events, subject to analytics consent.
+  - Added six bank-reconciliation feature keys to the platform feature catalog.
+- Internationalization:
+  - Added five bank-action confirmation messages to all five supported locale dictionaries: Persian, English, Chinese, French and Russian.
+  - Bank confirmation controls now use the central `translate()` service instead of hard-coded Persian messages.
+  - Fixed a pre-existing malformed French translation entry where `ai.requiredFieldsSummary` had lost its value and the value was orphaned below the tenant member labels.
+- Feature adoption:
+  - The structured platform feature catalog now contains 37 keys, including operations, store payment, cheque settlement, bulk member/invitation/announcement actions and bank reconciliation.
+  - Tracking remains success-only and consent-gated; it does not record transaction descriptions, reasons, ledger contents or file contents.
+- Verification:
+  - Re-read current branch, bank page, locale dictionaries and feature catalog after changes.
+  - Confirmed all five locale dictionaries contain the five new bank confirmation keys; confirmed bank page uses translated prompts and all six success-only tracking calls.
+  - Confirmed `main` remains unchanged.
+  - CI for current HEAD `f5202510f8d8ef376f6e23b65731ac3a05fbac54`: frontend-format queued, security audit queued, tests pending at last check. Security audit passed on preceding commit `0d320fdf00737d562e62487c0d17a967bdcdb42a`; this is not a pass result for current HEAD.
+  - No local tests, typecheck, lint, browser, a11y or production build were run. Consolidated verification remains deferred to the final stage.
+- Remaining mission work:
+  - Continue payment/settlement and bank-reconciliation coverage; review imports and other financial workflows end-to-end.
+  - Expand feature adoption tracking for additional product areas without collecting private user content.
+  - Complete contextual assistance/onboarding, responsive and performance work, drag-and-drop/layout builder, full bulk action coverage and filtered-result selection semantics, notification/collaboration flows, WCAG 2.2 AA, five-language UI coverage, timezone/date handling, privacy dashboard and final regression.
+- Next action: verify CI for `f5202510f8d8ef376f6e23b65731ac3a05fbac54`, then continue the remaining settlement and notification UX gaps. Keep all development on `development`; do not merge.
