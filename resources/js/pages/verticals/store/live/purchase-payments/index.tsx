@@ -158,9 +158,7 @@ export default function StorePurchasePayments() {
     function focusPaymentField(order: PurchaseOrder, field: string): void {
         window.requestAnimationFrame(() => {
             document
-                .getElementById(
-                    'purchase-payment-' + order.id + '-' + field,
-                )
+                .getElementById('purchase-payment-' + order.id + '-' + field)
                 ?.focus();
         });
     }
@@ -180,7 +178,9 @@ export default function StorePurchasePayments() {
 
         if (!valid) {
             setNotice(translate(locale, 'forms.validation.summary'));
-            const firstInvalid = fields.find((field) => fieldError(order, field));
+            const firstInvalid = fields.find((field) =>
+                fieldError(order, field),
+            );
             if (firstInvalid) focusPaymentField(order, firstInvalid);
             return;
         }
@@ -435,7 +435,10 @@ export default function StorePurchasePayments() {
                                             order.remainingAmount !==
                                                 '0.0000' && (
                                                 <form
-                                                    id={'purchase-payment-form-' + order.id}
+                                                    id={
+                                                        'purchase-payment-form-' +
+                                                        order.id
+                                                    }
                                                     noValidate
                                                     className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4"
                                                     onSubmit={(event) => {
@@ -445,138 +448,349 @@ export default function StorePurchasePayments() {
                                                 >
                                                     <label className="grid gap-1 text-sm">
                                                         <span>
-                                                            مبلغ پرداخت ({order.currency})
+                                                            مبلغ پرداخت (
+                                                            {order.currency})
                                                         </span>
                                                         <MoneyInput
-                                                            id={'purchase-payment-' + order.id + '-amount'}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-amount'
+                                                            }
                                                             required
-                                                            aria-invalid={Boolean(fieldError(order, 'amount'))}
-                                                            aria-describedby={fieldError(order, 'amount') ? 'purchase-payment-' + order.id + '-amount-error' : undefined}
-                                                            value={amounts[order.id] ?? order.remainingAmount ?? ''}
-                                                            onValueChange={(value) => {
-                                                                setAmounts((current) => ({
-                                                                    ...current,
-                                                                    [order.id]: value,
-                                                                }));
-                                                                clearFieldError(order, 'amount');
+                                                            aria-invalid={Boolean(
+                                                                fieldError(
+                                                                    order,
+                                                                    'amount',
+                                                                ),
+                                                            )}
+                                                            aria-describedby={
+                                                                fieldError(
+                                                                    order,
+                                                                    'amount',
+                                                                )
+                                                                    ? 'purchase-payment-' +
+                                                                      order.id +
+                                                                      '-amount-error'
+                                                                    : undefined
+                                                            }
+                                                            value={
+                                                                amounts[
+                                                                    order.id
+                                                                ] ??
+                                                                order.remainingAmount ??
+                                                                ''
+                                                            }
+                                                            onValueChange={(
+                                                                value,
+                                                            ) => {
+                                                                setAmounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [order.id]:
+                                                                            value,
+                                                                    }),
+                                                                );
+                                                                clearFieldError(
+                                                                    order,
+                                                                    'amount',
+                                                                );
                                                             }}
                                                             onBlur={() =>
                                                                 validation.validateField(
-                                                                    fieldKey(order, 'amount'),
+                                                                    fieldKey(
+                                                                        order,
+                                                                        'amount',
+                                                                    ),
                                                                 )
                                                             }
-                                                            currency={order.currency}
+                                                            currency={
+                                                                order.currency
+                                                            }
                                                             min="0.0001"
-                                                            max={order.remainingAmount ?? undefined}
+                                                            max={
+                                                                order.remainingAmount ??
+                                                                undefined
+                                                            }
                                                             density="compact"
                                                         />
                                                         <InputError
-                                                            id={'purchase-payment-' + order.id + '-amount-error'}
-                                                            message={fieldError(order, 'amount')}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-amount-error'
+                                                            }
+                                                            message={fieldError(
+                                                                order,
+                                                                'amount',
+                                                            )}
                                                         />
                                                     </label>
                                                     <label className="grid gap-1 text-sm">
                                                         <span>حساب پرداخت</span>
                                                         <select
-                                                            id={'purchase-payment-' + order.id + '-financial_account_id'}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-financial_account_id'
+                                                            }
                                                             required
-                                                            aria-invalid={Boolean(fieldError(order, 'financial_account_id'))}
-                                                            aria-describedby={fieldError(order, 'financial_account_id') ? 'purchase-payment-' + order.id + '-financial_account_id-error' : undefined}
-                                                            value={accounts[order.id] ?? ''}
-                                                            onChange={(event) => {
-                                                                setAccounts((current) => ({
-                                                                    ...current,
-                                                                    [order.id]: event.target.value,
-                                                                }));
-                                                                clearFieldError(order, 'financial_account_id');
+                                                            aria-invalid={Boolean(
+                                                                fieldError(
+                                                                    order,
+                                                                    'financial_account_id',
+                                                                ),
+                                                            )}
+                                                            aria-describedby={
+                                                                fieldError(
+                                                                    order,
+                                                                    'financial_account_id',
+                                                                )
+                                                                    ? 'purchase-payment-' +
+                                                                      order.id +
+                                                                      '-financial_account_id-error'
+                                                                    : undefined
+                                                            }
+                                                            value={
+                                                                accounts[
+                                                                    order.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(
+                                                                event,
+                                                            ) => {
+                                                                setAccounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [order.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                );
+                                                                clearFieldError(
+                                                                    order,
+                                                                    'financial_account_id',
+                                                                );
                                                             }}
                                                             onBlur={() =>
                                                                 validation.validateField(
-                                                                    fieldKey(order, 'financial_account_id'),
+                                                                    fieldKey(
+                                                                        order,
+                                                                        'financial_account_id',
+                                                                    ),
                                                                 )
                                                             }
                                                             className="h-10 rounded-md border bg-background px-3"
                                                         >
-                                                            <option value="">انتخاب حساب</option>
-                                                            {orderAccounts.map((account) => (
-                                                                <option key={account.id} value={account.id}>
-                                                                    {account.name}
-                                                                </option>
-                                                            ))}
+                                                            <option value="">
+                                                                انتخاب حساب
+                                                            </option>
+                                                            {orderAccounts.map(
+                                                                (account) => (
+                                                                    <option
+                                                                        key={
+                                                                            account.id
+                                                                        }
+                                                                        value={
+                                                                            account.id
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            account.name
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
                                                         </select>
                                                         <InputError
-                                                            id={'purchase-payment-' + order.id + '-financial_account_id-error'}
-                                                            message={fieldError(order, 'financial_account_id')}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-financial_account_id-error'
+                                                            }
+                                                            message={fieldError(
+                                                                order,
+                                                                'financial_account_id',
+                                                            )}
                                                         />
                                                     </label>
                                                     <label className="grid gap-1 text-sm">
                                                         <span>دسته هزینه</span>
                                                         <select
-                                                            id={'purchase-payment-' + order.id + '-category_id'}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-category_id'
+                                                            }
                                                             required
-                                                            aria-invalid={Boolean(fieldError(order, 'category_id'))}
-                                                            aria-describedby={fieldError(order, 'category_id') ? 'purchase-payment-' + order.id + '-category_id-error' : undefined}
-                                                            value={categories[order.id] ?? ''}
-                                                            onChange={(event) => {
-                                                                setCategories((current) => ({
-                                                                    ...current,
-                                                                    [order.id]: event.target.value,
-                                                                }));
-                                                                clearFieldError(order, 'category_id');
+                                                            aria-invalid={Boolean(
+                                                                fieldError(
+                                                                    order,
+                                                                    'category_id',
+                                                                ),
+                                                            )}
+                                                            aria-describedby={
+                                                                fieldError(
+                                                                    order,
+                                                                    'category_id',
+                                                                )
+                                                                    ? 'purchase-payment-' +
+                                                                      order.id +
+                                                                      '-category_id-error'
+                                                                    : undefined
+                                                            }
+                                                            value={
+                                                                categories[
+                                                                    order.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(
+                                                                event,
+                                                            ) => {
+                                                                setCategories(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [order.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                );
+                                                                clearFieldError(
+                                                                    order,
+                                                                    'category_id',
+                                                                );
                                                             }}
                                                             onBlur={() =>
                                                                 validation.validateField(
-                                                                    fieldKey(order, 'category_id'),
+                                                                    fieldKey(
+                                                                        order,
+                                                                        'category_id',
+                                                                    ),
                                                                 )
                                                             }
                                                             className="h-10 rounded-md border bg-background px-3"
                                                         >
-                                                            <option value="">انتخاب دسته</option>
-                                                            {props.expenseCategories.map((category) => (
-                                                                <option key={category.id} value={category.id}>
-                                                                    {category.name}
-                                                                </option>
-                                                            ))}
+                                                            <option value="">
+                                                                انتخاب دسته
+                                                            </option>
+                                                            {props.expenseCategories.map(
+                                                                (category) => (
+                                                                    <option
+                                                                        key={
+                                                                            category.id
+                                                                        }
+                                                                        value={
+                                                                            category.id
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            category.name
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
                                                         </select>
                                                         <InputError
-                                                            id={'purchase-payment-' + order.id + '-category_id-error'}
-                                                            message={fieldError(order, 'category_id')}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-category_id-error'
+                                                            }
+                                                            message={fieldError(
+                                                                order,
+                                                                'category_id',
+                                                            )}
                                                         />
                                                     </label>
                                                     <label className="grid gap-1 text-sm">
                                                         <span>یادداشت</span>
                                                         <input
-                                                            id={'purchase-payment-' + order.id + '-note'}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-note'
+                                                            }
                                                             maxLength={255}
-                                                            aria-invalid={Boolean(fieldError(order, 'note'))}
-                                                            aria-describedby={fieldError(order, 'note') ? 'purchase-payment-' + order.id + '-note-error' : undefined}
-                                                            value={notes[order.id] ?? ''}
-                                                            onChange={(event) => {
-                                                                setNotes((current) => ({
-                                                                    ...current,
-                                                                    [order.id]: event.target.value,
-                                                                }));
-                                                                clearFieldError(order, 'note');
+                                                            aria-invalid={Boolean(
+                                                                fieldError(
+                                                                    order,
+                                                                    'note',
+                                                                ),
+                                                            )}
+                                                            aria-describedby={
+                                                                fieldError(
+                                                                    order,
+                                                                    'note',
+                                                                )
+                                                                    ? 'purchase-payment-' +
+                                                                      order.id +
+                                                                      '-note-error'
+                                                                    : undefined
+                                                            }
+                                                            value={
+                                                                notes[
+                                                                    order.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(
+                                                                event,
+                                                            ) => {
+                                                                setNotes(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [order.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                );
+                                                                clearFieldError(
+                                                                    order,
+                                                                    'note',
+                                                                );
                                                             }}
                                                             onBlur={() =>
                                                                 validation.validateField(
-                                                                    fieldKey(order, 'note'),
+                                                                    fieldKey(
+                                                                        order,
+                                                                        'note',
+                                                                    ),
                                                                 )
                                                             }
                                                             placeholder="اختیاری"
                                                             className="h-10 rounded-md border bg-background px-3"
                                                         />
                                                         <InputError
-                                                            id={'purchase-payment-' + order.id + '-note-error'}
-                                                            message={fieldError(order, 'note')}
+                                                            id={
+                                                                'purchase-payment-' +
+                                                                order.id +
+                                                                '-note-error'
+                                                            }
+                                                            message={fieldError(
+                                                                order,
+                                                                'note',
+                                                            )}
                                                         />
                                                     </label>
                                                     <Button
                                                         type="submit"
                                                         disabled={
                                                             busy !== null ||
-                                                            orderAccounts.length === 0 ||
-                                                            props.expenseCategories.length === 0
+                                                            orderAccounts.length ===
+                                                                0 ||
+                                                            props
+                                                                .expenseCategories
+                                                                .length === 0
                                                         }
                                                         className="sm:col-span-2 xl:col-span-4"
                                                     >
