@@ -1457,3 +1457,65 @@ Continue on `feature/lenya-identity-access-governance-v2` only. Do not merge, re
 ### Next exact action
 
 Continue exclusively on `feature/lenya-identity-access-governance-v2`. Keep `development` and `main` untouched; no merge, rebase, cherry-pick, PR creation or PR merge is authorized.
+
+
+---
+
+## Invitation acceptance and ownership-transfer membership revalidation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `4d19cc57ed1db873bfe7af63c3435254850216fb`.
+- Observed `origin/development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison remains 419 commits ahead / 151 behind `development`; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge, rebase, cherry-pick, PR action or protected-branch write occurred.
+
+### Delivered
+
+- Workspace invitation issuance rejects `owner` as an assignable role; a Workspace ownership transfer cannot be initiated by creating an invitation.
+- Invitation acceptance independently blocks legacy owner-role invitations.
+- Acceptance rechecks the original inviter under row locks: active User account, active Tenant membership and active Workspace membership. The inviter must still be a current Workspace owner/admin; a current admin cannot issue/grant admin role; custom-role grants are rechecked against the inviter's current permission ceiling.
+- Custom-role grants for membership changes and invitation issue/accept are read directly from the role row locked with `lockForUpdate`, through `WorkspacePermission::permissionsFromLockedCustomRole`. This prevents the role-permission comparison from using a stale repeatable-read snapshot after locking.
+- Workspace ownership transfer now row-locks the new owner's active Tenant membership before creating a pending transfer. An inactive/suspended Tenant member cannot become owner even when the Workspace membership itself is still active.
+- The existing transfer-acceptance path already locks both parties' active Tenant memberships before changing owner roles; no change to the dedicated password-confirmed ownership-transfer protocol was made.
+
+### Regression coverage added
+
+- Invitation tests cover owner-role issuance denial, legacy owner-role acceptance denial, disabled original inviter rejection, and an elevated legacy custom role that exceeds the inviter's current admin permission ceiling.
+- A Unit test checks that permissions resolved from a locked custom-role row are filtered through the curated assignable catalog.
+- Workspace ownership transfer test covers a target who has active Workspace membership but inactive Tenant membership; no transfer row or owner-role change is allowed.
+- Corrected the added transfer test's FQCNs after source review. No doubled namespace sequence or incomplete method declaration remains in the reviewed changed test set.
+- These tests have not yet completed in CI; no test pass is claimed.
+
+### Files changed in this continuation
+
+- `app/Support/Workspaces/WorkspacePermission.php`
+- `app/Services/Workspaces/ManageWorkspaceMembers.php`
+- `app/Services/Invitations/CreateWorkspaceInvitation.php`
+- `app/Services/Invitations/AcceptWorkspaceInvitation.php`
+- `app/Services/Workspaces/TransferWorkspaceOwnership.php`
+- `tests/Feature/Workspaces/WorkspaceRolesTest.php`
+- `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`
+- `tests/Feature/Invitations/WorkspaceInvitationTest.php`
+- `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
+- `tests/Unit/Workspaces/WorkspacePermissionTest.php`
+- This checkpoint, the permission matrix and the development checkpoint.
+
+### Validation status
+
+- Source files were re-fetched after updates. The reviewed service/test set contains no doubled FQCN namespace separators or incomplete method declarations.
+- Current CI for feature HEAD `4d19cc57ed1db873bfe7af63c3435254850216fb`:
+  - `tests` run `50966301849`: pending.
+  - `operations-mysql` run `50966301847`, MySQL job `157340682105`: in progress.
+  - `security-audit` run `50966301782`, job `157340657435`: failed at Composer dependency audit.
+- The Composer failure remains the two known advisories: Fortify `v1.44.0` (patched from `1.45.0`) and CommonMark `v2.10.11` (patched from `2.11.1`), with three abandoned packages also reported. Composer is unavailable in this editing environment; `composer.lock` has not been manually changed.
+- MySQL migration setup has previously completed successfully; the full Laravel suite and current MySQL job have not yet completed. No PHPUnit, concurrency, syntax, static, frontend, accessibility or security pass is claimed.
+
+### Remaining
+
+1. Inspect the current SQLite/MySQL completion and any subsequent test failures.
+2. Resolve the Composer audit with a real Composer-generated lockfile update.
+3. Finish route/service reconciliation and run the consolidated runtime, concurrency/deadlock, static, frontend, accessibility and security validation.
+
+### Next exact action
+
+Continue only on `feature/lenya-identity-access-governance-v2`. Keep `development` and `main` untouched; do not merge, rebase, cherry-pick, create/merge a PR or otherwise integrate this branch without explicit authorization.
