@@ -2108,3 +2108,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No PHPUnit, Pint, static analysis, frontend build, migration execution/reapply, MySQL verification, dependency/security audit, browser or WAMP acceptance was run. Regression coverage is authored only; consolidated validation remains deferred until implementation closure.
 - Next: continue remaining safe Industry Pack handoffs/reporting and verify documented vendor gaps. Keep actual collection/payment settlement separate until payment allocation, receipt and shift contracts are defined. Then run consolidated exact-head tests and environment parity checks.
 - \`development\` and \`main\` remain untouched; PR #174 remains Draft/unmerged. No merge, rebase, cherry-pick or force update.
+
+
+## Journal-backed Distribution collection visibility hardening — 2026-12-22
+
+- Active branch: `feature/lenya-industry-pack-platform`; feature HEAD at this checkpoint: `b8ab18de6f76422c006c29fdcf8dcce97eb75870`.
+- Hardened the read-only order-wide collection summary. A summary now requires a canonical `financial_receivables` row linked to a posted Sales order and an existing `ledger_entries` row with the same tenant, Workspace and active branch. Draft/unposted or branch-mismatched receivable journal references do not produce a summary.
+- Summary amounts are checked with the exact Decimal helper. Negative totals/receipts, received amounts above total, invalid currency length or a status inconsistent with the total/received amounts are hidden rather than projected.
+- Access remains the intersection of `store.view` and `finance.view`; neither permission alone is sufficient. The UI labels the figures as order-wide and explicitly states that they do not belong to the individual delivery stop. No payment, receipt, cash movement or journal is created by Distribution.
+- Expanded the Distribution permissions Feature regression with a journal-backed receivable fixture, no-journal and wrong-branch journal rejection, over-received and status-mismatch rejection, and separate workflow-only, Store-only and Finance-only roles. The owner remains the positive case. Test source count remains 65 methods; tests are authored only.
+- Implementation: `1b06e1aa535bd8690a8d45cba7d4f2edb286d328`; regressions: `2f1a96a9cdb70f52b585e4ad4d0b6d912edfb479`, `23941cd03aaac2e097c41f41193b71a7383e6877`, `b8ab18de6f76422c006c29fdcf8dcce97eb75870`. Documentation: `cf95a6a287fa9be3fe370aa5df437feeff16e661`, `40d5c0e46928aa5eeb18e8346ad5e45ef4477a9c`, `1342d6e94d6bc832f96eeba32d9d3b0cfb705cd5`.
+- No tests, Pint/static analysis, frontend build, MySQL migration/full-suite, security audit, browser or WAMP validation was run. All consolidated validation remains deferred to the final stage.
+- `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains Draft/open/unmerged; no merge, rebase, cherry-pick or force update.
