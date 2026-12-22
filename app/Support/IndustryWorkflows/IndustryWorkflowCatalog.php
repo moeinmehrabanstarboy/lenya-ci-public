@@ -692,6 +692,8 @@ final class IndustryWorkflowCatalog
                             'issue_summary' => ['label' => 'شرح درخواست', 'type' => 'textarea', 'required' => true, 'rules' => ['required', 'string', 'max:1200']],
                             'warranty_reference' => ['label' => 'مرجع ضمانت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
                             'purchase_reference' => ['label' => 'مرجع خرید اولیه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'rma_reference' => ['label' => 'مرجع درخواست RMA نزد ارائه‌دهنده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'rma_supplier_code' => ['label' => 'کد مرکز خدمات/تأمین‌کننده RMA در Operations', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'resolution_type' => ['label' => 'نوع نتیجه خدمات', 'type' => 'select', 'required' => false, 'option_labels' => ['repair' => 'تعمیر', 'replacement' => 'تعویض', 'advice' => 'مشاوره', 'rejected' => 'رد درخواست'],
                             'options' => ['repair', 'replacement', 'advice', 'rejected'], 'rules' => ['nullable', 'string', 'in:repair,replacement,advice,rejected']],
                             'inspection_summary' => ['label' => 'خلاصه بررسی فنی', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],

@@ -7772,6 +7772,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
+        $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AFTER-SALES-RMA-SUPPLIER-001',
+            'name' => 'مرکز خدمات مجاز نمونه',
+            'type' => 'supplier',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $service = app(WorkspaceIndustryWorkflowService::class);
         $case = $service->create($workspace, $branch, $owner, [
             'record_type' => 'support_case',
@@ -7782,11 +7796,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'serial_number' => 'AS-SERIAL-001',
                 'issue_summary' => 'درخواست بررسی خطای نمایشگر',
                 'store_sku' => 'after-sales-store-product-001',
+                'rma_reference' => 'RMA-EXT-2026-001',
+                'rma_supplier_code' => 'after-sales-rma-supplier-001',
             ],
         ]);
         $this->assertSame($productId, (int) $case->linked_product_id);
         $this->assertEmpty($case->details['warranty_reference'] ?? null);
         $this->assertEmpty($case->details['purchase_reference'] ?? null);
+        $this->assertSame($rmaSupplierId, (int) $case->linked_supplier_party_id);
 
         $matchedCase = $service->create($workspace, $branch, $owner, [
             'record_type' => 'support_case',
@@ -7806,6 +7823,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame($productId, (int) $row['linkedProduct']['id']);
         $this->assertSame('AFTER-SALES-STORE-PRODUCT-001', $row['linkedProduct']['sku']);
         $this->assertSame('1.0000', $row['linkedProduct']['branchOnHand']);
+        $this->assertSame([
+            'id' => $rmaSupplierId,
+            'code' => 'AFTER-SALES-RMA-SUPPLIER-001',
+            'name' => 'مرکز خدمات مجاز نمونه',
+            'status' => 'active',
+        ], $row['linkedSupplier']);
         $this->assertFalse($row['linkedInventorySerial']['matched']);
         $this->assertSame(0, $row['linkedInventorySerial']['traceUnitCount']);
 
@@ -7817,6 +7840,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $report = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $report['query']->getQuery()->columns ?? [];
         $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+        $this->assertNotContains('details->rma_reference as detail_rma_reference', $selectedColumns);
+        $this->assertNotContains('details->rma_supplier_code as detail_rma_supplier_code', $selectedColumns);
 
         $ownerRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
@@ -7848,9 +7873,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $restrictedDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['support_case']['fields']);
+        $this->assertArrayNotHasKey('rma_reference', $restrictedDefinition['record_types']['support_case']['fields']);
+        $this->assertArrayNotHasKey('rma_supplier_code', $restrictedDefinition['record_types']['support_case']['fields']);
         $restrictedPage = $service->pageData($workspace, $branch, $owner);
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $case->getKey());
         $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertNull($restrictedRow['linkedSupplier']);
+        $this->assertArrayNotHasKey('rma_reference', $restrictedRow['editableDetails']);
+        $this->assertArrayNotHasKey('rma_supplier_code', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => in_array($detail['key'], ['rma_reference', 'rma_supplier_code'], true),
+        ));
         $restrictedMatchedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $matchedCase->getKey());
         $this->assertNull($restrictedMatchedRow['linkedInventorySerial']);
         $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
@@ -7869,6 +7902,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame($productId, (int) $safeEdit->linked_product_id);
         $this->assertSame('after-sales-store-product-001', $safeEdit->details['store_sku']);
+        $this->assertSame($rmaSupplierId, (int) $safeEdit->linked_supplier_party_id);
+        $this->assertSame('after-sales-rma-supplier-001', $safeEdit->details['rma_supplier_code']);
+        $this->assertSame('RMA-EXT-2026-001', $safeEdit->details['rma_reference']);
         $this->assertEmpty($safeEdit->details['warranty_reference'] ?? null);
         $this->assertEmpty($safeEdit->details['purchase_reference'] ?? null);
 
@@ -7891,12 +7927,35 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
         }
 
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $safeEdit,
+                $owner,
+                ['rma_supplier_code' => ''],
+                2,
+                'industry-workflow.after-sales.rma-link.unlink-denied.0001',
+            );
+            $this->fail('Clearing a canonical RMA supplier link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $case->getKey(),
+                'linked_supplier_party_id' => $rmaSupplierId,
+                'revision' => 2,
+            ]);
+        }
+
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $ownerRole, 'updated_at' => now()]);
 
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $rmaSupplierId,
+            'status' => 'active',
+        ]);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),

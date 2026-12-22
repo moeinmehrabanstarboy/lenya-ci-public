@@ -99,7 +99,11 @@ final class WorkspaceIndustryWorkflowService
                 unset($definition['record_types']['production_job']['fields']['store_sku']);
             }
             if (! $canViewOperations && $definition['key'] === 'after_sales') {
-                unset($definition['record_types']['support_case']['fields']['store_sku']);
+                unset(
+                    $definition['record_types']['support_case']['fields']['store_sku'],
+                    $definition['record_types']['support_case']['fields']['rma_reference'],
+                    $definition['record_types']['support_case']['fields']['rma_supplier_code'],
+                );
             }
 
             if (
@@ -154,7 +158,11 @@ final class WorkspaceIndustryWorkflowService
             unset($definition['record_types']['production_job']['fields']['store_sku']);
         }
         if ($definition['key'] === 'after_sales' && ! $canViewOperations) {
-            unset($definition['record_types']['support_case']['fields']['store_sku']);
+            unset(
+                $definition['record_types']['support_case']['fields']['store_sku'],
+                $definition['record_types']['support_case']['fields']['rma_reference'],
+                $definition['record_types']['support_case']['fields']['rma_supplier_code'],
+            );
         }
         if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
             unset($definition['record_types']['part_request']['fields']['store_sku']);
@@ -841,7 +849,9 @@ final class WorkspaceIndustryWorkflowService
             foreach ($details as $key => $value) {
                 if (
                     (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true))
-                    || (! $canViewOperations && in_array($key, ['store_sku', 'store_lot_number', 'supplier_code'], true))
+                    || (! $canViewOperations && in_array($key, [
+                        'store_sku', 'store_lot_number', 'supplier_code', 'rma_reference', 'rma_supplier_code',
+                    ], true))
                 ) {
                     continue;
                 }
@@ -866,7 +876,13 @@ final class WorkspaceIndustryWorkflowService
                 }
             }
             if (! $canViewOperations) {
-                unset($editableDetails['store_sku'], $editableDetails['store_lot_number'], $editableDetails['supplier_code']);
+                unset(
+                    $editableDetails['store_sku'],
+                    $editableDetails['store_lot_number'],
+                    $editableDetails['supplier_code'],
+                    $editableDetails['rma_reference'],
+                    $editableDetails['rma_supplier_code'],
+                );
             }
 
             return [
@@ -1001,7 +1017,9 @@ final class WorkspaceIndustryWorkflowService
                                     && $fieldKey === 'order_references') {
                                     return null;
                                 }
-                                if (! $canViewOperations && in_array($fieldKey, ['store_sku', 'store_lot_number', 'supplier_code'], true)) {
+                                if (! $canViewOperations && in_array($fieldKey, [
+                                    'store_sku', 'store_lot_number', 'supplier_code', 'rma_reference', 'rma_supplier_code',
+                                ], true)) {
                                     return null;
                                 }
 
@@ -4083,14 +4101,18 @@ final class WorkspaceIndustryWorkflowService
         array $details,
         ?int $existingLinkedSupplierPartyId = null,
     ): ?int {
-        $supportsSupplierLink = ($domain === 'food_retail' && $recordType === 'food_lot')
-            || ($domain === 'recycling' && $recordType === 'material_lot');
+        $supplierField = match (true) {
+            $domain === 'food_retail' && $recordType === 'food_lot' => 'supplier_code',
+            $domain === 'recycling' && $recordType === 'material_lot' => 'supplier_code',
+            $domain === 'after_sales' && $recordType === 'support_case' => 'rma_supplier_code',
+            default => null,
+        };
 
-        if (! $supportsSupplierLink) {
+        if ($supplierField === null) {
             return null;
         }
 
-        $supplierCode = trim((string) ($details['supplier_code'] ?? ''));
+        $supplierCode = trim((string) ($details[$supplierField] ?? ''));
 
         if ($existingLinkedSupplierPartyId !== null) {
             $existingSupplier = DB::table('operations_parties')
@@ -4132,13 +4154,13 @@ final class WorkspaceIndustryWorkflowService
 
         if (! $supplier) {
             throw ValidationException::withMessages([
-                'details.supplier_code' => 'کد واردشده به تأمین‌کننده‌ای در فهرست Operations همین فضای کاری اشاره نمی‌کند.',
+                'details.'.$supplierField => 'کد واردشده به تأمین‌کننده یا مرکز خدماتی در فهرست Operations همین فضای کاری اشاره نمی‌کند.',
             ]);
         }
 
         if ($supplier->status !== 'active') {
             throw ValidationException::withMessages([
-                'details.supplier_code' => 'اتصال محموله جدید به تأمین‌کننده غیرفعال مجاز نیست.',
+                'details.'.$supplierField => 'اتصال پرونده به تأمین‌کننده یا مرکز خدماتی غیرفعال مجاز نیست.',
             ]);
         }
 

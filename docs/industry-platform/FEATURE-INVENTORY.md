@@ -138,3 +138,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - When an After-sales case references an active Store product with `tracking_mode=serial`, the selected branch's Inventory serial ledger is queried for the exact `serial_number` from the support case.
 - The UI displays only whether a trace identity exists in this branch, number of matching trace units and recorded physical remainder. It never asserts purchase proof, ownership, warranty entitlement/coverage or repair eligibility.
 - The field is read-only and `operations.view`-gated. An identity in another branch is not surfaced as a local match. No movement, reservation or journal entry is created.
+
+
+## After-sales external RMA reference — 2026-12-22
+
+- Support cases may capture an externally issued RMA reference and optionally link to an active canonical Operations supplier/service center using `rma_supplier_code`.
+- The relationship reuses the existing Workspace-scoped supplier identity and is hidden with the `operations.view` permission. Generic reports do not export either RMA field or the linked party identity.
+- This is reference capture only: no external provider request, warranty validation/approval, customer purchase proof, parts reservation/consumption, inventory movement, payment or journal entry occurs. Actual provider RMA/SLA and warranty APIs remain out of scope until supported contracts are available.

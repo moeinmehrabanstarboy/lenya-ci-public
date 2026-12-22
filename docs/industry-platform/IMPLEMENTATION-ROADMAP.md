@@ -590,3 +590,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The read model is gated by `operations.view`; users without it receive no serial traceability projection. No migration or external RMA/warranty-provider integration is introduced.
 - Extended the existing After-sales Feature regression method with a serial available only in another branch and a second serial in the selected branch, plus permission-redaction assertions. Total workflow Feature method count remains 77. Test source has not been executed.
 - Trusted Industry Pack version advanced from `1.26.21` to `1.26.22`; 22 settings schemas remain.
+
+
+## After-sales — external RMA reference and Operations service-center identity — 2026-12-22
+
+- Added optional `rma_reference` and `rma_supplier_code` to the server-owned After-sales support-case schema. The reference is captured from an external provider; the supplier code resolves case-insensitively to an active canonical Operations supplier/both party in the same tenant and Workspace.
+- Reuses the existing canonical `linked_supplier_party_id` relationship and current `operations.view` permission gate. Users without Operations visibility cannot see either RMA field, the linked service-center card, details, editable values or audit field labels. Unrelated edits preserve the hidden relationship; clearing/replacing it requires Operations visibility.
+- The card identifies a reference-only service center/RMA relationship. It does not submit a request to an external provider, verify purchase or warranty, authorize repair, reserve/consume parts, or create inventory, payment or ledger entries. Generic report export excludes both RMA fields.
+- Extended the existing After-sales Feature regression method with a same-Workspace active supplier fixture, RMA reference, supplier link, redaction, safe hidden-link preservation and denied unlink assertions. Feature source count remains 77. Tests remain unexecuted pending final validation.
+- Trusted Industry Pack version advanced from `1.26.22` to `1.26.23`; 22 settings schemas retained.

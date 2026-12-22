@@ -580,6 +580,11 @@ function ItemCard({
                         {item.linkedSupplier.code && (
                             <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{item.linkedSupplier.code}</p>
                         )}
+                        {item.recordType === 'support_case' && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                اتصال صرفاً برای ثبت مرجع مرکز خدمات/RMA است؛ هیچ درخواست خارجی، تأیید ضمانت یا مجوز تعمیر ایجاد نمی‌کند.
+                            </p>
+                        )}
                     </div>
                     <Badge variant={item.linkedSupplier.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedSupplier.status === 'active' ? 'فعال' : 'غیرفعال'}
