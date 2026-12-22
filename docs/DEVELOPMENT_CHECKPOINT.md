@@ -3299,3 +3299,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Trusted Industry Pack version remains `1.26.4`. No inventory/valuation/financial writes were introduced.
 - No manual tests, formatter, static analysis, frontend build, MySQL rollback/reapply, security audit, browser or WAMP validation was performed; exact-head consolidated validation remains deferred.
 - `development` observed at `f48bab46919031a4b8231005970ba745551ab34a`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched by this work. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — Food Retail identity and batch lifecycle integrity — 2026-12-21
+
+- Only `feature/lenya-industry-pack-platform` was changed; feature HEAD before checkpoint append: `cb17eae0fe6ed7b578d1b26c2413c24f2409011b`.
+- Added case-insensitive, branch-scoped uniqueness for Food Retail lot and batch references, enforced during create and update under the Workspace write lock; the same reference is still legal in another branch.
+- Batch lifecycle now applies configured best-before/minimum shelf life, requires actual output before `produced`, and requires quality evidence before `released` when configured. Release rechecks current remaining shelf life.
+- Added Feature regression source for duplicate/mixed-case creates and edits, cross-branch reuse, missing/short best-before, actual-output requirement and quality-gated release.
+- Authored source inventory: 68 Industry Workflow Feature methods, 18 Workflow Catalog Unit and 37 Industry Pack Registry Unit test attributes/methods. No tests executed.
+- Commits and detailed acceptance updates are recorded in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`. Trusted pack version remains `1.26.4`.
+- No local test, formatting/static, frontend, MySQL, browser, security or WAMP validation was performed; final consolidated validation remains deferred.
+- `development` observed at `f47e6bc6030674f97a4902468f937c61bd7d63ca`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
