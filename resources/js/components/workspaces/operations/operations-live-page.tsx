@@ -2092,23 +2092,66 @@ export default function OperationsLivePage({
                               ? 'ثبت اطلاعات تأمین‌کننده در محدوده همین فضای کاری.'
                               : 'مشتری و تأمین‌کننده در محدوده همین فضای کاری.',
                         <form
-                            onSubmit={submit('/parties', () => ({
-                                ...values,
-                                type: val('type', defaultPartyType),
-                            }))}
+                            id="operations-party-create-form"
+                            noValidate
+                            onSubmit={submitOperationsValidated(
+                                'operations-party-create-form',
+                                [
+                                    'party.create.name',
+                                    'party.create.type',
+                                    'party.create.phone',
+                                    'party.create.email',
+                                ],
+                                '/parties',
+                                () => ({
+                                    ...values,
+                                    type: val('type', defaultPartyType),
+                                }),
+                            )}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <Field
+                                id="party-create-name"
                                 label="نام"
                                 value={val('name')}
-                                onChange={(v) => set('name', v)}
+                                onChange={(value) => {
+                                    set('name', value);
+                                    clearOperationFieldError(
+                                        'party.create.name',
+                                        'name',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'party.create.name',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'party.create.name',
+                                    'name',
+                                )}
                                 required
                             />
-
                             <SelectField
+                                id="party-create-type"
                                 label="نوع"
                                 value={val('type', defaultPartyType)}
-                                onChange={(v) => set('type', v)}
+                                onChange={(value) => {
+                                    set('type', value);
+                                    clearOperationFieldError(
+                                        'party.create.type',
+                                        'type',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'party.create.type',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'party.create.type',
+                                    'type',
+                                )}
                                 options={[
                                     { value: 'customer', label: 'مشتری' },
                                     { value: 'supplier', label: 'تأمین‌کننده' },
@@ -2116,15 +2159,47 @@ export default function OperationsLivePage({
                                 ]}
                             />
                             <Field
+                                id="party-create-phone"
                                 label="تلفن"
                                 value={val('phone')}
-                                onChange={(v) => set('phone', v)}
+                                onChange={(value) => {
+                                    set('phone', value);
+                                    clearOperationFieldError(
+                                        'party.create.phone',
+                                        'phone',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'party.create.phone',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'party.create.phone',
+                                    'phone',
+                                )}
                             />
                             <Field
+                                id="party-create-email"
                                 label="ایمیل"
                                 type="email"
                                 value={val('email')}
-                                onChange={(v) => set('email', v)}
+                                onChange={(value) => {
+                                    set('email', value);
+                                    clearOperationFieldError(
+                                        'party.create.email',
+                                        'email',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'party.create.email',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'party.create.email',
+                                    'email',
+                                )}
                             />
                             <Button
                                 type="submit"
