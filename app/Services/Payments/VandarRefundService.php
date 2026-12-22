@@ -3,9 +3,11 @@
 namespace App\Services\Payments;
 
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class VandarRefundService
@@ -39,7 +41,7 @@ class VandarRefundService
             }
 
             $snapshot = $locked->tax_snapshot ?? [];
-            $paymentNumber = 'LENYA-REFUND-'.$locked->getKey();
+            $paymentNumber = 'LENYA-REFUND-'.Str::upper(Str::random(48));
 
             $locked->forceFill([
                 'status' => 'refund_pending',
@@ -66,6 +68,7 @@ class VandarRefundService
                     [
                         'payment_number' => $paymentNumber,
                         'description' => 'Lenya subscription payment refund '.$lockedPayment->getKey(),
+                        'notify_url' => route('payments.vandar.refund.notify'),
                     ],
                 );
         } catch (ConnectionException $exception) {
@@ -179,4 +182,178 @@ class VandarRefundService
         // until a provider-confirmed final status is available.
         return $normalizedRefunds;
     }
+    /**
+     * Reconcile a Vandar refund notification against the exact refund item
+     * submitted for this Payment. The callback is treated as a provider hint:
+     * its payment number, refund transaction ID and amount must all match the
+     * previously persisted submission before any state transition is applied.
+     *
+     * @param  array{id:string,transaction_id:string,amount:int,status:string,payment_number:string,ref_code?:string|null}  $notification
+     */
+    public function reconcileNotification(array $notification): Payment
+    {
+        $paymentNumber = trim($notification['payment_number']);
+        $callbackId = trim($notification['id']);
+        $transactionId = trim($notification['transaction_id']);
+        $amount = (int) $notification['amount'];
+        $status = strtoupper(trim($notification['status']));
+
+        if ($paymentNumber === '' || $callbackId === '' || $transactionId === ''
+            || $amount < 1 || ! in_array($status, ['DONE', 'FAILED'], true)) {
+            throw ValidationException::withMessages([
+                'notification' => 'اطلاعات اعلان بازپرداخت وندار معتبر نیست.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $paymentNumber,
+            $callbackId,
+            $transactionId,
+            $amount,
+            $status,
+            $notification,
+        ): Payment {
+            $payment = Payment::query()
+                ->where('provider', 'vandar')
+                ->where('tax_snapshot->vandar_refund_payment_number', $paymentNumber)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $snapshot = $payment->tax_snapshot ?? [];
+            $storedPaymentNumber = (string) ($snapshot['vandar_refund_payment_number'] ?? '');
+
+            if ($storedPaymentNumber === '' || ! hash_equals($storedPaymentNumber, $paymentNumber)
+                || ! in_array($payment->status, ['refund_pending', 'refund_failed'], true)) {
+                throw ValidationException::withMessages([
+                    'notification' => 'اعلان به درخواست بازپرداخت فعال و معتبر تعلق ندارد.',
+                ]);
+            }
+
+            $eventId = 'vandar-refund:'.$payment->getKey().':'.$callbackId;
+            $alreadyProcessed = PaymentEvent::query()
+                ->where('tenant_id', $payment->tenant_id)
+                ->where('payment_id', $payment->getKey())
+                ->where('provider_event_id', $eventId)
+                ->exists();
+
+            if ($alreadyProcessed) {
+                return $payment;
+            }
+
+            $refunds = $snapshot['vandar_refund_requests'] ?? null;
+            if (! is_array($refunds) || $refunds === []) {
+                throw ValidationException::withMessages([
+                    'notification' => 'جزئیات بازپرداخت ثبت‌شده برای این پرداخت پیدا نشد.',
+                ]);
+            }
+
+            $matchedIndex = null;
+            foreach ($refunds as $index => $refund) {
+                if (! is_array($refund)
+                    || (string) ($refund['gateway_transaction_id'] ?? '') !== $transactionId
+                    || (int) ($refund['amount'] ?? 0) !== $amount) {
+                    continue;
+                }
+
+                $matchedIndex = $index;
+
+                break;
+            }
+
+            if ($matchedIndex === null) {
+                throw ValidationException::withMessages([
+                    'notification' => 'شناسه تراکنش یا مبلغ اعلان با درخواست بازپرداخت ذخیره‌شده مطابقت ندارد.',
+                ]);
+            }
+
+            $previousStatus = strtoupper((string) ($refunds[$matchedIndex]['status'] ?? 'PENDING'));
+            if (in_array($previousStatus, ['DONE', 'FAILED'], true) && $previousStatus !== $status) {
+                throw ValidationException::withMessages([
+                    'notification' => 'وضعیت نهایی این تراکنش بازپرداخت قبلاً ثبت شده و قابل بازنویسی نیست.',
+                ]);
+            }
+
+            $occurredAt = now();
+            $refunds[$matchedIndex] = [
+                ...$refunds[$matchedIndex],
+                'status' => $status,
+                'provider_callback_id' => $callbackId,
+                'provider_ref_code' => isset($notification['ref_code']) && is_string($notification['ref_code'])
+                    ? mb_substr($notification['ref_code'], 0, 100)
+                    : null,
+                'provider_confirmed_at' => $occurredAt->toIso8601String(),
+            ];
+
+            $completedAmount = 0;
+            $failedAmount = 0;
+            $completedCount = 0;
+            $failedCount = 0;
+
+            foreach ($refunds as $refund) {
+                $refundStatus = strtoupper((string) ($refund['status'] ?? 'PENDING'));
+                if ($refundStatus === 'DONE') {
+                    $completedAmount += (int) ($refund['amount'] ?? 0);
+                    $completedCount++;
+                } elseif ($refundStatus === 'FAILED') {
+                    $failedAmount += (int) ($refund['amount'] ?? 0);
+                    $failedCount++;
+                }
+            }
+
+            $allResolved = $completedCount + $failedCount === count($refunds);
+            $allRefunded = $allResolved
+                && $failedCount === 0
+                && $completedAmount === (int) $payment->amount;
+            $hasFailure = $failedCount > 0;
+
+            $nextStatus = $allRefunded
+                ? 'refunded'
+                : ($hasFailure ? 'refund_failed' : 'refund_pending');
+            $providerStatus = $allRefunded
+                ? 'completed'
+                : ($hasFailure ? 'manual_review_required' : 'partially_confirmed');
+
+            $updatedSnapshot = [
+                ...$snapshot,
+                'vandar_refund_requests' => array_values($refunds),
+                'refund_provider_status' => $providerStatus,
+                'refund_provider_completed_total' => $completedAmount,
+                'refund_provider_failed_total' => $failedAmount,
+                'refund_provider_callback_received_at' => $occurredAt->toIso8601String(),
+                ...($allRefunded ? ['refund_provider_completed_at' => $occurredAt->toIso8601String()] : []),
+                ...($hasFailure ? ['refund_provider_manual_review_reason' => 'one_or_more_refund_items_failed'] : []),
+            ];
+
+            $payment->forceFill([
+                'status' => $nextStatus,
+                'refunded_at' => $allRefunded ? $occurredAt : $payment->refunded_at,
+                'tax_snapshot' => $updatedSnapshot,
+            ])->save();
+
+            PaymentEvent::query()->create([
+                'tenant_id' => $payment->tenant_id,
+                'payment_id' => $payment->getKey(),
+                'event_type' => 'payment.vandar_refund_item_updated',
+                'from_status' => $payment->getOriginal('status'),
+                'to_status' => $nextStatus,
+                'provider_event_id' => $eventId,
+                'metadata' => [
+                    'provider' => 'vandar',
+                    'refund_transaction_id' => $transactionId,
+                    'refund_amount' => $amount,
+                    'refund_status' => $status,
+                    'completed_refund_total' => $completedAmount,
+                    'failed_refund_total' => $failedAmount,
+                    'expected_refund_total' => (int) $payment->amount,
+                    'refund_items_completed' => $completedCount,
+                    'refund_items_failed' => $failedCount,
+                    'provider_ref_code' => $updatedSnapshot['vandar_refund_requests'][$matchedIndex]['provider_ref_code'],
+                ],
+                'created_at' => $occurredAt,
+            ]);
+
+            return $payment->fresh();
+        }, attempts: 1);
+    }
+
 }
