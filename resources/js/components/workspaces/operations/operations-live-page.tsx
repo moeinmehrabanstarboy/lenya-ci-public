@@ -5876,9 +5876,25 @@ export default function OperationsLivePage({
                         >
                             <div className="grid gap-3 md:grid-cols-3">
                                 <SelectField
+                                    id="operations-order-party"
                                     label={purchase ? 'تأمین‌کننده' : 'مشتری'}
                                     value={val('party_id')}
-                                    onChange={(v) => set('party_id', v)}
+                                    onChange={(v) => {
+                                        set('party_id', v);
+                                        clearOperationFieldError(
+                                            'order.party_id',
+                                            'party_id',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'order.party_id',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'order.party_id',
+                                        'party_id',
+                                    )}
                                     options={optionRows(
                                         parties.filter(
                                             (p) =>
@@ -5893,6 +5909,7 @@ export default function OperationsLivePage({
                                     }
                                 />
                                 <SelectField
+                                    id="operations-order-warehouse"
                                     label="انبار"
                                     value={val('warehouse_id')}
                                     onChange={(v) => {
@@ -5905,7 +5922,20 @@ export default function OperationsLivePage({
                                             );
                                         set('warehouse_id', v);
                                         setSelectedPosPriceList('');
+                                        clearOperationFieldError(
+                                            'order.warehouse_id',
+                                            'warehouse_id',
+                                        );
                                     }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'order.warehouse_id',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'order.warehouse_id',
+                                        'warehouse_id',
+                                    )}
                                     options={optionRows(
                                         warehouses.filter(
                                             (warehouse) =>
@@ -5918,6 +5948,7 @@ export default function OperationsLivePage({
                                     }
                                 />
                                 <Field
+                                    id="operations-order-currency"
                                     label="واحد پول (کد ISO)"
                                     value={val(
                                         'currency',
@@ -5933,7 +5964,20 @@ export default function OperationsLivePage({
                                             );
                                         set('currency', v.toUpperCase());
                                         setSelectedPosPriceList('');
+                                        clearOperationFieldError(
+                                            'order.currency',
+                                            'currency',
+                                        );
                                     }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'order.currency',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'order.currency',
+                                        'currency',
+                                    )}
                                     placeholder="کد مورد توافق"
                                     required
                                 />
@@ -6043,6 +6087,9 @@ export default function OperationsLivePage({
                                 onProductMissing={() =>
                                     openPrerequisiteGuide('product')
                                 }
+                                fieldError={operationFieldError}
+                                validateField={operationsValidation.validateField}
+                                clearFieldError={clearOperationFieldError}
                             />
                             <Button disabled={!canManage || processing}>
                                 ایجاد پیش‌نویس
