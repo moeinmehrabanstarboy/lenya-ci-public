@@ -80,13 +80,6 @@ const requestKey = () =>
     globalThis.crypto?.randomUUID?.() ??
     'payment-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const money = (amount: string, currency: string) => amount + ' ' + currency;
-const statusLabel: Record<string, string> = {
-    draft: 'پیش‌نویس',
-    open: 'بدهی باز',
-    partially_paid: 'پرداخت جزئی',
-    paid: 'تسویه‌شده',
-    cancelled: 'بدون مانده قابل پرداخت',
-};
 
 export default function FinancialPayablesPage() {
     const props = usePage().props as unknown as Props;
@@ -274,7 +267,11 @@ export default function FinancialPayablesPage() {
                         'workspace',
                         'workspace.financial_payable.post',
                     );
-                    setNotice('سند ' + item.number + ' در دفترکل ثبت شد.');
+                    setNotice(
+                        translate(locale, 'financialPayment.payable.posted', {
+                            number: item.number,
+                        }),
+                    );
                     clearPostingFieldError(item, 'exchange_rate');
                 },
                 onError: (serverErrors) => {
@@ -283,7 +280,10 @@ export default function FinancialPayablesPage() {
                         [item.id]: serverErrors as Record<string, string>,
                     }));
                     setNotice(
-                        'ثبت سند انجام نشد؛ نرخ ارز و مجوز مالی را بررسی کنید.',
+                        translate(
+                            locale,
+                            'financialPayment.payable.postFailed',
+                        ),
                     );
                     if (
                         (serverErrors as Record<string, string>).exchange_rate
@@ -463,7 +463,13 @@ export default function FinancialPayablesPage() {
                             // The server accepted the payment; storage cleanup is best-effort.
                         }
                     }
-                    setNotice('پرداخت بدهی ' + item.number + ' ثبت شد.');
+                    setNotice(
+                        translate(
+                            locale,
+                            'financialPayment.payable.paymentRecorded',
+                            { number: item.number },
+                        ),
+                    );
                 },
                 onError: (serverErrors) => {
                     setPaymentErrors((current) => ({
@@ -471,7 +477,10 @@ export default function FinancialPayablesPage() {
                         [item.id]: serverErrors as Record<string, string>,
                     }));
                     setNotice(
-                        'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
+                        translate(
+                            locale,
+                            'financialPayment.payable.paymentFailed',
+                        ),
                     );
                     const firstInvalid = fields.find(
                         (field) =>
@@ -646,8 +655,14 @@ export default function FinancialPayablesPage() {
                                             <CardTitle className="flex flex-wrap items-center gap-2">
                                                 {item.number}
                                                 <Badge variant="outline">
-                                                    {statusLabel[item.status] ??
-                                                        item.status}
+                                                    {translate(
+                                                        locale,
+                                                        'financialPayment.payable.status.' +
+                                                            (item.status ===
+                                                            'partially_paid'
+                                                                ? 'partiallyPaid'
+                                                                : item.status),
+                                                    )}
                                                 </Badge>
                                             </CardTitle>
                                             <CardDescription className="mt-1">
@@ -812,7 +827,10 @@ export default function FinancialPayablesPage() {
                                                     }
                                                 >
                                                     <CheckCircle2 className="size-4" />{' '}
-                                                    ثبت سند بدهی
+                                                    {translate(
+                                                        locale,
+                                                        'financialPayment.action.postDocument',
+                                                    )}
                                                 </Button>
                                             </div>
                                         )}
@@ -854,9 +872,12 @@ export default function FinancialPayablesPage() {
                                                                     : 'outline'
                                                             }
                                                         >
-                                                            {payment.reversedAt
-                                                                ? 'پرداخت برگشت‌خورده'
-                                                                : 'پرداخت ثبت‌شده'}
+                                                            {translate(
+                                                                locale,
+                                                                payment.reversedAt
+                                                                    ? 'financialPayment.paymentStatus.reversed'
+                                                                    : 'financialPayment.paymentStatus.recorded',
+                                                            )}
                                                         </Badge>
                                                         {money(
                                                             payment.amount,
@@ -1187,7 +1208,10 @@ export default function FinancialPayablesPage() {
                                                     className="sm:col-span-2 xl:col-span-4"
                                                 >
                                                     <CreditCard className="size-4" />{' '}
-                                                    ثبت پرداخت و تسعیر احتمالی
+                                                    {translate(
+                                                        locale,
+                                                        'financialPayment.action.pay',
+                                                    )}
                                                 </Button>
                                             </form>
                                         )}
