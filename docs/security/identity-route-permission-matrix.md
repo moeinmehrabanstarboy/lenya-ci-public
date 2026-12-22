@@ -408,3 +408,9 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - Unit coverage asserts the entire assignable catalog is a subset of built-in admin permissions. Feature coverage asserts that Workspace admin may manage custom role definitions but manager cannot.
 - CI audit remains blocked by vulnerable locked dependencies: Fortify v1.44.0 (patched from 1.45.0) and CommonMark v2.10.11 (patched from 2.11.1). The lockfile requires a real Composer-generated update; it has not been manually altered.
 - Two malformed test namespaces previously blocked PHPUnit suite discovery and have been corrected. Latest SQLite/MySQL runs were in progress at checkpoint time; no pass is claimed.
+
+
+## 21. Procurement action visibility dependency
+
+- A custom role containing `procurement.request`, `procurement.approve` or `procurement.evaluate` now automatically receives `procurement.view` during server-side normalization. The Procurement service still checks each action permission separately, so this does not grant request/approval/evaluation capability beyond the explicitly selected action.
+- The Unit regression verifies this dependency for all three action permissions.
