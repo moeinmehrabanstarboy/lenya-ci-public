@@ -74,7 +74,7 @@ class VandarRefundTest extends TestCase
             && $request->hasHeader('Authorization', 'Bearer vandar_subscription_test')
             && $request->url() === 'https://api.vandar.io/v3/business/lenya/transaction/vandar-transaction-123/refund'
             && $request['payment_number'] === $paymentNumber
-            && $request['notify_url'] === route('payments.vandar.refund.notify')
+            && $request['notify_url'] === rtrim((string) config('app.url'), '/').route('payments.vandar.refund.notify', [], false)
             && ! isset($request['amount']));
 
         try {
