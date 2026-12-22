@@ -1124,3 +1124,46 @@ Continue account-data retention and remaining identity/access audit without intr
 ### Next exact action
 
 Continue the remaining identity/access source audit; then perform consolidated local validation and record exact command output. Keep work only on `feature/lenya-identity-access-governance-v2`; do not merge, rebase, cherry-pick or write to `development` or `main`.
+
+
+---
+
+## Rejected-request reopen and owner withdrawal policy — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `46c1b320ce16d3fd6a202785a96b607737004d05`.
+- Observed `origin/development`: `07293e6627cf90f207c569b90cca96a5247e3721`; observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 351 ahead / 119 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected branch was changed and no merge/rebase/cherry-pick/PR operation occurred.
+
+### Delivered
+
+- Added explicit `withdrawableStatuses()`: owners may withdraw pending, needs-resolution or approved requests, but not administratively rejected requests.
+- Rejected requests remain visible to the owner and admin queue, remain in the deletion gate, and can only be reopened/revised by an active allowlisted platform administrator.
+- Added admin UI status label and localized owner-facing rejected-state copy in Persian, English, Chinese, French and Russian. Physical deletion remains hidden unless the account is eligible and the request is approved (or no review request exists).
+- Added regression coverage for rejected-request direct-delete bypass, owner withdrawal rejection, and admin reopening a rejected request.
+
+### Files updated
+
+- `app/Models/AccountDeletionRequest.php`
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `resources/js/components/delete-user.tsx`
+- `resources/js/pages/settings/profile.tsx`
+- `resources/js/pages/admin/identity/deletion-requests/index.tsx`
+- `resources/js/lib/locale.ts`
+- `tests/Feature/Settings/ProfileUpdateTest.php`
+- `tests/Feature/PlatformAdmin/AccountDeletionRequestReviewTest.php`
+- This checkpoint and security matrix.
+
+### Validation
+
+- Source files and declarations were re-fetched after updates. New tests are unexecuted. No PHP lint, migration run, PHPUnit, MySQL deadlock/concurrency suite, TypeScript check, frontend build, local route-list, accessibility review or security scan was run; no pass is claimed.
+
+### Remaining
+
+- Continue the broader custom-role, permission-delegation, Tenant isolation and route/service audit.
+- Run the consolidated test/migration/static/build/security/accessibility stage in the local environment when available, and record exact outputs.
+- Record-specific anonymization remains disabled pending an approved retention design. No deletion or anonymization is run automatically.
+
+### Next exact action
+
+Continue auditing custom role delegation and permission resolver boundaries on `feature/lenya-identity-access-governance-v2` only; do not merge, rebase, cherry-pick, create/merge a PR, or write to protected branches without explicit permission.
