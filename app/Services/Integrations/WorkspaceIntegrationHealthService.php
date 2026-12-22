@@ -131,12 +131,20 @@ final class WorkspaceIntegrationHealthService
                 'by_status' => $exportStatusCounts,
                 'stale_queued' => (int) $scope(DB::table('data_exports'))
                     ->where('status', 'queued')
+                    ->whereNull('processing_token')
                     ->where('updated_at', '<=', $dataExchangeStaleBefore)
                     ->count(),
                 'stale_processing' => (int) $scope(DB::table('data_exports'))
                     ->where('status', 'processing')
-                    ->whereNotNull('processing_at')
-                    ->where('processing_at', '<=', $dataExchangeStaleBefore)
+                    ->where(function ($query) use ($dataExchangeStaleBefore): void {
+                        $query->where(function ($active) use ($dataExchangeStaleBefore): void {
+                            $active->whereNotNull('processing_at')
+                                ->where('processing_at', '<=', $dataExchangeStaleBefore);
+                        })->orWhere(function ($unclaimed) use ($dataExchangeStaleBefore): void {
+                            $unclaimed->whereNull('processing_at')
+                                ->where('updated_at', '<=', $dataExchangeStaleBefore);
+                        });
+                    })
                     ->count(),
             ],
         ];
