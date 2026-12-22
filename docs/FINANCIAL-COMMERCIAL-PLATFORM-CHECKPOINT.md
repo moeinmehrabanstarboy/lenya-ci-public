@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `efc67d6e1d3b55f8367de335a00aefa97f9f5919`
+- Latest implementation commit before this checkpoint update: `cebd343a276cd1790f7760abf053cef7972ecca7`
 - Current observed `development` HEAD: `6061d1a870ccc8345c40d98b9db9ce28a811b842`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 288 / behind 387; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 290 / behind 387; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
-| Commercial operations | 28% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe return idempotency implemented; exact replay/changed-payload regression coverage added; full margin audit, additional return-edge coverage and broader concurrency tests remain |
+| Commercial operations | 28% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact sales replay and changed return payload regression coverage added; purchase return replay/refund linkage regression coverage added; full margin audit, additional return-edge coverage and broader concurrency tests remain |
 | External integrations | 38% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and related contracts exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase and price-list Import groups are bounded and atomic. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
@@ -1011,3 +1011,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `efc67d6e1d3b55f8367de335a00aefa97f9f5919`; `development` HEAD was `6061d1a870ccc8345c40d98b9db9ce28a811b842`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 288 ahead / 387 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: improve the return/payment audit trail and broaden financial period-close/report regression coverage, then continue external integration and platform lifecycle work before final validation.
+
+
+## Purchase return idempotency and refund linkage coverage — 2026-12-22
+
+- Added `test_purchase_return_idempotency_replays_once_and_rejects_changed_financial_payload` in `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+- The test receives inventory against a USD purchase order, returns one of two units with a matching supplier refund, and replays the exact request. It asserts a single return document, one stock return movement, one returned-quantity increment, a linked financial ledger entry and one audit event.
+- Reusing the same idempotency key with a changed income category is rejected before any second return or financial movement can be created. Stock, return quantity and audit count remain unchanged.
+- File changed: `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+- Commit: `cebd343a276cd1790f7760abf053cef7972ecca7`.
+- Test, PHP lint, migration and CI execution remain deferred to final consolidated validation; no pass result is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `cebd343a276cd1790f7760abf053cef7972ecca7`; `development` HEAD was `6061d1a870ccc8345c40d98b9db9ce28a811b842`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 290 ahead / 387 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: review payment/refund reversal audit integrity and expand financial period-close edge coverage, followed by remaining integration and platform lifecycle gaps before final validation.
