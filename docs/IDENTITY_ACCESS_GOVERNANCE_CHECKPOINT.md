@@ -1239,3 +1239,64 @@ Continue the custom-role and route audit on `feature/lenya-identity-access-gover
 - The latest `security-audit` run still fails because Composer audit reports the locked Fortify v1.44.0 and CommonMark v2.10.11 advisories. The latest SQLite and MySQL workflow jobs were still in progress at the time of this update; no test pass is claimed.
 - The two PHPUnit suite-loader syntax issues found in earlier runs have been corrected. The most recent workflows include these corrections, but their final outcomes are pending.
 - Next: check the latest SQLite/MySQL job results, then finish the route/service permission audit and consolidate final validation. Do not merge, rebase, cherry-pick or modify `development`/`main`.
+
+
+---
+
+## API token revocation serialization across writes — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD at checkpoint: `feb27c68f86d1f1661062ed531a7cec8e38409f8`.
+- Latest observed `origin/development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 381 commits ahead / 151 behind `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge, rebase, cherry-pick, PR action or protected-branch write occurred.
+
+### Delivered
+
+- Added `ApiTokenService::lockMutationIdentity`, a transaction-only identity lock entry point that re-reads the enabled account, active Tenant membership, non-archived Workspace, and active Workspace membership using the same actor-first order as token revocation.
+- Added `EnsureApiTokenActiveForMutation` middleware. On a token-backed write it acquires identity locks first, then locks the exact token row and rechecks token ownership, revocation, expiry and the current persisted route scope before the controller runs. The token lock remains held throughout the controller/service transaction, serializing concurrent revocation against the mutation.
+- Attached the middleware to all 12 ordinary token-backed write routes: party create/update/status, product create/update/status, Loyalty enrollment/status, Import create/confirm/mapping, and Export create.
+- Existing idempotent Party and Loyalty controller transactions keep their own actor/token/idempotency locks as defense in depth.
+- Webhook writes require a separate service-level guard because endpoint creation and activation perform DNS policy resolution. `WebhookService::lockApiTokenForMutation` now rechecks token owner, tenant/workspace binding, active state, expiry and `webhooks:manage` while the service transaction is open. It is invoked once by endpoint create, disable, enable, secret rotation and manual retry. The API controller passes the authenticated token record ID; browser/session calls continue to use their existing account/membership authorization without an API token.
+- The token guard is not attached around the Webhook DNS preflight, so no database token/identity lock is held during DNS work. The service revalidates account/membership and then locks the token before the endpoint/delivery row.
+
+### Regression coverage added or adjusted
+
+- Updated the membership-revocation race expectation for the new mutation guard: stale requests now fail as unauthenticated (401) before reaching the controller, with no Party or idempotency record.
+- Added `PublicApiTokenAccessTest::test_party_status_mutation_rejects_token_revoked_after_initial_authentication`. It revokes the token immediately after the initial authentication lookup and verifies the status write is rejected and the Party remains active.
+- Added `WebhookDeliveryQueueTest::test_api_webhook_creation_rejects_a_token_revoked_during_url_resolution`. The URL resolver revokes the token between the service preflight and the write transaction; the Endpoint is not persisted.
+- Re-fetched the changed PHP and test files and checked for doubled namespace separators, incomplete method declarations, duplicate Webhook token-guard calls and route coverage. No remaining source-shape issue was found in this reviewed slice.
+
+### Files changed in this slice
+
+- `app/Services/Integrations/ApiTokenService.php`
+- `app/Http/Middleware/EnsureApiTokenActiveForMutation.php` (new)
+- `routes/api.php`
+- `app/Services/Integrations/WebhookService.php`
+- `app/Http/Controllers/Api/V1/PublicWebhookController.php`
+- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- `tests/Feature/Integrations/WebhookDeliveryQueueTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### CI and validation status
+
+- Current CI for feature HEAD `feb27c68f86d1f1661062ed531a7cec8e38409f8`:
+  - `security-audit` run `50961765864`, job `157325652342`: failed at `Audit Composer dependencies`.
+  - `tests` run `50961765865`, `quality` job `157326637998`: in progress at checkpoint time.
+  - `operations-mysql` run `50961765869`, `mysql` job `157325712037`: in progress at checkpoint time.
+- The security failure is still the same two locked dependency advisories: Fortify `v1.44.0` (`PKSA-z1cq-bhzt-f8td`, patched from `1.45.0`) and CommonMark `v2.10.11` (`PKSA-pfdn-kcbw-n4m7`, patched from `2.11.1`). Composer also reports abandoned `dragon-code/contracts`, `dragon-code/support`, and `laravel-lang/native-currency-names`.
+- Composer is unavailable in the current editing environment. `composer.lock` was not manually edited; a valid dependency update still needs Composer and a full graph resolution.
+- The PHP test suite and MySQL migration/concurrency jobs are not complete yet. No test, migration, build, static-analysis or security pass is claimed.
+- Runtime `php artisan route:list` reconciliation still requires the local application environment.
+
+### Remaining work
+
+1. Check the latest SQLite and MySQL job completion/results after this commit.
+2. Regenerate and validate the dependency lockfile using Composer; then rerun Composer audit.
+3. Continue remaining service/route review, reconcile the runtime route list locally, and complete the consolidated test, deadlock/concurrency, static-analysis, frontend, accessibility and security stage.
+
+### Next exact action
+
+Continue the direct-service and route audit on `feature/lenya-identity-access-governance-v2` only. Keep `development` and `main` untouched; no merge, rebase, cherry-pick or PR merge without explicit separate authorization.
