@@ -54,12 +54,27 @@ class WorkspaceMembersController extends Controller
             ->contains((int) $workspace->getKey());
         $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
         $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
+        // Match the database immutability triggers exactly: any historical
+        // membership or invitation keeps the custom role definition stable.
+        $roleKeysInUse = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->pluck('role')
+            ->merge(
+                DB::table('workspace_invitations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->pluck('role'),
+            )
+            ->unique()
+            ->flip();
+
         $customRoles = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('name')
             ->get(['role_key', 'name', 'permissions'])
-            ->map(function (object $role) use ($permissionCatalog): array {
+            ->map(function (object $role) use ($permissionCatalog, $roleKeysInUse): array {
                 $decodedPermissions = is_string($role->permissions)
                     ? json_decode($role->permissions, true)
                     : $role->permissions;
@@ -68,6 +83,7 @@ class WorkspaceMembersController extends Controller
                 return [
                     'key' => $role->role_key,
                     'name' => $role->name,
+                    'isInUse' => $roleKeysInUse->has($role->role_key),
                     'permissions' => is_array($decodedPermissions)
                         ? array_values(array_filter(
                             $decodedPermissions,
