@@ -498,3 +498,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The vehicle odometer requirement remains separate and must still be satisfied. The policy change does not create reservation, purchase, receipt, stock movement, consumption, labor cost or financial posting.
 - Extended the existing settings regression: a cancelled request does not satisfy the gate, a requested row does, and the odometer gate still blocks until mileage is supplied.
 - Trusted Industry Pack version advanced from `1.26.11` to `1.26.12`. Test source only; no tests or quality suites have been run.
+
+
+## Delivered increment — Auto Service parts policy and Store quantity precision — 2026-12-21
+
+- The existing `require_parts_summary_before_service` setting now accepts either a legacy `parts_summary` or at least one active `requested` part_request linked to the same service order in the selected tenant/Workspace/branch. Cancelled requests do not satisfy the gate; `require_odometer_before_service` remains independent.
+- Active child requests are read under lock while the parent order is locked; part-request creation also locks and validates the parent service order, serializing create/transition decisions.
+- Structured part-request quantity now enforces positive values, max 1,000,000 and at most four decimal places, matching the canonical Store stock scale. Linked SKUs still require exact canonical product base units.
+- Regression source covers cancellation vs active request, the independent odometer gate, valid 2.1250 quantity preservation and rejection of 1.00001 precision. No tests were executed.
+- Trusted Industry Pack version advanced from `1.26.12` to `1.26.13`.
