@@ -4,6 +4,7 @@ namespace App\Ai\Knowledge;
 
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -29,6 +30,14 @@ final class KnowledgeDocumentProcessor
     public function claim(int $tenantId, int $workspaceId, int $sourceId): ?int
     {
         return DB::transaction(function () use ($tenantId, $workspaceId, $sourceId): ?int {
+            // Match Workspace archive lock order: Workspace first, then source.
+            // An archived or missing Workspace must never start new ingestion.
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereKey($workspaceId)
+                ->lockForUpdate()
+                ->first();
+
             $source = AiKnowledgeSource::query()
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
@@ -38,6 +47,16 @@ final class KnowledgeDocumentProcessor
                 ->first();
 
             if (! $source || $source->status !== 'pending' || $source->retention_until?->isPast()) {
+                return null;
+            }
+
+            if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                $source->forceFill([
+                    'status' => 'failed',
+                    'processing_started_at' => null,
+                    'processing_error_code' => 'workspace_unavailable',
+                ])->save();
+
                 return null;
             }
 
@@ -180,6 +199,15 @@ final class KnowledgeDocumentProcessor
             $tableCount,
             $attempt,
         ): void {
+            // Fence chunk persistence against a Workspace archive that may have
+            // committed while the document was being parsed outside the transaction.
+            // Keep the same Workspace -> source row lock order used by claim/archive.
+            $lockedWorkspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereKey($workspaceId)
+                ->lockForUpdate()
+                ->first();
+
             $lockedSource = AiKnowledgeSource::query()
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
@@ -190,6 +218,16 @@ final class KnowledgeDocumentProcessor
                 ->first();
 
             if (! $lockedSource || $lockedSource->status !== 'processing') {
+                return;
+            }
+
+            if (! $lockedWorkspace || ! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+                $lockedSource->forceFill([
+                    'status' => 'failed',
+                    'processing_started_at' => null,
+                    'processing_error_code' => 'workspace_unavailable',
+                ])->save();
+
                 return;
             }
 
