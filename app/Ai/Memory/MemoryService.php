@@ -80,26 +80,29 @@ final class MemoryService
      */
     public function create(User $user, string $scope, array $data): array
     {
-        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
         $attributes = $this->sharedAttributes($data, $scope);
 
-        if ($scope === 'private') {
-            $memory = AiPrivateMemory::query()->create($attributes + [
-                'user_id' => $user->getKey(),
-                'conversation_id' => $data['conversation_id'] ?? null,
-            ]);
-        } else {
-            $workspace = $this->access->assertCanManage($user);
-            $memory = AiWorkspaceMemory::query()->create($attributes + [
-                'tenant_id' => $workspace->tenant_id,
-                'workspace_id' => $workspace->getKey(),
-                'created_by' => $user->getKey(),
-            ]);
-        }
+        return DB::transaction(function () use ($user, $scope, $data, $attributes): array {
+            $this->assertAccountEnabled($user, true);
 
-        return $this->present($memory, $scope);
+            if ($scope === 'private') {
+                $memory = AiPrivateMemory::query()->create($attributes + [
+                    'user_id' => $user->getKey(),
+                    'conversation_id' => $data['conversation_id'] ?? null,
+                ]);
+            } else {
+                $workspace = $this->access->assertCanManage($user);
+                $memory = AiWorkspaceMemory::query()->create($attributes + [
+                    'tenant_id' => $workspace->tenant_id,
+                    'workspace_id' => $workspace->getKey(),
+                    'created_by' => $user->getKey(),
+                ]);
+            }
+
+            return $this->present($memory, $scope);
+        }, 3);
     }
 
     /** @param array<string, mixed> $data
@@ -107,39 +110,42 @@ final class MemoryService
      */
     public function update(User $user, int $memoryId, string $scope, array $data): array
     {
-        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
 
-        if ($scope === 'private') {
-            $memory = AiPrivateMemory::query()
-                ->where('user_id', $user->getKey())
-                ->findOrFail($memoryId);
-        } else {
-            $workspace = $this->access->assertCanManage($user);
-            $memory = AiWorkspaceMemory::query()
-                ->where('tenant_id', $workspace->tenant_id)
-                ->where('workspace_id', $workspace->getKey())
-                ->findOrFail($memoryId);
-        }
+        return DB::transaction(function () use ($user, $memoryId, $scope, $data): array {
+            $this->assertAccountEnabled($user, true);
 
-        $updates = [];
-        foreach (['title', 'content', 'source_type', 'source_id', 'source_title', 'sensitivity'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $updates[$field] = $data[$field];
+            if ($scope === 'private') {
+                $memory = AiPrivateMemory::query()
+                    ->where('user_id', $user->getKey())
+                    ->findOrFail($memoryId);
+            } else {
+                $workspace = $this->access->assertCanManage($user);
+                $memory = AiWorkspaceMemory::query()
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->findOrFail($memoryId);
             }
-        }
 
-        if (array_key_exists('expires_in_days', $data)) {
-            $updates['expires_at'] = now()->addDays((int) $data['expires_in_days']);
-        }
+            $updates = [];
+            foreach (['title', 'content', 'source_type', 'source_id', 'source_title', 'sensitivity'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $updates[$field] = $data[$field];
+                }
+            }
 
-        if ($updates !== []) {
-            $updates['consent_granted_at'] = now();
-            $memory->fill($updates)->save();
-        }
+            if (array_key_exists('expires_in_days', $data)) {
+                $updates['expires_at'] = now()->addDays((int) $data['expires_in_days']);
+            }
 
-        return $this->present($memory->fresh(), $scope);
+            if ($updates !== []) {
+                $updates['consent_granted_at'] = now();
+                $memory->fill($updates)->save();
+            }
+
+            return $this->present($memory->fresh(), $scope);
+        }, 3);
     }
 
     /**
@@ -168,6 +174,8 @@ final class MemoryService
             $expectedRevision,
             $data,
         ): array {
+            $this->assertAccountEnabled($user, true);
+
             if ($scope === 'private') {
                 $memory = AiPrivateMemory::query()
                     ->where('user_id', $user->getKey())
@@ -228,6 +236,8 @@ final class MemoryService
             $expectedUpdatedAt,
             $expectedRevision,
         ): array {
+            $this->assertAccountEnabled($user, true);
+
             if ($scope === 'private') {
                 $memory = AiPrivateMemory::query()
                     ->where('user_id', $user->getKey())
@@ -272,32 +282,39 @@ final class MemoryService
 
     public function delete(User $user, int $memoryId, string $scope): void
     {
-        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
-        if ($scope === 'private') {
-            AiPrivateMemory::query()
-                ->where('user_id', $user->getKey())
+        DB::transaction(function () use ($user, $memoryId, $scope): void {
+            $this->assertAccountEnabled($user, true);
+
+            if ($scope === 'private') {
+                AiPrivateMemory::query()
+                    ->where('user_id', $user->getKey())
+                    ->findOrFail($memoryId)->delete();
+
+                return;
+            }
+
+            $workspace = $this->access->assertCanManage($user);
+            AiWorkspaceMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
                 ->findOrFail($memoryId)->delete();
-
-            return;
-        }
-
-        $workspace = $this->access->assertCanManage($user);
-        AiWorkspaceMemory::query()
-            ->where('tenant_id', $workspace->tenant_id)
-            ->where('workspace_id', $workspace->getKey())
-            ->findOrFail($memoryId)->delete();
+        }, 3);
     }
 
-    private function assertAccountEnabled(User $user): void
+    private function assertAccountEnabled(User $user, bool $forWrite = false): void
     {
-        $isEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
 
-        if (! $isEnabled) {
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        if ($account === null || $account->disabled_at !== null) {
             throw new AuthorizationException('Disabled accounts cannot access AI memory.');
         }
     }
