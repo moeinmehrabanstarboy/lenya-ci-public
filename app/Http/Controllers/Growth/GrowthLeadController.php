@@ -146,7 +146,10 @@ class GrowthLeadController extends Controller
         $allowedIds = array_map('intval', config('growth.platform_admin_ids', []));
         abort_unless($assignedTo === null || in_array($assignedTo, $allowedIds, true), 422, 'The selected assignee is not authorized for Growth administration.');
 
-        DB::transaction(function () use ($request, $lead, $assignedTo): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $lead, $assignedTo, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
             $previous = $lockedLead->assigned_to === null ? null : (int) $lockedLead->assigned_to;
 
@@ -185,7 +188,10 @@ class GrowthLeadController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($request, $lead, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $lead, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
             abort_if(in_array($lockedLead->stage, ['won', 'lost'], true), 422, 'Closed leads cannot have a pending follow-up.');
 
@@ -221,7 +227,10 @@ class GrowthLeadController extends Controller
 
     public function completeFollowUp(Request $request, GrowthLead $lead): RedirectResponse
     {
-        DB::transaction(function () use ($request, $lead): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $lead, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
             $previous = $lockedLead->next_follow_up_at?->toIso8601String();
             abort_if($previous === null, 422, 'There is no pending follow-up to complete.');
@@ -251,14 +260,21 @@ class GrowthLeadController extends Controller
 
     public function markReminderRead(Request $request, string $notificationId): RedirectResponse
     {
-        $notification = $request->user()->notifications()
-            ->whereKey($notificationId)
-            ->where('data->kind', 'growth_lead_follow_up_due')
-            ->firstOrFail();
+        $actorId = (int) $request->user()->getAuthIdentifier();
 
-        if ($notification->read_at === null) {
-            $notification->markAsRead();
-        }
+        DB::transaction(function () use ($request, $notificationId, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
+
+            $notification = $request->user()->notifications()
+                ->whereKey($notificationId)
+                ->where('data->kind', 'growth_lead_follow_up_due')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($notification->read_at === null) {
+                $notification->markAsRead();
+            }
+        });
 
         return back()->with('success', 'یادآوری خوانده‌شده علامت خورد.');
     }
@@ -270,7 +286,10 @@ class GrowthLeadController extends Controller
             'lost_reason' => ['nullable', 'string', 'max:500', 'required_if:stage,lost'],
         ]);
 
-        DB::transaction(function () use ($request, $lead, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $lead, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
             $previous = $lockedLead->stage;
             $next = $validated['stage'];
@@ -331,7 +350,10 @@ class GrowthLeadController extends Controller
             abort_unless($assignedTo === null || in_array($assignedTo, $allowedIds, true), 422, 'The selected assignee is not authorized for Growth administration.');
         }
 
-        DB::transaction(function () use ($request, $validated, $leadIds, $assignedTo): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $validated, $leadIds, $assignedTo, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $leads = GrowthLead::query()
                 ->whereIn('id', $leadIds)
                 ->orderBy('id')
@@ -410,7 +432,10 @@ class GrowthLeadController extends Controller
             'body' => ['required', 'string', 'min:2', 'max:5000'],
         ]);
 
-        DB::transaction(function () use ($request, $lead, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $lead, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $note = $lead->notes()->create([
                 'author_id' => $request->user()->id,
                 'body' => $validated['body'],
