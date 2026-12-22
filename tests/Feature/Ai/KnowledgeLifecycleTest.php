@@ -506,7 +506,7 @@ class KnowledgeLifecycleTest extends TestCase
         $parser = Mockery::mock(DocumentParser::class);
         $parser->shouldReceive('parse')
             ->once()
-            ->andReturnUsing(function () use ($workspace): array {
+            ->andReturnUsing(function (string $bytes, string $extension) use ($workspace): array {
                 // Simulate the archive operation committing after the worker
                 // claimed the source but before its final chunk transaction.
                 $workspace->forceFill(['archived_at' => now()])->save();
