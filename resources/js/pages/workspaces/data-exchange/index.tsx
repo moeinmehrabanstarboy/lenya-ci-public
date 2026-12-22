@@ -442,18 +442,20 @@ export default function DataExchangeIndex({
                             ) : null}
                             {['financial_cheques', 'financial_bank_transactions'].includes(exportForm.data.resource_key) ? (
                                 <>
-                                    <label className="grid gap-1 text-sm">
-                                        <span>جهت چک</span>
-                                        <select
-                                            value={exportForm.data.direction}
-                                            onChange={(e) => exportForm.setData('direction', e.target.value)}
-                                            className="h-10 w-full rounded-md border bg-background px-3"
-                                        >
-                                            <option value="">دریافتی و صادره</option>
-                                            <option value="incoming">دریافتی</option>
-                                            <option value="outgoing">صادره</option>
-                                        </select>
-                                    </label>
+                                    {exportForm.data.resource_key === 'financial_cheques' ? (
+                                        <label className="grid gap-1 text-sm">
+                                            <span>جهت چک</span>
+                                            <select
+                                                value={exportForm.data.direction}
+                                                onChange={(e) => exportForm.setData('direction', e.target.value)}
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                            >
+                                                <option value="">دریافتی و صادره</option>
+                                                <option value="incoming">دریافتی</option>
+                                                <option value="outgoing">صادره</option>
+                                            </select>
+                                        </label>
+                                    ) : null}
                                     <label className="grid gap-1 text-sm">
                                         <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : 'ارز تراکنش بانکی'}</span>
                                         <Input
