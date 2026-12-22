@@ -3661,7 +3661,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'details' => [
                 'facility_name' => 'سالن شماره یک',
                 'instructor_name' => 'مربی نمونه',
-                'capacity' => 20,
+                'capacity' => 1,
                 'scheduled_at' => '2027-01-20 10:00:00',
                 'duration_minutes' => 60,
             ],
@@ -3701,17 +3701,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.sport-evidence.booking-confirmed.0001',
         );
 
+        $checkedInBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $confirmedBooking,
+            $sportOwner,
+            'checked_in',
+            3,
+            'industry-workflow.sport-evidence.booking-checked-in.0001',
+        );
+
         try {
             $service->transition(
                 $sportWorkspace,
                 $sportBranch,
-                $confirmedBooking,
+                $checkedInBooking,
                 $sportOwner,
-                'checked_in',
-                3,
-                'industry-workflow.sport-evidence.booking-checkin-without-entries.0001',
+                'completed',
+                4,
+                'industry-workflow.sport-evidence.booking-complete-without-entries.0001',
             );
-            $this->fail('A booking cannot be checked in before actual member attendance entries exist.');
+            $this->fail('A checked-in sports booking cannot be completed before actual attendance is recorded.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('status', $exception->errors());
         }
@@ -3787,10 +3797,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $service->updateDetails(
                 $sportWorkspace,
                 $sportBranch,
-                $confirmedBooking,
+                $checkedInBooking,
                 $sportOwner,
                 ['instructor_name' => 'مربی جایگزین'],
-                3,
+                4,
                 'industry-workflow.sport-evidence.booking-edit-after-attendance.0001',
             );
             $this->fail('Booking details cannot change after member attendance has been recorded.');
@@ -3813,15 +3823,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details', $exception->errors());
         }
 
-        $checkedInBooking = $service->transition(
-            $sportWorkspace,
-            $sportBranch,
-            $confirmedBooking,
-            $sportOwner,
-            'checked_in',
-            3,
-            'industry-workflow.sport-evidence.booking-checked-in.0001',
-        );
         $completedBooking = $service->transition(
             $sportWorkspace,
             $sportBranch,
