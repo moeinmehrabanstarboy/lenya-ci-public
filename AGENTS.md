@@ -14,6 +14,7 @@ The following exact branches are currently authorized for active assistant devel
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
 - FAKI — Lenya AI assistant identity and the `/ai` visual/interaction experience, three conversation modes, reference regression and recovery documentation: `feature/lenya-ai-experience-faki` (owner-assigned 2026-12-13; exact branch and scope only)
 - Fakap — workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard: `feature/lenya-pricing-dashboard-fakap-2026-12-13` (owner-assigned 2026-12-13; exact branch and scope only)
+- Industry Pack — Workspace industry profiles, versioned pack lifecycle, 23 occupational workflow domains, server-owned routes/roles/settings/reports, and policy-independent operational handoffs: `feature/lenya-industry-pack-platform` (owner-reassigned 2026-12-21; exact branch and mission scope only; remain separate from development until explicit integration approval)
 
 The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
 
@@ -150,3 +151,12 @@ The owner explicitly authorized integration of `feature/reservation-booking-wiza
 ## Monica user activity calendar — integrated (2026-12-19)
 
 The owner-authorized user activity calendar workstream from `feature/github-style-user-activity` has been reconciled into `development` through PR #169. All follow-up fixes and enhancements now belong on `development`; preserve the source feature branch as audit/recovery history. The integration preserves the latest development dashboard reveal behavior and its CoreWorkspace contract while adding the UserActivity calendar. Keep `main` untouched; no history rewrite or branch deletion.
+
+
+## Owner-reassigned Industry Pack platform workstream (2026-12-21)
+
+The project owner explicitly reactivated `feature/lenya-industry-pack-platform` for continued Industry Pack development. This is a narrow exception to the general freeze of historical `feature/*` branches and applies only to this exact branch and scope.
+
+Scope: complete the server-owned Workspace industry-profile platform, pack lifecycle/versioning, all selectable occupational profiles, shared specialist workflow domains, contribution/permission/report/settings registries, privacy-safe operational reports, and approved policy-independent Inventory, Procurement, Rental and Fixed Asset handoffs. Keep vendor edition/kit parity, live external APIs, regulated medical/insurance/currency execution, machine-control, legal customer booking/signature, and unapproved financial posting gated by verified contracts and owner-approved policy.
+
+Keep all new development on `feature/lenya-industry-pack-platform`. PR #174 remains a Draft review vehicle; do not merge it, rebase it, or otherwise integrate this branch into `development` without separate explicit owner authorization. Do not modify `development` or `main`. Maintain both `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` and `docs/DEVELOPMENT_CHECKPOINT.md` after every logical increment. Defer the consolidated test/quality pass until implementation closure, and record exact test outcomes honestly. Preserve the branch and its history; no force-push, rewrite, rename or deletion.
