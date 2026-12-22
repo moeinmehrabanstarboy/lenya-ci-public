@@ -324,6 +324,7 @@ class PostFinancialJournalEntry
                 'type' => 'journal',
                 'amount' => $debit,
                 'currency' => $currency,
+                'base_currency' => $currency,
                 'exchange_rate' => '1.0000',
                 'base_amount' => $debit,
                 'description' => $journalNumber.' · '.($sourceType ? $sourceType.' '.$sourceId.' · ' : '').$description,
