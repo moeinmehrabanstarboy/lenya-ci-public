@@ -5,6 +5,9 @@ namespace App\Services\Payments;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -12,8 +15,19 @@ use Illuminate\Validation\ValidationException;
 
 class StripeCheckoutService
 {
-    public function create(Tenant $tenant, Plan $plan, string $email, string $billingInterval = 'month'): string
-    {
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+    ) {}
+
+    public function create(
+        Tenant $tenant,
+        Plan $plan,
+        User $actor,
+        string $email,
+        string $billingInterval = 'month',
+    ): string {
+        $this->assertActiveTenantOwner($tenant, $actor);
+
         $secret = (string) config('services.stripe.secret');
         $priceId = (string) ($billingInterval === 'year' ? $plan->stripe_yearly_price_id : $plan->stripe_price_id);
 
@@ -68,12 +82,14 @@ class StripeCheckoutService
         $payment = DB::transaction(function () use (
             $tenant,
             $plan,
+            $actor,
             $billingInterval,
             $priceId,
             $priceAmount,
             $currency,
             $taxBehavior,
         ): Payment {
+            $this->assertActiveTenantOwner($tenant, $actor, true);
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $pending = Payment::query()
@@ -146,7 +162,7 @@ class StripeCheckoutService
 
                 $payment->forceFill(['status' => 'expired'])->save();
 
-                return $this->create($tenant, $plan, $email, $billingInterval);
+                return $this->create($tenant, $plan, $actor, $email, $billingInterval);
             }
 
             $response = Http::asForm()
@@ -200,4 +216,31 @@ class StripeCheckoutService
 
         return $response->json('url');
     }
+    private function assertActiveTenantOwner(Tenant $tenant, User $actor, bool $forUpdate = false): void
+    {
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('The active Tenant context does not match the checkout owner.');
+        }
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($forUpdate) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        $membershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'owner')
+            ->where('status', 'active');
+        if ($forUpdate) {
+            $membershipQuery->lockForUpdate();
+        }
+
+        if ($account === null || $account->disabled_at !== null || ! $membershipQuery->first(['user_id'])) {
+            throw new AuthorizationException('An enabled active Tenant owner is required to create a Stripe checkout.');
+        }
+    }
+
 }
