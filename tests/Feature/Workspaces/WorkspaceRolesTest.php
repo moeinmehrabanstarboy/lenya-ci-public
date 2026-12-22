@@ -290,6 +290,8 @@ class WorkspaceRolesTest extends TestCase
         // than the built-in admin ceiling after a permission catalog change.
         $realPermissions = new WorkspacePermission;
         $permissionResolver = \Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver->shouldReceive('permissionsFromLockedCustomRole')
+            ->andReturn(['workspace.view', 'members.manage', 'subscription.manage']);
         $permissionResolver->shouldReceive('permissionsFor')
             ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
                 $roleKey,
