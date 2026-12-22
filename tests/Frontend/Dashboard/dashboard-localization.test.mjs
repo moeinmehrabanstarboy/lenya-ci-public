@@ -13,7 +13,9 @@ const locale = readFileSync(
     'utf8',
 );
 const layoutBuilder = readFileSync(
-    fromRoot('../../../resources/js/components/dashboard/dashboard-layout-builder.tsx'),
+    fromRoot(
+        '../../../resources/js/components/dashboard/dashboard-layout-builder.tsx',
+    ),
     'utf8',
 );
 
