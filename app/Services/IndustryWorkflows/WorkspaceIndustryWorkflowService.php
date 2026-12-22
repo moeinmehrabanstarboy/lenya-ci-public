@@ -2364,9 +2364,9 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            if ($booking->status !== 'confirmed') {
+            if ($booking->status !== 'checked_in') {
                 throw ValidationException::withMessages([
-                    'details.booking_reference' => 'ثبت حضور فقط برای رزرو تأییدشده و پیش از نهایی‌شدن جلسه مجاز است.',
+                    'details.booking_reference' => 'ثبت حضور فقط پس از ورود رزرو به وضعیت «حضور ثبت شد» و پیش از پایان جلسه مجاز است.',
                 ]);
             }
 
@@ -4061,7 +4061,7 @@ final class WorkspaceIndustryWorkflowService
         if (
             $item->domain_key !== 'sports_facility'
             || $item->record_type !== 'facility_booking'
-            || ! in_array($toStatus, ['checked_in', 'completed'], true)
+            || $toStatus !== 'completed'
         ) {
             return;
         }
@@ -4088,7 +4088,7 @@ final class WorkspaceIndustryWorkflowService
 
         if ($entries->isEmpty()) {
             throw ValidationException::withMessages([
-                'status' => 'پیش از ثبت حضور یا پایان رزرو، حداقل یک رکورد حضور واقعی برای اعضای همین جلسه لازم است.',
+                'status' => 'پیش از پایان رزرو، حداقل یک رکورد حضور واقعی برای اعضای همین جلسه لازم است.',
             ]);
         }
 
