@@ -44,10 +44,12 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
     const source = read(
         'resources/js/pages/workspaces/financial-receivables/index.tsx',
     );
-    const service = read('app/Services/Financial/FinancialDocumentService.php');
+    const service = read(
+        'app/Services/Financial/FinancialDocumentService.php',
+    );
     const methodStart = service.indexOf('public function receiveReceivable');
     const nextMethod = service.indexOf(
-        '\\n    public function ',
+        '\n    public function ',
         methodStart + 1,
     );
     const receiveMethod = service.slice(
@@ -56,30 +58,22 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
     );
 
     assert.notEqual(methodStart, -1);
-    assert.match(
-        source,
-        /async function paymentPayloadFingerprint\\(\\s*payload: string,?\\s*\\)/s,
-    );
-    assert.match(
-        source,
-        /globalThis\\.crypto\\.subtle\\.digest\\(\\s*'SHA-256',\\s*bytes,?\\s*\\)/s,
-    );
-    assert.match(source, /lenya:financial-receivable-payment:/);
-    assert.match(source, /sessionStorage\\.getItem\\(sessionKey\\)/);
-    assert.match(source, /storedAttempt\\?\\.signatureHash === signatureHash/);
-    assert.match(source, /sessionStorage\\.setItem\\(/);
-    assert.match(source, /idempotency_key: idempotencyKey/);
-    assert.match(source, /sessionStorage\\.removeItem\\(sessionKey\\)/);
-    assert.doesNotMatch(source, /idempotency_key:\\s*key\\(\\)/);
+    assert.ok(source.includes('async function paymentPayloadFingerprint('));
+    assert.ok(source.includes('globalThis.crypto?.subtle.digest('));
+    assert.ok(source.includes("'SHA-256'"));
+    assert.ok(source.includes('lenya:financial-receivable-payment:'));
+    assert.ok(source.includes('sessionStorage.getItem(sessionKey)'));
+    assert.ok(source.includes('storedAttempt?.signatureHash === signatureHash'));
+    assert.ok(source.includes('sessionStorage.setItem('));
+    assert.ok(source.includes('idempotency_key: idempotencyKey'));
+    assert.ok(source.includes('sessionStorage.removeItem(sessionKey)'));
+    assert.doesNotMatch(source, /idempotency_key:\s*key\(\)/);
     assert.doesNotMatch(
         source,
-        /sessionStorage\\.setItem\\([^;]*(?:payloadSignature|amount|note)/s,
+        /sessionStorage\.setItem\([^;]*(?:payloadSignature|amount|note)/s,
     );
 
-    assert.match(
-        receiveMethod,
-        /where\\('idempotency_key', \\$idempotencyKey\\)/,
-    );
-    assert.match(receiveMethod, /hash_equals\\(/);
-    assert.match(receiveMethod, /return \\(int\\) \\$existingPayment->id;/);
+    assert.ok(receiveMethod.includes("where('idempotency_key', $idempotencyKey)"));
+    assert.ok(receiveMethod.includes('hash_equals('));
+    assert.ok(receiveMethod.includes('return (int) $existingPayment->id;'));
 });
