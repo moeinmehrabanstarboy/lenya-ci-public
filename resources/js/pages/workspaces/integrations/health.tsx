@@ -49,6 +49,9 @@ type Props = {
         configuration_present: boolean;
         from_address_configured: boolean;
         development_transport: boolean;
+        child_transports: string[];
+        development_fallbacks: string[];
+        incomplete_transports: string[];
         delivery_verified: boolean;
         status: string;
     };
@@ -289,6 +292,24 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             <p className="text-xs text-muted-foreground">
                                 آدرس فرستنده: {email.from_address_configured ? 'تنظیم شده' : 'تنظیم نشده'}
                             </p>
+                            <p className="text-xs text-muted-foreground">
+                                مسیرهای ارسال: {email.child_transports.length > 0 ? email.child_transports.join('، ') : email.transport}
+                            </p>
+                            {email.development_fallbacks.length > 0 ? (
+                                <p className="text-xs text-amber-700 dark:text-amber-300">
+                                    مسیرهای توسعه‌ای Failover: {email.development_fallbacks.join('، ')}
+                                </p>
+                            ) : null}
+                            {email.incomplete_transports.length > 0 ? (
+                                <p className="text-xs text-amber-700 dark:text-amber-300">
+                                    مسیرهای ناقص: {email.incomplete_transports.join('، ')}
+                                </p>
+                            ) : null}
+                            {email.status === 'partially_configured' ? (
+                                <p className="text-xs text-amber-700 dark:text-amber-300">
+                                    بخشی از مسیرهای Failover پیکربندی نشده‌اند؛ مسیرهای تنظیم‌شده به‌معنای تأیید تحویل واقعی نیستند.
+                                </p>
+                            ) : null}
                             <Status
                                 ok={email.delivery_verified}
                                 good="ارسال واقعی آزمایش شده"
