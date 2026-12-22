@@ -20,6 +20,7 @@ use App\Services\DataExchange\ProductImportAdapter;
 use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
 use App\Services\DataExchange\WarehousesExportAdapter;
+use App\Services\DataExchange\WarehouseImportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
 use App\Services\Integrations\UnconfiguredSmsProvider;
@@ -94,6 +95,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(LoyaltyMemberImportAdapter::class),
                 $app->make(SalesOrderDraftImportAdapter::class),
                 $app->make(PurchaseOrderDraftImportAdapter::class),
+                $app->make(WarehouseImportAdapter::class),
             ]),
         );
 
