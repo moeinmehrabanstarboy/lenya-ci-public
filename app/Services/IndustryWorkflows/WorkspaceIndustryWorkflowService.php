@@ -2630,6 +2630,8 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $this->assertDistributionDeliveryLineTransition($tenant, $workspace, $branch, $item, $toStatus);
+
             return;
         }
 
@@ -2701,6 +2703,125 @@ final class WorkspaceIndustryWorkflowService
                     'status' => 'بستن سری ارسال منوط به تعیین تکلیف همه توقف‌ها و ثبت تحویل یا مرجوعی هر توقف است.',
                 ]);
             }
+        }
+    }
+
+    /**
+     * Keep line-level fulfilment consistent with the posted Store/Sales order.
+     * Legacy stops without line allocations retain their existing aggregate-only
+     * behaviour; once an order uses line allocations, subsequent partial/final
+     * transitions must reconcile every physical order line.
+     */
+    private function assertDistributionDeliveryLineTransition(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        string $toStatus,
+    ): void {
+        $stopAllocations = DB::table('industry_delivery_stop_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('delivery_stop_id', $item->getKey())
+            ->lockForUpdate()
+            ->get(['quantity_delivered']);
+
+        if ($toStatus === 'failed') {
+            foreach ($stopAllocations as $allocation) {
+                if (Decimal::compare((string) $allocation->quantity_delivered, '0') > 0) {
+                    throw ValidationException::withMessages([
+                        'status' => 'توقف دارای مقدار تحویل ثبت‌شده را نمی‌توان ناموفق اعلام کرد؛ ابتدا وضعیت تحویل را تعیین تکلیف کنید.',
+                    ]);
+                }
+            }
+
+            return;
+        }
+
+        if (! in_array($toStatus, ['partially_delivered', 'delivered'], true)
+            || $item->linked_sales_order_id === null) {
+            return;
+        }
+
+        $orderLines = DB::table('operations_sales_order_items as order_lines')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'order_lines.product_id')
+                    ->on('products.tenant_id', '=', 'order_lines.tenant_id')
+                    ->on('products.workspace_id', '=', 'order_lines.workspace_id');
+            })
+            ->where('order_lines.tenant_id', $tenant->getKey())
+            ->where('order_lines.workspace_id', $workspace->getKey())
+            ->where('order_lines.sale_order_id', $item->linked_sales_order_id)
+            ->where('products.type', 'product')
+            ->orderBy('order_lines.id')
+            ->lockForUpdate()
+            ->get([
+                'order_lines.id',
+                'order_lines.quantity',
+                'order_lines.returned_quantity',
+            ]);
+
+        if ($orderLines->isEmpty()) {
+            return;
+        }
+
+        $hasLineAllocation = DB::table('industry_delivery_stop_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sales_order_id', $item->linked_sales_order_id)
+            ->exists();
+
+        if (! $hasLineAllocation) {
+            return;
+        }
+
+        $deliveredByLine = [];
+        $allocations = DB::table('industry_delivery_stop_lines as delivery_lines')
+            ->join('industry_workflow_items as delivery_stops', function ($join): void {
+                $join->on('delivery_stops.id', '=', 'delivery_lines.delivery_stop_id')
+                    ->on('delivery_stops.tenant_id', '=', 'delivery_lines.tenant_id')
+                    ->on('delivery_stops.workspace_id', '=', 'delivery_lines.workspace_id');
+            })
+            ->where('delivery_lines.tenant_id', $tenant->getKey())
+            ->where('delivery_lines.workspace_id', $workspace->getKey())
+            ->where('delivery_lines.sales_order_id', $item->linked_sales_order_id)
+            ->where('delivery_lines.branch_id', $branch->getKey())
+            ->where('delivery_stops.domain_key', 'distribution')
+            ->where('delivery_stops.record_type', 'delivery_stop')
+            ->whereNotIn('delivery_stops.status', ['failed', 'cancelled'])
+            ->get(['delivery_lines.sales_order_item_id', 'delivery_lines.quantity_delivered']);
+
+        foreach ($allocations as $allocation) {
+            $lineId = (int) $allocation->sales_order_item_id;
+            $deliveredByLine[$lineId] = Decimal::add(
+                (string) ($deliveredByLine[$lineId] ?? '0.0000'),
+                (string) $allocation->quantity_delivered,
+            );
+        }
+
+        $hasDeliveredQuantity = false;
+        $hasOutstandingQuantity = false;
+
+        foreach ($orderLines as $orderLine) {
+            $delivered = (string) ($deliveredByLine[(int) $orderLine->id] ?? '0.0000');
+            $returned = Decimal::add((string) $orderLine->returned_quantity, '0');
+            $resolved = Decimal::add($delivered, $returned);
+            $ordered = (string) $orderLine->quantity;
+
+            $hasDeliveredQuantity = $hasDeliveredQuantity || Decimal::compare($delivered, '0') > 0;
+            $hasOutstandingQuantity = $hasOutstandingQuantity || Decimal::compare($resolved, $ordered) < 0;
+
+            if ($toStatus === 'delivered' && Decimal::compare($resolved, $ordered) < 0) {
+                throw ValidationException::withMessages([
+                    'status' => 'تحویل کامل تا زمان تعیین تکلیف همه اقلام سفارش ممکن نیست؛ مقادیر تحویل یا مرجوعی فروش را تطبیق دهید.',
+                ]);
+            }
+        }
+
+        if ($toStatus === 'partially_delivered' && (! $hasDeliveredQuantity || ! $hasOutstandingQuantity)) {
+            throw ValidationException::withMessages([
+                'status' => 'برای ثبت تحویل جزئی باید حداقل یک مقدار تحویل مثبت و دست‌کم یک مقدار باقی‌مانده در سفارش وجود داشته باشد.',
+            ]);
         }
     }
 
