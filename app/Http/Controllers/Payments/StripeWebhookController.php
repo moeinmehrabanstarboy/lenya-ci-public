@@ -54,7 +54,7 @@ class StripeWebhookController extends Controller
                 }
 
                 if ($record !== null && ! hash_equals((string) $record->event_type, (string) $event['type'])) {
-                    throw new \\Symfony\\Component\\HttpKernel\\Exception\\HttpException(
+                    throw new \Symfony\Component\HttpKernel\Exception\HttpException(
                         400,
                         'Stripe event identity does not match the stored event envelope.',
                     );
