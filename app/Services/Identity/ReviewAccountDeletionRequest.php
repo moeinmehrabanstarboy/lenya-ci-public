@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services\Identity;
+
+use App\Models\AccountDeletionRequest;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+final class ReviewAccountDeletionRequest
+{
+    public function execute(
+        AccountDeletionRequest $request,
+        User $reviewer,
+        string $decision,
+        ?string $note = null,
+    ): AccountDeletionRequest {
+        if (! in_array($decision, ['in_review', 'rejected', 'approved_for_manual_processing'], true)) {
+            throw ValidationException::withMessages([
+                'decision' => 'وضعیت بررسی درخواست معتبر نیست.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($request, $reviewer, $decision, $note): AccountDeletionRequest {
+            $locked = AccountDeletionRequest::query()
+                ->whereKey($request->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($locked->status, ['pending', 'in_review'], true)) {
+                throw ValidationException::withMessages([
+                    'request' => 'این درخواست قبلاً تعیین تکلیف شده است.',
+                ]);
+            }
+
+            if ($decision === 'approved_for_manual_processing' && $locked->status !== 'in_review') {
+                throw ValidationException::withMessages([
+                    'decision' => 'پیش از تأیید برای فرایند دستی، درخواست باید وارد مرحله بررسی شود.',
+                ]);
+            }
+
+            if ($decision === 'in_review' && $locked->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'decision' => 'این درخواست در حال حاضر در مرحله بررسی است.',
+                ]);
+            }
+
+            $now = now();
+            $locked->forceFill([
+                'status' => $decision,
+                'review_started_at' => $decision === 'in_review'
+                    ? ($locked->review_started_at ?? $now)
+                    : $locked->review_started_at,
+                'reviewed_by' => $reviewer->getKey(),
+                'reviewed_at' => $decision === 'in_review' ? null : $now,
+                'review_note' => $note,
+            ])->save();
+
+            Log::notice('security.identity.account_deletion_request_reviewed', [
+                'request_id' => (string) $locked->getKey(),
+                'subject_user_id' => $locked->user_id === null ? null : (string) $locked->user_id,
+                'reviewer_user_id' => (string) $reviewer->getKey(),
+                'decision' => $decision,
+            ]);
+
+            return $locked;
+        }, 3);
+    }
+}

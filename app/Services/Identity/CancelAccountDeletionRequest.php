@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Services\Identity;
+
+use App\Models\AccountDeletionRequest;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+final class CancelAccountDeletionRequest
+{
+    public function execute(User $actor): AccountDeletionRequest
+    {
+        return DB::transaction(function () use ($actor): AccountDeletionRequest {
+            $user = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $deletionRequest = AccountDeletionRequest::query()
+                ->where('user_id', $user->getKey())
+                ->where('status', 'pending')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $deletionRequest) {
+                throw ValidationException::withMessages([
+                    'account' => 'درخواست قابل لغو و در انتظار بررسی پیدا نشد.',
+                ]);
+            }
+
+            $deletionRequest->forceFill([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+            ])->save();
+
+            Log::notice('security.identity.account_deletion_request_cancelled', [
+                'user_id' => (string) $user->getKey(),
+                'request_id' => (string) $deletionRequest->getKey(),
+            ]);
+
+            return $deletionRequest;
+        }, 3);
+    }
+}

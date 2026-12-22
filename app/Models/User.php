@@ -96,6 +96,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(RewardRedemption::class);
     }
 
+    public function accountDeletionRequests(): HasMany
+    {
+        return $this->hasMany(AccountDeletionRequest::class);
+    }
+
     public function branchMemberships(): HasMany
     {
         return $this->hasMany(BranchMembership::class, 'user_id');
