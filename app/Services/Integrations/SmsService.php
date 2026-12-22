@@ -819,12 +819,27 @@ final class SmsService
                 // even if PHP never received or persisted its message ID.
                 $providerDispatchStarted = true;
 
-                return $this->provider->send(
+                $response = $this->provider->send(
                     $recipient,
                     (string) ($settings->sender_id ?: config('services.sms.sender_id', '')),
                     $body,
                     (string) $message->idempotency_key,
                 );
+
+                $providerMessageId = $response['provider_message_id'] ?? null;
+                if (! is_string($providerMessageId) || trim($providerMessageId) === '') {
+                    // A successful response without a durable external identifier
+                    // cannot be safely correlated with a later delivery callback.
+                    throw new SmsProviderException(
+                        'Provider پاسخ موفق داد اما شناسه پیام قابل پیگیری برنگرداند.',
+                        false,
+                        'provider_message_id_missing',
+                        isset($response['status_code']) ? (int) $response['status_code'] : null,
+                        outcomeUnknown: true,
+                    );
+                }
+
+                return $response;
             });
 
             if ($response === null) {
@@ -880,7 +895,8 @@ final class SmsService
             $retryable = $providerFailure?->retryable ?? true;
             $outcomeUnknown = $providerFailure?->outcomeUnknown ?? $providerDispatchStarted;
             $idempotencySupported = config('services.sms.idempotency_supported') === true;
-            $requiresReview = $outcomeUnknown && ! $idempotencySupported;
+            $requiresReview = $outcomeUnknown
+                && (! $idempotencySupported || $errorCode === 'provider_message_id_missing');
             $terminal = ! $retryable || $attempt >= 4;
             $targetStatus = $requiresReview ? 'unknown' : ($terminal ? 'failed' : 'retrying');
             $providerStatus = $providerFailure?->httpStatus
