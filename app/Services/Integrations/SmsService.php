@@ -858,6 +858,21 @@ final class SmsService
                 ],
             );
         } catch (Throwable $exception) {
+            $providerFailure = $exception instanceof SmsProviderException
+                ? $exception
+                : null;
+            // Unknown internal/network exceptions remain retryable; concrete
+            // provider errors carry an explicit permanent/transient decision.
+            $retryable = $providerFailure?->retryable ?? true;
+            $terminal = ! $retryable || $attempt >= 4;
+            $providerStatus = $providerFailure?->httpStatus
+                ?? (method_exists($exception, 'response')
+                    ? (int) ($exception->response()?->status() ?? 0)
+                    : null);
+            $errorCode = $providerFailure?->errorCode ?? 'provider_or_internal_error';
+            $safeMessage = $providerFailure?->getMessage()
+                ?? 'خطای موقت یا داخلی در ارسال پیامک رخ داد.';
+
             $updated = DB::table('sms_messages')
                 ->where('tenant_id', $message->tenant_id)
                 ->where('workspace_id', $message->workspace_id)
@@ -865,16 +880,35 @@ final class SmsService
                 ->where('status', 'sending')
                 ->where('attempts', $attempt)
                 ->update([
-                    'status' => 'retrying',
+                    'status' => $terminal ? 'failed' : 'retrying',
                     'sending_at' => null,
-                    'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response()?->status() ?? 0) : null,
-                    'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
+                    'provider_status_code' => $providerStatus,
+                    'last_error' => mb_substr($safeMessage, 0, 500),
                     'updated_at' => now(),
                 ]);
 
             // A stale worker whose lease has been replaced must not trigger
-            // another queue retry for the newer attempt.
+            // another queue retry or overwrite the newer attempt.
             if ($updated !== 1) {
+                return;
+            }
+
+            if ($terminal) {
+                $this->audit(
+                    (int) $message->tenant_id,
+                    (int) $message->workspace_id,
+                    $message->created_by === null ? null : (int) $message->created_by,
+                    'sms.message.failed',
+                    'sms_message',
+                    $messageId,
+                    [
+                        'attempt' => $attempt,
+                        'error_code' => $errorCode,
+                        'provider_status_code' => $providerStatus,
+                        'retryable' => $retryable,
+                    ],
+                );
+
                 return;
             }
 
