@@ -205,7 +205,6 @@ final class ManageTenantMembers
             return true;
         });
     }
-}
 
     private function hasActiveOwnerAccess(User $actor, int $tenantId): bool
     {
