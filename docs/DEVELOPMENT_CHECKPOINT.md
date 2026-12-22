@@ -6283,3 +6283,17 @@ Six tests were added for:
 - Added unexecuted regression tests for rejecting disabled Webhook actors before DNS and rejecting disabled Product Feedback submitters.
 - No runtime tests or static/build/security validation has been run for these latest changes. No passing outcome is claimed.
 - Next: finish remaining account-data/direct-service review, reconcile runtime routes locally, then execute the consolidated final tests and record exact results.
+
+
+---
+
+## Identity governance v2 — Data Export actor revalidation — 2026-12-22
+
+- Work remains isolated to `feature/lenya-identity-access-governance-v2`; no change to `development` or `main`.
+- Feature HEAD before this checkpoint update: `440b0725c8ae9236fa8758f70101492d5c960614`.
+- Observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 254 ahead / 90 behind, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; no branch synchronization attempted.
+- Hardened Data Export create/status/download and Worker lease/finalization with transaction-scoped account, Tenant/Workspace membership, effective permission and branch-scope revalidation.
+- Added a regression test for an account disabled between export preflight and insert; added exact coverage notes to the identity checkpoint and route-permission matrix.
+- Source re-read only. The new and existing Data Exchange tests have not been run; no test, build, static analysis, local route-list or security-scan pass is claimed.
+- Next: continue direct-service review, then run the full consolidated verification locally and record exact results. Keep all changes on this feature branch; never merge into `development` or `main` without separate explicit authorization.
