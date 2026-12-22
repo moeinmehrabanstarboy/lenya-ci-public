@@ -603,12 +603,20 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ->update(['disabled_at' => now()]);
 
         app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
-        app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
-            $transfer,
-            $tenant,
-            $recipient,
-            true,
-        );
+        try {
+            app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                true,
+            );
+            $this->fail('A transfer with a disabled sender must not be accepted.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'cancelled',
+            ]);
+        }
 
         $this->assertDatabaseHas('workspace_ownership_transfers', [
             'id' => $transfer->getKey(),
