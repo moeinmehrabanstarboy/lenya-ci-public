@@ -8,11 +8,13 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\UserActivity\BuildUserActivityCalendar;
 use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\UserPreferences\UserPreferenceService;
 use App\Support\Calendar\LocaleCalendar;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +23,46 @@ use Tests\TestCase;
 class UserActivityCalendarTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_activity_calendar_service_rejects_disabled_and_inactive_tenant_users(): void
+    {
+        [$owner, $tenant] = $this->createWorkspace();
+        $calendar = app(BuildUserActivityCalendar::class);
+        $from = CarbonImmutable::parse('2026-12-01', 'UTC');
+        $to = CarbonImmutable::parse('2026-12-21', 'UTC');
+
+        $calendar->execute(
+            $owner,
+            (int) $tenant->getKey(),
+            $from,
+            $to,
+            'UTC',
+        );
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $calendar->execute($owner, (int) $tenant->getKey(), $from, $to, 'UTC');
+            $this->fail('A disabled account must not read activity calendar data.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('users', [
+                'id' => $owner->getKey(),
+            ]);
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+        $calendar->execute($owner, (int) $tenant->getKey(), $from, $to, 'UTC');
+    }
 
     public function test_a_successful_domain_audit_event_is_recorded_with_its_local_date_snapshot(): void
     {
