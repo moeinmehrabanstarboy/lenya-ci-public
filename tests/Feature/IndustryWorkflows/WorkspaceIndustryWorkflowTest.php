@@ -5429,8 +5429,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame('quality_hold', $qualityHoldLot->status);
 
-        $makeLot('SOON', $today->copy()->addDays(3)->toDateString());
-        $makeLot('LATER', $today->copy()->addDays(20)->toDateString());
+        $soonLot = $makeLot('SOON', $today->copy()->addDays(3)->toDateString());
+        $laterLot = $makeLot('LATER', $today->copy()->addDays(20)->toDateString());
         $makeLot('NO-EXPIRY', null);
 
         $makeBatch = function (
@@ -5455,9 +5455,75 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
         };
 
-        $makeBatch('KG-01', 'kg', '10.0000', '8.0000', '2.0000');
-        $makeBatch('KG-02', 'kg', '20.0000', '17.0000', '3.0000');
+        $firstKgBatch = $makeBatch('KG-01', 'kg', '10.0000', '8.0000', '2.0000');
+        $secondKgBatch = $makeBatch('KG-02', 'kg', '20.0000', '17.0000', '3.0000');
         $makeBatch('PCS-01', 'عدد', '5.0000', '4.0000', '1.0000');
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_batch',
+                'title' => 'بچ با شناسه تکراری',
+                'idempotency_key' => 'industry-workflow.food-analytics-duplicate-batch.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                    'batch_reference' => strtolower((string) $firstKgBatch->details['batch_reference']),
+                    'planned_quantity' => '3.0000',
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('Food batch references must be unique without regard to letter case within a branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.batch_reference', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $secondKgBatch,
+                $owner,
+                ['batch_reference' => strtolower((string) $firstKgBatch->details['batch_reference'])],
+                1,
+                'industry-workflow.food-analytics-update-duplicate-batch.0001',
+            );
+            $this->fail('A Food batch update cannot reuse another batch reference in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.batch_reference', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله با شناسه تکراری',
+                'idempotency_key' => 'industry-workflow.food-analytics-duplicate-lot.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                    'lot_reference' => strtolower((string) $soonLot->details['lot_reference']),
+                    'received_on' => $today->copy()->subDays(30)->toDateString(),
+                    'expires_on' => $today->copy()->addDays(4)->toDateString(),
+                    'quantity_received' => 2,
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('Food lot references must be unique without regard to letter case within a branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.lot_reference', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $laterLot,
+                $owner,
+                ['lot_reference' => strtolower((string) $soonLot->details['lot_reference'])],
+                1,
+                'industry-workflow.food-analytics-update-duplicate-lot.0001',
+            );
+            $this->fail('A Food lot update cannot reuse another lot reference in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.lot_reference', $exception->errors());
+        }
 
         // Legacy/corrupt rows must be isolated from the summary rather than
         // causing every Food Retail report request to fail.
@@ -5528,7 +5594,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'idempotency_key' => 'industry-workflow.food-analytics-other-branch.0001',
             'details' => [
                 'product_reference' => 'STORE-FOOD-ANALYTICS-001',
-                'lot_reference' => 'FOOD-ANALYTICS-OTHER-BRANCH-001',
+                'lot_reference' => strtolower((string) $soonLot->details['lot_reference']),
                 'received_on' => $today->copy()->subDays(30)->toDateString(),
                 'expires_on' => $today->copy()->subDay()->toDateString(),
                 'quantity_received' => 100,
