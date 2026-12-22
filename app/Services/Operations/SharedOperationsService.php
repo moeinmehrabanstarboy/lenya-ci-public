@@ -4932,6 +4932,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->id)
                 ->where('id', $data['warehouse_id'])
                 ->where('status', 'active')
+                ->lockForUpdate()
                 ->first();
 
             if (! $warehouse) {
@@ -5013,9 +5014,32 @@ class SharedOperationsService
             $grossTotal = '0.0000';
             $discountTotal = '0.0000';
             $maximumAppliedDiscount = '0.00';
+            $productIds = collect($data['items'])
+                ->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $productIds)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== $productIds->count()) {
+                throw ValidationException::withMessages([
+                    'items' => 'یکی از کالاها یا خدمات غیرفعال است یا به این Workspace تعلق ندارد.',
+                ]);
+            }
+
             $lines = [];
             foreach ($data['items'] as $line) {
-                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line['product_id'])->where('status', 'active')->first();
+                $product = $products->get((int) $line['product_id']);
                 if (! $product) {
                     throw ValidationException::withMessages(['items' => 'یکی از کالاها یا خدمات معتبر نیست.']);
                 }
@@ -5447,6 +5471,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $order->warehouse_id)
                 ->where('status', 'active')
+                ->lockForUpdate()
                 ->first();
 
             if (! $warehouse) {
