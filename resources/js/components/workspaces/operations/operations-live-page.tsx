@@ -1673,6 +1673,7 @@ export default function OperationsLivePage({
                     'sales.post.' + order.id + '.exchange_rate',
                     values['sale_post_exchange_rate_' + order.id] ?? '',
                 ]),
+            ),
 
             ...Object.fromEntries(
                 stocktakeLines.flatMap((line, index) => [
