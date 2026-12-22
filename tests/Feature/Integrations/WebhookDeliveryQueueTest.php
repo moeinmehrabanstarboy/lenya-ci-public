@@ -611,7 +611,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             null,
         );
 
-        $urlPolicy = \\Mockery::mock(WebhookUrlPolicy::class);
+        $urlPolicy = \Mockery::mock(WebhookUrlPolicy::class);
         $urlPolicy->shouldReceive('resolve')
             ->once()
             ->andReturnUsing(function (string $url) use ($token): array {
