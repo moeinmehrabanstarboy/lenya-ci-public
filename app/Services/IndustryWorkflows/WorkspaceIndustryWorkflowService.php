@@ -1221,6 +1221,105 @@ final class WorkspaceIndustryWorkflowService
             ])->values()->all();
 
         $distributionFulfilment = null;
+        $foodRetailAnalytics = null;
+
+        if ($definition['key'] === 'food_retail') {
+            $expiryToday = $today->toDateString();
+            $expirySevenDays = $today->addDays(7)->toDateString();
+            $expiryThirtyDays = $today->addDays(30)->toDateString();
+            $lotExpiry = [
+                'totalLots' => 0,
+                'expired' => 0,
+                'expiresWithin7Days' => 0,
+                'expiresWithin8To30Days' => 0,
+                'missingExpiry' => 0,
+                'qualityHold' => 0,
+                'invalidExpiry' => 0,
+            ];
+
+            $lotRows = (clone $baseQuery)
+                ->where('record_type', 'food_lot')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->expires_on as expires_on',
+                ]);
+
+            foreach ($lotRows as $lotRow) {
+                $lotExpiry['totalLots']++;
+                if ($lotRow->status === 'quality_hold') {
+                    $lotExpiry['qualityHold']++;
+                }
+
+                $expiresOn = trim((string) ($lotRow->expires_on ?? ''));
+                if ($expiresOn === '') {
+                    $lotExpiry['missingExpiry']++;
+                    continue;
+                }
+
+                try {
+                    $expiryDate = CarbonImmutable::parse($expiresOn)->toDateString();
+                } catch (\\Throwable) {
+                    $lotExpiry['invalidExpiry']++;
+                    continue;
+                }
+
+                if ($expiryDate < $expiryToday) {
+                    $lotExpiry['expired']++;
+                } elseif ($expiryDate <= $expirySevenDays) {
+                    $lotExpiry['expiresWithin7Days']++;
+                } elseif ($expiryDate <= $expiryThirtyDays) {
+                    $lotExpiry['expiresWithin8To30Days']++;
+                }
+            }
+
+            $batchTotalsByUnit = [];
+            $batchRows = (clone $baseQuery)
+                ->where('record_type', 'food_batch')
+                ->orderBy('id')
+                ->cursor([
+                    'details->planned_quantity as planned_quantity',
+                    'details->actual_quantity as actual_quantity',
+                    'details->waste_quantity as waste_quantity',
+                    'details->unit as unit',
+                ]);
+
+            foreach ($batchRows as $batchRow) {
+                $unit = trim((string) ($batchRow->unit ?? ''));
+                if ($unit === '') {
+                    continue;
+                }
+
+                $batchTotalsByUnit[$unit] ??= [
+                    'unit' => $unit,
+                    'records' => 0,
+                    'plannedQuantity' => '0.0000',
+                    'actualQuantity' => '0.0000',
+                    'wasteQuantity' => '0.0000',
+                ];
+                $batchTotalsByUnit[$unit]['records']++;
+                $batchTotalsByUnit[$unit]['plannedQuantity'] = Decimal::add(
+                    $batchTotalsByUnit[$unit]['plannedQuantity'],
+                    (string) ($batchRow->planned_quantity ?? '0'),
+                );
+                $batchTotalsByUnit[$unit]['actualQuantity'] = Decimal::add(
+                    $batchTotalsByUnit[$unit]['actualQuantity'],
+                    (string) ($batchRow->actual_quantity ?? '0'),
+                );
+                $batchTotalsByUnit[$unit]['wasteQuantity'] = Decimal::add(
+                    $batchTotalsByUnit[$unit]['wasteQuantity'],
+                    (string) ($batchRow->waste_quantity ?? '0'),
+                );
+            }
+
+            ksort($batchTotalsByUnit, SORT_NATURAL);
+
+            $foodRetailAnalytics = [
+                'lotExpiry' => $lotExpiry,
+                'batchTotals' => array_values($batchTotalsByUnit),
+            ];
+        }
+
         if ($definition['key'] === 'distribution') {
             $runStatusCounts = $statusCounts['delivery_run'] ?? [];
             $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
@@ -1464,6 +1563,7 @@ final class WorkspaceIndustryWorkflowService
                 'workflowTitle' => $definition['workflow_title'] ?? $definition['title'],
             ],
             'distributionFulfilment' => $distributionFulfilment,
+            'foodRetailAnalytics' => $foodRetailAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
