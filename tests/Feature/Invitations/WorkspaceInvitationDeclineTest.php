@@ -185,4 +185,33 @@ class WorkspaceInvitationDeclineTest extends TestCase
 
         return [$owner, $tenant, $workspace, $invitee];
     }
+
+    public function test_disabled_invitee_cannot_decline_workspace_invitation_directly(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace, $invitee] = $this->createWorkspaceAndInvitee();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(\App\Services\Invitations\DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A disabled account must not decline a Workspace invitation.');
+        } catch (AuthorizationException) {
+            // The invitation remains pending for an enabled account to act on.
+        }
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->assertNull($created['invitation']->fresh()->declined_at);
+    }
+
+
 }
