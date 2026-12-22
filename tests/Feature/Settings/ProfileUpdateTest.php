@@ -534,4 +534,31 @@ class ProfileUpdateTest extends TestCase
     }
 
 
+
+    public function test_account_owner_cannot_withdraw_an_administratively_rejected_deletion_request(): void
+    {
+        $user = User::factory()->create();
+        $request = AccountDeletionRequest::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $user->getKey(),
+            'status' => AccountDeletionRequest::STATUS_REJECTED,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+            'reviewed_at' => now(),
+            'decision_code' => 'request_rejected',
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('profile.deletion-request.destroy', [
+                'publicId' => $request->public_id,
+            ]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $request->getKey(),
+            'status' => AccountDeletionRequest::STATUS_REJECTED,
+        ]);
+    }
+
+
 }
