@@ -132,7 +132,6 @@ const idempotencyKey = () =>
     globalThis.crypto?.randomUUID?.() ??
     'cheque-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 
-
 export default function WorkspaceChequesPage() {
     const page = usePage();
     const props = page.props as unknown as Props;
@@ -3178,8 +3177,8 @@ export default function WorkspaceChequesPage() {
                                     {translate(
                                         locale,
                                         'cheques.status.' + item.status,
-                                    )} ·{' '}
-                                    {item.note ?? 'بدون توضیحات'}
+                                    )}{' '}
+                                    · {item.note ?? 'بدون توضیحات'}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                     دارنده فعلی:{' '}
