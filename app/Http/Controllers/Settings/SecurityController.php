@@ -79,7 +79,7 @@ class SecurityController extends Controller
         $currentSessionId = $request->session()->getId();
 
         $revokedSessions = DB::transaction(function () use ($request, $userId, $currentSessionId): int {
-            $user = $this->lockEnabledUser(User::query()->findOrFail($userId));
+            $user = $this->lockEnabledUser($userId);
 
             Auth::logoutOtherDevices($request->validated('current_password'));
 
@@ -226,10 +226,10 @@ class SecurityController extends Controller
         return DB::connection(config('session.connection'))
             ->table(config('session.table', 'sessions'));
     }
-    private function lockEnabledUser(User $candidate): User
+    private function lockEnabledUser(int $userId): User
     {
         $user = User::query()
-            ->whereKey($candidate->getKey())
+            ->whereKey($userId)
             ->lockForUpdate()
             ->firstOrFail();
 
