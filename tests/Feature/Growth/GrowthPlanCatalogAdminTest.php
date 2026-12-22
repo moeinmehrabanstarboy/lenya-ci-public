@@ -7,6 +7,7 @@ use App\Models\PlanEntitlement;
 use App\Models\User;
 use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +93,45 @@ class GrowthPlanCatalogAdminTest extends TestCase
         ]);
         $this->assertFalse($plan->fresh()->is_published);
         $this->assertNull($plan->fresh()->price_amount);
+    }
+
+    public function test_plan_write_rechecks_admin_account_after_middleware_authorization(): void
+    {
+        $admin = User::factory()->create();
+        $plan = Plan::query()->where('code', 'enterprise')->firstOrFail();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+        $entitlementCount = PlanEntitlement::query()->count();
+        $quotaCount = DB::table('plan_quotas')->count();
+        $disabledDuringMiddleware = false;
+
+        DB::listen(function (QueryExecuted $query) use ($admin, &$disabledDuringMiddleware): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! $disabledDuringMiddleware
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is null')
+            ) {
+                $disabledDuringMiddleware = true;
+                DB::table('users')
+                    ->where('id', $admin->getKey())
+                    ->update(['disabled_at' => now()]);
+            }
+        });
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.update', $plan), [
+                'business_workspace_limit' => 25,
+                'workspace_members_limit' => 80,
+                'workspace_branches_limit' => 12,
+                'modules' => ['operations', 'manufacturing', 'inventory', 'finance'],
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($disabledDuringMiddleware);
+        $this->assertSame($entitlementCount, PlanEntitlement::query()->count());
+        $this->assertSame($quotaCount, DB::table('plan_quotas')->count());
     }
 
     public function test_plan_with_an_active_subscriber_cannot_be_reconfigured(): void
