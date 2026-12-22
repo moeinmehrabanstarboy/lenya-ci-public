@@ -1905,6 +1905,14 @@ final class WorkspaceIndustryWorkflowService
                 $recordType,
                 $details,
             );
+            $linkedSupplierPartyId = $this->resolveLinkedFoodSupplierPartyId(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $definition['key'],
+                $recordType,
+                $details,
+            );
 
             $organization = $lockedWorkspace->organization;
             $item = IndustryWorkflowItem::query()->create([
@@ -1913,6 +1921,7 @@ final class WorkspaceIndustryWorkflowService
                 'branch_id' => $lockedBranch->getKey(),
                 'linked_sales_order_id' => $linkedSalesOrderId,
                 'linked_product_id' => $linkedProductId,
+                'linked_supplier_party_id' => $linkedSupplierPartyId,
                 'domain_key' => $definition['key'],
                 'record_type' => $record['key'],
                 'reference' => Str::upper(Str::random(10)),
@@ -2150,6 +2159,15 @@ final class WorkspaceIndustryWorkflowService
                 $normalizedDetails,
                 $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
             );
+            $linkedSupplierPartyId = $this->resolveLinkedFoodSupplierPartyId(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $definition['key'],
+                $lockedItem->record_type,
+                $normalizedDetails,
+                $lockedItem->linked_supplier_party_id === null ? null : (int) $lockedItem->linked_supplier_party_id,
+            );
             $this->assertDependentRecordsRemainValid(
                 $tenant,
                 $lockedWorkspace,
@@ -2167,6 +2185,7 @@ final class WorkspaceIndustryWorkflowService
             $lockedItem->forceFill([
                 'linked_sales_order_id' => $linkedSalesOrderId,
                 'linked_product_id' => $linkedProductId,
+                'linked_supplier_party_id' => $linkedSupplierPartyId,
                 'details' => $normalizedDetails,
                 'scheduled_at' => $updatedScheduledAt,
                 'revision' => $expectedRevision + 1,
@@ -3186,6 +3205,78 @@ final class WorkspaceIndustryWorkflowService
         }
 
         return (int) $product->id;
+    }
+
+    /**
+     * Resolve an optional Food Retail supplier to an active canonical Operations
+     * party. Supplier metadata remains hidden without operations.view.
+     */
+    private function resolveLinkedFoodSupplierPartyId(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $domain,
+        string $recordType,
+        array $details,
+        ?int $existingLinkedSupplierPartyId = null,
+    ): ?int {
+        if ($domain !== 'food_retail' || $recordType !== 'food_lot') {
+            return null;
+        }
+
+        $supplierCode = trim((string) ($details['supplier_code'] ?? ''));
+
+        if ($existingLinkedSupplierPartyId !== null) {
+            $existingSupplier = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $existingLinkedSupplierPartyId)
+                ->whereIn('type', ['supplier', 'both'])
+                ->lockForUpdate()
+                ->first(['id', 'code']);
+
+            if (
+                $existingSupplier
+                && $supplierCode !== ''
+                && Str::lower(trim((string) $existingSupplier->code)) === Str::lower($supplierCode)
+            ) {
+                // Preserve the hidden supplier relationship during unrelated
+                // workflow edits by users without Operations visibility.
+                return (int) $existingSupplier->id;
+            }
+        }
+
+        if ($supplierCode === '' && $existingLinkedSupplierPartyId === null) {
+            return null;
+        }
+
+        $this->assertOperationsReadPermission($tenant, $workspace, $actor);
+
+        if ($supplierCode === '') {
+            return null;
+        }
+
+        $supplier = DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', $supplierCode)
+            ->whereIn('type', ['supplier', 'both'])
+            ->lockForUpdate()
+            ->first(['id', 'status']);
+
+        if (! $supplier) {
+            throw ValidationException::withMessages([
+                'details.supplier_code' => 'کد واردشده به تأمین‌کننده‌ای در فهرست Operations همین فضای کاری اشاره نمی‌کند.',
+            ]);
+        }
+
+        if ($supplier->status !== 'active') {
+            throw ValidationException::withMessages([
+                'details.supplier_code' => 'اتصال محموله جدید به تأمین‌کننده غیرفعال مجاز نیست.',
+            ]);
+        }
+
+        return (int) $supplier->id;
     }
 
     private function assertStoreOrderReadPermission(
