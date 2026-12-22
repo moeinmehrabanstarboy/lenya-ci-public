@@ -568,8 +568,6 @@ final class TenantMembershipLifecycleTest extends TestCase
     }
 
 
-}
-
 
     private function createTenantWithWorkspaceMember(): array
     {
