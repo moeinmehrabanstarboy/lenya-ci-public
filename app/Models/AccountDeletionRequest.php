@@ -27,6 +27,19 @@ class AccountDeletionRequest extends Model
         return [
             self::STATUS_PENDING_REVIEW,
             self::STATUS_NEEDS_RESOLUTION,
+            self::STATUS_APPROVED_FOR_DELETION,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function deletionGateStatuses(): array
+    {
+        return [
+            self::STATUS_PENDING_REVIEW,
+            self::STATUS_NEEDS_RESOLUTION,
+            self::STATUS_APPROVED_FOR_DELETION,
         ];
     }
 
