@@ -63,6 +63,36 @@ type Overview = {
             expired_by_policy_date: number;
         };
     };
+    retention_runs: {
+        tracking: {
+            last_run_status: string | null;
+            last_run_mode: string | null;
+            last_run_started_at: string | null;
+            last_run_finished_at: string | null;
+            last_run_selected_count: number;
+            last_run_eligible_count: number;
+            last_run_affected_count: number;
+            last_run_failure_type: string | null;
+            last_success_at: string | null;
+            last_success_affected_count: number | null;
+            last_failure_at: string | null;
+            last_failure_type: string | null;
+        };
+        media: {
+            last_run_status: string | null;
+            last_run_mode: string | null;
+            last_run_started_at: string | null;
+            last_run_finished_at: string | null;
+            last_run_selected_count: number;
+            last_run_eligible_count: number;
+            last_run_affected_count: number;
+            last_run_failure_type: string | null;
+            last_success_at: string | null;
+            last_success_affected_count: number | null;
+            last_failure_at: string | null;
+            last_failure_type: string | null;
+        };
+    };
     workspace_memberships: number;
     workspace_capacity: {
         basis: 'base_plan_entitlement' | string;
@@ -345,7 +375,21 @@ export default function PlatformAdminDashboard({
                                 number(overview.growth_retention.tracking.total_events) +
                                 ' رویداد · نگهداری ' +
                                 number(overview.growth_retention.tracking.retention_days) +
-                                ' روز'
+                                ' روز' +
+                                ' · ' +
+                                (overview.retention_runs.tracking.last_run_status === 'succeeded'
+                                    ? 'آخرین اجرا موفق'
+                                    : overview.retention_runs.tracking.last_run_status === 'failed'
+                                        ? 'آخرین اجرا ناموفق'
+                                        : overview.retention_runs.tracking.last_run_status === 'running'
+                                            ? 'اجرا در حال انجام'
+                                            : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.tracking.last_run_finished_at
+                                    ? ' · ' + new Date(overview.retention_runs.tracking.last_run_finished_at).toLocaleString('fa-IR')
+                                    : '') +
+                                (overview.retention_runs.tracking.last_failure_type
+                                    ? ' · خطای آخر: ' + overview.retention_runs.tracking.last_failure_type
+                                    : '')
                             }
                             icon={<Activity aria-hidden="true" />}
                             tone="slate"
@@ -356,7 +400,21 @@ export default function PlatformAdminDashboard({
                             detail={
                                 'از ' +
                                 number(overview.growth_retention.media.total_assets) +
-                                ' دارایی ثبت‌شده · ممکن است ارجاع منتشرشده داشته باشند'
+                                ' دارایی ثبت‌شده · ممکن است ارجاع منتشرشده داشته باشند' +
+                                ' · ' +
+                                (overview.retention_runs.media.last_run_status === 'succeeded'
+                                    ? 'آخرین اجرا موفق'
+                                    : overview.retention_runs.media.last_run_status === 'failed'
+                                        ? 'آخرین اجرا ناموفق'
+                                        : overview.retention_runs.media.last_run_status === 'running'
+                                            ? 'اجرا در حال انجام'
+                                            : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.media.last_run_finished_at
+                                    ? ' · ' + new Date(overview.retention_runs.media.last_run_finished_at).toLocaleString('fa-IR')
+                                    : '') +
+                                (overview.retention_runs.media.last_failure_type
+                                    ? ' · خطای آخر: ' + overview.retention_runs.media.last_failure_type
+                                    : '')
                             }
                             icon={<HardDrive aria-hidden="true" />}
                             tone="amber"
