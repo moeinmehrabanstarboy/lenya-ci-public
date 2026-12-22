@@ -102,13 +102,13 @@ final class AiWorkspaceAccess
     {
         $workspace = $this->assertCanView($user);
 
-        if (! $this->permissions->allows(
+        // Use the shared assertion (not the capability-only predicate) so
+        // business Workspace write entitlements and subscription locks apply.
+        $this->permissions->assert(
             $this->roleFor($user),
             'workspace.manage',
             (int) $workspace->getKey(),
-        )) {
-            throw new AuthorizationException('Workspace management permission is required for this operation.');
-        }
+        );
 
         return $workspace;
     }
