@@ -51,8 +51,8 @@ type Overview = {
             currency: string;
             status: string;
             payment_count: number;
-            total_amount_minor: number;
-            total_tax_minor: number;
+            total_amount_minor: string;
+            total_tax_minor: string;
             latest_paid_at: string | null;
             latest_created_at: string | null;
         }>;
@@ -529,7 +529,7 @@ export default function PlatformAdminDashboard({
                                             }
                                         </strong>
                                         <span>
-                                            {number(item.payment_count)} سند · مبلغ ثبت‌شده: {number(item.total_amount_minor)} واحد خرد · مالیات: {number(item.total_tax_minor)} واحد خرد
+                                            {number(item.payment_count)} سند · مبلغ ثبت‌شده: {item.total_amount_minor} واحد خرد · مالیات: {item.total_tax_minor} واحد خرد
                                         </span>
                                     </span>
                                     <span className="admin-console-workspace-type">
