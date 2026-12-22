@@ -22,6 +22,7 @@ use App\Services\DataExchange\SalesExportAdapter;
 use App\Services\DataExchange\WarehousesExportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
+use App\Services\Integrations\UnconfiguredSmsProvider;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
@@ -81,9 +82,7 @@ class AppServiceProvider extends ServiceProvider
 
             return match ($driver) {
                 'generic_http' => $app->make(HttpSmsProvider::class),
-                default => throw new RuntimeException(
-                    "SMS provider [{$driver}] is not registered. Configure SMS_PROVIDER=generic_http or register a provider adapter.",
-                ),
+                default => $app->make(UnconfiguredSmsProvider::class, ['driver' => $driver]),
             };
         });
 
