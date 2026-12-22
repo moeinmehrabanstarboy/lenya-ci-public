@@ -24,7 +24,7 @@ class SwitchCurrentTenant
         int $tenantId,
         Request $request
     ): Tenant {
-        $tenant = DB::transaction(function () use ($user, $tenantId): Tenant {
+        [$tenant, $isTenantChange] = DB::transaction(function () use ($user, $tenantId): array {
             $account = DB::table('users')
                 ->where('id', $user->getKey())
                 ->lockForUpdate()
@@ -41,27 +41,29 @@ class SwitchCurrentTenant
                 throw new AuthorizationException('An enabled account with active membership is required to switch Tenant context.');
             }
 
-            return Tenant::query()
+            $tenant = Tenant::query()
                 ->whereKey($tenantId)
+                ->lockForUpdate()
                 ->firstOrFail();
+            $isTenantChange = $this->currentTenant->id() !== (int) $tenant->getKey();
+
+            if ($isTenantChange) {
+                $personalWorkspace = Workspace::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('type', 'personal')
+                    ->firstOrFail();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $personalWorkspace,
+                    $user,
+                    'tenant.switched',
+                    (int) $tenant->getKey(),
+                );
+            }
+
+            return [$tenant, $isTenantChange];
         }, 3);
-
-        $isTenantChange = $this->currentTenant->id() !== (int) $tenant->getKey();
-
-        if ($isTenantChange) {
-            $personalWorkspace = Workspace::withoutGlobalScopes()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('type', 'personal')
-                ->firstOrFail();
-
-            $this->auditEvents->execute(
-                $tenant,
-                $personalWorkspace,
-                $user,
-                'tenant.switched',
-                (int) $tenant->getKey(),
-            );
-        }
 
         if ($isTenantChange) {
             $request->session()->forget('current_workspace_id');
