@@ -6532,3 +6532,57 @@ Six tests were added for:
   - Expand feature adoption tracking for additional product areas without collecting private user content.
   - Complete contextual assistance/onboarding, responsive and performance work, drag-and-drop/layout builder, full bulk action coverage and filtered-result selection semantics, notification/collaboration flows, WCAG 2.2 AA, five-language UI coverage, timezone/date handling, privacy dashboard and final regression.
 - Next action: verify CI for `f5202510f8d8ef376f6e23b65731ac3a05fbac54`, then continue the remaining settlement and notification UX gaps. Keep all development on `development`; do not merge.
+
+
+---
+
+## UX continuation checkpoint — payments, notifications and privacy controls — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest HEAD: `d867cefc328b795f176eef61327dbdc2daa09138` (`style(frontend): apply repository Oxfmt`).
+- Previous checkpoint commit: `a50956cdab1f863565b49ed3437b8df97d8f3d15`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion was performed.
+- Files changed since the previous checkpoint:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/pages/workspaces/financial-receivables/index.tsx`
+  - `resources/js/pages/workspaces/financial-payables/index.tsx`
+  - `resources/js/pages/settings/privacy.tsx`
+  - `resources/js/pages/settings/security.tsx`
+  - `resources/js/components/notification-center.tsx`
+  - `resources/js/lib/locale.ts`
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Cheque settlement:
+  - Multi-document settlement and settlement reversal now require explicit confirmation before posting.
+  - Confirmation messages are localized for Persian, English, Chinese, French and Russian.
+  - Successful multi-document settlement and reversal record success-only feature usage events; catalogue keys were added.
+  - Simple settlement confirmation and success/error feedback are also localized.
+  - Existing exact allocation validation (unique documents, 2–20 allocations, precise decimal total) and server validation remain intact.
+- Receivables and payables:
+  - Receivable payment, payable posting and payable payment now require localized confirmation before financial posting.
+  - Successful actions record success-only adoption events. Existing amount/balance, currency, account/category validation, permissions and idempotency behavior remain intact.
+  - Added the corresponding three catalogue entries.
+- Notification Center:
+  - The “mark all read” action now has a busy flag, disables repeated submissions, and records adoption only after successful server response. It reuses the existing bulk-announcement event key.
+- Privacy Dashboard:
+  - Added direct, localized links to Security (active sessions, password, 2FA and passkeys) and Profile (account data and deletion eligibility).
+  - Private data export now asks for confirmation before navigating to the export route; server-side re-authentication remains the authority.
+  - Single-session revocation and revoking all sessions now require both current-password confirmation and a separate localized action confirmation. The “all sessions” prompt explicitly states the current session will also end.
+  - Historical login audit is not yet a separate view; the existing Security page shows active sessions and last-active metadata.
+- Localization and structure:
+  - Added five-language copy for cheque settlement, financial payment confirmations, privacy controls, session revocation and private data export.
+  - Fixed malformed pre-existing AI fallback translation values in French and Russian.
+  - Structural scan of locale dictionaries found no multiline translation keys left without values.
+- Feature adoption catalogue: currently 42 structured feature entries, including bank reconciliation, bulk actions, cheque settlement, receivables and payables. Event recording remains consent-gated and uses success callbacks only.
+- Verification:
+  - Oxfmt succeeded on the current development line, producing formatter commit `d867cefc328b795f176eef61327dbdc2daa09138`. Previous formatter “failures” on `b9a709c` and `3eb7651` were push rejections after the formatting check passed, caused by concurrent updates to development; not formatter syntax failures.
+  - Security audit for current HEAD `d867cefc...` succeeded.
+  - Tests and operations-MySQL workflows for current HEAD were still in progress at checkpoint time; do not report them as passed. Some superseded test/settings runs were cancelled when newer commits arrived.
+  - No local test suite, typecheck, lint, browser run, WCAG scan or production build was executed in this slice. The consolidated verification stage remains outstanding.
+- Remaining:
+  - Add a dedicated historical login-activity view only if a reliable server-side auth event source exists; active session management already exists.
+  - Continue the full five-language audit on remaining pages and messages.
+  - Finish broader contextual help/onboarding, responsive/performance/offline, universal drag/drop/layout builder, bulk filtered-result semantics, collaboration/approval, notification retry/activity, WCAG 2.2 AA and feature discovery coverage.
+  - Complete final regression and accessibility verification after development scope is complete.
+- Next action: continue reviewing the notification and collaboration workflows and close any remaining safe UX gaps; keep all changes on `development`, do not merge.
