@@ -9,6 +9,7 @@ use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\PriceListImportAdapter;
 use App\Services\DataExchange\PriceListsExportAdapter;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -223,6 +224,76 @@ final class PriceListImportAdapterTest extends TestCase
         $this->assertSame('USD', (string) DB::table('operations_price_lists')
             ->where('id', $created['resource_id'])
             ->value('currency'));
+    }
+
+    public function test_price_list_export_applies_branch_scope_in_the_query(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Price list branch-scoped export');
+        $workspaceId = (int) $workspace->getKey();
+        $branchService = app(CreateBranch::class);
+        $firstBranch = $branchService->execute($workspace, $owner, ['name' => 'North price branch']);
+        $secondBranch = $branchService->execute($workspace, $owner, ['name' => 'South price branch']);
+        $productId = $this->product($owner, $workspaceId, 'PL-BRANCH-01', 'Branch scoped price product');
+        $catalog = app(StoreCatalogExtensionService::class);
+
+        $create = static function (?int $branchId, string $name, string $reference) use (
+            $catalog,
+            $owner,
+            $workspaceId,
+            $productId,
+        ): int {
+            $listId = $catalog->createPriceList($workspaceId, $owner, [
+                'name' => $name,
+                'currency' => 'USD',
+                'branch_id' => $branchId,
+                'source_reference' => $reference,
+                'idempotency_key' => hash('sha256', 'price-list-branch-export:'.$reference),
+            ]);
+            $catalog->setPriceListItem($workspaceId, $listId, $productId, $owner, '10.00');
+
+            return $listId;
+        };
+
+        $workspaceWideId = $create(null, 'Workspace-wide price list', 'ERP-PL-WS-001');
+        $northId = $create((int) $firstBranch->getKey(), 'North prices', 'ERP-PL-NORTH-001');
+        $southId = $create((int) $secondBranch->getKey(), 'South prices', 'ERP-PL-SOUTH-001');
+
+        $adapter = app(ExportAdapterRegistry::class)->get('price_lists');
+        $this->assertSame('finance.view', $adapter->permission());
+        $rows = iterator_to_array($adapter->rows(
+            (int) $tenant->getKey(),
+            $workspaceId,
+            [],
+            [(int) $firstBranch->getKey()],
+        ));
+
+        $references = array_column($rows, 'source_reference');
+        $this->assertContains('ERP-PL-WS-001', $references);
+        $this->assertContains('ERP-PL-NORTH-001', $references);
+        $this->assertNotContains('ERP-PL-SOUTH-001', $references);
+
+        $northOnly = iterator_to_array($adapter->rows(
+            (int) $tenant->getKey(),
+            $workspaceId,
+            ['branch_id' => (int) $secondBranch->getKey()],
+            [(int) $firstBranch->getKey()],
+        ));
+        $this->assertSame([], $northOnly);
+
+        $this->assertDatabaseHas('operations_price_lists', [
+            'id' => $workspaceWideId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'branch_id' => null,
+        ]);
+        $this->assertDatabaseHas('operations_price_lists', [
+            'id' => $northId,
+            'branch_id' => $firstBranch->getKey(),
+        ]);
+        $this->assertDatabaseHas('operations_price_lists', [
+            'id' => $southId,
+            'branch_id' => $secondBranch->getKey(),
+        ]);
     }
 
     public function test_price_list_import_rejects_currency_rounding_and_inconsistent_group_fields(): void
