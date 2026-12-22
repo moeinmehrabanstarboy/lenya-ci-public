@@ -235,7 +235,13 @@ final class FinancialAccountsDataExchangeTest extends TestCase
         $mainRows = iterator_to_array($exports->get('financial_accounts')->rows(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
-            ['currency' => 'usd', 'status' => 'active', 'search' => 'بانک'],
+            [
+                'currency' => 'usd',
+                'status' => 'active',
+                'from' => now()->toDateString(),
+                'to' => now()->toDateString(),
+                'search' => 'بانک',
+            ],
             [(int) $mainBranch->getKey()],
         ));
         $this->assertCount(1, $mainRows);
@@ -261,6 +267,8 @@ final class FinancialAccountsDataExchangeTest extends TestCase
                 'currency' => 'usd',
                 'status' => 'active',
                 'branch_id' => $mainBranch->getKey(),
+                'from' => now()->toDateString(),
+                'to' => now()->toDateString(),
             ],
             [],
             'financial-account-export-0001',
@@ -275,12 +283,50 @@ final class FinancialAccountsDataExchangeTest extends TestCase
         $this->assertSame('USD', $filters['currency']);
         $this->assertSame('active', $filters['status']);
         $this->assertSame((int) $mainBranch->getKey(), $filters['branch_id']);
+        $this->assertSame(now()->toDateString(), $filters['from']);
+        $this->assertSame(now()->toDateString(), $filters['to']);
         $this->assertGreaterThan(0, (int) $other['resource_id']);
     }
 
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch, 4: \App\Models\Branch}
      */
+    public function test_financial_account_export_rejects_unknown_status_and_invalid_currency(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $exports = app(DataExportService::class);
+
+        try {
+            $exports->create(
+                (int) $workspace->getKey(),
+                $owner,
+                'financial_accounts',
+                'csv',
+                ['status' => 'suspended'],
+                [],
+                'financial-account-export-invalid-01',
+            );
+            $this->fail('Financial account export must reject an unknown active status.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $exports->create(
+                (int) $workspace->getKey(),
+                $owner,
+                'financial_accounts',
+                'csv',
+                ['currency' => 'US'],
+                [],
+                'financial-account-export-invalid-02',
+            );
+            $this->fail('Financial account export must reject an invalid currency code.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+    }
+
     private function business(): array
     {
         $owner = User::factory()->create();
