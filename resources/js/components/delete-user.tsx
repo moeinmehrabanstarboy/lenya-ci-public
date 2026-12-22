@@ -20,7 +20,7 @@ import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Props = {
     canDeleteAccount: boolean;
-    pendingDeletionRequest: { public_id: string; status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion'; requested_at: string } | null;
+    pendingDeletionRequest: { public_id: string; status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion' | 'rejected'; requested_at: string } | null;
 };
 
 export default function DeleteUser({
@@ -305,7 +305,9 @@ export default function DeleteUser({
                                             ? 'security.delete.requestApprovedTitle'
                                             : pendingDeletionRequest.status === 'needs_resolution'
                                               ? 'security.delete.requestNeedsResolutionTitle'
-                                              : 'security.delete.requestPendingTitle',
+                                              : pendingDeletionRequest.status === 'rejected'
+                                                ? 'security.delete.requestRejectedTitle'
+                                                : 'security.delete.requestPendingTitle',
                                     )}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
@@ -315,19 +317,23 @@ export default function DeleteUser({
                                             ? 'security.delete.requestApprovedDescription'
                                             : pendingDeletionRequest.status === 'needs_resolution'
                                               ? 'security.delete.requestNeedsResolutionDescription'
-                                              : 'security.delete.requestPendingDescription',
+                                              : pendingDeletionRequest.status === 'rejected'
+                                                ? 'security.delete.requestRejectedDescription'
+                                                : 'security.delete.requestPendingDescription',
                                     )}
                                 </p>
                             </div>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={cancelRequestForm.processing}
-                                onClick={cancelDeletionRequest}
-                                data-test="cancel-account-deletion-request"
-                            >
-                                {translate(locale, 'security.delete.requestCancel')}
-                            </Button>
+                            {pendingDeletionRequest.status !== 'rejected' && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={cancelRequestForm.processing}
+                                    onClick={cancelDeletionRequest}
+                                    data-test="cancel-account-deletion-request"
+                                >
+                                    {translate(locale, 'security.delete.requestCancel')}
+                                </Button>
+                            )}
                         </div>
                     ) : (
                         <form
