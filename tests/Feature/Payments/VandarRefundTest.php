@@ -334,6 +334,44 @@ class VandarRefundTest extends TestCase
             ->count());
     }
 
+    public function test_invalid_vandar_refund_callback_origin_does_not_transition_payment(): void
+    {
+        config([
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+            'app.url' => 'not-a-valid-origin',
+        ]);
+        Http::fake();
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-invalid-notify-origin',
+            'status' => 'paid',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        try {
+            app(VandarRefundService::class)->requestFullRefund($payment);
+            $this->fail('A refund must not start without a valid public callback origin.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        $fresh = $payment->fresh();
+        $this->assertSame('paid', $fresh->status);
+        $this->assertArrayNotHasKey('vandar_refund_payment_number', $fresh->tax_snapshot);
+        Http::assertNothingSent();
+    }
+
     public function test_vandar_refund_with_mismatched_total_stays_pending_and_is_not_resubmitted(): void
     {
         config([
