@@ -11,7 +11,7 @@ final class UnconfiguredSmsProvider implements SmsProvider
     public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
     {
         throw new SmsProviderException(
-            'Adapter سرویس‌دهنده پیامک ثبت نشده است؛ ارسال انجام نشد.',
+            'Adapter سرویس‌دهنده پیامک ['.$this->driver.'] ثبت نشده است؛ ارسال انجام نشد.',
             false,
             'provider_adapter_missing',
         );
