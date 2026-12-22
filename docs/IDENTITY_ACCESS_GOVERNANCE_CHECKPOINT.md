@@ -73,3 +73,57 @@
 ## Next exact action
 
 Continue the source-level audit of the remaining scheduled and direct-service authorization paths; then finish privacy/export documentation. Keep all work on `feature/lenya-identity-access-governance-v2`. Do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
+---
+
+## Scheduled reminder provenance and recipient-state hardening — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Development HEAD observed at this review: `020b9c871d782056d631510a7c96e3a8f6362068`.
+- Main HEAD observed at this review: `0339f608ea3055254128e7008210a1311838a14d` (unchanged by this work).
+- Branch HEAD before this checkpoint update: `1e81545c8fc82bb9f2844adc379d4a863f7f0dfc`.
+- Comparison at review: branch was 118 commits ahead / 45 behind current `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge, rebase, cherry-pick, PR creation/merge, or protected-branch write occurred.
+
+### Delivered
+
+- `SendFinancialDueReminders` no longer chooses an arbitrary active Workspace member as the apparent initiator of a scheduled system task.
+- The reminder transaction locks and rechecks the live business Workspace and invokes `EntitlementService::assertCanWriteBusinessWorkspace` with the subscription lock. If the Workspace is archived, unavailable, or read-only due to plan quota, no reminder outbox item is created.
+- SMS and webhook queue operations now receive a null actor under their explicit trusted system-operation path. SMS `created_by` and `sms.message.queued.actor_user_id` remain null; no unrelated human is falsely attributed. Transactional SMS settings, per-party consent, active webhook endpoint subscriptions, and the existing idempotency keys remain the delivery gates.
+- The existing Financial due-reminder feature test now asserts the system provenance in both the SMS record and audit event. A plan-entitlement denial regression is still a useful addition if the final integration suite exposes a convenient fixture.
+- `SendGrowthLeadFollowUpReminders` now reloads and locks the configured platform-admin recipient account within the same transaction before inserting a notification or reminder-delivery row. Missing or disabled recipients are skipped.
+- `GrowthLeadReminderCommandTest` now includes a disabled user who is still present in the configured platform-admin allowlist and explicitly asserts that no notification or reminder-delivery row is created for that account.
+- The route-permission matrix now documents both system-owned financial reminders and the locked recipient check for scheduled Growth CRM notifications.
+
+### Reviewed scheduled recipient paths
+
+- `DeliverChequeReminders` already locks and rechecks recipient account, active Tenant and Workspace membership, `cheques.view`, assigned Branch scope, and payroll-compensation visibility before inserting recipient-specific inbox rows.
+- `NotifyExpiringPlatformPoints` already locks the persisted User and the exact points lot, skips disabled accounts, checks current remaining points, and prevents duplicate reminder rows.
+- Loyalty campaign awards and points expiry are system-owned durable ledger operations; they verify Workspace/campaign state, quota, active loyalty membership, idempotency and ledger locks. The loyalty expiry loop clears its Tenant context after each item.
+- Data import/export processing continues to revalidate user-attributed creators before row persistence or export finalization. SMS/Webhook delivery jobs remain system-owned outbox work and preserve their consent/endpoint, generation and idempotency checks.
+
+### Files changed in this slice
+
+- `app/Console/Commands/SendFinancialDueReminders.php`
+- `app/Console/Commands/SendGrowthLeadFollowUpReminders.php`
+- `tests/Feature/Financial/FinancialDueReminderCommandTest.php`
+- `tests/Feature/Growth/GrowthLeadReminderCommandTest.php`
+- `docs/security/identity-route-permission-matrix.md`
+- This checkpoint.
+
+### Validation status
+
+- No PHPUnit tests, migrations, PHP formatter, PHPStan, TypeScript, frontend contract suite, production build, browser/accessibility checks, security scan or CI result has been run or is claimed as passing.
+- The test cases were source-reviewed only; the consolidated verification phase remains deferred until implementation is complete.
+- The current `development` branch continued advancing independently. No attempt was made to rebase or reconcile its 45-commit divergence during this task.
+
+### Remaining work
+
+1. Continue source review of remaining direct-service and queued-work boundaries, keeping user-attributed mutations distinct from accepted system-owned durable work.
+2. At final local validation, generate the actual `php artisan route:list` output and reconcile every registered method, middleware, controller and service with `docs/security/identity-route-permission-matrix.md`.
+3. Run targeted identity/authorization tests, full PHPUnit, SQLite and MySQL concurrency tests, PHP formatting/static analysis, frontend contracts, TypeScript, production build, browser/accessibility checks and security scans. Record exact results and repair confirmed failures.
+
+### Next exact action
+
+Continue the source review of remaining queued identity/knowledge and direct-service write boundaries. Keep every change on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
