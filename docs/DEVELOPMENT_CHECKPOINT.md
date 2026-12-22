@@ -6586,3 +6586,47 @@ Six tests were added for:
   - Finish broader contextual help/onboarding, responsive/performance/offline, universal drag/drop/layout builder, bulk filtered-result semantics, collaboration/approval, notification retry/activity, WCAG 2.2 AA and feature discovery coverage.
   - Complete final regression and accessibility verification after development scope is complete.
 - Next action: continue reviewing the notification and collaboration workflows and close any remaining safe UX gaps; keep all changes on `development`, do not merge.
+
+
+---
+
+## UX continuation checkpoint — project approvals and review flows — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation HEAD: `8bf095ea953e404b672797701b43a2b81efe8bf4`.
+- Previous checkpoint commit: `73131990eaf4040c897f9eff2a441d541b683db0`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No merge, PR, rebase, cherry-pick or branch deletion occurred.
+- Files changed since the prior checkpoint:
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/workspaces/projects/show.tsx`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Project review and approvals:
+  - Contract revision approval now requires explicit confirmation.
+  - Project stage-weight approval requires explicit confirmation; the existing `wbs_revision_id` payload was explicitly preserved so the current controller/service contract is unchanged.
+  - Progress report approval now requires explicit confirmation.
+  - Progress report rejection now uses localized reason prompt and minimum-length feedback, plus confirmation showing the report and reason.
+  - Valuation approval now requires explicit confirmation before posting its ledger document.
+  - All five actions record feature adoption only after a successful server response.
+  - Added five project review/approval feature keys to the structured catalogue.
+  - Controller/service audit confirms these operations retain workspace/project scope, role authorization, DB transactions, locking and project audit/event records. No backend route or migration was changed.
+- Localization:
+  - Added seven project review/approval messages to each of fa/en/zh/fr/ru.
+  - Existing translation dictionary structural scan previously found no orphaned multiline keys; current additions are present in all five locale dictionaries.
+- Feature catalogue currently contains 47 structured entries (includes the project approval/review actions).
+- Current branch verification:
+  - `development` HEAD: `8bf095ea953e404b672797701b43a2b81efe8bf4`.
+  - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+  - Changed project page, locale dictionary and feature catalogue were re-read from the branch after the implementation writes.
+- CI for current HEAD:
+  - Security audit: **success**.
+  - Frontend Oxfmt: **success** on run `50956558083`; a duplicate formatter run remained in progress at last check.
+  - Full tests: **pending** on run `50956557921`.
+  - The Operations MySQL workflow was still running on a superseded parent commit and is not a pass result for current HEAD.
+  - No local unit/integration suite, typecheck, browser, accessibility scan or production build was executed in this slice.
+- Remaining mission work:
+  - Generic live presence, task assignment and ownership transfer are not evidenced as complete in the project module; no speculative backend routes/models were introduced.
+  - Continue coverage for collaboration/approvals across the rest of the product, feature discovery/reporting, and remaining UX mission requirements.
+  - Complete WCAG 2.2 AA, full five-language page audit, timezone/date handling, universal drag-and-drop/layout builder, offline/performance work, privacy/login activity audit and final regression suite.
+- Next action: continue the notification/collaboration audit and improve any remaining safe interactions; then proceed through outstanding accessibility and responsive/performance coverage. Keep development-only and do not merge.
