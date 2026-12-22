@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -109,6 +110,63 @@ final class CostCenterImportAdapterTest extends TestCase
             'cost-center-import-branch-0003',
         );
         $this->assertSame('rejected', $rejectedUpdate['status']);
+    }
+
+    public function test_cost_center_export_uses_finance_permission_catalog_and_branch_scope(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->business();
+        $importAdapter = app(ImportAdapterRegistry::class)->get('cost_centers');
+        $operations = app(SharedOperationsService::class);
+
+        $importAdapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            ['name' => 'مرکز عمومی خروجی'],
+            null,
+            'reject',
+            'cost-center-export-workspace-0001',
+        );
+        $importAdapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            ['name' => 'مرکز شعبه خروجی', 'branch_code' => $branch->code],
+            null,
+            'reject',
+            'cost-center-export-branch-0001',
+        );
+
+        $exports = app(ExportAdapterRegistry::class);
+        $catalog = $exports->catalog();
+        $this->assertArrayHasKey('cost_centers', $catalog);
+        $this->assertSame('finance.view', $catalog['cost_centers']['permission']);
+
+        $allRows = iterator_to_array($exports->get('cost_centers')->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            null,
+        ));
+        $this->assertCount(2, $allRows);
+
+        $branchRows = iterator_to_array($exports->get('cost_centers')->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            [(int) $branch->getKey()],
+        ));
+        $this->assertCount(1, $branchRows);
+        $this->assertSame('مرکز شعبه خروجی', $branchRows[0]['name']);
+        $this->assertSame($branch->code, $branchRows[0]['branch_code']);
+
+        $noBranchAccess = iterator_to_array($exports->get('cost_centers')->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            [],
+        ));
+        $this->assertCount(0, $noBranchAccess);
     }
 
     public function test_cost_center_import_rejects_foreign_or_inactive_branch_codes(): void
