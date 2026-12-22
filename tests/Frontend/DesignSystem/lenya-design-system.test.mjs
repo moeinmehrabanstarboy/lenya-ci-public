@@ -67,6 +67,10 @@ const dialogPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/dialog.tsx'),
     'utf8',
 );
+const checkboxPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/checkbox.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -159,6 +163,17 @@ void test('dialog close controls expose a 36px target and visible keyboard focus
     assert.match(closeControl, /focus-visible:ring-2/);
     assert.match(closeControl, /sr-only">Close<\/span>/);
     assert.doesNotMatch(closeControl, /focus:ring-2/);
+});
+
+void test('checkboxes keep a compact visual control with a minimum 24px hit area', () => {
+    const checkboxClasses =
+        checkboxPrimitive.match(/"([^"]*size-4[^"]*)"/)?.[1] ?? '';
+
+    assert.match(checkboxClasses, /relative/);
+    assert.match(checkboxClasses, /after:absolute/);
+    assert.match(checkboxClasses, /after:-inset-1/);
+    assert.match(checkboxClasses, /after:content-\[''\]/);
+    assert.match(checkboxClasses, /focus-visible:ring-\[3px\]/);
 });
 
 void test('the current breadcrumb is announced as a page, not a disabled link', () => {
