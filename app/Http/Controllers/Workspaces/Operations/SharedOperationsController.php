@@ -492,13 +492,14 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'max_discount_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'minimum_margin_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
             'approval_level_1_threshold_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
             'approval_level_2_threshold_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
         ]);
 
         $this->operations->updateSalesDiscountPolicy($workspace, $request->user(), $data);
 
-        return back()->with('success', 'سیاست سقف تخفیف و تأیید سفارش فروش به‌روزرسانی شد.');
+        return back()->with('success', 'سیاست تخفیف، حداقل حاشیه سود و تأیید سفارش فروش به‌روزرسانی شد.');
     }
 
     public function approveSaleOrderDiscount(Request $request, int $workspace, int $order): RedirectResponse
