@@ -284,6 +284,7 @@ final class PlatformAdminCapacityMetrics
             'last_run_eligible_count' => 0,
             'last_run_affected_count' => 0,
             'last_run_failure_type' => null,
+            'is_stale' => false,
             'last_success_at' => null,
             'last_success_affected_count' => null,
             'last_failure_at' => null,
@@ -333,6 +334,9 @@ final class PlatformAdminCapacityMetrics
                 'last_run_eligible_count' => (int) $row->last_run_eligible_count,
                 'last_run_affected_count' => (int) $row->last_run_affected_count,
                 'last_run_failure_type' => $row->last_run_failure_type,
+                'is_stale' => $row->last_run_status === 'running'
+                    && $row->last_run_started_at !== null
+                    && strtotime((string) $row->last_run_started_at) <= now()->subMinutes(30)->timestamp,
                 'last_success_at' => $row->last_success_at,
                 'last_success_affected_count' => $row->last_success_affected_count === null
                     ? null
