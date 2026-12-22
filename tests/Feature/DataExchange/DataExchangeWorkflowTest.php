@@ -181,6 +181,221 @@ final class DataExchangeWorkflowTest extends TestCase
         $imports->confirm($workspaceId, $importId, $owner);
     }
 
+    public function test_sales_order_import_groups_multiple_file_rows_into_one_draft_order(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Grouped sales order import');
+        $workspaceId = (int) $workspace->getKey();
+        $operations = app(SharedOperationsService::class);
+
+        $customerId = $operations->storeParty($workspaceId, $owner, [
+            'name' => 'Grouped import customer',
+            'type' => 'customer',
+        ]);
+        $firstProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'grouped-import-product-0001',
+            'sku' => 'GROUPED-IMPORT-01',
+            'name' => 'Grouped first item',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $secondProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'grouped-import-product-0002',
+            'sku' => 'GROUPED-IMPORT-02',
+            'name' => 'Grouped second item',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'Grouped import warehouse',
+        ]);
+
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customerId)->value('code');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+        $firstSku = (string) DB::table('operations_products')->where('id', $firstProductId)->value('sku');
+        $secondSku = (string) DB::table('operations_products')->where('id', $secondProductId)->value('sku');
+
+        $file = UploadedFile::fake()->createWithContent(
+            'sales-orders.csv',
+            implode("\n", [
+                'source_reference,party_code,warehouse_code,currency,product_sku,quantity,unit_price',
+                'ERP-GROUPED-SALE-001,'.$customerCode.','.$warehouseCode.',USD,'.$firstSku.',2.0000,10.5000',
+                'ERP-GROUPED-SALE-001,'.$customerCode.','.$warehouseCode.',USD,'.$secondSku.',1.0000,4.0000',
+            ])."\n",
+        );
+
+        $imports = app(DataImportService::class);
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            $file,
+            'sales_order_drafts',
+            'grouped-sales-order-import-0001',
+        );
+        $imports->updateMapping($workspaceId, $importId, $owner, [
+            'source_reference' => 'source_reference',
+            'party_code' => 'party_code',
+            'warehouse_code' => 'warehouse_code',
+            'currency' => 'currency',
+            'product_sku' => 'product_sku',
+            'quantity' => 'quantity',
+            'unit_price' => 'unit_price',
+        ], 'reject');
+
+        $imports->prepare($importId);
+
+        $rows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+
+        $this->assertCount(2, $rows);
+        $this->assertNotNull($rows[0]->group_key);
+        $this->assertSame($rows[0]->group_key, $rows[1]->group_key);
+        $this->assertSame('valid', $rows[0]->status);
+        $this->assertSame('valid', $rows[1]->status);
+
+        $imports->confirm($workspaceId, $importId, $owner);
+        $imports->process($importId);
+
+        $order = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-GROUPED-SALE-001')
+            ->first();
+
+        $this->assertNotNull($order);
+        $this->assertSame('draft', $order->status);
+        $this->assertSame('25.0000', $order->total_amount);
+        $this->assertSame(2, DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sale_order_id', $order->id)
+            ->count());
+
+        $this->assertSame(2, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-GROUPED-SALE-001')
+            ->count());
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'completed',
+            'rows_total' => 2,
+            'rows_valid' => 2,
+            'rows_imported' => 2,
+            'rows_rejected' => 0,
+        ]);
+
+        $processedRows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+        $this->assertSame('imported', $processedRows[0]->status);
+        $this->assertSame('imported', $processedRows[1]->status);
+        $this->assertSame((int) $order->id, (int) $processedRows[0]->resource_id);
+        $this->assertSame((int) $order->id, (int) $processedRows[1]->resource_id);
+    }
+
+    public function test_invalid_line_prevents_a_partial_grouped_order_from_being_created(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Grouped order atomic rejection');
+        $workspaceId = (int) $workspace->getKey();
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspaceId, $owner, [
+            'name' => 'Atomic group customer',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'atomic-group-product-0001',
+            'sku' => 'ATOMIC-GROUP-01',
+            'name' => 'Valid grouped item',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'Atomic group warehouse',
+        ]);
+
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customerId)->value('code');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+        $validSku = (string) DB::table('operations_products')->where('id', $productId)->value('sku');
+
+        $file = UploadedFile::fake()->createWithContent(
+            'sales-orders-with-invalid-line.csv',
+            implode("\n", [
+                'source_reference,party_code,warehouse_code,currency,product_sku,quantity,unit_price',
+                'ERP-GROUPED-SALE-INVALID-001,'.$customerCode.','.$warehouseCode.',USD,'.$validSku.',1.0000,5.0000',
+                'ERP-GROUPED-SALE-INVALID-001,'.$customerCode.','.$warehouseCode.',USD,UNKNOWN-GROUPED-SKU,1.0000,2.0000',
+            ])."\n",
+        );
+
+        $imports = app(DataImportService::class);
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            $file,
+            'sales_order_drafts',
+            'grouped-sales-order-invalid-line-0001',
+        );
+        $imports->updateMapping($workspaceId, $importId, $owner, [
+            'source_reference' => 'source_reference',
+            'party_code' => 'party_code',
+            'warehouse_code' => 'warehouse_code',
+            'currency' => 'currency',
+            'product_sku' => 'product_sku',
+            'quantity' => 'quantity',
+            'unit_price' => 'unit_price',
+        ], 'reject');
+        $imports->prepare($importId);
+
+        $rows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame($rows[0]->group_key, $rows[1]->group_key);
+        $this->assertSame('valid', $rows[0]->status);
+        $this->assertSame('invalid', $rows[1]->status);
+
+        $imports->confirm($workspaceId, $importId, $owner);
+        $imports->process($importId);
+
+        $this->assertSame(0, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-GROUPED-SALE-INVALID-001')
+            ->count());
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'completed_errors',
+            'rows_imported' => 0,
+            'rows_rejected' => 2,
+        ]);
+        $processedRows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+        $this->assertSame('rejected', $processedRows[0]->status);
+        $this->assertSame('invalid', $processedRows[1]->status);
+    }
+
     public function test_party_import_confirmation_is_rejected_before_a_successful_dry_run(): void
     {
         Storage::fake('local');
