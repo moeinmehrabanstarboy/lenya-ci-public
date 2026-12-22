@@ -87,6 +87,9 @@ final class CreateTaxInvoiceLifecycleRevision
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // This service is a write boundary, not just a controller helper:
+            // revalidate enabled account, active Tenant + Workspace membership,
+            // role permission, Workspace state and plan entitlement here.
             $this->authorization->assertCanManage(
                 $lockedWorkspace,
                 $tenant,
