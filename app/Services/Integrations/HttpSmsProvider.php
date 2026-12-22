@@ -94,18 +94,23 @@ final class HttpSmsProvider implements SmsProvider
                 'provider_connection_failed',
                 null,
                 $exception,
+                outcomeUnknown: true,
             );
         }
 
         if (! $response->successful()) {
             $status = $response->status();
             $retryable = in_array($status, [408, 425, 429], true) || $status >= 500;
+            // A timeout or server error can happen after the provider accepted
+            // the message. HTTP 429 is treated as an explicit rate-limit refusal.
+            $outcomeUnknown = in_array($status, [408, 425], true) || $status >= 500;
 
             throw new SmsProviderException(
                 'سرویس‌دهنده پیامک درخواست را با HTTP '.$status.' نپذیرفت.',
                 $retryable,
                 'provider_http_error',
                 $status,
+                outcomeUnknown: $outcomeUnknown,
             );
         }
 
