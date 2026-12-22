@@ -160,9 +160,13 @@ void test('cash register movements retain retry keys and localize financial conf
     assert.ok(source.includes('lenya:cash-register-movement:'));
     assert.ok(source.includes('cashMovementIdempotencyKey('));
     assert.ok(source.includes('sessionStorage.getItem(storageKey)'));
-    assert.ok(source.includes('sessionStorage.setItem(storageKey, idempotencyKey)'));
+    assert.ok(
+        source.includes('sessionStorage.setItem(storageKey, idempotencyKey)'),
+    );
     assert.ok(source.includes('sessionStorage.removeItem(storageKey)'));
-    assert.ok(source.includes("errors.idempotency_key?.includes('قبلاً ثبت شده')"));
+    assert.ok(
+        source.includes("errors.idempotency_key?.includes('قبلاً ثبت شده')"),
+    );
     assert.ok(source.includes('operations.cash.result.alreadyRecorded'));
     assert.ok(source.includes('operations.cash.confirm.openShift'));
     assert.ok(source.includes('operations.cash.confirm.movement.in'));
