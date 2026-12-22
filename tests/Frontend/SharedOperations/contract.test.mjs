@@ -407,3 +407,57 @@ void test('all seven operations sections share the simplified responsive workspa
         assert.match(content, /OperationsLivePage/);
     }
 });
+
+
+void test('operations result feedback is localized in all supported locales', () => {
+    const component = source(componentPath);
+    const locale = source('resources/js/lib/locale.ts');
+    const keys = [
+        'operations.result.processing',
+        'operations.result.saved',
+        'operations.result.validationFailed',
+        'operations.result.receiptMissingAmount',
+        'operations.result.posInvalidAmount',
+        'operations.result.purchaseReturnInvalidQuantity',
+        'operations.result.purchaseReturnFinancialRequired',
+        'operations.result.purchaseReturnNoItems',
+        'operations.result.saleReturnInvalidQuantity',
+        'operations.result.saleReturnFinancialRequired',
+        'operations.result.saleReturnNoItems',
+    ];
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+
+    for (const key of keys) {
+        assert.ok(
+            component.includes("translate(locale, '" + key + "')"),
+            'Operations UI does not consume ' + key,
+        );
+    }
+
+    assert.doesNotMatch(
+        component,
+        /در حال ثبت عملیات\.\.\.|عملیات با موفقیت ثبت شد\.|اعتبارسنجی انجام نشد\./,
+    );
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0];
+        const dictionary = locale.slice(
+            start,
+            nextLocale === undefined ? locale.length : nextLocale,
+        );
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
+});
