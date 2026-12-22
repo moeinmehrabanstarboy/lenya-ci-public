@@ -1203,6 +1203,9 @@ class SharedOperationsService
                     ...($section === 'sales' ? [
                         $orderItemsTable.'.discount_percent',
                         $orderItemsTable.'.discount_amount',
+                        $orderItemsTable.'.unit_cost_snapshot',
+                        $orderItemsTable.'.gross_margin_percent_snapshot',
+                        $orderItemsTable.'.margin_currency',
                     ] : []),
                 ] : []),
                 $orderItemsTable.'.created_at',
