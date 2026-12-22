@@ -21,7 +21,7 @@ class AccountDeletionRequestReviewTest extends TestCase
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
 
         $deletionRequest = AccountDeletionRequest::query()->create([
-            'public_id' => (string) Str::uuid(),
+            'public_id' => (string) (string) Str::uuid(),
             'user_id' => $subject->getKey(),
             'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
             'reason_code' => 'workspace_data_preservation',
@@ -71,7 +71,7 @@ class AccountDeletionRequestReviewTest extends TestCase
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
 
         $deletionRequest = AccountDeletionRequest::query()->create([
-            'public_id' => (string) Str::uuid(),
+            'public_id' => (string) (string) Str::uuid(),
             'user_id' => $subject->getKey(),
             'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
             'reason_code' => 'workspace_data_preservation',
