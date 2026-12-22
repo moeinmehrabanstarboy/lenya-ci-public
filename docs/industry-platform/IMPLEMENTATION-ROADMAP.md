@@ -396,3 +396,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Added a read-only canonical product card for users with `operations.view`; it shows SKU, name, status and on-hand balance summed only from warehouses in the selected branch. The label explicitly describes recorded on-hand, not available stock.
 - Hidden the SKU and product information in schema, detail rows, editable data, workflow history labels and report CSV for members without `operations.view`. An unchanged existing link is preserved during unrelated workflow edits; changing or clearing it requires the Store permission.
 - Added regression coverage for lot and batch linking, inactive products, branch-scoped stock totals, safe CSV projection, role redaction and editing a linked item without Store visibility. Tests are authored but remain deferred.
+
+
+## Delivered increment — Food Retail expiry and batch yield analytics
+
+- Added branch-scoped lot health counts: total, expired, expiring within 7 days, expiring in 8–30 days, missing expiry, quality hold and invalid legacy expiry.
+- Added exact planned/actual/waste batch quantity totals grouped by unit, with malformed legacy values counted and omitted safely.
+- Report queries select only the necessary JSON paths using a cursor; they do not fetch complete details JSON, personal data or monetary fields.
+- Added the Food Retail report panel and Feature regression source for expiry windows, quality hold, per-unit totals, malformed legacy lot/batch values and selected-branch isolation. Tests remain authored and unexecuted pending final validation.
+- No inventory, reservation, sales, costing or accounting mutation is performed by this reporting increment.
