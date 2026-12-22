@@ -87,10 +87,9 @@ final class FinancialAccountsExportAdapter implements ExportAdapter
                 'branches.code as branch_code',
                 'branches.name as branch_name',
                 'accounts.is_active',
-                'accounts.shared_account_id',
-                'accounts.id as account_id',
                 'accounts.created_at',
-            ]);
+            ])
+            ->selectRaw('CASE WHEN accounts.shared_account_id IS NOT NULL AND accounts.shared_account_id <> accounts.id THEN 1 ELSE 0 END AS has_shared_identity');
 
         foreach ($query->cursor() as $row) {
             yield [
@@ -100,8 +99,7 @@ final class FinancialAccountsExportAdapter implements ExportAdapter
                 'branch_code' => $row->branch_code,
                 'branch_name' => $row->branch_name,
                 'is_active' => (bool) $row->is_active ? 1 : 0,
-                'has_shared_identity' => $row->shared_account_id !== null
-                    && (int) $row->shared_account_id !== (int) $row->account_id ? 1 : 0,
+                'has_shared_identity' => (int) $row->has_shared_identity === 1 ? 1 : 0,
                 'created_at' => (string) $row->created_at,
             ];
         }
