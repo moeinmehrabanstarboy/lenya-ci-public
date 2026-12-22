@@ -395,6 +395,84 @@ final class WorkflowSequenceLifecycleTest extends TestCase
         ];
     }
 
+    public function test_workflow_reads_are_denied_after_tenant_membership_is_suspended(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $parent = $actions->createPreview(
+            'workflow.sequence.prepare',
+            $this->dependentProjectPlan(),
+            'workflow-suspended-tenant-test-idempotency',
+            $context,
+        );
+        $actions->approve($parent->public_id, $parent->snapshot_hash, $context);
+        $actions->execute($parent->public_id, $parent->snapshot_hash, $context);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $context['user']->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(AiActionWorkflowService::class)->show((string) $parent->public_id, $context);
+            $this->fail('A suspended Tenant member must not read AI action workflows.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_ai_action_approval_is_denied_after_account_is_disabled(): void
+    {
+        [, , $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $action = $actions->createPreview(
+            'projects.project.create',
+            ['title' => 'Disabled actor approval'],
+            'ai-disabled-actor-approval-idempotency',
+            $context,
+        );
+
+        DB::table('users')
+            ->where('id', $context['user']->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $actions->approve($action->public_id, $action->snapshot_hash, $context);
+            $this->fail('Disabled accounts must not approve existing AI actions.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('ai_action_runs', [
+                'id' => $action->getKey(),
+                'status' => 'pending_approval',
+            ]);
+        }
+    }
+
+    public function test_ai_action_approval_is_denied_after_workspace_is_archived(): void
+    {
+        [, $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $action = $actions->createPreview(
+            'projects.project.create',
+            ['title' => 'Archived workspace approval'],
+            'ai-archived-workspace-approval-idempotency',
+            $context,
+        );
+
+        DB::table('workspaces')
+            ->where('id', $workspace->getKey())
+            ->update(['archived_at' => now()]);
+
+        try {
+            $actions->approve($action->public_id, $action->snapshot_hash, $context);
+            $this->fail('Archived Workspaces must not accept AI action approvals.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('ai_action_runs', [
+                'id' => $action->getKey(),
+                'status' => 'pending_approval',
+            ]);
+        }
+    }
+
     /** @return array{0: object, 1: object, 2: array<string, mixed>} */
     private function createBusinessContext(): array
     {
