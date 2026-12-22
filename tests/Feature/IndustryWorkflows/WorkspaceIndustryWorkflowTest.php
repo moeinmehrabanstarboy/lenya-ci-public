@@ -1627,6 +1627,279 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_distribution_delivery_line_allocations_reconcile_posted_order_items_without_posting_stock_or_finance(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $orderId = $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-LINE-FULFILMENT-001',
+        );
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'DIST-LINE-001',
+            'name' => 'کالای قابل تحویل',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $orderItemId = (int) DB::table('operations_sales_order_items')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $orderId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+            'unit_price' => '3.0000',
+            'returned_quantity' => '0.0000',
+            'entered_quantity' => '5.0000',
+            'entered_unit_id' => null,
+            'unit_conversion_factor' => '1.0000000000',
+            'entered_unit_price' => '3.0000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $createArrivedStop = function (string $suffix) use (
+            $service,
+            $workspace,
+            $branch,
+            $owner,
+        ): IndustryWorkflowItem {
+            $run = $service->create($workspace, $branch, $owner, [
+                'record_type' => 'delivery_run',
+                'title' => 'سری ارسال '.$suffix,
+                'idempotency_key' => 'industry-delivery-line-run-'.$suffix.'-0001',
+                'details' => [
+                    'route_name' => 'مسیر آزمون',
+                    'driver_name' => 'راننده آزمون',
+                    'dispatch_date' => '2027-01-15',
+                    'stop_count' => 1,
+                ],
+            ]);
+            $planned = $service->transition(
+                $workspace,
+                $branch,
+                $run,
+                $owner,
+                'planned',
+                1,
+                'industry-delivery-line-run-'.$suffix.'-planned-0001',
+            );
+            $dispatched = $service->transition(
+                $workspace,
+                $branch,
+                $planned,
+                $owner,
+                'dispatched',
+                2,
+                'industry-delivery-line-run-'.$suffix.'-dispatch-0001',
+            );
+            $stop = $service->create($workspace, $branch, $owner, [
+                'record_type' => 'delivery_stop',
+                'title' => 'توقف سفارش '.$suffix,
+                'idempotency_key' => 'industry-delivery-line-stop-'.$suffix.'-0001',
+                'details' => [
+                    'run_reference' => $dispatched->reference,
+                    'stop_sequence' => 1,
+                    'customer_reference' => 'CUSTOMER-'.$suffix,
+                    'order_reference' => 'ORDER-LINE-FULFILMENT-001',
+                ],
+            ]);
+
+            return $service->transition(
+                $workspace,
+                $branch,
+                $stop,
+                $owner,
+                'arrived',
+                1,
+                'industry-delivery-line-stop-'.$suffix.'-arrived-0001',
+            );
+        };
+
+        $firstStop = $createArrivedStop('FIRST');
+        $secondStop = $createArrivedStop('SECOND');
+
+        $movementCountBefore = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $returnCountBefore = DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $firstPayload = [
+            'revision' => 2,
+            'idempotency_key' => 'distribution-delivery-line-first-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity_delivered' => '2.5000',
+            ]],
+        ];
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.update-delivery-lines', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $firstStop->getKey(),
+            ]), $firstPayload)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'distribution-delivery-lines-updated')
+            ->assertSessionHasNoErrors();
+
+        $firstStop->refresh();
+        $this->assertSame(3, (int) $firstStop->revision);
+        $this->assertSame('2.5000', $firstStop->details['quantity_delivered']);
+        $this->assertDatabaseHas('industry_delivery_stop_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'delivery_stop_id' => $firstStop->getKey(),
+            'sales_order_id' => $orderId,
+            'sales_order_item_id' => $orderItemId,
+            'base_unit_name' => 'عدد',
+            'quantity_delivered' => '2.5000',
+        ]);
+
+        $eventsAfterFirstSave = IndustryWorkflowEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('item_id', $firstStop->getKey())
+            ->count();
+        $replayed = $service->updateDistributionDeliveryLines(
+            $workspace,
+            $branch,
+            $firstStop,
+            $owner,
+            $firstPayload,
+        );
+        $this->assertSame(3, (int) $replayed->revision);
+        $this->assertSame(
+            $eventsAfterFirstSave,
+            IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('item_id', $firstStop->getKey())
+                ->count(),
+        );
+
+        $pageData = $service->pageData($workspace, $branch, $owner);
+        $firstStopPayload = collect($pageData['items'])->firstWhere('id', (int) $firstStop->getKey());
+        $this->assertSame(1, count($firstStopPayload['deliveryLines']));
+        $this->assertSame('5.0000', $firstStopPayload['deliveryLines'][0]['orderedQuantity']);
+        $this->assertSame('2.5000', $firstStopPayload['deliveryLines'][0]['deliveredQuantity']);
+        $this->assertSame('2.5000', $firstStopPayload['deliveryLines'][0]['maximumQuantity']);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $firstStop,
+                $owner,
+                ['quantity_delivered' => '4.0000'],
+                3,
+                'distribution-delivery-line-manual-total-0001',
+            );
+            $this->fail('The aggregate delivery quantity must remain derived from its order-line allocations.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quantity_delivered', $exception->errors());
+        }
+
+        $secondPayload = [
+            'revision' => 2,
+            'idempotency_key' => 'distribution-delivery-line-second-over-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity_delivered' => '3.0000',
+            ]],
+        ];
+
+        try {
+            $service->updateDistributionDeliveryLines(
+                $workspace,
+                $branch,
+                $secondStop,
+                $owner,
+                $secondPayload,
+            );
+            $this->fail('A second stop must not over-deliver the remaining sales order line quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $secondPayload['idempotency_key'] = 'distribution-delivery-line-second-valid-0001';
+        $secondPayload['items'][0]['quantity_delivered'] = '2.5000';
+        $savedSecondStop = $service->updateDistributionDeliveryLines(
+            $workspace,
+            $branch,
+            $secondStop,
+            $owner,
+            $secondPayload,
+        );
+        $this->assertSame(3, (int) $savedSecondStop->revision);
+        $this->assertSame('2.5000', $savedSecondStop->details['quantity_delivered']);
+
+        $partiallyDelivered = $service->transition(
+            $workspace,
+            $branch,
+            $firstStop,
+            $owner,
+            'partially_delivered',
+            3,
+            'distribution-delivery-line-first-partial-0001',
+        );
+        $this->assertSame('partially_delivered', $partiallyDelivered->status);
+
+        $fullyDelivered = $service->transition(
+            $workspace,
+            $branch,
+            $savedSecondStop,
+            $owner,
+            'delivered',
+            3,
+            'distribution-delivery-line-second-delivered-0001',
+        );
+        $this->assertSame('delivered', $fullyDelivered->status);
+
+        $this->assertSame(
+            $movementCountBefore,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+        $this->assertSame(
+            $returnCountBefore,
+            DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+        $this->assertSame(
+            $ledgerCountBefore,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+    }
+
     public function test_distribution_stop_quantities_use_exact_precision_and_return_cannot_exceed_delivery(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
