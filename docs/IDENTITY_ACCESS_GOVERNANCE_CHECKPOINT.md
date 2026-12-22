@@ -263,3 +263,49 @@ Continue auditing the remaining direct-service write paths outside the AI Knowle
 
 Continue reviewing remaining direct-service boundaries for missing account, membership, or write-entitlement revalidation. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
 
+---
+
+## Business Workspace creation and branch transfer actor-boundary hardening — 2026-12-21
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this checkpoint update: 0e486ba3ca516b0ce058e6f0a8053af738ab5244.
+- Latest observed development: 72ee77b1033a2e79d09b8f4e4e4a0be58cec288c.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 163 commits ahead / 59 behind development, merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- CreateBusinessWorkspace::execute now locks the persisted User row before the Tenant membership row and rejects a missing/disabled account. It then requires the actor's exact tenant_user owner membership to remain status=active before the subscription quota check or Workspace creation.
+- Added BusinessWorkspaceCreationTest::test_direct_workspace_creation_rejects_disabled_owner_and_inactive_tenant_membership, covering direct service calls after account disablement and Tenant membership suspension. The test verifies no Workspace is created for either denied actor state.
+- BranchOperationTransferService now checks the actor's persisted enabled account and active Tenant membership before both transfer listing and transfer mutations. It cannot fall through to branch-level viewer/manager roles when the account is disabled or Tenant membership is inactive.
+- Branch transfer transaction paths lock Workspace → Organization → Branch(es) → transfer, followed by the persisted User and active Tenant/Workspace membership chain, then the specific organization-manager or branch-manager assignment used for authority. The branch-role rows are rechecked under lock in transactions.
+- The service preserves branch scope, distinct source/destination approval, operation state transitions, inventory movement, plan entitlement checks, idempotency and audit behavior.
+- Added BranchOperationTransferTest::test_branch_transfer_service_rejects_disabled_actor_and_inactive_tenant_membership, verifying both read/list and direct draft-creation calls are rejected for disabled accounts and inactive Tenant memberships, without creating a transfer.
+- Updated the source-level route matrix with the /branches/{branch}/transfers/* identity boundary and both direct-service hardening findings.
+
+### Files changed in this slice
+
+- app/Services/Workspaces/CreateBusinessWorkspace.php
+- tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php
+- app/Services/Workspaces/BranchOperationTransferService.php
+- tests/Feature/Workspaces/BranchOperationTransferTest.php
+- docs/security/identity-route-permission-matrix.md
+- This checkpoint.
+
+### Validation status
+
+- The new direct-service business-Workspace and branch-transfer regression tests were added and source-reviewed only; they have not been run.
+- No PHPUnit, SQLite/MySQL concurrency, formatter, static analysis, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Source review confirms that branch transfer list/mutation entry points call the persisted actor and active Tenant checks before checking workspace and branch roles, and business Workspace creation checks enabled owner and active Tenant-owner membership before quota/creation.
+
+### Remaining work
+
+1. Continue the direct-service identity audit for remaining specialized Workspace and cross-Workspace operations; distinguish safe reads from write/entitlement gates.
+2. Reconcile every registered Laravel route against php artisan route:list at the final local validation stage.
+3. Run targeted identity/branch/Workspace tests, full PHPUnit, SQLite/MySQL concurrency, formatting/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks only at the consolidated final stage; record exact results and fix confirmed regressions.
+
+### Next exact action
+
+Continue source review of remaining direct-service boundaries, prioritizing specialized Workspace operations that are not already guarded by WorkspaceAuthorization or a locked service-specific actor context. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
