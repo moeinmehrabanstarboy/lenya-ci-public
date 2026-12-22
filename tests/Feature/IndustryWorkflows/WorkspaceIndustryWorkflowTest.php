@@ -55,7 +55,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->component('workspaces/industry-workflows/index')
                 ->where('definition.key', 'auto_service')
                 ->where('canManage', true)
-                ->has('definition.recordTypes', 1)
+                ->has('definition.recordTypes', 2)
             );
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
@@ -8522,6 +8522,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['wood_mdf', 'production_job'],
             ['stone_processing', 'stone_job'],
             ['currency_exchange', 'exchange_service_case'],
+            ['auto_service', 'part_request'],
             ['beauty_clinic', 'appointment'],
             ['beauty_clinic', 'service_package'],
             ['print_service', 'print_job'],
@@ -8866,6 +8867,424 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
     /** @return array<string, mixed> */
+    public function test_auto_service_part_requests_link_same_workspace_store_products_without_reserving_stock(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $orderData = $this->autoServiceCaseData('industry-workflow.auto-parts.service-order.0001');
+        $serviceOrder = $service->create($workspace, $branch, $owner, $orderData);
+        $inspection = $service->transition(
+            $workspace,
+            $branch,
+            $serviceOrder,
+            $owner,
+            'inspection',
+            1,
+            'industry-workflow.auto-parts.inspection.0001',
+        );
+        $inspectionDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $inspection,
+            $owner,
+            ['inspection_summary' => 'بازبینی قطعات انجام شد', 'estimate_reference' => 'EST-AUTO-PARTS-001'],
+            2,
+            'industry-workflow.auto-parts.inspection-details.0001',
+        );
+        $estimatePending = $service->transition(
+            $workspace,
+            $branch,
+            $inspectionDetails,
+            $owner,
+            'estimate_pending',
+            3,
+            'industry-workflow.auto-parts.estimate-pending.0001',
+        );
+        $approvedDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $estimatePending,
+            $owner,
+            [
+                'customer_approval_reference' => 'APPROVAL-AUTO-PARTS-001',
+                'promised_date' => '2027-01-25',
+            ],
+            4,
+            'industry-workflow.auto-parts.approval-details.0001',
+        );
+        $approvedOrder = $service->transition(
+            $workspace,
+            $branch,
+            $approvedDetails,
+            $owner,
+            'approved',
+            5,
+            'industry-workflow.auto-parts.approved.0001',
+        );
+
+        $unapprovedOrder = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.auto-parts.unapproved-order.0001'),
+        );
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'part_request',
+                'idempotency_key' => 'industry-workflow.auto-parts.unapproved-request.0001',
+                'details' => [
+                    'service_order_reference' => $unapprovedOrder->reference,
+                    'part_reference' => 'PRE-APPROVAL-PART-001',
+                    'requested_quantity' => 1,
+                    'unit' => 'عدد',
+                    'required_by_stage' => 'in_service',
+                ],
+            ]);
+            $this->fail('A part request cannot be linked before the parent estimate is approved.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.service_order_reference', $exception->errors());
+        }
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'AUTO-PART-SKU-001',
+            'name' => 'لنت ترمز جلو',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'tracking_mode' => 'none',
+            'requires_expiry_date' => false,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر خدمات خودرو',
+            'code' => 'AUTOPARTS02',
+        ]);
+        $mainWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'AUTO-PARTS-MAIN',
+            'name' => 'انبار قطعات شعبه اصلی',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'code' => 'AUTO-PARTS-OTHER',
+            'name' => 'انبار قطعات شعبه دیگر',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $mainWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '9.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $otherWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '70.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+        $movementCountBefore = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $partRequest = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'part_request',
+            'idempotency_key' => 'industry-workflow.auto-parts.part-request.0001',
+            'details' => [
+                'service_order_reference' => $approvedOrder->reference,
+                'part_reference' => 'BRAKE-PAD-FRONT-001',
+                'store_sku' => 'AUTO-PART-SKU-001',
+                'requested_quantity' => 2,
+                'unit' => 'عدد',
+                'required_by_stage' => 'in_service',
+            ],
+        ]);
+        $this->assertSame('درخواست قطعه خودرو', $partRequest->title);
+        $this->assertSame('requested', $partRequest->status);
+        $this->assertSame($productId, (int) $partRequest->linked_product_id);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $partRequest->getKey(),
+            'linked_product_id' => $productId,
+            'status' => 'requested',
+        ]);
+
+        $partPage = $service->pageData($workspace, $branch, $owner);
+        $partRow = collect($partPage['items'])->firstWhere('id', (int) $partRequest->getKey());
+        $this->assertSame([
+            'id' => $productId,
+            'sku' => 'AUTO-PART-SKU-001',
+            'name' => 'لنت ترمز جلو',
+            'status' => 'active',
+            'unit' => 'عدد',
+            'trackingMode' => 'none',
+            'branchOnHand' => '9.0000',
+        ], $partRow['linkedProduct']);
+        $this->assertSame('درخواست قطعه خودرو', $partRow['title']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'part_request',
+                'idempotency_key' => 'industry-workflow.auto-parts.duplicate-line.0001',
+                'details' => [
+                    'service_order_reference' => $approvedOrder->reference,
+                    'part_reference' => 'brake-pad-front-001',
+                    'requested_quantity' => 1,
+                    'unit' => 'عدد',
+                    'required_by_stage' => 'quality_check',
+                ],
+            ]);
+            $this->fail('Part references must be unique case-insensitively within a service order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.part_reference', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'part_request',
+                'idempotency_key' => 'industry-workflow.auto-parts.wrong-unit.0001',
+                'details' => [
+                    'service_order_reference' => $approvedOrder->reference,
+                    'part_reference' => 'BRAKE-PAD-UNIT-002',
+                    'store_sku' => 'AUTO-PART-SKU-001',
+                    'requested_quantity' => 2,
+                    'unit' => 'بسته',
+                    'required_by_stage' => 'in_service',
+                ],
+            ]);
+            $this->fail('A linked part request must use the canonical Store product unit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.unit', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'part_request',
+                'idempotency_key' => 'industry-workflow.auto-parts.invalid-sku.0001',
+                'details' => [
+                    'service_order_reference' => $approvedOrder->reference,
+                    'part_reference' => 'BRAKE-PAD-MISSING-003',
+                    'store_sku' => 'STORE-SKU-NOT-FOUND',
+                    'requested_quantity' => 1,
+                    'unit' => 'عدد',
+                    'required_by_stage' => 'in_service',
+                ],
+            ]);
+            $this->fail('A part SKU must resolve to a canonical product in this Workspace.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.store_sku', $exception->errors());
+        }
+
+        $foreignOrder = $service->create(
+            $workspace,
+            $otherBranch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.auto-parts.foreign-order.0001'),
+        );
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'part_request',
+                'idempotency_key' => 'industry-workflow.auto-parts.foreign-branch-request.0001',
+                'details' => [
+                    'service_order_reference' => $foreignOrder->reference,
+                    'part_reference' => 'BRAKE-PAD-FOREIGN-004',
+                    'requested_quantity' => 1,
+                    'unit' => 'عدد',
+                    'required_by_stage' => 'in_service',
+                ],
+            ]);
+            $this->fail('A part request cannot reference a service order in another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.service_order_reference', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $partRequest,
+                $owner,
+                ['service_order_reference' => $unapprovedOrder->reference],
+                1,
+                'industry-workflow.auto-parts.relink-parent.0001',
+            );
+            $this->fail('A part request cannot be moved to a different parent service order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.service_order_reference', $exception->errors());
+        }
+
+        $this->assertSame(
+            $movementCountBefore,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $mainWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '9.0000',
+        ]);
+    }
+
+    public function test_auto_service_part_requests_hide_store_metadata_and_preserve_links_for_workflow_only_roles(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $orderData = $this->autoServiceCaseData('industry-workflow.auto-parts.permission-order.0001');
+        $order = $service->create($workspace, $branch, $owner, $orderData);
+        $inspection = $service->transition(
+            $workspace,
+            $branch,
+            $order,
+            $owner,
+            'inspection',
+            1,
+            'industry-workflow.auto-parts.permission-inspection.0001',
+        );
+        $inspectionDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $inspection,
+            $owner,
+            ['inspection_summary' => 'بازبینی قطعات', 'estimate_reference' => 'EST-AUTO-PARTS-PERM-001'],
+            2,
+            'industry-workflow.auto-parts.permission-inspection-details.0001',
+        );
+        $pending = $service->transition(
+            $workspace,
+            $branch,
+            $inspectionDetails,
+            $owner,
+            'estimate_pending',
+            3,
+            'industry-workflow.auto-parts.permission-pending.0001',
+        );
+        $approval = $service->updateDetails(
+            $workspace,
+            $branch,
+            $pending,
+            $owner,
+            ['customer_approval_reference' => 'APPROVAL-AUTO-PARTS-PERM-001'],
+            4,
+            'industry-workflow.auto-parts.permission-approval.0001',
+        );
+        $approved = $service->transition(
+            $workspace,
+            $branch,
+            $approval,
+            $owner,
+            'approved',
+            5,
+            'industry-workflow.auto-parts.permission-approved.0001',
+        );
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'AUTO-PART-PERM-SKU-001',
+            'name' => 'فیلتر روغن',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'tracking_mode' => 'none',
+            'requires_expiry_date' => false,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $part = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'part_request',
+            'idempotency_key' => 'industry-workflow.auto-parts.permission-part.0001',
+            'details' => [
+                'service_order_reference' => $approved->reference,
+                'part_reference' => 'OIL-FILTER-PERM-001',
+                'store_sku' => 'AUTO-PART-PERM-SKU-001',
+                'requested_quantity' => 1,
+                'unit' => 'عدد',
+                'required_by_stage' => 'in_service',
+            ],
+        ]);
+        $this->assertSame($productId, (int) $part->linked_product_id);
+
+        $roleKey = 'auto-service.workflow-only';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر گردش‌کار خودرو بدون دسترسی Store',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $roleKey, 'updated_at' => now()]);
+
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $partRequestDefinition = collect($restrictedPage['definition']['recordTypes'])
+            ->firstWhere('key', 'part_request');
+        $this->assertFalse(collect($partRequestDefinition['fields'])->contains(
+            static fn (array $field): bool => $field['key'] === 'store_sku',
+        ));
+        $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $part->getKey());
+        $this->assertNotNull($restrictedRow);
+        $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'store_sku',
+        ));
+
+        $updated = $service->updateDetails(
+            $workspace,
+            $branch,
+            $part,
+            $owner,
+            ['required_by_stage' => 'quality_check'],
+            1,
+            'industry-workflow.auto-parts.permission-update.0001',
+        );
+        $this->assertSame($productId, (int) $updated->linked_product_id);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $part->getKey(),
+            'linked_product_id' => $productId,
+        ]);
+    }
+
     private function autoServiceCaseData(string $idempotencyKey): array
     {
         return [
