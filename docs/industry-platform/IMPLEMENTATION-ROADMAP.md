@@ -405,3 +405,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Report queries select only the necessary JSON paths using a cursor; they do not fetch complete details JSON, personal data or monetary fields.
 - Added the Food Retail report panel and Feature regression source for expiry windows, quality hold, per-unit totals, malformed legacy lot/batch values and selected-branch isolation. Tests remain authored and unexecuted pending final validation.
 - No inventory, reservation, sales, costing or accounting mutation is performed by this reporting increment.
+
+
+## Delivered increment — Food Retail lot and batch identity integrity
+
+- Enforced case-insensitive uniqueness of `lot_reference` for food lots and `batch_reference` for food batches within the selected tenant/Workspace/branch and record type.
+- Create and edit validation runs under the existing Workspace write lock; updates exclude the current record from their duplicate query.
+- Other branches and the alternate record type remain independent namespaces.
+- Added regression assertions for mixed-case duplicate creates and edits and for same lot reference reuse in another branch. Tests are authored but remain unexecuted.
