@@ -41,8 +41,31 @@ final class NotifyExpiringPlatformPoints extends Command
                 ->pluck('id');
 
             foreach ($lotIds as $lotId) {
-                $wasSent = DB::transaction(function () use ($lotId, $days): bool {
-                    $lot = UserPointsLedger::query()->whereKey($lotId)->lockForUpdate()->first();
+                $candidateUserId = UserPointsLedger::query()
+                    ->whereKey($lotId)
+                    ->value('user_id');
+
+                if ($candidateUserId === null) {
+                    continue;
+                }
+
+                $wasSent = DB::transaction(function () use ($lotId, $days, $candidateUserId): bool {
+                    // Follow the points ledger's user -> ledger lock order so
+                    // account disable cannot race a reminder delivery.
+                    $user = User::query()
+                        ->whereKey($candidateUserId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $user || $user->disabled_at !== null) {
+                        return false;
+                    }
+
+                    $lot = UserPointsLedger::query()
+                        ->whereKey($lotId)
+                        ->where('user_id', $user->getKey())
+                        ->lockForUpdate()
+                        ->first();
 
                     if (! $lot || $lot->expires_at === null || ! $lot->expires_at->isFuture()) {
                         return false;
@@ -62,11 +85,6 @@ final class NotifyExpiringPlatformPoints extends Command
                         (int) $lot->points_delta + (int) $lot->allocations()->sum('points_delta'),
                     );
                     if ($remaining === 0) {
-                        return false;
-                    }
-
-                    $user = User::query()->find($lot->user_id);
-                    if (! $user) {
                         return false;
                     }
 
