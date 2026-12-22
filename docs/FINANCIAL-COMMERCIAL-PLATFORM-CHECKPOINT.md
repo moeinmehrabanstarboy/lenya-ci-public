@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `cebd343a276cd1790f7760abf053cef7972ecca7`
-- Current observed `development` HEAD: `6061d1a870ccc8345c40d98b9db9ce28a811b842`
+- Latest implementation commit before this checkpoint update: `1c3cc46342e2b8b3346b68e6e5795f48a48bb632`
+- Current observed `development` HEAD: `151d6c75194a1079f219c94f91e36967cb116197`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 290 / behind 387; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 293 / behind 390; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
-| Commercial operations | 28% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact sales replay and changed return payload regression coverage added; purchase return replay/refund linkage regression coverage added; full margin audit, additional return-edge coverage and broader concurrency tests remain |
+| Commercial operations | 30% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact replay and changed financial-payload regression coverage added for both return directions; sale posting audit now records discount/approval policy and per-line margin snapshot metadata; additional return-edge and broader concurrency tests remain |
 | External integrations | 38% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and related contracts exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase and price-list Import groups are bounded and atomic. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
@@ -1024,3 +1024,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `cebd343a276cd1790f7760abf053cef7972ecca7`; `development` HEAD was `6061d1a870ccc8345c40d98b9db9ce28a811b842`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 290 ahead / 387 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: review payment/refund reversal audit integrity and expand financial period-close edge coverage, followed by remaining integration and platform lifecycle gaps before final validation.
+
+
+## Sale margin snapshot audit trail — 2026-12-22
+
+- Extended the immutable `operations.sale.posted` AuditEvent metadata with the sale currency, gross/discount totals, policy revision, approval levels/status, minimum-margin policy and whether enforcement was active.
+- The same event now records one compact margin snapshot reference per inventory-tracked sale line: order-item ID, product ID, gross-margin percentage and valuation currency. It records valued/unvalued counts without duplicating raw unit-cost values into the audit metadata; the cost snapshot remains on the corresponding order item.
+- Added `test_posted_sale_audit_records_policy_and_inventory_margin_snapshots`. It configures a 20% minimum margin, receives inventory at USD 8, posts a USD 12 sale, and checks the persisted unit-cost/margin snapshots and matching append-only audit metadata.
+- Files changed: `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+- Commits: `28ce7c6fb29e99a6952e914789031f0740d19ac5`, `1c3cc46342e2b8b3346b68e6e5795f48a48bb632`.
+- This is source-level verification only; PHPUnit/Pest and PHP lint have not been run. No CI success is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `1c3cc46342e2b8b3346b68e6e5795f48a48bb632`; `development` HEAD was `151d6c75194a1079f219c94f91e36967cb116197`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 293 ahead / 390 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue commercial refund/return audit integrity and financial bank period-close edge coverage, then proceed through external integration and platform lifecycle gaps before final validation.
