@@ -1698,6 +1698,14 @@ final class WorkspaceIndustryWorkflowService
                 $recordType,
                 $details,
             );
+            $linkedProductId = $this->resolveLinkedFoodProductId(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $definition['key'],
+                $recordType,
+                $details,
+            );
 
             $organization = $lockedWorkspace->organization;
             $item = IndustryWorkflowItem::query()->create([
@@ -1705,6 +1713,7 @@ final class WorkspaceIndustryWorkflowService
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $lockedBranch->getKey(),
                 'linked_sales_order_id' => $linkedSalesOrderId,
+                'linked_product_id' => $linkedProductId,
                 'domain_key' => $definition['key'],
                 'record_type' => $record['key'],
                 'reference' => Str::upper(Str::random(10)),
@@ -1742,6 +1751,7 @@ final class WorkspaceIndustryWorkflowService
                 [
                     'record_type' => $item->record_type,
                     'linked_sales_order_id' => $item->linked_sales_order_id === null ? null : (int) $item->linked_sales_order_id,
+                    'linked_product_id' => $item->linked_product_id === null ? null : (int) $item->linked_product_id,
                 ],
             );
 
@@ -1932,6 +1942,16 @@ final class WorkspaceIndustryWorkflowService
                 (int) $lockedItem->getKey(),
                 true,
             );
+            $linkedProductId = $this->resolveLinkedFoodProductId(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $definition['key'],
+                $lockedItem->record_type,
+                $normalizedDetails,
+                (int) $lockedItem->getKey(),
+                $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
+            );
             $this->assertDependentRecordsRemainValid(
                 $tenant,
                 $lockedWorkspace,
@@ -1948,6 +1968,7 @@ final class WorkspaceIndustryWorkflowService
 
             $lockedItem->forceFill([
                 'linked_sales_order_id' => $linkedSalesOrderId,
+                'linked_product_id' => $linkedProductId,
                 'details' => $normalizedDetails,
                 'scheduled_at' => $updatedScheduledAt,
                 'revision' => $expectedRevision + 1,
@@ -1968,6 +1989,7 @@ final class WorkspaceIndustryWorkflowService
                 [
                     'changed_fields' => $changedFields,
                     'linked_sales_order_id' => $lockedItem->linked_sales_order_id === null ? null : (int) $lockedItem->linked_sales_order_id,
+                    'linked_product_id' => $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
                 ],
             );
 
@@ -2845,6 +2867,73 @@ final class WorkspaceIndustryWorkflowService
         } catch (AuthorizationException) {
             return false;
         }
+    }
+
+    private function assertOperationsReadPermission(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): void {
+        $membership = $this->membership($tenant, $workspace, $actor);
+        $this->permissions->assert(
+            (string) $membership->role,
+            'operations.view',
+            (int) $workspace->getKey(),
+        );
+    }
+
+    /**
+     * Resolve an optional Food Retail SKU to the canonical Workspace Store
+     * product. This creates only a scoped reference; it does not post stock,
+     * purchasing, sales or financial movements.
+     *
+     * @param array<string, mixed> $details
+     */
+    private function resolveLinkedFoodProductId(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $domain,
+        string $recordType,
+        array $details,
+        ?int $excludeItemId = null,
+        ?int $existingLinkedProductId = null,
+    ): ?int {
+        if ($domain !== 'food_retail' || ! in_array($recordType, ['food_lot', 'food_batch'], true)) {
+            return null;
+        }
+
+        $sku = trim((string) ($details['store_sku'] ?? ''));
+        if ($sku === '') {
+            return null;
+        }
+
+        $this->assertOperationsReadPermission($tenant, $workspace, $actor);
+
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sku', $sku)
+            ->where('type', 'product')
+            ->lockForUpdate()
+            ->first(['id', 'status']);
+
+        if (! $product) {
+            throw ValidationException::withMessages([
+                'details.store_sku' => 'SKU واردشده به کالای محصولی در فهرست Store همین فضای کاری اشاره نمی‌کند.',
+            ]);
+        }
+
+        if (
+            $product->status !== 'active'
+            && (int) $product->id !== $existingLinkedProductId
+        ) {
+            throw ValidationException::withMessages([
+                'details.store_sku' => 'اتصال به کالای غیرفعال Store برای محموله یا بچ جدید مجاز نیست.',
+            ]);
+        }
+
+        return (int) $product->id;
     }
 
     private function assertStoreOrderReadPermission(
