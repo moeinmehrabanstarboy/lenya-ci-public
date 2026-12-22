@@ -18,6 +18,12 @@ const layoutBuilder = readFileSync(
     ),
     'utf8',
 );
+const featureCatalog = readFileSync(
+    fromRoot(
+        '../../../app/Support/PlatformIntelligence/PlatformFeatureCatalog.php',
+    ),
+    'utf8',
+);
 
 void test('the complete dashboard chrome has translated messages for every supported locale', () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
@@ -165,6 +171,14 @@ void test('dashboard layout controls announce reorder actions and identify widge
     assert.match(layoutBuilder, /dashboard\.layout\.hideWidget/);
     assert.match(layoutBuilder, /dashboard\.layout\.showWidget/);
     assert.match(layoutBuilder, /title: item\.label/);
+    assert.match(
+        layoutBuilder,
+        /recordPlatformFeatureUse\('dashboard', 'dashboard\.layout\.save'\)/,
+    );
+    assert.match(
+        featureCatalog,
+        /'key' => 'dashboard\.layout\.save', 'module' => 'dashboard'/,
+    );
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
