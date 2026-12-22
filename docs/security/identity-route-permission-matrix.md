@@ -213,6 +213,12 @@ This applies to shared print-layout and calendar settings, cheque-book creation,
 - Queue workers that deliver already-approved SMS/Webhook outbox events are system-owned delivery operations. They must preserve endpoint/consent state, provider signature, attempt generation and idempotency constraints; they are not treated as fresh interactive user requests. User-attributed reminder creation and export/import work must still revalidate the originating actor before creating or finalizing effects.
 
 
+### Tax route transaction boundaries
+
+- Tax invoice submission queueing revalidates the enabled actor, active Tenant membership, Workspace role and current Branch scope under row locks inside the queue transaction.
+- Sales tax invoice snapshot creation revalidates the actor and active membership chain under locks before reading organization state and creating the immutable invoice snapshot.
+- These are source-level service findings. Runtime route-to-middleware reconciliation remains pending until the final `route:list` stage.
+
 
 ## 8. Explicitly reserved or deferred policy
 
