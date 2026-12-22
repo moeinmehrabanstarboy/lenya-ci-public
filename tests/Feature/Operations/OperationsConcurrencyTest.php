@@ -215,6 +215,105 @@ class OperationsConcurrencyTest extends TestCase
             ->value('quantity'));
     }
 
+    public function test_concurrent_exact_sale_return_replay_creates_one_return_and_one_stock_movement(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, , , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-sale-return-opening-stock',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-sale-return-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+        $orderItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        $returnPayload = [
+            'idempotency_key' => 'concurrent-sale-return-exact-0001',
+            'reason' => 'Concurrent exact return replay',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ];
+
+        $logs = $this->runWorkers(
+            'sale-return',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['order_id' => $saleId, 'return' => $returnPayload],
+                ['order_id' => $saleId, 'return' => $returnPayload],
+            ],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Both exact concurrent return requests should succeed through idempotent replay:'.implode('---', $logs),
+        );
+        $this->assertSame(1, DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->where('idempotency_key', $returnPayload['idempotency_key'])
+            ->count());
+        $returnId = (int) DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->where('idempotency_key', $returnPayload['idempotency_key'])
+            ->value('id');
+        $this->assertSame(1, DB::table('operations_sales_return_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_return_id', $returnId)
+            ->count());
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale_return')
+            ->where('reference_id', $returnId)
+            ->count());
+        $this->assertSame('1.0000', (string) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderItemId)
+            ->value('returned_quantity'));
+        $this->assertSame('4.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity'));
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.sale.returned')
+            ->count());
+    }
+
     public function test_concurrent_inventory_adjustments_preserve_both_stock_movements(): void
     {
         [$owner, $tenant, $workspace, $branch, $productId, $warehouseId] = $this->createScenario();
