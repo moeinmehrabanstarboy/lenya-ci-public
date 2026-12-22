@@ -3417,7 +3417,9 @@ export default function OperationsLivePage({
                                     role="alert"
                                     className="text-sm text-destructive md:col-span-3"
                                 >
-                                    {Object.values(operationServerErrors).join(' · ')}
+                                    {Object.values(operationServerErrors).join(
+                                        ' · ',
+                                    )}
                                 </p>
                             ) : null}
                             <Field
@@ -3514,7 +3516,9 @@ export default function OperationsLivePage({
                                     'catalog.product.unit_id',
                                     'unit_id',
                                 )}
-                                options={unitSelectOptions(availableUnitOptions)}
+                                options={unitSelectOptions(
+                                    availableUnitOptions,
+                                )}
                                 required
                             />
                             <SelectField
@@ -3621,7 +3625,10 @@ export default function OperationsLivePage({
                                     id="catalog-product-attributes"
                                     value={val('attributes_text')}
                                     onChange={(event) => {
-                                        set('attributes_text', event.target.value);
+                                        set(
+                                            'attributes_text',
+                                            event.target.value,
+                                        );
                                         clearOperationFieldError(
                                             'catalog.product.attributes',
                                             'attributes',
