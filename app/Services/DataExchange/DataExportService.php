@@ -7,6 +7,7 @@ use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -308,11 +309,18 @@ final class DataExportService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('id', $workspace->getKey())
                 ->lockForUpdate()
-                ->first(['id']);
+                ->first(['id', 'archived_at']);
 
             if (! $workspaceLock) {
                 throw new AuthorizationException('فضای کاری برای ساخت خروجی دیگر معتبر نیست.');
             }
+
+            if ($workspaceLock->archived_at !== null) {
+                throw new AuthorizationException('فضای کاری آرشیوشده فقط‌خواندنی است و خروجی جدید در آن ساخته نمی‌شود.');
+            }
+
+            app(EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
             $existing = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
