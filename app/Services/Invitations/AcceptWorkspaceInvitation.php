@@ -187,7 +187,7 @@ class AcceptWorkspaceInvitation
 
                 $invitation->forceFill([
                     'accepted_at' => $timestamp,
-                    'accepted_by' => $user->getKey(),
+                    'accepted_by' => $lockedUser->getKey(),
                 ])->saveQuietly();
 
                 $this->auditEvents->execute(
