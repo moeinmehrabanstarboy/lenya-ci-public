@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Payments\VandarCheckoutService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -31,11 +32,11 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => false,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
 
         $this->expectException(ValidationException::class);
 
-        app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+        app(VandarCheckoutService::class)->create($tenant, $plan, $user, '09120000000');
     }
 
     public function test_retry_reuses_a_recent_pending_vandar_checkout_without_creating_another_payment(): void
@@ -45,7 +46,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
         Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
@@ -58,7 +59,7 @@ class VandarCheckoutTest extends TestCase
             'tax_snapshot' => ['vandar_flow' => 'ipg'],
         ]);
 
-        $url = app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+        $url = app(VandarCheckoutService::class)->create($tenant, $plan, $user, '09120000000');
 
         $this->assertSame('https://ipg.vandar.io/v3/vandar-existing-token', $url);
         $this->assertDatabaseCount('payments', 1);
@@ -72,7 +73,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
 
         Http::fake([
             'ipg.vandar.io/api/v3/send' => Http::response([
@@ -84,6 +85,7 @@ class VandarCheckoutTest extends TestCase
         $url = app(VandarCheckoutService::class)->create(
             $tenant,
             $plan,
+            $user,
             '09120000000',
         );
 
@@ -128,7 +130,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
 
         Http::fake([
             'ipg.vandar.io/api/v3/send' => Http::response([
@@ -140,6 +142,7 @@ class VandarCheckoutTest extends TestCase
         $url = app(VandarCheckoutService::class)->create(
             $tenant,
             $plan,
+            $user,
             '09120000000',
             'year',
         );
@@ -276,7 +279,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
@@ -307,7 +310,7 @@ class VandarCheckoutTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
         Http::assertSentCount(1);
 
-        $url = app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+        $url = app(VandarCheckoutService::class)->create($tenant, $plan, $user, '09120000000');
         $this->assertSame('https://ipg.vandar.io/v3/vandar-token-ambiguous', $url);
         $this->assertDatabaseCount('payments', 1);
         Http::assertSentCount(1);
@@ -320,7 +323,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
@@ -390,7 +393,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
@@ -441,7 +444,7 @@ class VandarCheckoutTest extends TestCase
     {
         config(['services.vandar.api_key' => 'vandar_test_key']);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
@@ -489,6 +492,46 @@ class VandarCheckoutTest extends TestCase
         return [$user, $tenant, $plan];
     }
 
+    public function test_vandar_checkout_service_rejects_disabled_and_inactive_tenant_owners(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [$user, $tenant, $plan] = $this->billingContext();
+        $checkout = app(VandarCheckoutService::class);
+        Http::preventStrayRequests();
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $checkout->create($tenant, $plan, $user, '09120000000');
+            $this->fail('A disabled account must not create a Vandar checkout.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payments', 0);
+        }
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            $checkout->create($tenant, $plan, $user, '09120000000');
+            $this->fail('An inactive Tenant owner membership must not create a Vandar checkout.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payments', 0);
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_unpublished_legacy_plan_cannot_create_a_new_vandar_payment(): void
     {
         config([
@@ -496,13 +539,13 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
         $plan->forceFill(['is_published' => false])->save();
 
         Http::preventStrayRequests();
 
         try {
-            app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+            app(VandarCheckoutService::class)->create($tenant, $plan, $user, '09120000000');
             $this->fail('An unpublished plan must not create a checkout payment.');
         } catch (ValidationException) {
             $this->assertDatabaseCount('payments', 0);
@@ -518,11 +561,11 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [, $tenant, $plan] = $this->billingContext();
+        [$user, $tenant, $plan] = $this->billingContext();
 
         Http::preventStrayRequests();
 
         $this->expectException(ValidationException::class);
-        app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+        app(VandarCheckoutService::class)->create($tenant, $plan, $user, '09120000000');
     }
 }
