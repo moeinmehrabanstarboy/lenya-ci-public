@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -14,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Cheque = {
     id: number;
@@ -66,14 +68,14 @@ type Props = {
     flash?: { success?: string };
 };
 
-const statusLabels: Record<string, string> = {
-    pending: 'در انتظار',
-    completed: 'انجام‌شده',
-    cancelled: 'لغوشده',
-};
-
 export default function WorkspaceChequeRemindersPage(props: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const [busyReminderAction, setBusyReminderAction] = useState<{
+        id: number;
+        action: 'complete' | 'cancel';
+    } | null>(null);
+    const [busyInboxId, setBusyInboxId] = useState<number | null>(null);
+    const [notice, setNotice] = useState('');
     const form = useForm({
         cheque_id: '',
         remind_on: props.today,
@@ -120,10 +122,20 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
         form.post('/workspaces/' + props.workspace.id + '/cheque-reminders', {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.cheque.reminder.create',
+                );
+                setNotice(
+                    translate(locale, 'chequeReminders.create.success'),
+                );
                 form.reset('note');
                 validation.clearErrors();
             },
             onError: () => {
+                setNotice(
+                    translate(locale, 'chequeReminders.create.failed'),
+                );
                 window.requestAnimationFrame(() => {
                     document
                         .querySelector<HTMLElement>(
@@ -136,6 +148,22 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
     }
 
     function changeReminder(id: number, action: 'complete' | 'cancel') {
+        if (busyReminderAction !== null) return;
+
+        const reminder = props.reminders.find((item) => item.id === id);
+        if (!reminder || reminder.status !== 'pending') return;
+
+        const confirmation = translate(
+            locale,
+            action === 'complete'
+                ? 'chequeReminders.confirm.complete'
+                : 'chequeReminders.confirm.cancel',
+            { cheque: reminder.chequeNumber },
+        );
+        if (!window.confirm(confirmation)) return;
+
+        setBusyReminderAction({ id, action });
+        setNotice('');
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -144,11 +172,39 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                 '/' +
                 action,
             {},
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        action === 'complete'
+                            ? 'workspace.cheque.reminder.complete'
+                            : 'workspace.cheque.reminder.cancel',
+                    );
+                    setNotice(
+                        translate(
+                            locale,
+                            action === 'complete'
+                                ? 'chequeReminders.action.completed'
+                                : 'chequeReminders.action.cancelled',
+                            { cheque: reminder.chequeNumber },
+                        ),
+                    );
+                },
+                onError: () =>
+                    setNotice(
+                        translate(locale, 'chequeReminders.action.failed'),
+                    ),
+                onFinish: () => setBusyReminderAction(null),
+            },
         );
     }
 
     function markRead(id: number) {
+        if (busyInboxId !== null) return;
+
+        setBusyInboxId(id);
+        setNotice('');
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -156,7 +212,23 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                 id +
                 '/read',
             {},
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.reminder.read',
+                    );
+                    setNotice(
+                        translate(locale, 'chequeReminders.inbox.readSuccess'),
+                    );
+                },
+                onError: () =>
+                    setNotice(
+                        translate(locale, 'chequeReminders.inbox.readFailed'),
+                    ),
+                onFinish: () => setBusyInboxId(null),
+            },
         );
     }
 
@@ -183,9 +255,9 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                     </p>
                 </header>
 
-                {props.flash?.success ? (
+                {notice || props.flash?.success ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">
-                        {props.flash.success}
+                        {notice || props.flash?.success}
                     </p>
                 ) : null}
 
@@ -382,8 +454,14 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                     }
                                 >
                                     {form.processing
-                                        ? 'در حال ثبت…'
-                                        : 'ثبت یادآوری'}
+                                        ? translate(
+                                              locale,
+                                              'chequeReminders.create.saving',
+                                          )
+                                        : translate(
+                                              locale,
+                                              'chequeReminders.create.submit',
+                                          )}
                                 </Button>
                             </div>
                         </form>
@@ -429,9 +507,14 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                         <Button
                                             size="sm"
                                             variant="outline"
+                                            disabled={busyInboxId !== null}
+                                            aria-busy={busyInboxId === item.id}
                                             onClick={() => markRead(item.id)}
                                         >
-                                            علامت‌گذاری به‌عنوان خوانده‌شده
+                                            {translate(
+                                                locale,
+                                                'chequeReminders.inbox.markRead',
+                                            )}
                                         </Button>
                                     )}
                                 </article>
@@ -486,7 +569,10 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                 )}
                                             </td>
                                             <td className="p-3">
-                                                {statusLabels[item.status]}
+                                                {translate(
+                                        locale,
+                                        'chequeReminders.status.' + item.status,
+                                    )}
                                             </td>
                                             <td className="p-3">
                                                 {props.canManage &&
@@ -494,6 +580,8 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                     <div className="flex flex-wrap gap-2">
                                                         <Button
                                                             size="sm"
+                                                            disabled={busyReminderAction !== null}
+                                                            aria-busy={busyReminderAction?.id === item.id && busyReminderAction.action === 'complete'}
                                                             onClick={() =>
                                                                 changeReminder(
                                                                     item.id,
@@ -501,11 +589,15 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                                 )
                                                             }
                                                         >
-                                                            انجام شد
+                                                            {busyReminderAction?.id === item.id && busyReminderAction.action === 'complete'
+                                                                ? translate(locale, 'chequeReminders.action.saving')
+                                                                : translate(locale, 'chequeReminders.action.complete')}
                                                         </Button>
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
+                                                            disabled={busyReminderAction !== null}
+                                                            aria-busy={busyReminderAction?.id === item.id && busyReminderAction.action === 'cancel'}
                                                             onClick={() =>
                                                                 changeReminder(
                                                                     item.id,
@@ -513,7 +605,9 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                                 )
                                                             }
                                                         >
-                                                            لغو
+                                                            {busyReminderAction?.id === item.id && busyReminderAction.action === 'cancel'
+                                                                ? translate(locale, 'chequeReminders.action.saving')
+                                                                : translate(locale, 'chequeReminders.action.cancel')}
                                                         </Button>
                                                     </div>
                                                 ) : item.notifiedAt ? (
