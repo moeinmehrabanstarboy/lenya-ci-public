@@ -3371,3 +3371,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Three abandoned Composer packages remain warnings and were not removed: `dragon-code/contracts`, `dragon-code/support`, `laravel-lang/native-currency-names`.
 - Source-only test inventory remains 71 Industry Workflow Feature methods, 18 Workflow Catalog Unit attributes and 37 Registry Unit attributes. No tests were manually run by the assistant; CI on the new head had not yet been observed.
 - `development` observed at `ab0e77f4e99a687d7934d9340a4ad93df43833bc`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Both untouched. PR #174 stays Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — Food Batch inventory traceability handoff — 2026-12-22
+
+- Only `feature/lenya-industry-pack-platform` was changed; feature HEAD before checkpoint append: `1d22cfe985add9d940aaf2d0f3f7e2b49582c7fc`.
+- Expanded the read-only Food Retail traceability match from Food Lots to Food Batches. Lots use `lot_reference` + `expires_on`; batches use `batch_reference` + `best_before`. Both resolve against generic Inventory lot units for the same canonical linked Store product, case-insensitively and only within the selected branch's warehouses.
+- Reused the privacy-safe summary/UI: trace-unit count, physical remaining, expiry range, expired physical remainder/count and expiry discrepancy. It is not free/available stock; active reservations are not deducted. No match is not represented as zero Store inventory.
+- Restricted roles without `operations.view` receive no traceability projection. No receipt, output, movement, reservation, traceability event, sale or ledger posting was added.
+- Feature regression source seeds a matching in-branch Food Batch trace unit plus a duplicate batch identity in another branch, checks the local quantity and `best_before` alignment, and verifies restricted-role redaction.
+- Version bumped to `1.26.10`; commits: service `faa5fc32072f35ba893baa01e2423b5ae7cea074`, tests `7413e196f3057959278139875f53ac0060c5a68e` / `2654a1fa91495c1d25ad0b0923670377ebeef9c8`, config/docs `123e89d6dcd6b72ffa4fbef932809efa75cb587f`, `eb56d8d8624062279daf2545a677dbc303cde66c`, `9ed2783ac6d026b63417d02428c2611cda18a56a`, `7f400974beaeb34c08efab51e64def85f75f296c`, `cfa3084049f9885aab632e1367aa88ab21348497`, `1d22cfe985add9d940aaf2d0f3f7e2b49582c7fc`.
+- Source-only inventory remains 71 Feature, 18 Workflow Catalog Unit and 37 Registry Unit tests. No tests were run; final consolidated validation is pending.
+- Historical CI issues and mitigations are recorded above. No new CI pass is claimed for this head; the unrelated AI PHPUnit process termination still requires resolution/verification.
+- Latest branch comparison before checkpoint append: 1,511 ahead / 2,664 behind development, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; development observed at `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`; main at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched.
+- PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick or force update.
