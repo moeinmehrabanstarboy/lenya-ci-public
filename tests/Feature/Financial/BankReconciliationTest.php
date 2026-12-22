@@ -325,8 +325,14 @@ class BankReconciliationTest extends TestCase
             ->value('id');
 
         $membershipSuspended = false;
-        DB::listen(function (QueryExecuted $query) use (&$membershipSuspended, $tenant, $owner): void {
-            if ($membershipSuspended || ! str_contains(strtolower($query->sql), 'workspace_user')) {
+        $workspaceMembershipReads = 0;
+        DB::listen(function (QueryExecuted $query) use (&$membershipSuspended, &$workspaceMembershipReads, $tenant, $owner): void {
+            if (! str_contains(strtolower($query->sql), 'workspace_user')) {
+                return;
+            }
+
+            $workspaceMembershipReads++;
+            if ($membershipSuspended || $workspaceMembershipReads < 2) {
                 return;
             }
 
