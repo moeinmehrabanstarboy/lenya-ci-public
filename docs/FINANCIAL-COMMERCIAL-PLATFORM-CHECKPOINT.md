@@ -6,9 +6,9 @@
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
 - Latest implementation commit before this checkpoint update: `cce94f3a93e55fb22f15cf73fe39de6241f67a11`
-- Current observed `development` HEAD: `bed9fd2f2080f869312f0d7791c8cd110b1a792c`
+- Current observed `development` HEAD: `b1492c57417eb785f23aeda8f03610291b8d3415`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 394 / behind 399; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 395 / behind 400; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1288,3 +1288,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `bb8c4a83612e7d5c1712517d2e20cb124c2a526b`; the latest implementation/test commit was `cce94f3a93e55fb22f15cf73fe39de6241f67a11`. Current observed `development` HEAD was `bed9fd2f2080f869312f0d7791c8cd110b1a792c`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 394 ahead / 399 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
 - Next: continue financial reconciliation/report completeness and commercial lifecycle/approval controls; retain final consolidated tests and Build for the final mission stage.
+
+
+## Branch coordination refresh — 2026-12-22
+
+- Re-read the live GitHub refs after the Stripe webhook hardening. The dedicated feature branch remains at `db32dcf8add4f211715ae7c14097e809f55fa2df` before this metadata-only checkpoint update.
+- `development` advanced independently from the previously observed `bed9fd2f2080f869312f0d7791c8cd110b1a792c` to `b1492c57417eb785f23aeda8f03610291b8d3415`. This is parallel work; this branch has not fetched/rebased/merged it.
+- Current comparison before this checkpoint update: 395 commits ahead / 400 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No work has been pushed to or committed on `main` or `development` by this mission.
+- No implementation files changed in this refresh; no tests were run. Continue on the dedicated feature branch without integrating the independently moving `development` ref.
