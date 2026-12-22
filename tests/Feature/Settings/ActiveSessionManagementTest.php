@@ -90,6 +90,37 @@ class ActiveSessionManagementTest extends TestCase
         ]);
     }
 
+    public function test_session_revocation_rechecks_persisted_disabled_state_after_the_authenticated_user_was_loaded(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $user = User::factory()->create();
+        $targetSessionId = 'session-protected-from-disabled-account';
+        $this->insertSession($targetSessionId, $user->getKey());
+        $reference = hash_hmac('sha256', $targetSessionId, (string) config('app.key'));
+        $disabledAt = now();
+
+        $this->actingAs($user);
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => $disabledAt]);
+
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->delete(route('sessions.destroy', ['reference' => $reference]), [
+                'current_password' => 'password',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('sessions', [
+            'id' => $targetSessionId,
+            'user_id' => $user->getKey(),
+        ]);
+        $this->assertSame(
+            $disabledAt->toDateTimeString(),
+            $user->fresh()->disabled_at?->toDateTimeString(),
+        );
+    }
+
     private function insertSession(string $id, int $userId): void
     {
         DB::table('sessions')->insert([
