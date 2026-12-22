@@ -205,6 +205,7 @@ final class DataExportService
                 'financial_budgets',
                 'financial_exchange_rates',
                 'financial_bank_transactions',
+                'financial_bank_reconciliation_runs',
                 'workspace_bundle',
             ]);
         }
@@ -286,6 +287,7 @@ final class DataExportService
             'financial_exchange_rates' => ['base_currency', 'quote_currency', 'source'],
             'financial_cheques' => ['direction', 'currency'],
             'financial_bank_transactions' => ['currency'],
+            'financial_bank_reconciliation_runs' => ['currency'],
             default => [],
         };
         $resourceFilters = [];
@@ -313,6 +315,11 @@ final class DataExportService
             && isset($filters['status'])
             && ! in_array($filters['status'], ['unmatched', 'matched', 'ignored'], true)) {
             throw ValidationException::withMessages(['status' => 'وضعیت تطبیق تراکنش بانکی معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_bank_reconciliation_runs'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['closed_balanced', 'closed_with_discrepancy'], true)) {
+            throw ValidationException::withMessages(['status' => 'نتیجه بستن دوره بانکی معتبر نیست.']);
         }
 
         if (array_key_exists('is_active', $filters)) {
