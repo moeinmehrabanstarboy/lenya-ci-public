@@ -1258,6 +1258,7 @@ final class WorkspaceIndustryWorkflowService
         $distributionFulfilment = null;
         $foodRetailAnalytics = null;
         $printAnalytics = null;
+        $cateringAnalytics = null;
 
         if ($definition['key'] === 'food_retail') {
             $expiryToday = $today->toDateString();
@@ -1450,6 +1451,75 @@ final class WorkspaceIndustryWorkflowService
                 $printAnalytics['byColorMode'][$colorMode]['jobs']++;
                 $printAnalytics['byColorMode'][$colorMode]['copies'] += $copies;
                 $printAnalytics['byColorMode'][$colorMode]['pageImpressions'] += $pageImpressions;
+            }
+        }
+
+        if ($definition['key'] === 'catering_service') {
+            $cateringAnalytics = [
+                'totalOrders' => 0,
+                'pastIncompleteEvents' => 0,
+                'upcoming7Days' => 0,
+                'upcoming8To30Days' => 0,
+                'missingEventDate' => 0,
+                'invalidEventDate' => 0,
+                'missingFoodSafetyReference' => 0,
+                'guestCountTotal' => 0,
+                'invalidGuestCount' => 0,
+            ];
+
+            $cateringRows = (clone $baseQuery)
+                ->where('record_type', 'catering_order')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->event_date as event_date',
+                    'details->guest_count as guest_count',
+                    'details->food_safety_check_reference as food_safety_check_reference',
+                ]);
+
+            foreach ($cateringRows as $cateringRow) {
+                $cateringAnalytics['totalOrders']++;
+                $status = (string) $cateringRow->status;
+                $isCancelled = $status === 'cancelled';
+
+                if (! $isCancelled && trim((string) ($cateringRow->food_safety_check_reference ?? '')) === '') {
+                    $cateringAnalytics['missingFoodSafetyReference']++;
+                }
+
+                $eventDate = trim((string) ($cateringRow->event_date ?? ''));
+                if ($eventDate === '') {
+                    $cateringAnalytics['missingEventDate']++;
+                } else {
+                    try {
+                        $eventOn = CarbonImmutable::parse($eventDate)->startOfDay();
+                        $isTerminal = in_array($status, ['completed', 'cancelled'], true);
+                        if (! $isTerminal && $eventOn->lt($today)) {
+                            $cateringAnalytics['pastIncompleteEvents']++;
+                        } elseif (
+                            ! $isTerminal
+                            && $eventOn->gte($today)
+                            && $eventOn->lte($today->addDays(7))
+                        ) {
+                            $cateringAnalytics['upcoming7Days']++;
+                        } elseif (
+                            ! $isTerminal
+                            && $eventOn->gt($today->addDays(7))
+                            && $eventOn->lte($today->addDays(30))
+                        ) {
+                            $cateringAnalytics['upcoming8To30Days']++;
+                        }
+                    } catch (\Throwable) {
+                        $cateringAnalytics['invalidEventDate']++;
+                    }
+                }
+
+                $rawGuests = trim((string) ($cateringRow->guest_count ?? ''));
+                if (! ctype_digit($rawGuests) || (int) $rawGuests < 1 || (int) $rawGuests > 100000) {
+                    $cateringAnalytics['invalidGuestCount']++;
+                    continue;
+                }
+
+                $cateringAnalytics['guestCountTotal'] += (int) $rawGuests;
             }
         }
 
@@ -1698,6 +1768,7 @@ final class WorkspaceIndustryWorkflowService
             'distributionFulfilment' => $distributionFulfilment,
             'foodRetailAnalytics' => $foodRetailAnalytics,
             'printAnalytics' => $printAnalytics,
+            'cateringAnalytics' => $cateringAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
