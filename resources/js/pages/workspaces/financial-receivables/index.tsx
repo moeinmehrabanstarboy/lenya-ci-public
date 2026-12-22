@@ -61,12 +61,6 @@ type Props = {
 const key = () =>
     globalThis.crypto?.randomUUID?.() ??
     'receive-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-const labels: Record<string, string> = {
-    open: 'باز',
-    partially_paid: 'پرداخت جزئی',
-    paid: 'تسویه‌شده',
-};
-
 export default function FinancialReceivablesPage() {
     const props = usePage().props as unknown as Props;
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
@@ -327,7 +321,13 @@ export default function FinancialReceivablesPage() {
                             // The server accepted the receipt; cleanup is best-effort.
                         }
                     }
-                    setNotice('دریافت و سند تسویه ثبت شد.');
+                    setNotice(
+                        translate(
+                            locale,
+                            'financialPayment.receivable.received',
+                            { number: item.number },
+                        ),
+                    );
                     setPaymentErrors((current) => {
                         const next = { ...current };
                         delete next[item.id];
@@ -343,7 +343,10 @@ export default function FinancialReceivablesPage() {
                         [item.id]: serverErrors as Record<string, string>,
                     }));
                     setNotice(
-                        'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
+                        translate(
+                            locale,
+                            'financialPayment.receivable.receiveFailed',
+                        ),
                     );
                     const firstInvalid = fields.find(
                         (field) =>
@@ -482,7 +485,13 @@ export default function FinancialReceivablesPage() {
                                     </p>
                                 </div>
                                 <span className="rounded-full border px-3 py-1 text-xs">
-                                    {labels[item.status] ?? item.status}
+                                    {translate(
+                                        locale,
+                                        'financialPayment.receivable.status.' +
+                                            (item.status === 'partially_paid'
+                                                ? 'partiallyPaid'
+                                                : item.status),
+                                    )}
                                 </span>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-3">
@@ -736,8 +745,14 @@ export default function FinancialReceivablesPage() {
                                         className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
                                     >
                                         {busy === item.id
-                                            ? 'در حال ثبت…'
-                                            : 'ثبت دریافت'}
+                                            ? translate(
+                                                  locale,
+                                                  'financialPayment.action.receiving',
+                                              )
+                                            : translate(
+                                                  locale,
+                                                  'financialPayment.action.receive',
+                                              )}
                                     </button>
                                 </div>
                             )}
