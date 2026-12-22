@@ -511,7 +511,6 @@ export default function CreateBusinessWorkspace() {
                 },
             });
         }
-    }
 
     function FieldRow({ children }: { children: ReactNode }) {
         return <div className="grid gap-4 sm:grid-cols-2">{children}</div>;
