@@ -124,6 +124,122 @@ class BuildFinancialReport
             ->values()
             ->all();
 
+        // Advanced double-entry journals are stored as ledger_entries.type=journal,
+        // not as legacy income/expense transactions. Aggregate their P&L lines
+        // using each account's normal side; reversals naturally reduce the
+        // balance because their ledger lines are posted on the opposite side.
+        $journalAccountQuery = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id')
+                    ->on('entries.id', '=', 'lines.ledger_entry_id');
+            })
+            ->join('financial_chart_accounts as accounts', function ($join): void {
+                $join->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id')
+                    ->on('accounts.id', '=', 'lines.chart_account_id');
+            })
+            ->leftJoin('ledger_entries as original', function ($join): void {
+                $join->on('original.tenant_id', '=', 'entries.tenant_id')
+                    ->on('original.workspace_id', '=', 'entries.workspace_id')
+                    ->on('original.id', '=', 'entries.reversal_of_id');
+            })
+            ->where('entries.tenant_id', $tenant->getKey())
+            ->whereIn('entries.workspace_id', $workspaceIds)
+            ->whereIn('accounts.account_type', ['income', 'expense'])
+            ->where(function ($query): void {
+                $query->where('entries.type', 'journal')
+                    ->orWhere(function ($reversal): void {
+                        $reversal->where('entries.type', 'reversal')
+                            ->where('original.type', 'journal');
+                    });
+            });
+
+        $applyFilters($journalAccountQuery);
+
+        $journalAccounts = $journalAccountQuery
+            ->select([
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+                'accounts.account_type as type',
+                'accounts.normal_side',
+                'entries.currency',
+            ])
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN accounts.normal_side = 'credit' AND lines.side = 'credit' THEN lines.amount
+                        WHEN accounts.normal_side = 'credit' AND lines.side = 'debit' THEN -lines.amount
+                        WHEN accounts.normal_side = 'debit' AND lines.side = 'debit' THEN lines.amount
+                        WHEN accounts.normal_side = 'debit' AND lines.side = 'credit' THEN -lines.amount
+                        ELSE 0
+                    END
+                ) AS total
+            ")
+            ->groupBy(
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+                'accounts.account_type',
+                'accounts.normal_side',
+                'entries.currency',
+            )
+            ->orderBy('accounts.account_type')
+            ->orderBy('accounts.code')
+            ->orderBy('entries.currency')
+            ->get()
+            ->map(fn ($row): array => [
+                'id' => (int) $row->id,
+                'code' => (string) $row->code,
+                'name' => (string) $row->name,
+                'type' => (string) $row->type,
+                'currency' => (string) $row->currency,
+                'total' => Decimal::add('0.0000', (string) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        // Keep the legacy transaction summary intact, then add only journal
+        // and journal-reversal balances. This avoids counting legacy
+        // income/expense entries twice while bringing advanced P&L postings in.
+        $summaryByCurrency = [];
+        foreach ($summary as $row) {
+            $summaryByCurrency[$row['currency']] = $row;
+        }
+
+        foreach ($journalAccounts as $row) {
+            $currency = $row['currency'];
+            $summaryByCurrency[$currency] ??= [
+                'currency' => $currency,
+                'incomeTotal' => '0.0000',
+                'expenseTotal' => '0.0000',
+                'netTotal' => '0.0000',
+            ];
+
+            if ($row['type'] === 'income') {
+                $summaryByCurrency[$currency]['incomeTotal'] = Decimal::add(
+                    $summaryByCurrency[$currency]['incomeTotal'],
+                    $row['total'],
+                );
+            } else {
+                $summaryByCurrency[$currency]['expenseTotal'] = Decimal::add(
+                    $summaryByCurrency[$currency]['expenseTotal'],
+                    $row['total'],
+                );
+            }
+        }
+
+        foreach ($summaryByCurrency as $currency => $row) {
+            $summaryByCurrency[$currency]['netTotal'] = Decimal::subtract(
+                $row['incomeTotal'],
+                $row['expenseTotal'],
+            );
+        }
+
+        ksort($summaryByCurrency);
+        $summary = array_values($summaryByCurrency);
+
         $categoryQuery = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.tenant_id', '=', 'lines.tenant_id')
@@ -191,6 +307,7 @@ class BuildFinancialReport
         return [
             'summary' => $summary,
             'categories' => $categories,
+            'chartAccounts' => $journalAccounts,
         ];
     }
 }
