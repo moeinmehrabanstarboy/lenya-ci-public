@@ -167,6 +167,19 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ],
         ]);
 
+        $retentionRuns = app(\\App\\Services\\PlatformAdmin\\RecordRetentionRunStatus::class);
+        $trackingRun = $retentionRuns->start('growth_tracking_events', true, 365, 1000);
+        $retentionRuns->complete($trackingRun, 1, 1, 0);
+
+        $mediaRun = $retentionRuns->start('growth_media_assets', false, null, 100);
+        $retentionRuns->fail(
+            $mediaRun,
+            new \\RuntimeException('Private media path must not be exposed in platform dashboard.'),
+            3,
+            1,
+            0,
+        );
+
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
         $growth = $metrics['growth_retention'];
 
@@ -191,6 +204,19 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertArrayNotHasKey('visitor_key', $growth['tracking']);
         $this->assertArrayNotHasKey('path', $growth['media']);
         $this->assertArrayNotHasKey('sha256', $growth['media']);
+
+        $trackingRunSummary = $metrics['retention_runs']['tracking'];
+        $this->assertSame('succeeded', $trackingRunSummary['last_run_status']);
+        $this->assertSame('dry_run', $trackingRunSummary['last_run_mode']);
+        $this->assertSame(1, $trackingRunSummary['last_run_affected_count']);
+        $this->assertNotNull($trackingRunSummary['last_success_at']);
+
+        $mediaRunSummary = $metrics['retention_runs']['media'];
+        $this->assertSame('failed', $mediaRunSummary['last_run_status']);
+        $this->assertSame('RuntimeException', $mediaRunSummary['last_failure_type']);
+        $this->assertSame(3, $mediaRunSummary['last_run_selected_count']);
+        $this->assertArrayNotHasKey('last_failure_message', $mediaRunSummary);
+        $this->assertArrayNotHasKey('path', $mediaRunSummary);
 
         $this->travelBack();
     }
