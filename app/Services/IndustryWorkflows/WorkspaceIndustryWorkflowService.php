@@ -2551,19 +2551,24 @@ final class WorkspaceIndustryWorkflowService
         if ($domain === 'sports_facility' && $recordType === 'membership') {
             $memberReference = trim((string) ($details['member_reference'] ?? ''));
 
-            if ($memberReference !== '' && IndustryWorkflowItem::query()
+            $duplicateMemberReference = $memberReference !== '' && IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'sports_facility')
                 ->where('record_type', 'membership')
-                ->where('details->member_reference', $memberReference)
                 ->when(
                     $excludeItemId !== null,
                     static fn ($query) => $query->where('id', '<>', $excludeItemId),
                 )
                 ->lockForUpdate()
-                ->exists()) {
+                ->get(['details'])
+                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
+                    Str::lower(trim((string) ($existing->details['member_reference'] ?? '')))
+                    === Str::lower($memberReference)
+                );
+
+            if ($duplicateMemberReference) {
                 throw ValidationException::withMessages([
                     'details.member_reference' => 'شناسه عضویت در این شعبه قبلاً ثبت شده است.',
                 ]);
@@ -2573,19 +2578,24 @@ final class WorkspaceIndustryWorkflowService
         if ($domain === 'sports_facility' && $recordType === 'facility_booking') {
             $bookingReference = trim((string) ($details['booking_reference'] ?? ''));
 
-            if ($bookingReference !== '' && IndustryWorkflowItem::query()
+            $duplicateBookingReference = $bookingReference !== '' && IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'sports_facility')
                 ->where('record_type', 'facility_booking')
-                ->where('details->booking_reference', $bookingReference)
                 ->when(
                     $excludeItemId !== null,
                     static fn ($query) => $query->where('id', '<>', $excludeItemId),
                 )
                 ->lockForUpdate()
-                ->exists()) {
+                ->get(['details'])
+                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
+                    Str::lower(trim((string) ($existing->details['booking_reference'] ?? '')))
+                    === Str::lower($bookingReference)
+                );
+
+            if ($duplicateBookingReference) {
                 throw ValidationException::withMessages([
                     'details.booking_reference' => 'مرجع رزرو ورزشی در این شعبه قبلاً ثبت شده است.',
                 ]);
