@@ -2370,6 +2370,31 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $bookingCapacity = isset($booking->details['capacity'])
+                ? (int) $booking->details['capacity']
+                : null;
+            if ($bookingCapacity !== null) {
+                $existingAttendanceCount = IndustryWorkflowItem::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->getKey())
+                    ->where('domain_key', 'sports_facility')
+                    ->where('record_type', 'attendance_entry')
+                    ->lockForUpdate()
+                    ->get(['details'])
+                    ->filter(static fn (IndustryWorkflowItem $entry): bool =>
+                        Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
+                        === Str::lower($bookingReference)
+                    )
+                    ->count();
+
+                if ($existingAttendanceCount >= $bookingCapacity) {
+                    throw ValidationException::withMessages([
+                        'details.booking_reference' => 'ظرفیت رزرو تکمیل شده است و ثبت حضور عضو دیگری مجاز نیست.',
+                    ]);
+                }
+            }
+
             if (
                 ! $booking->scheduled_at
                 || CarbonImmutable::parse((string) $booking->scheduled_at)->toDateString()
