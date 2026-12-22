@@ -159,7 +159,7 @@ class PostFinancialJournalEntry
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereIn('id', $accountIds)
-                ->get(['id', 'financial_account_id', 'financial_category_id'])
+                ->get(['id', 'financial_account_id', 'financial_category_id', 'account_type', 'normal_side'])
                 ->keyBy('id');
 
             if ($initialMappings->count() !== $accountIds->count()) {
@@ -195,18 +195,72 @@ class PostFinancialJournalEntry
                 ->where('is_active', true)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id', 'financial_account_id', 'financial_category_id'])
+                ->get(['id', 'financial_account_id', 'financial_category_id', 'account_type', 'normal_side'])
                 ->keyBy('id');
 
             if ($accounts->count() !== $accountIds->count()) {
                 throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های سند غیرفعال یا خارج از فضای کاری است.']);
             }
 
+            $categoryIds = $accounts
+                ->pluck('financial_category_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $categories = $categoryIds->isEmpty()
+                ? collect()
+                : DB::table('financial_categories')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereIn('id', $categoryIds)
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(['id', 'type'])
+                    ->keyBy('id');
+
+            if ($categories->count() !== $categoryIds->count()) {
+                throw ValidationException::withMessages([
+                    'lines' => 'دسته مالی متصل به حساب کدینگ غیرفعال یا خارج از فضای کاری است.',
+                ]);
+            }
+
             foreach ($accounts as $chartAccount) {
                 $initial = $initialMappings[$chartAccount->id];
                 if ((int) ($chartAccount->financial_account_id ?? 0) !== (int) ($initial->financial_account_id ?? 0)
-                    || (int) ($chartAccount->financial_category_id ?? 0) !== (int) ($initial->financial_category_id ?? 0)) {
-                    throw ValidationException::withMessages(['lines' => 'نگاشت حساب مالی یا دسته‌بندی هنگام ثبت سند تغییر کرده است؛ درخواست را دوباره ارسال کنید.']);
+                    || (int) ($chartAccount->financial_category_id ?? 0) !== (int) ($initial->financial_category_id ?? 0)
+                    || (string) $chartAccount->account_type !== (string) $initial->account_type
+                    || (string) $chartAccount->normal_side !== (string) $initial->normal_side) {
+                    throw ValidationException::withMessages(['lines' => 'نگاشت حساب مالی، دسته‌بندی یا ماهیت کدینگ هنگام ثبت سند تغییر کرده است؛ درخواست را دوباره ارسال کنید.']);
+                }
+
+                $financialAccountId = $chartAccount->financial_account_id === null
+                    ? null
+                    : (int) $chartAccount->financial_account_id;
+                $financialCategoryId = $chartAccount->financial_category_id === null
+                    ? null
+                    : (int) $chartAccount->financial_category_id;
+
+                if ($financialAccountId !== null && $financialCategoryId !== null) {
+                    throw ValidationException::withMessages([
+                        'lines' => 'یک حساب کدینگ نمی‌تواند هم‌زمان به حساب مالی و دسته درآمد/هزینه متصل باشد.',
+                    ]);
+                }
+
+                if ($financialCategoryId !== null) {
+                    $category = $categories[$financialCategoryId];
+                    $expectedNormalSide = $category->type === 'income' ? 'credit' : 'debit';
+
+                    if (! in_array($category->type, ['income', 'expense'], true)
+                        || $chartAccount->account_type !== $category->type
+                        || $chartAccount->normal_side !== $expectedNormalSide) {
+                        throw ValidationException::withMessages([
+                            'lines' => 'نوع و سمت عادی حساب کدینگ باید با دسته درآمد یا هزینه متصل یکسان باشد.',
+                        ]);
+                    }
                 }
             }
 
