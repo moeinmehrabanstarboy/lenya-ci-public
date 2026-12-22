@@ -6370,8 +6370,10 @@ export default function OperationsLivePage({
                                                             ثبت دریافت و وزن
                                                             محموله
                                                         </summary>
-                                                        <div id={`purchase-receipt-${row.id}`}
-                                                        className="mt-3 space-y-3">
+                                                        <div
+                                                            id={`purchase-receipt-${row.id}`}
+                                                            className="mt-3 space-y-3"
+                                                        >
                                                             {orderLines(
                                                                 row.id,
                                                             ).map((line) => {
@@ -6462,34 +6464,111 @@ export default function OperationsLivePage({
                                                                                 <SelectField
                                                                                     id={`receipt-${line.id}-method`}
                                                                                     label="روش وزن‌کشی"
-                                                                                    value={weightMethod}
-                                                                                    onChange={(v) => {
-                                                                                        set(prefix + '_method', v);
-                                                                                        set(prefix + '_quantity', '');
-                                                                                        ['method', 'unit', 'gross', 'tare', 'net'].forEach((field) =>
-                                                                                            clearOperationFieldError(fieldPrefix + field, 'receipt_' + line.id + '_' + field),
+                                                                                    value={
+                                                                                        weightMethod
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        v,
+                                                                                    ) => {
+                                                                                        set(
+                                                                                            prefix +
+                                                                                                '_method',
+                                                                                            v,
+                                                                                        );
+                                                                                        set(
+                                                                                            prefix +
+                                                                                                '_quantity',
+                                                                                            '',
+                                                                                        );
+                                                                                        [
+                                                                                            'method',
+                                                                                            'unit',
+                                                                                            'gross',
+                                                                                            'tare',
+                                                                                            'net',
+                                                                                        ].forEach(
+                                                                                            (
+                                                                                                field,
+                                                                                            ) =>
+                                                                                                clearOperationFieldError(
+                                                                                                    fieldPrefix +
+                                                                                                        field,
+                                                                                                    'receipt_' +
+                                                                                                        line.id +
+                                                                                                        '_' +
+                                                                                                        field,
+                                                                                                ),
                                                                                         );
                                                                                     }}
-                                                                                    onBlur={() => operationsValidation.validateField(fieldPrefix + 'method')}
-                                                                                    error={operationFieldError(fieldPrefix + 'method', 'receipt_' + line.id + '_method')}
+                                                                                    onBlur={() =>
+                                                                                        operationsValidation.validateField(
+                                                                                            fieldPrefix +
+                                                                                                'method',
+                                                                                        )
+                                                                                    }
+                                                                                    error={operationFieldError(
+                                                                                        fieldPrefix +
+                                                                                            'method',
+                                                                                        'receipt_' +
+                                                                                            line.id +
+                                                                                            '_method',
+                                                                                    )}
                                                                                     options={[
-                                                                                        { value: '', label: 'ورود مقدار عادی' },
-                                                                                        { value: 'gross_tare', label: 'ناخالص و وزن ظرف' },
-                                                                                        { value: 'net', label: 'وزن خالص' },
+                                                                                        {
+                                                                                            value: '',
+                                                                                            label: 'ورود مقدار عادی',
+                                                                                        },
+                                                                                        {
+                                                                                            value: 'gross_tare',
+                                                                                            label: 'ناخالص و وزن ظرف',
+                                                                                        },
+                                                                                        {
+                                                                                            value: 'net',
+                                                                                            label: 'وزن خالص',
+                                                                                        },
                                                                                     ]}
                                                                                 />
                                                                                 {weightMethod ? (
                                                                                     <SelectField
                                                                                         id={`receipt-${line.id}-unit`}
                                                                                         label="واحد وزن"
-                                                                                        value={val(prefix + '_unit', productUnit)}
-                                                                                        onChange={(v) => {
-                                                                                            set(prefix + '_unit', v);
-                                                                                            clearOperationFieldError(fieldPrefix + 'unit', 'receipt_' + line.id + '_unit');
+                                                                                        value={val(
+                                                                                            prefix +
+                                                                                                '_unit',
+                                                                                            productUnit,
+                                                                                        )}
+                                                                                        onChange={(
+                                                                                            v,
+                                                                                        ) => {
+                                                                                            set(
+                                                                                                prefix +
+                                                                                                    '_unit',
+                                                                                                v,
+                                                                                            );
+                                                                                            clearOperationFieldError(
+                                                                                                fieldPrefix +
+                                                                                                    'unit',
+                                                                                                'receipt_' +
+                                                                                                    line.id +
+                                                                                                    '_unit',
+                                                                                            );
                                                                                         }}
-                                                                                        onBlur={() => operationsValidation.validateField(fieldPrefix + 'unit')}
-                                                                                        error={operationFieldError(fieldPrefix + 'unit', 'receipt_' + line.id + '_unit')}
-                                                                                        options={unitOptions}
+                                                                                        onBlur={() =>
+                                                                                            operationsValidation.validateField(
+                                                                                                fieldPrefix +
+                                                                                                    'unit',
+                                                                                            )
+                                                                                        }
+                                                                                        error={operationFieldError(
+                                                                                            fieldPrefix +
+                                                                                                'unit',
+                                                                                            'receipt_' +
+                                                                                                line.id +
+                                                                                                '_unit',
+                                                                                        )}
+                                                                                        options={
+                                                                                            unitOptions
+                                                                                        }
                                                                                         required
                                                                                     />
                                                                                 ) : null}
@@ -6500,30 +6579,86 @@ export default function OperationsLivePage({
                                                                                             id={`receipt-${line.id}-gross`}
                                                                                             label="وزن ناخالص"
                                                                                             type="number"
-                                                                                            min={0.0001}
+                                                                                            min={
+                                                                                                0.0001
+                                                                                            }
                                                                                             step="any"
-                                                                                            value={val(prefix + '_gross')}
-                                                                                            onChange={(v) => {
-                                                                                                set(prefix + '_gross', v);
-                                                                                                clearOperationFieldError(fieldPrefix + 'gross', 'receipt_' + line.id + '_gross');
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_gross',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) => {
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_gross',
+                                                                                                    v,
+                                                                                                );
+                                                                                                clearOperationFieldError(
+                                                                                                    fieldPrefix +
+                                                                                                        'gross',
+                                                                                                    'receipt_' +
+                                                                                                        line.id +
+                                                                                                        '_gross',
+                                                                                                );
                                                                                             }}
-                                                                                            onBlur={() => operationsValidation.validateField(fieldPrefix + 'gross')}
-                                                                                            error={operationFieldError(fieldPrefix + 'gross', 'receipt_' + line.id + '_gross')}
+                                                                                            onBlur={() =>
+                                                                                                operationsValidation.validateField(
+                                                                                                    fieldPrefix +
+                                                                                                        'gross',
+                                                                                                )
+                                                                                            }
+                                                                                            error={operationFieldError(
+                                                                                                fieldPrefix +
+                                                                                                    'gross',
+                                                                                                'receipt_' +
+                                                                                                    line.id +
+                                                                                                    '_gross',
+                                                                                            )}
                                                                                             required
                                                                                         />
                                                                                         <Field
                                                                                             id={`receipt-${line.id}-tare`}
                                                                                             label="وزن ظرف / بسته"
                                                                                             type="number"
-                                                                                            min={0}
+                                                                                            min={
+                                                                                                0
+                                                                                            }
                                                                                             step="any"
-                                                                                            value={val(prefix + '_tare')}
-                                                                                            onChange={(v) => {
-                                                                                                set(prefix + '_tare', v);
-                                                                                                clearOperationFieldError(fieldPrefix + 'tare', 'receipt_' + line.id + '_tare');
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_tare',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) => {
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_tare',
+                                                                                                    v,
+                                                                                                );
+                                                                                                clearOperationFieldError(
+                                                                                                    fieldPrefix +
+                                                                                                        'tare',
+                                                                                                    'receipt_' +
+                                                                                                        line.id +
+                                                                                                        '_tare',
+                                                                                                );
                                                                                             }}
-                                                                                            onBlur={() => operationsValidation.validateField(fieldPrefix + 'tare')}
-                                                                                            error={operationFieldError(fieldPrefix + 'tare', 'receipt_' + line.id + '_tare')}
+                                                                                            onBlur={() =>
+                                                                                                operationsValidation.validateField(
+                                                                                                    fieldPrefix +
+                                                                                                        'tare',
+                                                                                                )
+                                                                                            }
+                                                                                            error={operationFieldError(
+                                                                                                fieldPrefix +
+                                                                                                    'tare',
+                                                                                                'receipt_' +
+                                                                                                    line.id +
+                                                                                                    '_tare',
+                                                                                            )}
                                                                                             required
                                                                                         />
                                                                                     </>
@@ -6534,15 +6669,43 @@ export default function OperationsLivePage({
                                                                                         id={`receipt-${line.id}-net`}
                                                                                         label="وزن خالص"
                                                                                         type="number"
-                                                                                        min={0.0001}
+                                                                                        min={
+                                                                                            0.0001
+                                                                                        }
                                                                                         step="any"
-                                                                                        value={val(prefix + '_net')}
-                                                                                        onChange={(v) => {
-                                                                                            set(prefix + '_net', v);
-                                                                                            clearOperationFieldError(fieldPrefix + 'net', 'receipt_' + line.id + '_net');
+                                                                                        value={val(
+                                                                                            prefix +
+                                                                                                '_net',
+                                                                                        )}
+                                                                                        onChange={(
+                                                                                            v,
+                                                                                        ) => {
+                                                                                            set(
+                                                                                                prefix +
+                                                                                                    '_net',
+                                                                                                v,
+                                                                                            );
+                                                                                            clearOperationFieldError(
+                                                                                                fieldPrefix +
+                                                                                                    'net',
+                                                                                                'receipt_' +
+                                                                                                    line.id +
+                                                                                                    '_net',
+                                                                                            );
                                                                                         }}
-                                                                                        onBlur={() => operationsValidation.validateField(fieldPrefix + 'net')}
-                                                                                        error={operationFieldError(fieldPrefix + 'net', 'receipt_' + line.id + '_net')}
+                                                                                        onBlur={() =>
+                                                                                            operationsValidation.validateField(
+                                                                                                fieldPrefix +
+                                                                                                    'net',
+                                                                                            )
+                                                                                        }
+                                                                                        error={operationFieldError(
+                                                                                            fieldPrefix +
+                                                                                                'net',
+                                                                                            'receipt_' +
+                                                                                                line.id +
+                                                                                                '_net',
+                                                                                        )}
                                                                                         required
                                                                                     />
                                                                                 ) : null}
@@ -6553,15 +6716,44 @@ export default function OperationsLivePage({
                                                                                 id={`receipt-${line.id}-quantity`}
                                                                                 label="مقدار دریافت"
                                                                                 type="number"
-                                                                                min={0}
+                                                                                min={
+                                                                                    0
+                                                                                }
                                                                                 step="any"
-                                                                                value={val(prefix + '_quantity', remaining)}
-                                                                                onChange={(v) => {
-                                                                                    set(prefix + '_quantity', v);
-                                                                                    clearOperationFieldError(fieldPrefix + 'quantity', 'receipt_' + line.id + '_quantity');
+                                                                                value={val(
+                                                                                    prefix +
+                                                                                        '_quantity',
+                                                                                    remaining,
+                                                                                )}
+                                                                                onChange={(
+                                                                                    v,
+                                                                                ) => {
+                                                                                    set(
+                                                                                        prefix +
+                                                                                            '_quantity',
+                                                                                        v,
+                                                                                    );
+                                                                                    clearOperationFieldError(
+                                                                                        fieldPrefix +
+                                                                                            'quantity',
+                                                                                        'receipt_' +
+                                                                                            line.id +
+                                                                                            '_quantity',
+                                                                                    );
                                                                                 }}
-                                                                                onBlur={() => operationsValidation.validateField(fieldPrefix + 'quantity')}
-                                                                                error={operationFieldError(fieldPrefix + 'quantity', 'receipt_' + line.id + '_quantity')}
+                                                                                onBlur={() =>
+                                                                                    operationsValidation.validateField(
+                                                                                        fieldPrefix +
+                                                                                            'quantity',
+                                                                                    )
+                                                                                }
+                                                                                error={operationFieldError(
+                                                                                    fieldPrefix +
+                                                                                        'quantity',
+                                                                                    'receipt_' +
+                                                                                        line.id +
+                                                                                        '_quantity',
+                                                                                )}
                                                                             />
                                                                         ) : (
                                                                             <p className="text-xs text-muted-foreground">
@@ -7096,37 +7288,89 @@ export default function OperationsLivePage({
                                                                     return;
                                                                 }
                                                                 const receiptFieldKeys =
-                                                                        orderLines(row.id).flatMap((line) => {
+                                                                    orderLines(
+                                                                        row.id,
+                                                                    ).flatMap(
+                                                                        (
+                                                                            line,
+                                                                        ) => {
                                                                             const prefix =
                                                                                 'operations.receipt.' +
                                                                                 row.id +
                                                                                 '.' +
                                                                                 line.id +
                                                                                 '.';
-                                                                            const method = val(
-                                                                                'receipt_' + row.id + '_' + line.id + '_method',
-                                                                            );
+                                                                            const method =
+                                                                                val(
+                                                                                    'receipt_' +
+                                                                                        row.id +
+                                                                                        '_' +
+                                                                                        line.id +
+                                                                                        '_method',
+                                                                                );
                                                                             return [
-                                                                                prefix + 'quantity',
-                                                                                prefix + 'method',
-                                                                                ...(method ? [prefix + 'unit'] : []),
-                                                                                ...(method === 'gross_tare'
-                                                                                    ? [prefix + 'gross', prefix + 'tare']
+                                                                                prefix +
+                                                                                    'quantity',
+                                                                                prefix +
+                                                                                    'method',
+                                                                                ...(method
+                                                                                    ? [
+                                                                                          prefix +
+                                                                                              'unit',
+                                                                                      ]
                                                                                     : []),
-                                                                                ...(method === 'net' ? [prefix + 'net'] : []),
+                                                                                ...(method ===
+                                                                                'gross_tare'
+                                                                                    ? [
+                                                                                          prefix +
+                                                                                              'gross',
+                                                                                          prefix +
+                                                                                              'tare',
+                                                                                      ]
+                                                                                    : []),
+                                                                                ...(method ===
+                                                                                'net'
+                                                                                    ? [
+                                                                                          prefix +
+                                                                                              'net',
+                                                                                      ]
+                                                                                    : []),
                                                                             ];
-                                                                        });
-                                                                    const receiptValid = receiptFieldKeys
-                                                                        .map((field) => operationsValidation.validateField(field))
-                                                                        .every(Boolean);
-                                                                    if (!receiptValid) {
-                                                                        setFeedbackType('alert');
-                                                                        setFeedback(translate(locale, 'forms.validation.summary'));
-                                                                        focusOperationFormError('purchase-receipt-' + row.id);
-                                                                        return;
-                                                                    }
+                                                                        },
+                                                                    );
+                                                                const receiptValid =
+                                                                    receiptFieldKeys
+                                                                        .map(
+                                                                            (
+                                                                                field,
+                                                                            ) =>
+                                                                                operationsValidation.validateField(
+                                                                                    field,
+                                                                                ),
+                                                                        )
+                                                                        .every(
+                                                                            Boolean,
+                                                                        );
+                                                                if (
+                                                                    !receiptValid
+                                                                ) {
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        translate(
+                                                                            locale,
+                                                                            'forms.validation.summary',
+                                                                        ),
+                                                                    );
+                                                                    focusOperationFormError(
+                                                                        'purchase-receipt-' +
+                                                                            row.id,
+                                                                    );
+                                                                    return;
+                                                                }
 
-                                                                    const lines =
+                                                                const lines =
                                                                     selections
                                                                         .filter(
                                                                             (
