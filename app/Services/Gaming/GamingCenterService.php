@@ -60,6 +60,29 @@ class GamingCenterService
     {
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($write && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $tenantMembershipExists ? $membershipQuery->first() : null;
+
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
@@ -95,31 +118,8 @@ class GamingCenterService
 
         abort_unless($branch, 404);
 
-        $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($write && DB::transactionLevel() > 0) {
-            $accountQuery->lockForUpdate();
-        }
-        $account = $accountQuery->first(['disabled_at']);
-        $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMembershipQuery = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($shouldLock) {
-            $tenantMembershipQuery->lockForUpdate();
-        }
         $tenantMembershipExists = $accountIsEnabled
             && $tenantMembershipQuery->first(['user_id']) !== null;
-
-        $membershipQuery = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($shouldLock) {
-            $membershipQuery->lockForUpdate();
-        }
-        $membership = $tenantMembershipExists ? $membershipQuery->first() : null;
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات گیم‌نت لازم است.');
