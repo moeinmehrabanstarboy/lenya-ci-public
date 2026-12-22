@@ -139,8 +139,9 @@ class AcceptWorkspaceInvitation
                     'user_id' => $user->getKey(),
                     'role' => 'member',
                     'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
+                        'updated_at' => $timestamp,
+                    ]);
+                }
 
                 if ($existingMembership) {
                     DB::table('workspace_user')

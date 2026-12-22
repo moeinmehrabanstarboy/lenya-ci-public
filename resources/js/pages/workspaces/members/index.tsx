@@ -990,6 +990,7 @@ export default function WorkspaceMembers({
                                         roleForm.errors.permissions
                                     }
                                 />
+                                <div className="flex flex-wrap gap-2">
                                 <Button
                                     type="submit"
                                     disabled={
@@ -998,8 +999,8 @@ export default function WorkspaceMembers({
                                     }
                                 >
                                     {roleForm.processing
-                                        ? 'در حال ایجاد نقش...'
-                                        : 'ایجاد نقش سفارشی'}
+                                        ? 'در حال ذخیره نقش...'
+                                        : editingRoleKey ? 'ذخیره تغییرات نقش' : 'ایجاد نقش سفارشی'}
                                 </Button>
                                 {editingRoleKey && (
                                     <Button type="button" variant="outline" onClick={cancelRoleEdit} disabled={roleForm.processing}>

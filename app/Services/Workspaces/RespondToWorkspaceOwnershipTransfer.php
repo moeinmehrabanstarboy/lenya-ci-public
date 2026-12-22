@@ -170,7 +170,7 @@ class RespondToWorkspaceOwnershipTransfer
                 ->count();
 
             if (
-                || ! $currentOwner
+                ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'
                 || ! $newOwner
