@@ -442,7 +442,7 @@ export default function DataExchangeIndex({
                                     </select>
                                 </label>
                             ) : null}
-                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets', 'financial_balance_items'].includes(exportForm.data.resource_key) ? (
+                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets', 'financial_balance_items', 'financial_accounts'].includes(exportForm.data.resource_key) ? (
                                 <>
                                     {exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? (
                                 <label className="grid gap-1 text-sm">
@@ -489,7 +489,7 @@ export default function DataExchangeIndex({
                                         </label>
                                     ) : null}
                                     <label className="grid gap-1 text-sm">
-                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : (exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? 'ارز دوره تطبیق' : (exportForm.data.resource_key === 'fixed_assets' ? 'ارز دارایی' : 'ارز دفترکل')))}</span>
+                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : (exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? 'ارز دوره تطبیق' : (exportForm.data.resource_key === 'fixed_assets' ? 'ارز دارایی' : (exportForm.data.resource_key === 'financial_accounts' ? 'ارز حساب' : 'ارز دفترکل'))))}</span>
                                         <Input
                                             value={exportForm.data.currency}
                                             onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
