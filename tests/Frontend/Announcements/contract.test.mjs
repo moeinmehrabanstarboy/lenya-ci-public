@@ -125,10 +125,15 @@ void test('individual and bulk announcement reads are guarded and tracked after 
     const [inbox, locale, catalog] = await Promise.all([
         read('../../../resources/js/pages/announcements/index.tsx'),
         read('../../../resources/js/lib/locale.ts'),
-        read('../../../app/Support/PlatformIntelligence/PlatformFeatureCatalog.php'),
+        read(
+            '../../../app/Support/PlatformIntelligence/PlatformFeatureCatalog.php',
+        ),
     ]);
 
-    assert.match(inbox, /function markAnnouncementRead\(item: Announcement\): void/);
+    assert.match(
+        inbox,
+        /function markAnnouncementRead\(item: Announcement\): void/,
+    );
     assert.match(inbox, /function markAllRead\(\): void/);
     assert.match(inbox, /markingAnnouncementId !== null/);
     assert.match(inbox, /aria-busy=\{markingAllRead\}/);
