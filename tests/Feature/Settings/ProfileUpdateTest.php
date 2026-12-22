@@ -457,7 +457,7 @@ class ProfileUpdateTest extends TestCase
     {
         $user = User::factory()->create();
         $request = AccountDeletionRequest::query()->create([
-            'public_id' => (string) Str::uuid(),
+            'public_id' => (string) (string) Str::uuid(),
             'user_id' => $user->getKey(),
             'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
             'reason_code' => 'workspace_data_preservation',
@@ -486,7 +486,7 @@ class ProfileUpdateTest extends TestCase
     {
         $user = User::factory()->create();
         $request = AccountDeletionRequest::query()->create([
-            'public_id' => (string) Str::uuid(),
+            'public_id' => (string) (string) Str::uuid(),
             'user_id' => $user->getKey(),
             'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
             'reason_code' => 'workspace_data_preservation',
