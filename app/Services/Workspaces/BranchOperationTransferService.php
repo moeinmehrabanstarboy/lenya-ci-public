@@ -859,21 +859,47 @@ class BranchOperationTransferService
 
     private function workspaceMembership(Tenant $tenant, Workspace $workspace, User $actor): ?object
     {
-        $hasTenantMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $forUpdate = DB::transactionLevel() > 0;
 
-        if (! $hasTenantMembership) {
+        // Match the branch-member administration lock order after Workspace,
+        // Organization and Branch have been locked by the caller.
+        $accountQuery = DB::table('users')
+            ->where('id', $actor->getKey());
+
+        if ($forUpdate) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        if ($account === null || $account->disabled_at !== null) {
             return null;
         }
 
-        return DB::table('workspace_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+
+        if ($forUpdate) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+
+        if (! $tenantMembershipQuery->first(['user_id'])) {
+            return null;
+        }
+
+        $workspaceMembershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+
+        if ($forUpdate) {
+            $workspaceMembershipQuery->lockForUpdate();
+        }
+
+        return $workspaceMembershipQuery->first(['role']);
     }
 
     private function isOrganizationManager(
@@ -882,7 +908,7 @@ class BranchOperationTransferService
         Organization $organization,
         User $actor,
     ): bool {
-        return DB::table('branch_memberships as membership')
+        $query = DB::table('branch_memberships as membership')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'membership.branch_id')
                     ->on('branches.tenant_id', '=', 'membership.tenant_id')
@@ -893,8 +919,13 @@ class BranchOperationTransferService
             ->where('membership.user_id', $actor->getKey())
             ->where('membership.role', 'organization_manager')
             ->where('membership.status', 'active')
-            ->where('branches.organization_id', $organization->getKey())
-            ->exists();
+            ->where('branches.organization_id', $organization->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first(['membership.id']) !== null;
     }
 
     private function hasBranchRole(
@@ -905,17 +936,22 @@ class BranchOperationTransferService
         User $actor,
         array $roles,
     ): bool {
-        return DB::table('branch_memberships')
+        $query = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
-            ->whereIn('role', $roles)
-            ->exists() || (
-                in_array('organization_manager', $roles, true)
-                && $this->isOrganizationManager($tenant, $workspace, $organization, $actor)
-            );
+            ->whereIn('role', $roles);
+
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first(['id']) !== null || (
+            in_array('organization_manager', $roles, true)
+            && $this->isOrganizationManager($tenant, $workspace, $organization, $actor)
+        );
     }
 
     private function validateItems(
