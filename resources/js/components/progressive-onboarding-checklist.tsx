@@ -85,9 +85,7 @@ export default function ProgressiveOnboardingChecklist() {
     const [message, setMessage] = useState('');
 
     useEffect(() => {
-        if (
-            lastServerStatusesSignature.current === serverStatusesSignature
-        ) {
+        if (lastServerStatusesSignature.current === serverStatusesSignature) {
             return;
         }
 
