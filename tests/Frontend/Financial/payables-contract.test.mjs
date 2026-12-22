@@ -44,9 +44,7 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
     const source = read(
         'resources/js/pages/workspaces/financial-receivables/index.tsx',
     );
-    const service = read(
-        'app/Services/Financial/FinancialDocumentService.php',
-    );
+    const service = read('app/Services/Financial/FinancialDocumentService.php');
     const methodStart = service.indexOf('public function receiveReceivable');
     const nextMethod = service.indexOf(
         '\\n    public function ',
@@ -83,9 +81,5 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
         /where\\('idempotency_key', \\$idempotencyKey\\)/,
     );
     assert.match(receiveMethod, /hash_equals\\(/);
-    assert.match(
-        receiveMethod,
-        /return \\(int\\) \\$existingPayment->id;/,
-    );
+    assert.match(receiveMethod, /return \\(int\\) \\$existingPayment->id;/);
 });
-
