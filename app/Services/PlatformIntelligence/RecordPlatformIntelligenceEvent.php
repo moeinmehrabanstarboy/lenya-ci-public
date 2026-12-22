@@ -170,9 +170,13 @@ final class RecordPlatformIntelligenceEvent
                 $consent = DB::table('users')
                     ->where('id', $userId)
                     ->lockForUpdate()
-                    ->first(['intelligence_analytics_consent_at']);
+                    ->first(['disabled_at', 'intelligence_analytics_consent_at']);
 
-                if ($consent === null || $consent->intelligence_analytics_consent_at === null) {
+                if (
+                    $consent === null
+                    || $consent->disabled_at !== null
+                    || $consent->intelligence_analytics_consent_at === null
+                ) {
                     return false;
                 }
 
