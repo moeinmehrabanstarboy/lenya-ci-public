@@ -3264,3 +3264,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated sports domain spec, feature-gap matrix, roadmap and acceptance matrix. Detailed changed files/status are in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
 - Remaining: resource-conflict tests, membership billing, payroll/commission parity and official edition/manual verification. Next, continue safe source-verified Industry Pack work.
 - \`development\` and \`main\` remain untouched; PR #174 not merged.
+
+
+## Industry Pack — native sports attendance — 2026-12-22
+
+- Work remains only on `feature/lenya-industry-pack-platform`; source HEAD for this increment: `497fa6fbe98213065aa9caaf827258eace9a5c67`.
+- Implemented a privacy-safe `attendance_entry` record for sports facility sessions. Capture is linked to a same-branch checked-in booking and valid member membership/date; the booking date must match, member/booking references are case-insensitively unique, duplicate member attendance is rejected and capacity is enforced during capture and completion.
+- Session completion requires at least one valid attendance entry. Booking details and membership identity/validity cannot be edited after attendance in a way that invalidates the record. Entries are immutable, have generated titles, prohibit contact fields, and CSV excludes the member reference.
+- Added form, server-owned catalog, report allowlist, regression assertions and acceptance criteria; bumped the trusted Industry Pack version to `1.26.3`. Source inventory: 66 Industry Workflow Feature tests, 18 Workflow Catalog Unit tests and 37 Registry Unit tests. These were not executed.
+- No tests, formatting/static/frontend, MySQL, dependency audit, browser or WAMP validation was run. All consolidated testing remains deferred.
+- `development` and `main` remain untouched; PR #174 remains Draft and unmerged; no merge/rebase/cherry-pick/force update.
