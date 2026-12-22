@@ -2,11 +2,14 @@
 
 namespace App\Services\DataExchange;
 
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use Illuminate\Support\Facades\DB;
 
 final class FinancialPayablesExportAdapter implements ExportAdapter
 {
+    public function __construct(private readonly CurrencyPolicy $currencyPolicy) {}
+
     public function key(): string
     {
         return 'financial_payables';
@@ -34,7 +37,9 @@ final class FinancialPayablesExportAdapter implements ExportAdapter
             'total_amount' => 'مبلغ کل',
             'paid_amount' => 'مبلغ پرداخت‌شده',
             'remaining_amount' => 'مانده',
-            'base_total' => 'مبلغ به ارز مبنا',
+            'base_currency' => 'ارز مبنا',
+            'base_total' => 'مبلغ کل به ارز مبنا',
+            'base_remaining_amount' => 'مانده به ارز مبنا',
             'exchange_rate' => 'نرخ تبدیل ثبت‌شده',
             'branch_name' => 'شعبه',
         ];
@@ -52,6 +57,10 @@ final class FinancialPayablesExportAdapter implements ExportAdapter
                 $join->on('branches.id', '=', 'documents.branch_id')
                     ->on('branches.tenant_id', '=', 'documents.tenant_id')
                     ->on('branches.workspace_id', '=', 'documents.workspace_id');
+            })
+            ->leftJoin('organizations', function ($join): void {
+                $join->on('organizations.tenant_id', '=', 'documents.tenant_id')
+                    ->on('organizations.workspace_id', '=', 'documents.workspace_id');
             })
             ->where('documents.tenant_id', $tenantId)
             ->where('documents.workspace_id', $workspaceId)
@@ -79,10 +88,18 @@ final class FinancialPayablesExportAdapter implements ExportAdapter
                 'documents.paid_amount',
                 'documents.base_total',
                 'documents.exchange_rate',
+                'organizations.currency as base_currency',
+                'organizations.currency_precision as base_currency_precision',
+                'organizations.rounding_mode as base_rounding_mode',
                 'branches.name as branch_name',
             ]);
 
         foreach ($query->cursor() as $row) {
+            $remainingAmount = Decimal::subtract(
+                (string) $row->total_amount,
+                (string) $row->paid_amount,
+            );
+
             yield [
                 'document_number' => (string) $row->document_number,
                 'supplier_name' => (string) $row->supplier_name,
@@ -92,14 +109,65 @@ final class FinancialPayablesExportAdapter implements ExportAdapter
                 'currency' => (string) $row->currency,
                 'total_amount' => (string) $row->total_amount,
                 'paid_amount' => (string) $row->paid_amount,
-                'remaining_amount' => Decimal::subtract(
-                    (string) $row->total_amount,
-                    (string) $row->paid_amount,
-                ),
-                'base_total' => (string) $row->base_total,
+                'remaining_amount' => $remainingAmount,
+                'base_currency' => $row->base_currency === null ? '' : strtoupper((string) $row->base_currency),
+                'base_total' => $row->base_total === null ? '' : (string) $row->base_total,
+                'base_remaining_amount' => $this->baseRemainingAmount(
+                    $row,
+                    $remainingAmount,
+                ) ?? '',
                 'exchange_rate' => $row->exchange_rate === null ? '' : (string) $row->exchange_rate,
                 'branch_name' => $row->branch_name,
             ];
         }
     }
+    /**
+     * Revalue only from the document's own immutable rate/base-total snapshot.
+     * Same-currency legacy rows are safe at 1:1; old foreign rows without a
+     * historical conversion remain blank instead of using today's rate.
+     */
+    private function baseRemainingAmount(object $row, string $remainingAmount): ?string
+    {
+        $baseCurrency = strtoupper((string) ($row->base_currency ?? ''));
+        $documentCurrency = strtoupper((string) $row->currency);
+
+        if ($baseCurrency === '') {
+            return null;
+        }
+
+        $precision = $row->base_currency_precision !== null
+            ? (int) $row->base_currency_precision
+            : $this->currencyPolicy->precision($baseCurrency);
+        $roundingMode = is_string($row->base_rounding_mode) && $row->base_rounding_mode !== ''
+            ? $row->base_rounding_mode
+            : 'half_up';
+
+        if ($documentCurrency === $baseCurrency) {
+            return $this->currencyPolicy->toBase($remainingAmount, '1.0000', $precision, $roundingMode);
+        }
+
+        if ($row->exchange_rate !== null && Decimal::compare((string) $row->exchange_rate, '0') > 0) {
+            return $this->currencyPolicy->toBase(
+                $remainingAmount,
+                (string) $row->exchange_rate,
+                $precision,
+                $roundingMode,
+            );
+        }
+
+        if ($row->base_total !== null && Decimal::compare((string) $row->total_amount, '0') > 0) {
+            return $this->currencyPolicy->normalize(
+                Decimal::multiplyDivide(
+                    (string) $row->base_total,
+                    $remainingAmount,
+                    (string) $row->total_amount,
+                ),
+                $precision,
+                $roundingMode,
+            );
+        }
+
+        return null;
+    }
+
 }
