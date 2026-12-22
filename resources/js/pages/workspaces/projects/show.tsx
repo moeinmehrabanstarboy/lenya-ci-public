@@ -509,12 +509,13 @@ function sendConfirmed(
     prefix: string,
     featureKey: string,
     confirmMessage: string,
+    body: Record<string, unknown> = {},
 ): void {
     if (!window.confirm(confirmMessage)) return;
 
     router.post(
         url,
-        { idempotency_key: key(prefix) },
+        { ...body, idempotency_key: key(prefix) },
         {
             preserveScroll: true,
             onSuccess: () => recordPlatformFeatureUse('projects', featureKey),
@@ -3060,6 +3061,10 @@ export default function ProjectShow() {
                                                     'projects.confirm.approveStageWeights',
                                                     { project: project.title },
                                                 ),
+                                                {
+                                                    wbs_revision_id:
+                                                        draftWbsRevision?.id,
+                                                },
                                             )
                                         }
                                     >
