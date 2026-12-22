@@ -1282,6 +1282,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.action': 'دریافت فایل داده‌های حساب',
         'privacy.export.scope':
             'برای محافظت از دیگر اعضا، محتوای مکالمات AI، سوابق مشترک مالی و عملیاتی، جزئیات رویدادهای ممیزی و اطلاعات ورود یا بازیابی امنیتی در این خروجی قرار نمی‌گیرند.',
+        'privacy.sessions.title': 'نشست‌ها و بازیابی حساب',
+        'privacy.sessions.description': 'دستگاه‌های واردشده، نشست‌های فعال، تغییر رمز عبور، احراز هویت دومرحله‌ای و کلیدهای عبور را در تنظیمات امنیت بررسی و مدیریت کنید.',
+        'privacy.sessions.action': 'مدیریت امنیت و نشست‌ها',
+        'privacy.account.title': 'اطلاعات حساب و حذف داده',
+        'privacy.account.description': 'اطلاعات پروفایل و وضعیت امکان حذف حساب را بررسی کنید. حذف فیزیکی فقط در صورت تعیین تکلیف سابقه مالکیت و عضویت‌ها در دسترس است.',
+        'privacy.account.action': 'مشاهده تنظیمات حساب',
         'privacy.disableNotice':
             'با خاموش‌کردن این گزینه، رویدادهای تحلیلی قبلی همین حساب حذف می‌شوند و رویداد جدیدی برای آن ثبت نمی‌شود. اطلاعات عملیاتی فضای کاری، سوابق مالی، اشتراک‌ها و مکالمات شعله جزو این حذف نیستند.',
         'feedback.page.title': 'بازخورد محصول لنیا',
@@ -3224,6 +3230,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.action': 'Download account data',
         'privacy.export.scope':
             'To protect other members, this export excludes AI conversation content, shared financial and operational records, audit-event details, and sign-in or security recovery secrets.',
+        'privacy.sessions.title': 'Sessions and account recovery',
+        'privacy.sessions.description': 'Review signed-in devices and active sessions, change your password, and manage two-factor authentication and passkeys in security settings.',
+        'privacy.sessions.action': 'Manage security and sessions',
+        'privacy.account.title': 'Account information and data deletion',
+        'privacy.account.description': 'Review your profile information and account deletion eligibility. Permanent deletion is available only when ownership and membership history can be safely resolved.',
+        'privacy.account.action': 'View account settings',
         'privacy.disableNotice':
             'When this option is turned off, existing analytics events for this account are deleted and no new events are recorded. Workspace operational data, financial records, subscriptions, and Flame conversations are not part of this deletion.',
         'feedback.page.title': 'Lenya product feedback',
@@ -5000,6 +5012,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.action': '下载账户数据',
         'privacy.export.scope':
             '为保护其他成员，此导出不包含 AI 对话内容、共享财务和运营记录、审计事件详情以及登录或安全恢复机密。',
+        'privacy.sessions.title': '会话与账户恢复',
+        'privacy.sessions.description': '在安全设置中查看已登录设备和活动会话、更改密码，并管理双重身份验证和通行密钥。',
+        'privacy.sessions.action': '管理安全与会话',
+        'privacy.account.title': '账户信息与数据删除',
+        'privacy.account.description': '查看个人资料信息和账户删除资格。只有在所有权及成员关系历史得到妥善处理后，才可永久删除账户。',
+        'privacy.account.action': '查看账户设置',
         'privacy.disableNotice':
             '关闭此选项后，将删除此账户已有的分析事件，并停止记录新事件。工作区运营数据、财务记录、订阅和 Flame 对话不属于此次删除范围。',
         'feedback.page.title': 'Lenya 产品反馈',
@@ -6957,6 +6975,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.action': 'Télécharger les données du compte',
         'privacy.export.scope':
             'Pour protéger les autres membres, cet export exclut le contenu des conversations IA, les données financières et opérationnelles partagées, les détails des événements d’audit et les secrets de connexion ou de récupération.',
+        'privacy.sessions.title': 'Sessions et récupération du compte',
+        'privacy.sessions.description': 'Consultez les appareils connectés et les sessions actives, modifiez votre mot de passe et gérez l’authentification à deux facteurs et les clés d’accès dans les paramètres de sécurité.',
+        'privacy.sessions.action': 'Gérer la sécurité et les sessions',
+        'privacy.account.title': 'Informations du compte et suppression des données',
+        'privacy.account.description': 'Consultez les informations de votre profil et l’éligibilité à la suppression du compte. La suppression définitive n’est possible que si l’historique de propriété et d’adhésion peut être traité en toute sécurité.',
+        'privacy.account.action': 'Afficher les paramètres du compte',
         'privacy.disableNotice':
             'La désactivation de cette option supprime les événements analytiques existants de ce compte et arrête tout nouvel enregistrement. Les données opérationnelles de l’espace, les données financières, les abonnements et les conversations Flame ne sont pas concernés.',
         'feedback.page.title': 'Retour sur le produit Lenya',
@@ -8978,6 +9002,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.action': 'Скачать данные аккаунта',
         'privacy.export.scope':
             'Для защиты других участников экспорт не включает содержимое AI-разговоров, общие финансовые и операционные записи, подробности аудита и секреты входа или восстановления доступа.',
+        'privacy.sessions.title': 'Сеансы и восстановление аккаунта',
+        'privacy.sessions.description': 'В настройках безопасности просматривайте устройства и активные сеансы, меняйте пароль и управляйте двухфакторной аутентификацией и ключами доступа.',
+        'privacy.sessions.action': 'Управление безопасностью и сеансами',
+        'privacy.account.title': 'Сведения об аккаунте и удаление данных',
+        'privacy.account.description': 'Проверьте данные профиля и возможность удаления аккаунта. Полное удаление доступно только после безопасного урегулирования истории владения и членства.',
+        'privacy.account.action': 'Открыть настройки аккаунта',
         'privacy.disableNotice':
             'При выключении этой настройки существующие аналитические события аккаунта удаляются, а новые перестают записываться. Операционные данные рабочего пространства, финансовые записи, подписки и разговоры Flame не затрагиваются.',
         'feedback.page.title': 'Отзыв о продукте Lenya',
