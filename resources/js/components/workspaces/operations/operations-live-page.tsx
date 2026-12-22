@@ -855,8 +855,14 @@ function Lines({
                                             'net_weight',
                                         ].forEach((field) =>
                                             clearFieldError?.(
-                                                'order.items.' + lineIndex + '.' + field,
-                                                'items.' + lineIndex + '.' + field,
+                                                'order.items.' +
+                                                    lineIndex +
+                                                    '.' +
+                                                    field,
+                                                'items.' +
+                                                    lineIndex +
+                                                    '.' +
+                                                    field,
                                             ),
                                         );
                                     });
@@ -896,18 +902,25 @@ function Lines({
                                             'net_weight',
                                         ].forEach((field) =>
                                             clearFieldError?.(
-                                                'order.items.' + index + '.' + field,
+                                                'order.items.' +
+                                                    index +
+                                                    '.' +
+                                                    field,
                                                 'items.' + index + '.' + field,
                                             ),
                                         );
                                     }}
                                     onBlur={() =>
                                         validateField?.(
-                                            'order.items.' + index + '.weight_method',
+                                            'order.items.' +
+                                                index +
+                                                '.weight_method',
                                         )
                                     }
                                     error={fieldError?.(
-                                        'order.items.' + index + '.weight_method',
+                                        'order.items.' +
+                                            index +
+                                            '.weight_method',
                                         'items.' + index + '.weight_method',
                                     )}
                                     options={[
@@ -932,17 +945,25 @@ function Lines({
                                                 weight_unit: unit,
                                             });
                                             clearFieldError?.(
-                                                'order.items.' + index + '.weight_unit',
-                                                'items.' + index + '.weight_unit',
+                                                'order.items.' +
+                                                    index +
+                                                    '.weight_unit',
+                                                'items.' +
+                                                    index +
+                                                    '.weight_unit',
                                             );
                                         }}
                                         onBlur={() =>
                                             validateField?.(
-                                                'order.items.' + index + '.weight_unit',
+                                                'order.items.' +
+                                                    index +
+                                                    '.weight_unit',
                                             )
                                         }
                                         error={fieldError?.(
-                                            'order.items.' + index + '.weight_unit',
+                                            'order.items.' +
+                                                index +
+                                                '.weight_unit',
                                             'items.' + index + '.weight_unit',
                                         )}
                                         options={weightUnitOptions}
@@ -952,7 +973,11 @@ function Lines({
                                 {line.weight_method === 'gross_tare' ? (
                                     <>
                                         <Field
-                                            id={'order-' + index + '-gross-weight'}
+                                            id={
+                                                'order-' +
+                                                index +
+                                                '-gross-weight'
+                                            }
                                             label="وزن ناخالص"
                                             type="number"
                                             min={0.0001}
@@ -963,23 +988,37 @@ function Lines({
                                                     gross_weight: v,
                                                 });
                                                 clearFieldError?.(
-                                                    'order.items.' + index + '.gross_weight',
-                                                    'items.' + index + '.gross_weight',
+                                                    'order.items.' +
+                                                        index +
+                                                        '.gross_weight',
+                                                    'items.' +
+                                                        index +
+                                                        '.gross_weight',
                                                 );
                                             }}
                                             onBlur={() =>
                                                 validateField?.(
-                                                    'order.items.' + index + '.gross_weight',
+                                                    'order.items.' +
+                                                        index +
+                                                        '.gross_weight',
                                                 )
                                             }
                                             error={fieldError?.(
-                                                'order.items.' + index + '.gross_weight',
-                                                'items.' + index + '.gross_weight',
+                                                'order.items.' +
+                                                    index +
+                                                    '.gross_weight',
+                                                'items.' +
+                                                    index +
+                                                    '.gross_weight',
                                             )}
                                             required
                                         />
                                         <Field
-                                            id={'order-' + index + '-tare-weight'}
+                                            id={
+                                                'order-' +
+                                                index +
+                                                '-tare-weight'
+                                            }
                                             label="وزن ظرف / بسته"
                                             type="number"
                                             min={0}
@@ -990,18 +1029,28 @@ function Lines({
                                                     tare_weight: v,
                                                 });
                                                 clearFieldError?.(
-                                                    'order.items.' + index + '.tare_weight',
-                                                    'items.' + index + '.tare_weight',
+                                                    'order.items.' +
+                                                        index +
+                                                        '.tare_weight',
+                                                    'items.' +
+                                                        index +
+                                                        '.tare_weight',
                                                 );
                                             }}
                                             onBlur={() =>
                                                 validateField?.(
-                                                    'order.items.' + index + '.tare_weight',
+                                                    'order.items.' +
+                                                        index +
+                                                        '.tare_weight',
                                                 )
                                             }
                                             error={fieldError?.(
-                                                'order.items.' + index + '.tare_weight',
-                                                'items.' + index + '.tare_weight',
+                                                'order.items.' +
+                                                    index +
+                                                    '.tare_weight',
+                                                'items.' +
+                                                    index +
+                                                    '.tare_weight',
                                             )}
                                             required
                                         />
@@ -1016,19 +1065,29 @@ function Lines({
                                         step="any"
                                         value={line.net_weight ?? ''}
                                         onChange={(v) => {
-                                            changeLine(index, { net_weight: v });
+                                            changeLine(index, {
+                                                net_weight: v,
+                                            });
                                             clearFieldError?.(
-                                                'order.items.' + index + '.net_weight',
-                                                'items.' + index + '.net_weight',
+                                                'order.items.' +
+                                                    index +
+                                                    '.net_weight',
+                                                'items.' +
+                                                    index +
+                                                    '.net_weight',
                                             );
                                         }}
                                         onBlur={() =>
                                             validateField?.(
-                                                'order.items.' + index + '.net_weight',
+                                                'order.items.' +
+                                                    index +
+                                                    '.net_weight',
                                             )
                                         }
                                         error={fieldError?.(
-                                            'order.items.' + index + '.net_weight',
+                                            'order.items.' +
+                                                index +
+                                                '.net_weight',
                                             'items.' + index + '.net_weight',
                                         )}
                                         required
@@ -6116,7 +6175,9 @@ export default function OperationsLivePage({
                                     openPrerequisiteGuide('product')
                                 }
                                 fieldError={operationFieldError}
-                                validateField={operationsValidation.validateField}
+                                validateField={
+                                    operationsValidation.validateField
+                                }
                                 clearFieldError={clearOperationFieldError}
                             />
                             <Button disabled={!canManage || processing}>
