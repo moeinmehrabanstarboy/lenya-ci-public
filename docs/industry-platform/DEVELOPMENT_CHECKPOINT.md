@@ -2301,3 +2301,26 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No local PHPUnit, Pint/formatter, static analysis, frontend build, MySQL migration rollback/reapply, dependency/security audit, browser or WAMP acceptance was executed. Exact-head Actions/status lookup for `f9f64f5a968aade1fe3e4031af85fee0275d1db8` returned zero workflows and zero commit statuses. Consolidated validation is deferred to the requested final phase.
 - Latest branch comparison: **1,466 commits ahead / 2,644 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. No rebase or integration.
 - `development` observed at `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## HVAC Service visit and warranty analytics — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; implementation/documentation head before checkpoint append: `224296646f6532deb930a5ae2719ae9a35bae45d`.
+- Added `hvacAnalytics` to the branch report for `hvac_service.service_order` records:
+  - total service orders;
+  - overdue scheduled-stage visits;
+  - scheduled visits within seven days;
+  - missing scheduled timestamps for records that have entered scheduled/later lifecycle states;
+  - malformed historic scheduled timestamps;
+  - missing warranty references for scheduled/later service orders.
+- Completed/cancelled records are excluded from overdue/upcoming windows. A request still in `received` is not labelled overdue or missing a schedule until it has entered `scheduled` or a later stage.
+- Report cursor selects only `status`, top-level `scheduled_at` and `details->warranty_reference`. Serial numbers, equipment references, site location, technician names, technical service summary, full details JSON, customer data and financial fields are not read.
+- Added Persian HVAC report panel and Feature regression for overdue/upcoming/missing schedule, warranty reference completeness, branch isolation, and absence of serial/site-location details in the serialized analytics.
+- Catering report follow-up: cancelled orders remain in total order count but are excluded from past/upcoming windows, missing food-safety-reference counts and planned guest totals. Added a regression with a cancelled event to lock this behavior.
+- Implementation commits: HVAC service `1670380a914134307afa70790109389658b7a38a`; report UI `5b8c4f9297780911b18b76ecf79ff155f0ea7d28`; HVAC Feature regression `146bf4251f2a97344f3c97463fa735adbd50a45d`; Catering cancellation handling `3e11f3be69e3a105fcec8e4f739cf32b1fd5969d`; cancellation regression `6d318f54718db2159d87870f41b26a084303ceb9`.
+- Domain/feature-gap/acceptance/roadmap commits: `a9b75619fec063779424995932505c2f0e018d2d`, `5be553be6612297df4d28119cba2a660300b0c6e`, `6e20897149ea87b2ab044c13ccfed2fb2f051a96`, `5acd80954605751e588700125f8386ec6644ffd1`; version/gap commits: `a5dc712065e98741d1a30ebdab0b8b7b8263800e`, `224296646f6532deb930a5ae2719ae9a35bae45d`.
+- Trusted Industry Pack schema version advanced to `1.26.8`.
+- Authored source inventory: **71** Industry Workflow Feature methods, **18** Workflow Catalog Unit `#[Test]` attributes and **37** Industry Pack Registry Unit `#[Test]` attributes. No test was run.
+- No local PHPUnit, Pint/formatter, static analysis, frontend build, MySQL migration rollback/reapply, dependency/security audit, browser or WAMP validation was executed. Exact-head Actions/status lookup for `224296646f6532deb930a5ae2719ae9a35bae45d` returned zero workflows/statuses. Consolidated validation remains deferred to the requested final stage.
+- Latest branch comparison: **1,479 commits ahead / 2,644 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. No rebase or integration.
+- `development` observed at `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
