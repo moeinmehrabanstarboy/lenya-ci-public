@@ -1995,6 +1995,7 @@ final class WorkspaceIndustryWorkflowService
                     'record_type' => $item->record_type,
                     'linked_sales_order_id' => $item->linked_sales_order_id === null ? null : (int) $item->linked_sales_order_id,
                     'linked_product_id' => $item->linked_product_id === null ? null : (int) $item->linked_product_id,
+                    'linked_supplier_party_id' => $item->linked_supplier_party_id === null ? null : (int) $item->linked_supplier_party_id,
                 ],
             );
 
@@ -2242,6 +2243,7 @@ final class WorkspaceIndustryWorkflowService
                     'changed_fields' => $changedFields,
                     'linked_sales_order_id' => $lockedItem->linked_sales_order_id === null ? null : (int) $lockedItem->linked_sales_order_id,
                     'linked_product_id' => $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
+                    'linked_supplier_party_id' => $lockedItem->linked_supplier_party_id === null ? null : (int) $lockedItem->linked_supplier_party_id,
                 ],
             );
 
