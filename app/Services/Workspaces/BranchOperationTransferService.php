@@ -43,6 +43,7 @@ class BranchOperationTransferService
     public function pageData(Branch $branch, User $actor, array $filters = []): array
     {
         [$tenant, $workspace, $organization, $currentBranch] = $this->context($branch);
+        $this->assertActorIdentity($tenant, $actor);
         $workspaceMembership = $this->workspaceMembership($tenant, $workspace, $actor);
 
         $canViewWorkspace = $workspaceMembership
