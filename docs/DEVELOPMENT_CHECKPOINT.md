@@ -6337,3 +6337,18 @@ Six tests were added for:
 - Existing source-level audit found actor-first and Workspace-first lock-order families still coexist across the wider codebase; MySQL cross-family deadlock/retry tests remain required.
 - No tests, PHP syntax lint, runtime route list, migration check, static analysis, frontend build, accessibility review or security scan has been executed. No successful result is claimed.
 - Next: continue the financial/Payroll and account-data retention audit, then reconcile local routes and execute the consolidated final validation.
+
+
+---
+
+## Identity governance v2 — Non-destructive account deletion request — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; protected branches remain untouched.
+- Feature HEAD before the documentation update: `6a153fac2454d34c6ad77618754bf6af4edd5787`.
+- Observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 297 ahead / 90 behind; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Added account-deletion request model/migration, current-password-confirmed idempotent request, owner-scoped withdrawal, profile status display, five-locale UI text and four unexecuted regression tests.
+- Added account data retention policy. No automatic account disabling, data purge, shared-record cascade or anonymization was introduced.
+- Not complete: admin review/decision interface, approved deletion executor and record-specific anonymization.
+- No tests, migrations, syntax/type checks, frontend build, route-list reconciliation, accessibility or security scan has been executed.
+- Next: implement a guarded administrative decision path and continue account-retention/ownership audit, then perform consolidated final validation. No merge/rebase/cherry-pick or protected branch change.
