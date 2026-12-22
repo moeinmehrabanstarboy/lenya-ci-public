@@ -732,6 +732,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.cash.result.closed':
             'شیفت صندوق بسته شد؛ شمارش نهایی در سابقه حفظ شد.',
         'operations.cash.result.alreadyRecorded':
+            'این گردش صندوق قبلاً ثبت شده است؛ فهرست شیفت را تازه‌سازی کنید و دوباره ارسال نکنید.',
         'operations.result.processing': "در حال ثبت عملیات...",
         'operations.result.saved': "عملیات با موفقیت ثبت شد.",
         'operations.result.validationFailed': "اعتبارسنجی انجام نشد.",
@@ -743,7 +744,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.result.saleReturnInvalidQuantity': "مقدار برگشت باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.",
         'operations.result.saleReturnFinancialRequired': "برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.",
         'operations.result.saleReturnNoItems': "قلمی برای برگشت انتخاب نشده است.",
-            'این گردش صندوق قبلاً ثبت شده است؛ فهرست شیفت را تازه‌سازی کنید و دوباره ارسال نکنید.',
         'financialPayment.receivable.status.open': 'باز',
         'financialPayment.receivable.status.partiallyPaid': 'دریافت جزئی',
         'financialPayment.receivable.status.paid': 'تسویه‌شده',
@@ -2879,6 +2879,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.cash.result.closed':
             'Cash shift closed; the final count was retained in its history.',
         'operations.cash.result.alreadyRecorded':
+            'This cash movement was already recorded. Refresh the shift list; do not submit it again.',
         'operations.result.processing': "Saving operation…",
         'operations.result.saved': "Operation completed successfully.",
         'operations.result.validationFailed': "Validation failed.",
@@ -2890,7 +2891,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.result.saleReturnInvalidQuantity': "Enter a valid sales-return quantity within the remaining returnable amount for each item.",
         'operations.result.saleReturnFinancialRequired': "Enter a positive refund amount, a financial account and an expense category to record the sales refund.",
         'operations.result.saleReturnNoItems': "No items were selected for sales return.",
-            'This cash movement was already recorded. Refresh the shift list; do not submit it again.',
         'financialPayment.receivable.status.open': 'Open',
         'financialPayment.receivable.status.partiallyPaid':
             'Partially received',
@@ -5057,6 +5057,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.cash.result.closed':
             '现金班次已关闭；最终盘点已保留在历史记录中。',
         'operations.cash.result.alreadyRecorded':
+            '此现金交易已记录。请刷新班次列表，不要再次提交。',
         'operations.result.processing': "正在提交操作…",
         'operations.result.saved': "操作已成功完成。",
         'operations.result.validationFailed': "验证失败。",
@@ -5068,7 +5069,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.result.saleReturnInvalidQuantity': "请输入有效的销售退货数量，且每项不得超过剩余可退数量。",
         'operations.result.saleReturnFinancialRequired': "如需记录销售退款，请填写正数金额、财务账户和费用类别。",
         'operations.result.saleReturnNoItems': "未选择销售退货项目。",
-            '此现金交易已记录。请刷新班次列表，不要再次提交。',
         'financialPayment.receivable.status.open': '未收款',
         'financialPayment.receivable.status.partiallyPaid': '部分收款',
         'financialPayment.receivable.status.paid': '已结清',
@@ -7092,6 +7092,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.cash.result.closed':
             'La session de caisse est close ; le comptage final est conservé dans l’historique.',
         'operations.cash.result.alreadyRecorded':
+            'Ce mouvement de caisse a déjà été enregistré. Actualisez la liste des sessions et ne le soumettez pas à nouveau.',
         'operations.result.processing': "Enregistrement de l’opération…",
         'operations.result.saved': "L’opération a été effectuée avec succès.",
         'operations.result.validationFailed': "La validation a échoué.",
@@ -7103,7 +7104,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.result.saleReturnInvalidQuantity': "Saisissez une quantité de retour de vente valide, dans la limite de la quantité encore retournable pour chaque article.",
         'operations.result.saleReturnFinancialRequired': "Pour enregistrer le remboursement client, indiquez un montant positif, un compte financier et une catégorie de dépenses.",
         'operations.result.saleReturnNoItems': "Aucun article n’a été sélectionné pour le retour de vente.",
-            'Ce mouvement de caisse a déjà été enregistré. Actualisez la liste des sessions et ne le soumettez pas à nouveau.',
         'financialPayment.receivable.status.open': 'Ouvert',
         'financialPayment.receivable.status.partiallyPaid':
             'Partiellement encaissé',
@@ -9401,6 +9401,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.cash.result.closed':
             'Кассовая смена закрыта; итоговый подсчёт сохранён в истории.',
         'operations.cash.result.alreadyRecorded':
+            'Это кассовое движение уже зарегистрировано. Обновите список смен и не отправляйте его повторно.',
         'operations.result.processing': "Операция выполняется…",
         'operations.result.saved': "Операция успешно завершена.",
         'operations.result.validationFailed': "Проверка данных не пройдена.",
@@ -9412,7 +9413,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.result.saleReturnInvalidQuantity': "Укажите допустимое количество возврата от клиента, не превышающее оставшееся количество для возврата по каждой позиции.",
         'operations.result.saleReturnFinancialRequired': "Для регистрации возврата средств клиенту укажите положительную сумму, финансовый счёт и категорию расходов.",
         'operations.result.saleReturnNoItems': "Не выбраны позиции для возврата от клиента.",
-            'Это кассовое движение уже зарегистрировано. Обновите список смен и не отправляйте его повторно.',
         'financialPayment.receivable.status.open': 'Открыта',
         'financialPayment.receivable.status.partiallyPaid': 'Частично получено',
         'financialPayment.receivable.status.paid': 'Погашена',
