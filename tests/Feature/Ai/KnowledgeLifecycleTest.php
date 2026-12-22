@@ -7,6 +7,7 @@ use App\Ai\Knowledge\DocumentParser;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeDocumentProcessor;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
+use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Jobs\ProcessAiKnowledgeSourceJob;
@@ -32,6 +33,71 @@ use Tests\TestCase;
 class KnowledgeLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_knowledge_write_access_rechecks_account_and_memberships_inside_transaction(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $access = app(AiWorkspaceAccess::class);
+
+        $this->assertSame(
+            (int) $workspace->getKey(),
+            (int) $access->assertCanManage($owner)->getKey(),
+        );
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            DB::transaction(fn () => $access->assertCanManage($owner));
+            $this->fail('A disabled account must fail the transactional AI knowledge access check.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('users', [
+                'id' => $owner->getKey(),
+            ]);
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            DB::transaction(fn () => $access->assertCanManage($owner));
+            $this->fail('An inactive Tenant membership must fail the transactional AI knowledge access check.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'status' => 'inactive',
+            ]);
+        }
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'active']);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            DB::transaction(fn () => $access->assertCanManage($owner));
+            $this->fail('An inactive Workspace membership must fail the transactional AI knowledge access check.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'status' => 'inactive',
+            ]);
+        }
+    }
 
     public function test_ingested_source_is_retrievable_with_attribution_and_can_be_deleted(): void
     {
