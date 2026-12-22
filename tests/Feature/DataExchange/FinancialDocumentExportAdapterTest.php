@@ -6,13 +6,17 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class FinancialDocumentExportAdapterTest extends TestCase
@@ -129,6 +133,112 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         ));
         $this->assertCount(0, $outOfPeriod);
         $this->assertNotSame((int) $workspaceBudget->getKey(), (int) $branchBudget->getKey());
+    }
+    public function test_financial_budget_import_creates_approved_policy_and_skips_overlapping_periods(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Budget import workspace'],
+            ['name' => 'Budget import organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه بودجه واردشده',
+            'code' => 'BUDGET-IMPORT-01',
+            'is_main' => true,
+        ]);
+        app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه نگهداری واردشده',
+        );
+
+        $adapter = app(ImportAdapterRegistry::class)->get('financial_budgets');
+        $this->assertArrayHasKey('financial_budgets', app(ImportAdapterRegistry::class)->catalog());
+
+        $row = [
+            'name' => 'بودجه نگهداری سالانه',
+            'category_name' => 'هزینه نگهداری واردشده',
+            'branch_code' => 'BUDGET-IMPORT-01',
+            'currency' => 'EUR',
+            'target_amount' => '1800.0000',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+        ];
+        $this->assertSame([], $adapter->validateRow(
+            $row,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        ));
+
+        $result = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            null,
+            'reject',
+            'financial-budget-import-row-0001',
+        );
+        $this->assertSame('imported', $result['status']);
+        $budgetId = (int) $result['resource_id'];
+
+        $this->assertDatabaseHas('financial_budgets', [
+            'id' => $budgetId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'name' => 'بودجه نگهداری سالانه',
+            'currency' => 'EUR',
+            'target_amount' => '1800.0000',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'is_active' => 1,
+        ]);
+
+        // The Dry Run lookup may be stale. The application path must find the
+        // overlap again, even if the caller passes no duplicate snapshot.
+        $replay = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            [...$row, 'name' => 'داده با نام متفاوت'],
+            null,
+            'skip',
+            'financial-budget-import-row-0002',
+        );
+        $this->assertSame('skipped', $replay['status']);
+        $this->assertSame($budgetId, (int) $replay['resource_id']);
+
+        $rejectedUpdate = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            [...$row, 'target_amount' => '1900.0000'],
+            null,
+            'update',
+            'financial-budget-import-row-0003',
+        );
+        $this->assertSame('rejected', $rejectedUpdate['status']);
+
+        $invalid = $adapter->validateRow([
+            ...$row,
+            'starts_on' => '2026-02-31',
+            'ends_on' => '2026-01-01',
+            'target_amount' => '0',
+            'branch_code' => 'NO-SUCH-BRANCH',
+        ], (int) $tenant->getKey(), (int) $workspace->getKey());
+        $this->assertArrayHasKey('starts_on', $invalid);
+        $this->assertArrayHasKey('target_amount', $invalid);
+        $this->assertArrayHasKey('branch_code', $invalid);
+        $this->assertSame(1, DB::table('financial_budgets')->where('id', $budgetId)->count());
     }
     }
 }
