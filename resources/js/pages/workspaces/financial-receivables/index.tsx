@@ -6,6 +6,26 @@ import {
 } from '@/lib/persian-calendar';
 import { MoneyInput } from '@/components/ui/money-input';
 
+type AgingBuckets = {
+    notDue: string;
+    days1To30: string;
+    days31To60: string;
+    days61To90: string;
+    over90: string;
+    outstanding: string;
+};
+type AgingSummary = {
+    asOf: string;
+    baseCurrency: string;
+    totalsBase: AgingBuckets;
+    missingBaseCount: number;
+    byCurrency: Array<{
+        currency: string;
+        local: AgingBuckets;
+        base: AgingBuckets;
+        missingBaseCount: number;
+    }>;
+};
 type Account = {
     id: number;
     name: string;
@@ -47,6 +67,7 @@ type Props = {
         roundingMode: string;
     };
     receivables: Receivable[];
+    agingSummary: AgingSummary;
     accounts: Account[];
     errors?: Record<string, string>;
     flash?: { success?: string };
@@ -167,6 +188,65 @@ export default function FinancialReceivablesPage() {
                         {error}
                     </p>
                 ))}
+                <section aria-labelledby="receivable-aging-title" className="space-y-4 rounded-xl border p-4">
+                    <div className="space-y-1">
+                        <h2 id="receivable-aging-title" className="font-semibold">گزارش سنی مطالبات</h2>
+                        <p className="text-xs text-muted-foreground">
+                            به تاریخ {formatPersianDate(props.agingSummary.asOf)} · جمع مبنا بر اساس نرخ ثبت‌شده
+                        </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                        {[
+                            { label: 'سررسیدنشده', value: props.agingSummary.totalsBase.notDue },
+                            { label: '۱ تا ۳۰ روز', value: props.agingSummary.totalsBase.days1To30 },
+                            { label: '۳۱ تا ۶۰ روز', value: props.agingSummary.totalsBase.days31To60 },
+                            { label: '۶۱ تا ۹۰ روز', value: props.agingSummary.totalsBase.days61To90 },
+                            { label: 'بیش از ۹۰ روز', value: props.agingSummary.totalsBase.over90 },
+                        ].map((item) => (
+                            <div key={item.label} className="rounded-lg bg-muted/40 p-3">
+                                <p className="text-xs text-muted-foreground">{item.label}</p>
+                                <p className="mt-1 font-semibold tabular-nums">
+                                    {item.value} {props.agingSummary.baseCurrency}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                    {props.agingSummary.byCurrency.length > 0 && (
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full text-right text-sm">
+                                <thead>
+                                    <tr className="border-b text-muted-foreground">
+                                        <th className="p-2">ارز سند</th>
+                                        <th className="p-2">سررسیدنشده</th>
+                                        <th className="p-2">۱–۳۰ روز</th>
+                                        <th className="p-2">۳۱–۶۰ روز</th>
+                                        <th className="p-2">۶۱–۹۰ روز</th>
+                                        <th className="p-2">بیش از ۹۰ روز</th>
+                                        <th className="p-2">مانده</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.agingSummary.byCurrency.map((row) => (
+                                        <tr key={row.currency} className="border-b last:border-0">
+                                            <td className="p-2 font-semibold">{row.currency}</td>
+                                            <td className="p-2 tabular-nums">{row.local.notDue} {row.currency}</td>
+                                            <td className="p-2 tabular-nums">{row.local.days1To30} {row.currency}</td>
+                                            <td className="p-2 tabular-nums">{row.local.days31To60} {row.currency}</td>
+                                            <td className="p-2 tabular-nums">{row.local.days61To90} {row.currency}</td>
+                                            <td className="p-2 tabular-nums">{row.local.over90} {row.currency}</td>
+                                            <td className="p-2 font-semibold tabular-nums">{row.local.outstanding} {row.currency}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                    {props.agingSummary.missingBaseCount > 0 && (
+                        <p role="status" className="rounded-lg border border-amber-500/40 p-3 text-xs text-muted-foreground">
+                            نرخ تاریخی مبنا برای {props.agingSummary.missingBaseCount} سند ارزی ثبت نشده است؛ این موارد در جمع ارز مبنا صفر لحاظ شده‌اند.
+                        </p>
+                    )}
+                </section>
                 <section className="grid gap-3 sm:grid-cols-3">
                     <div className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">
