@@ -554,3 +554,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The report sums recorded non-hazardous material-lot net weights exactly by group and unit, keeps kg and ton totals separate, and shows record counts plus grade distributions.
 - It counts incomplete source/weigh-ticket/grade/external-settlement references by lifecycle stage, and quarantines invalid/zero/negative weights from totals.
 - The report is branch scoped and reference-only. It does not expose supplier identifiers, ticket or settlement reference values, agreed rates or money, and does not create weigh events, stock changes or journal entries.
+
+
+## Recycling — aggregate-only operational evidence CSV — 2026-12-22
+
+- Added branch-scoped, throttled `reports/recycling-evidence.csv`, with a report-page download link and a 404 guard for non-Recycling profiles.
+- The CSV includes only lifecycle counts, evidence-completeness counts, quality-grade totals and exact material-group/unit weight sums. Supplier identities, Store SKU, lot numbers, source/weigh-ticket/settlement reference values, agreed rates, financial amounts and ledger details are excluded.
+- The response uses UTF-8 BOM, CSV formula-injection-safe string handling, `private, no-store` and `nosniff` headers. Feature regression source checks the exported totals, headers and private-value exclusion.
+- Trusted Industry Pack version advanced from `1.26.18` to `1.26.19`; 22 settings schemas retained. Tests are authored only and remain unexecuted pending final validation.

@@ -23,6 +23,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
         Route::get('/reports/distribution-fulfilment.csv', [WorkspaceIndustryWorkflowController::class, 'exportDistributionFulfilment'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.distribution-fulfilment.export');
+        Route::get('/reports/recycling-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportRecyclingOperationalEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.recycling-evidence.export');
         Route::post('/items', [WorkspaceIndustryWorkflowController::class, 'store'])
             ->middleware('throttle:hospitality-write')
             ->name('workspaces.industry-workflows.items.store');

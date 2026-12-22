@@ -9232,6 +9232,29 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('kg', $recyclingReport['recyclingAnalytics']['weightTotals'][0]['unit']);
         $this->assertSame('125.5000', $recyclingReport['recyclingAnalytics']['weightTotals'][0]['totalWeight']);
 
+        $recyclingCsvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.recycling-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $recyclingCsvResponse->assertOk();
+        $this->assertSame('private, no-store', $recyclingCsvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $recyclingCsvResponse->headers->get('X-Content-Type-Options'));
+        $recyclingCsv = $recyclingCsvResponse->streamedContent();
+        $this->assertStringContainsString('کاغذ', $recyclingCsv);
+        $this->assertStringContainsString('125.5000', $recyclingCsv);
+        foreach ([
+            'RECYCLING-SUPPLIER-001',
+            'تأمین‌کننده مواد قابل‌بازیافت',
+            'EXTERNAL-SUPPLIER-REF-001',
+            'RECYCLING-STORE-SKU-001',
+            'recycling-lot-2026-001',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $recyclingCsv);
+        }
+
+
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];

@@ -220,6 +220,11 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         <a href={branchBase + '/reports.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             خروجی گزارش (CSV)
                         </a>
+                        {recyclingAnalytics && (
+                            <a href={branchBase + '/reports/recycling-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی وزن و مدارک بازیافت (CSV)
+                            </a>
+                        )}
                         <Link href={branchBase} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             <ArrowRight className="ml-2 size-4" />بازگشت به گردش‌کار
                         </Link>

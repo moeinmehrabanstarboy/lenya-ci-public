@@ -111,3 +111,9 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Batch unit must equal the Store base unit. Production lot traceability is shown only for lot-tracked products and only from warehouses in the selected branch.
 - `operations.view` gates the Store SKU field, product identity, book balance and traceability. The link is read-only and does not post receipts, material issues, reservations or journals.
 - Recipe costing, ingredient reservation/consumption, scales/barcode hardware and ledger integration remain open pending authoritative product contracts and approved accounting/inventory policies.
+
+
+## Recycling aggregate report export — 2026-12-22
+
+- A dedicated CSV export complements the Recycling operational report. It contains aggregate material group/unit weights, lifecycle totals, grade totals and evidence-completeness counts only.
+- The download is branch-scoped, throttled, private/no-store and restricted to the Recycling profile. Supplier identities, Store references, lot IDs, source/document references, prices and financial data are excluded.

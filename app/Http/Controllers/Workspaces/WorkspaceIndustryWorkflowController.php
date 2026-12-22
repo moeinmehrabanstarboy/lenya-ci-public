@@ -265,6 +265,93 @@ final class WorkspaceIndustryWorkflowController extends Controller
         ]);
     }
 
+    public function exportRecyclingOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (
+            ($report['definition']['key'] ?? null) !== 'recycling'
+            || ! is_array($report['recyclingAnalytics'] ?? null)
+        ) {
+            abort(404);
+        }
+
+        $analytics = $report['recyclingAnalytics'];
+
+        return response()->streamDownload(function () use ($analytics): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['بخش', 'شاخص یا گروه', 'تعداد', 'وزن خالص ثبت‌شده', 'واحد']);
+
+            $metrics = [
+                'totalLots' => 'کل محموله‌ها',
+                'receivedLots' => 'دریافت‌شده',
+                'weighedLots' => 'وزن‌کشی ثبت‌شده',
+                'gradedLots' => 'درجه‌بندی‌شده',
+                'pricedLots' => 'قیمت توافق‌شده',
+                'settledLots' => 'تسویه ثبت‌شده',
+                'rejectedLots' => 'ردشده',
+                'sourceReferenceMissing' => 'مرجع تأمین ناقص',
+                'weighTicketReferenceMissing' => 'قبض باسکول ناقص',
+                'qualityGradeMissing' => 'درجه کیفیت ناقص',
+                'settlementEvidenceMissing' => 'مدرک تسویه ناقص',
+                'invalidWeightRecords' => 'وزن نامعتبر',
+            ];
+
+            foreach ($metrics as $key => $label) {
+                fputcsv($stream, [
+                    'خلاصه',
+                    $safe($label),
+                    (int) ($analytics[$key] ?? 0),
+                    '',
+                    '',
+                ]);
+            }
+
+            foreach (($analytics['qualityGradeCounts'] ?? []) as $grade => $count) {
+                fputcsv($stream, [
+                    'کیفیت',
+                    $safe($grade === 'unspecified' ? 'بدون درجه' : 'درجه '.$grade),
+                    (int) $count,
+                    '',
+                    '',
+                ]);
+            }
+
+            foreach (($analytics['weightTotals'] ?? []) as $row) {
+                fputcsv($stream, [
+                    'وزن ثبت‌شده',
+                    $safe($row['materialGroupLabel'] ?? ''),
+                    (int) ($row['records'] ?? 0),
+                    $safe($row['totalWeight'] ?? '0.0000'),
+                    $safe($row['unit'] ?? ''),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'recycling-operational-evidence.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportReport(
         Request $request,
         Workspace $workspace,
