@@ -615,6 +615,7 @@ export default function IndustryWorkflowsIndex({
         () => definition.recordTypes.find((option) => option.key === recordType) ?? firstRecordType,
         [definition.recordTypes, firstRecordType, recordType],
     );
+    const isSportsAttendanceEntry = definition.key === 'sports_facility' && selectedRecordType?.key === 'attendance_entry';
     const form = useForm<WorkflowForm>({
         record_type: recordType,
         title: '',
@@ -635,6 +636,11 @@ export default function IndustryWorkflowsIndex({
         setRecordType(value);
         form.setData('record_type', value);
         form.setData('details', {});
+        if (definition.key === 'sports_facility' && value === 'attendance_entry') {
+            form.setData('title', '');
+            form.setData('contact_name', '');
+            form.setData('contact_phone', '');
+        }
         form.clearErrors();
     }
 
@@ -854,6 +860,10 @@ export default function IndustryWorkflowsIndex({
                                     <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground" role="note">
                                         عنوان این نوبت به‌صورت خودکار «نوبت اداری» ثبت می‌شود. نام، شماره تماس، تشخیص و یادداشت بالینی را در این گردش‌کار وارد نکنید.
                                     </div>
+                                ) : isSportsAttendanceEntry ? (
+                                    <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground" role="note">
+                                        عنوان حضور به‌صورت خودکار ثبت می‌شود. برای حفظ حریم خصوصی، فقط شناسه عضویت، مرجع رزرو، تاریخ و وضعیت حضور را وارد کنید؛ نام یا شماره تماس ثبت نمی‌شود.
+                                    </div>
                                 ) : (
                                     <Field id="workflow-title" label="عنوان پرونده" required error={form.errors.title}>
                                         <Input
@@ -865,7 +875,7 @@ export default function IndustryWorkflowsIndex({
                                         />
                                     </Field>
                                 )}
-                                {definition.privacyMode !== 'administrative_only' && (
+                                {definition.privacyMode !== 'administrative_only' && !isSportsAttendanceEntry && (
                                     <>
                                         <Field id="workflow-contact-name" label="نام مخاطب" error={form.errors.contact_name}>
                                             <Input id="workflow-contact-name" value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} maxLength={180} />
