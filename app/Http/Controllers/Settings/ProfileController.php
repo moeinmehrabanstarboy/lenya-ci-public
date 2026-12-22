@@ -38,7 +38,7 @@ class ProfileController extends Controller
                 ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
                 ->latest('requested_at')
                 ->first(['public_id', 'status', 'requested_at'])
-                ?->only(['public_id', 'requested_at']),
+                ?->only(['public_id', 'status', 'requested_at']),
         ]);
     }
 
