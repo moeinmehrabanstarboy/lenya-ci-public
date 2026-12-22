@@ -1095,7 +1095,8 @@ export default function WorkspaceMembers({
                                                 type="button"
                                                 size="sm"
                                                 variant="destructive"
-                                                disabled={pendingMutation !== null}
+                                                disabled={pendingMutation !== null || role.isUsed}
+                                                title={role.isUsed ? 'نقش دارای سابقه عضویت یا دعوت قابل حذف نیست.' : 'حذف نقش'}
                                                 onClick={() => deleteRole(role)}
                                             >
                                                 <Trash2 className="ml-1 size-4" />
