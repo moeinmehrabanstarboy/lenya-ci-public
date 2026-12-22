@@ -70,7 +70,7 @@ final class WorkspaceIndustryWorkflowService
     /** @return array<string, mixed> */
     public function definition(Workspace $workspace, Branch $branch, User $actor): array
     {
-        [$tenant, $lockedWorkspace, , $profile] = $this->context($workspace, $branch, $actor, false);
+        [$tenant, $lockedWorkspace, , $profile, $role] = $this->context($workspace, $branch, $actor, false);
 
         try {
             $definition = IndustryWorkflowCatalog::forProfile($profile);
@@ -83,7 +83,7 @@ final class WorkspaceIndustryWorkflowService
             if (
                 $definition['key'] === 'auto_service'
                 && ! $this->permissions->allows(
-                    (string) $this->membership($tenant, $lockedWorkspace, $actor)->role,
+                    $role,
                     'operations.view',
                     (int) $lockedWorkspace->getKey(),
                 )
