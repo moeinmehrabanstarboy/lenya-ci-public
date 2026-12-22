@@ -41,17 +41,26 @@ class StripeWebhookController extends Controller
 
         try {
             DB::transaction(function () use ($event): void {
-                $alreadyProcessed = PaymentWebhookEvent::query()
+                $record = PaymentWebhookEvent::query()
                     ->where('provider', 'stripe')
                     ->where('event_id', $event['id'])
                     ->lockForUpdate()
-                    ->exists();
+                    ->first();
 
-                if ($alreadyProcessed) {
+                // A completed event is idempotent. A legacy/incomplete event
+                // is replayable only with the same signed event type.
+                if ($record !== null && $record->processed_at !== null) {
                     return;
                 }
 
-                $record = PaymentWebhookEvent::query()->create([
+                if ($record !== null && ! hash_equals((string) $record->event_type, (string) $event['type'])) {
+                    throw new \\Symfony\\Component\\HttpKernel\\Exception\\HttpException(
+                        400,
+                        'Stripe event identity does not match the stored event envelope.',
+                    );
+                }
+
+                $record ??= PaymentWebhookEvent::query()->create([
                     'provider' => 'stripe',
                     'event_id' => $event['id'],
                     'event_type' => $event['type'],
