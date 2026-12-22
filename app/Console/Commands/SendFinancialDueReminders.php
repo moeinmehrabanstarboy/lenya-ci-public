@@ -212,3 +212,4 @@ final class SendFinancialDueReminders extends Command
             return true;
         }, 3);
     }
+}
