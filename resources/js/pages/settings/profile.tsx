@@ -18,6 +18,7 @@ type PageProps = {
     mustVerifyEmail: boolean;
     status?: string | null;
     canDeleteAccount: boolean;
+    pendingDeletionRequest: { public_id: string; requested_at: string } | null;
     locale?: string;
 };
 
@@ -27,6 +28,7 @@ export default function Profile() {
         mustVerifyEmail,
         status,
         canDeleteAccount,
+        pendingDeletionRequest,
         locale: localePreference,
     } = usePage<PageProps>().props;
     const locale = normalizeLocale(localePreference);
@@ -350,7 +352,10 @@ export default function Profile() {
                 </form>
             </div>
 
-            <DeleteUser canDeleteAccount={canDeleteAccount} />
+            <DeleteUser
+                canDeleteAccount={canDeleteAccount}
+                pendingDeletionRequest={pendingDeletionRequest}
+            />
         </>
     );
 }
