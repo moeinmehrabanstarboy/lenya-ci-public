@@ -7,6 +7,9 @@ use App\Models\PaymentEvent;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -17,12 +20,19 @@ use Illuminate\Validation\ValidationException;
 
 class VandarCheckoutService
 {
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+    ) {}
+
     public function create(
         Tenant $tenant,
         Plan $plan,
+        User $actor,
         ?string $mobile = null,
         ?string $billingInterval = null,
     ): string {
+        $this->assertActiveTenantOwner($tenant, $actor);
+
         $apiKey = (string) config('services.vandar.api_key');
         $billingInterval ??= $plan->billing_interval;
         $amount = $billingInterval === 'year'
@@ -39,7 +49,8 @@ class VandarCheckoutService
             ]);
         }
 
-        return DB::transaction(function () use ($tenant, $plan, $mobile, $apiKey, $amount, $billingInterval): string {
+        return DB::transaction(function () use ($tenant, $plan, $actor, $mobile, $apiKey, $amount, $billingInterval): string {
+            $this->assertActiveTenantOwner($tenant, $actor, true);
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $openPayment = Payment::query()
@@ -383,4 +394,31 @@ class VandarCheckoutService
             return $payment->fresh();
         }, attempts: 1);
     }
+    private function assertActiveTenantOwner(Tenant $tenant, User $actor, bool $forUpdate = false): void
+    {
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('The active Tenant context does not match the checkout owner.');
+        }
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($forUpdate) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        $membershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'owner')
+            ->where('status', 'active');
+        if ($forUpdate) {
+            $membershipQuery->lockForUpdate();
+        }
+
+        if ($account === null || $account->disabled_at !== null || ! $membershipQuery->first(['user_id'])) {
+            throw new AuthorizationException('An enabled active Tenant owner is required to create a Vandar checkout.');
+        }
+    }
+
 }
