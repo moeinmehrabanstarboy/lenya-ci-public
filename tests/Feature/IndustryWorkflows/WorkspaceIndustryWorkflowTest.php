@@ -3425,7 +3425,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'details' => [
                 'facility_name' => 'سالن اصلی',
                 'instructor_name' => 'مربی نمونه',
-                'capacity' => 20,
+                'capacity' => 1,
                 'scheduled_at' => '2027-01-20 10:00:00',
                 'duration_minutes' => 60,
                 'booking_reference' => 'SPORT-ATTENDANCE-BOOKING-001',
@@ -3709,29 +3709,117 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 $sportOwner,
                 'checked_in',
                 3,
-                'industry-workflow.sport-evidence.booking-checkin-missing.0001',
+                'industry-workflow.sport-evidence.booking-checkin-without-entries.0001',
             );
-            $this->fail('Sports attendance requires an attendance reference.');
+            $this->fail('A booking cannot be checked in before actual member attendance entries exist.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $attendance = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry-workflow.sport-evidence.attendance-entry.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-BOOKING-001',
+                'member_reference' => 'SPORT-MEMBER-001',
+                'attendance_date' => '2027-01-20',
+                'attendance_result' => 'present',
+            ],
+        ]);
+        $this->assertSame('ثبت حضور ورزشی', $attendance->title);
+        $this->assertSame('recorded', $attendance->status);
+
+        try {
+            $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+                'record_type' => 'attendance_entry',
+                'idempotency_key' => 'industry-workflow.sport-evidence.attendance-entry-duplicate.0001',
+                'details' => [
+                    'booking_reference' => 'SPORT-BOOKING-001',
+                    'member_reference' => 'SPORT-MEMBER-001',
+                    'attendance_date' => '2027-01-20',
+                    'attendance_result' => 'late',
+                ],
+            ]);
+            $this->fail('A member may have only one attendance entry for the same booking.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
+
+        $secondMembership = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت دوم',
+            'idempotency_key' => 'industry-workflow.sport-evidence.membership.0002',
+            'details' => [
+                'plan_name' => 'عضویت روزانه',
+                'start_date' => '2027-01-01',
+                'end_date' => '2027-12-31',
+                'member_reference' => 'SPORT-MEMBER-002',
+            ],
+        ]);
+        $secondActiveMembership = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $secondMembership,
+            $sportOwner,
+            'active',
+            1,
+            'industry-workflow.sport-evidence.membership-second-active.0001',
+        );
+        $this->assertSame('active', $secondActiveMembership->status);
+
+        try {
+            $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+                'record_type' => 'attendance_entry',
+                'idempotency_key' => 'industry-workflow.sport-evidence.attendance-entry-over-capacity.0001',
+                'details' => [
+                    'booking_reference' => 'SPORT-BOOKING-001',
+                    'member_reference' => 'SPORT-MEMBER-002',
+                    'attendance_date' => '2027-01-20',
+                    'attendance_result' => 'present',
+                ],
+            ]);
+            $this->fail('Attendance entries cannot exceed the booking capacity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.booking_reference', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $sportWorkspace,
+                $sportBranch,
+                $confirmedBooking,
+                $sportOwner,
+                ['instructor_name' => 'مربی جایگزین'],
+                3,
+                'industry-workflow.sport-evidence.booking-edit-after-attendance.0001',
+            );
+            $this->fail('Booking details cannot change after member attendance has been recorded.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details', $exception->errors());
         }
 
-        $attendance = $service->updateDetails(
-            $sportWorkspace,
-            $sportBranch,
-            $booking,
-            $sportOwner,
-            ['attendance_reference' => 'SPORT-ATTENDANCE-001'],
-            3,
-            'industry-workflow.sport-evidence.attendance-reference.0001',
-        );
+        try {
+            $service->updateDetails(
+                $sportWorkspace,
+                $sportBranch,
+                $activeMembership,
+                $sportOwner,
+                ['end_date' => '2027-01-19'],
+                3,
+                'industry-workflow.sport-evidence.membership-shorten-after-attendance.0001',
+            );
+            $this->fail('Membership validity cannot be shortened to invalidate recorded attendance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
         $checkedInBooking = $service->transition(
             $sportWorkspace,
             $sportBranch,
-            $attendance,
+            $confirmedBooking,
             $sportOwner,
             'checked_in',
-            4,
+            3,
             'industry-workflow.sport-evidence.booking-checked-in.0001',
         );
         $completedBooking = $service->transition(
@@ -3740,7 +3828,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $checkedInBooking,
             $sportOwner,
             'completed',
-            5,
+            4,
             'industry-workflow.sport-evidence.booking-completed.0001',
         );
         $this->assertSame('completed', $completedBooking->status);
