@@ -13,6 +13,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
@@ -206,6 +207,67 @@ class WorkspaceMembershipLifecycleTest extends TestCase
                 ->where('email', 'privileged-invite@example.com')
                 ->count(),
         );
+    }
+
+    public function test_admin_cannot_invite_a_member_with_a_custom_role_exceeding_own_grants(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace, $admin] = $this->createBusinessWorkspaceWithAdmin();
+        app(CurrentTenant::class)->set($tenant);
+
+        $roleKey = (string) \\Illuminate\\Support\\Str::uuid();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'Legacy elevated invitation role',
+            'permissions' => json_encode([
+                'workspace.view',
+                'members.manage',
+                'subscription.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $realPermissions = new WorkspacePermission;
+        $permissionResolver = \\Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver->shouldReceive('permissionsFor')
+            ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
+                $roleKey,
+                $realPermissions,
+            ): array {
+                if ($role === 'admin') {
+                    return ['workspace.view', 'members.manage'];
+                }
+
+                if ($role === $roleKey) {
+                    return ['workspace.view', 'members.manage', 'subscription.manage'];
+                }
+
+                return $realPermissions->permissionsFor($role, $workspaceId, $tenantId);
+            });
+        $this->app->instance(WorkspacePermission::class, $permissionResolver);
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $admin,
+                'elevated-invite@example.com',
+                $roleKey,
+            );
+            $this->fail('A Workspace administrator must not invite someone with a role above their own grants.');
+        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+            // Elevated custom-role invitations must fail before a token or row is created.
+        }
+
+        $this->assertDatabaseMissing('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'elevated-invite@example.com',
+        ]);
     }
 
     public function test_pending_invitation_can_be_resent_with_a_new_hashed_token(): void
