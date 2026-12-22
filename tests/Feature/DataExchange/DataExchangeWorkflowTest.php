@@ -778,4 +778,54 @@ final class DataExchangeWorkflowTest extends TestCase
         ));
     }
 
+    public function test_import_heartbeat_stops_when_subscription_downgrade_makes_workspace_read_only(): void
+    {
+        Bus::fake();
+        Storage::fake('local');
+
+        [$owner, $tenant, $writableWorkspace] = $this->business('Import entitlement heartbeat');
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Import entitlement read only'],
+            ['name' => 'Import entitlement read only organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $importId = $this->uploadPartyImport(
+            $owner,
+            (int) $readOnlyWorkspace->getKey(),
+            'import-entitlement-heartbeat-0001',
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+            $owner,
+            [(int) $writableWorkspace->getKey()],
+        );
+
+        $processingToken = 'import-entitlement-heartbeat-token';
+        DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $readOnlyWorkspace->getKey())
+            ->where('id', $importId)
+            ->update([
+                'status' => 'processing',
+                'processing_token' => $processingToken,
+                'processing_at' => now(),
+            ]);
+
+        $heartbeat = new \ReflectionMethod(app(DataImportService::class), 'touchImportLease');
+
+        $this->assertFalse($heartbeat->invoke(
+            app(DataImportService::class),
+            $tenant,
+            $readOnlyWorkspace,
+            $importId,
+            'processing',
+            $processingToken,
+        ));
+    }
+
 }
