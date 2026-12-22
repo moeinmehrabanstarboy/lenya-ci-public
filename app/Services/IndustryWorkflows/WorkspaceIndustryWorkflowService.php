@@ -1519,7 +1519,9 @@ final class WorkspaceIndustryWorkflowService
                     continue;
                 }
 
-                $cateringAnalytics['guestCountTotal'] += (int) $rawGuests;
+                if (! $isCancelled) {
+                    $cateringAnalytics['guestCountTotal'] += (int) $rawGuests;
+                }
             }
         }
 
