@@ -75,6 +75,12 @@ type WorkflowItem = {
         unit: string;
         branchOnHand: string;
     } | null;
+    linkedSupplier: {
+        id: number;
+        code: string;
+        name: string;
+        status: string;
+    } | null;
     deliveryLines: DeliveryLine[] | null;
     collectionSummary: {
         totalAmount: string;
@@ -394,6 +400,21 @@ function ItemCard({
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}
+                    </Badge>
+                </div>
+            )}
+
+            {item.linkedSupplier && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3">
+                    <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">تأمین‌کننده متصل از فهرست Operations</p>
+                        <p className="mt-1 truncate text-sm font-medium">{item.linkedSupplier.name}</p>
+                        {item.linkedSupplier.code && (
+                            <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{item.linkedSupplier.code}</p>
+                        )}
+                    </div>
+                    <Badge variant={item.linkedSupplier.status === 'active' ? 'secondary' : 'outline'}>
+                        {item.linkedSupplier.status === 'active' ? 'فعال' : 'غیرفعال'}
                     </Badge>
                 </div>
             )}
