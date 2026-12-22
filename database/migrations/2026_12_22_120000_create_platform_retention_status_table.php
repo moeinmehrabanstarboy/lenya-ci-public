@@ -13,6 +13,8 @@ return new class extends Migration
             $table->string('job_key', 80)->unique();
             $table->string('last_run_status', 20)->nullable();
             $table->string('last_run_mode', 20)->nullable();
+            $table->unsignedSmallInteger('retention_days')->nullable();
+            $table->unsignedInteger('batch_limit')->nullable();
             $table->timestamp('last_run_started_at')->nullable();
             $table->timestamp('last_run_finished_at')->nullable();
             $table->unsignedBigInteger('last_run_selected_count')->default(0);
