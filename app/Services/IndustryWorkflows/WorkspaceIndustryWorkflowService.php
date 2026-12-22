@@ -5102,7 +5102,6 @@ final class WorkspaceIndustryWorkflowService
                     'require_promised_date_before_approval' => 'promised_date',
                 ],
                 'in_service' => [
-                    'require_parts_summary_before_service' => 'parts_summary',
                     'require_odometer_before_service' => 'odometer',
                 ],
                 default => [],
@@ -5115,7 +5114,6 @@ final class WorkspaceIndustryWorkflowService
                 ) {
                     $labels = [
                         'promised_date' => 'تاریخ وعده تحویل',
-                        'parts_summary' => 'خلاصه قطعات موردنیاز',
                         'odometer' => 'کارکرد خودرو',
                     ];
 
@@ -5123,6 +5121,17 @@ final class WorkspaceIndustryWorkflowService
                         'details.'.$field => 'طبق تنظیمات این بسته، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
                     ]);
                 }
+            }
+
+            if (
+                $toStatus === 'in_service'
+                && ($settings['require_parts_summary_before_service'] ?? false) === true
+                && trim((string) ($details['parts_summary'] ?? '')) === ''
+                && ! $this->hasActiveAutoServicePartRequests($item)
+            ) {
+                throw ValidationException::withMessages([
+                    'details.parts_summary' => 'برای شروع سرویس، یا خلاصه قطعات را ثبت کنید یا حداقل یک درخواست قطعه فعال برای همین سفارش ایجاد کنید.',
+                ]);
             }
         }
 
@@ -5187,6 +5196,33 @@ final class WorkspaceIndustryWorkflowService
      * Require real, branch-scoped member attendance entries before a sports
      * booking can move into checked-in or completed state.
      */
+    /**
+     * A structured part request satisfies the legacy "parts summary required"
+     * gate only while its own request state remains active.
+     */
+    private function hasActiveAutoServicePartRequests(IndustryWorkflowItem $serviceOrder): bool
+    {
+        $serviceOrderReference = Str::upper(trim((string) $serviceOrder->reference));
+        if ($serviceOrderReference === '') {
+            return false;
+        }
+
+        return IndustryWorkflowItem::query()
+            ->where('tenant_id', $serviceOrder->tenant_id)
+            ->where('workspace_id', $serviceOrder->workspace_id)
+            ->where('branch_id', $serviceOrder->branch_id)
+            ->where('domain_key', 'auto_service')
+            ->where('record_type', 'part_request')
+            ->where('status', 'requested')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['details'])
+            ->contains(static fn (IndustryWorkflowItem $partRequest): bool =>
+                Str::upper(trim((string) ($partRequest->details['service_order_reference'] ?? '')))
+                === $serviceOrderReference
+            );
+    }
+
     private function assertSportsAttendanceTransition(
         Tenant $tenant,
         Workspace $workspace,
