@@ -57,6 +57,18 @@ final class DataImportService
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
 
+        // Use the same Workspace-first lock order as workspace member and
+        // ownership services to reduce cross-service deadlock cycles.
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
@@ -76,16 +88,6 @@ final class DataImportService
         if (! $tenantMember) {
             throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
         }
-
-        $workspaceQuery = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId);
-        if ($shouldLock) {
-            $workspaceQuery->lockForUpdate();
-        }
-        $workspace = $workspaceQuery->firstOrFail();
-
-        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
