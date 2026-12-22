@@ -95,7 +95,7 @@ final class ManageTenantMembers
         }
 
         if ((int) $actor->getKey() === (int) $member->getKey()) {
-            throw new AuthorizationException('A Tenant owner cannot change their own Tenant membership.');
+            throw new AuthorizationException('A Tenant owner cannot change their own Tenant membership here.');
         }
 
         $tenantId = $this->currentTenant->id();
@@ -110,34 +110,30 @@ final class ManageTenantMembers
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $accounts = User::query()
+            $accountStates = DB::table('users')
                 ->whereIn('id', [$actor->getKey(), $member->getKey()])
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get()
+                ->get(['id', 'disabled_at'])
                 ->keyBy('id');
 
-            $lockedActor = $accounts->get($actor->getKey());
-            $lockedMember = $accounts->get($member->getKey());
+            $actorAccount = $accountStates->get($actor->getKey());
+            $memberAccount = $accountStates->get($member->getKey());
 
-            if (
-                ! $lockedActor
-                || ! $lockedMember
-                || $lockedActor->disabled_at !== null
-            ) {
-                throw new AuthorizationException('An enabled account is required to manage Tenant members.');
+            if (! $actorAccount || ! $memberAccount || $actorAccount->disabled_at !== null) {
+                throw new AuthorizationException('An enabled account and active Tenant owner are required.');
             }
 
             $memberships = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
-                ->whereIn('user_id', [$lockedActor->getKey(), $lockedMember->getKey()])
+                ->whereIn('user_id', [$actor->getKey(), $member->getKey()])
                 ->orderBy('user_id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('user_id');
 
-            $actorMembership = $memberships->get($lockedActor->getKey());
-            $targetMembership = $memberships->get($lockedMember->getKey());
+            $actorMembership = $memberships->get($actor->getKey());
+            $targetMembership = $memberships->get($member->getKey());
 
             if (
                 ! $actorMembership
@@ -157,9 +153,9 @@ final class ManageTenantMembers
                 ]);
             }
 
-            if ($status === 'active' && $lockedMember->disabled_at !== null) {
+            if ($status === 'active' && $memberAccount->disabled_at !== null) {
                 throw ValidationException::withMessages([
-                    'status' => 'ابتدا وضعیت اصلی حساب کاربر باید از مسیر امنیت حساب بررسی و فعال شود.',
+                    'status' => 'ابتدا وضعیت اصلی حساب کاربر باید توسط مسیر امنیت حساب بررسی و فعال شود.',
                 ]);
             }
 
@@ -170,28 +166,36 @@ final class ManageTenantMembers
             DB::table('tenant_user')
                 ->where('id', $targetMembership->id)
                 ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $lockedMember->getKey())
+                ->where('user_id', $member->getKey())
                 ->update([
                     'status' => $status,
                     'updated_at' => now(),
                 ]);
 
-            $auditWorkspace = Workspace::withoutGlobalScopes()
+            $auditWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
+                ->whereExists(function ($query) use ($tenant, $actor): void {
+                    $query->selectRaw('1')
+                        ->from('workspace_user')
+                        ->whereColumn('workspace_user.workspace_id', 'workspaces.id')
+                        ->where('workspace_user.tenant_id', $tenant->getKey())
+                        ->where('workspace_user.user_id', $actor->getKey())
+                        ->where('workspace_user.status', 'active');
+                })
                 ->orderByRaw("CASE WHEN type = 'personal' THEN 0 ELSE 1 END")
                 ->orderBy('id')
                 ->first();
 
             if (! $auditWorkspace) {
-                throw new RuntimeException('A Workspace is required to audit Tenant membership changes.');
+                throw new \RuntimeException('A Workspace is required to record Tenant membership audit history.');
             }
 
             $this->auditEvents->execute(
                 $tenant,
                 $auditWorkspace,
-                $lockedActor,
+                $actor,
                 'tenant.member.status_changed',
-                (int) $lockedMember->getKey(),
+                (int) $member->getKey(),
                 [
                     'status_before' => (string) $targetMembership->status,
                     'status_after' => $status,
@@ -199,8 +203,9 @@ final class ManageTenantMembers
             );
 
             return true;
-        }, 3);
+        });
     }
+}
 
     private function hasActiveOwnerAccess(User $actor, int $tenantId): bool
     {
