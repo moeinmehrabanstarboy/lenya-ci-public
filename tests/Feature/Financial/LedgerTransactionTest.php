@@ -15,6 +15,7 @@ use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -443,6 +444,63 @@ class LedgerTransactionTest extends TestCase
             0,
             Decimal::compare((string) $profitLossByCurrency['USD']['income'], '25.0000'),
         );
+    }
+
+    public function test_advanced_journal_rejects_category_account_type_or_normal_side_mismatch(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد ژورنال',
+        );
+
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cash->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $incomeCategory->getKey())
+            ->firstOrFail();
+
+        // Simulate inconsistent chart metadata. The category remains active
+        // and tenant-scoped, but its account type/normal side are corrupted.
+        DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $incomeChart->id)
+            ->update([
+                'account_type' => 'expense',
+                'normal_side' => 'debit',
+            ]);
+
+        try {
+            app(PostFinancialJournalEntry::class)->execute($workspace, $owner, [
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+                'description' => 'سند با کدینگ ناسازگار',
+                'idempotency_key' => 'journal-invalid-category-0001',
+                'lines' => [
+                    ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '10.0000'],
+                    ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '10.0000'],
+                ],
+            ]);
+            $this->fail('A journal must reject a chart account whose category type or normal side is inconsistent.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.journal.posted',
+        ]);
     }
 
     public function test_income_creates_balanced_debit_and_credit_lines(): void
