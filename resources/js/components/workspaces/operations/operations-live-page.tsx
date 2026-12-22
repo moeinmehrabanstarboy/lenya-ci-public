@@ -1299,8 +1299,48 @@ export default function OperationsLivePage({
             'catalog.product.category_id': values.category_id ?? '',
             'catalog.product.track_inventory': values.track_inventory ?? '1',
             'catalog.product.expected_revision': values.expected_revision ?? '',
+            'inventory.warehouse.name': values.warehouse_name ?? '',
+            'inventory.warehouse.branch_id': values.warehouse_branch_id ?? '',
+            'inventory.adjustment.product_id': values.product_id ?? '',
+            'inventory.adjustment.warehouse_id': values.warehouse_id ?? '',
+            'inventory.adjustment.unit_id': values.adjustment_unit_id ?? '',
+            'inventory.adjustment.direction': values.direction ?? 'in',
+            'inventory.adjustment.opening_valuation':
+                values.opening_valuation ?? '0',
+            'inventory.adjustment.quantity': values.quantity ?? '',
+            'inventory.adjustment.unit_cost': values.opening_unit_cost ?? '',
+            'inventory.adjustment.currency': values.valuation_currency ?? '',
+            'inventory.adjustment.reason': values.adjustment_reason ?? '',
+            'inventory.transfer.product_id': values.transfer_product_id ?? '',
+            'inventory.transfer.unit_id': values.transfer_unit_id ?? '',
+            'inventory.transfer.from_warehouse_id':
+                values.from_warehouse_id ?? '',
+            'inventory.transfer.to_warehouse_id':
+                values.to_warehouse_id ?? '',
+            'inventory.transfer.quantity': values.transfer_quantity ?? '',
+            'inventory.transfer.reason': values.transfer_reason ?? '',
+            'inventory.stocktake.warehouse_id':
+                values.stocktake_warehouse_id ?? '',
+            'inventory.stocktake.reason': values.stocktake_reason ?? '',
+            'inventory.stocktake.items': stocktakeLines,
+            ...Object.fromEntries(
+                stocktakeLines.flatMap((line, index) => [
+                    [
+                        `inventory.stocktake.items.${index}.product_id`,
+                        line.product_id,
+                    ],
+                    [
+                        `inventory.stocktake.items.${index}.counted_quantity`,
+                        line.counted_quantity,
+                    ],
+                    [
+                        `inventory.stocktake.items.${index}.note`,
+                        line.note,
+                    ],
+                ]),
+            ),
         }),
-        [values, defaultPartyType],
+        [values, defaultPartyType, stocktakeLines],
     );
 
     const operationsValidationSchema = useMemo(() => {
@@ -1469,10 +1509,161 @@ export default function OperationsLivePage({
                 required: Boolean(editingProductId),
                 min: 1,
             },
+            'inventory.warehouse.name': {
+                label: 'نام انبار',
+                required: true,
+                maxLength: 150,
+            },
+            'inventory.warehouse.branch_id': {
+                label: 'شعبه انبار',
+                type: 'number',
+                integer: true,
+                required: !canManage,
+                min: 1,
+            },
+            'inventory.adjustment.product_id': {
+                label: 'کالای قابل انبارش',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'inventory.adjustment.warehouse_id': {
+                label: 'انبار',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'inventory.adjustment.unit_id': {
+                label: 'واحد مقدار',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            'inventory.adjustment.direction': {
+                label: 'نوع گردش',
+                required: true,
+                minLength: 2,
+                maxLength: 3,
+            },
+            'inventory.adjustment.opening_valuation': {
+                label: 'روش ورود',
+                required: true,
+                minLength: 1,
+                maxLength: 1,
+            },
+            'inventory.adjustment.quantity': {
+                label: 'مقدار گردش',
+                type: 'number',
+                required: values.opening_valuation !== '1',
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            'inventory.adjustment.unit_cost': {
+                label: 'بهای واحد',
+                type: 'number',
+                required: values.opening_valuation === '1',
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            'inventory.adjustment.currency': {
+                label: 'ارز بها',
+                required:
+                    values.opening_valuation === '1' ||
+                    Boolean(values.opening_unit_cost),
+                minLength: 3,
+                maxLength: 3,
+            },
+            'inventory.adjustment.reason': {
+                label: 'دلیل تعدیل',
+                minLength: 3,
+                maxLength: 255,
+            },
+            'inventory.transfer.product_id': {
+                label: 'کالا',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'inventory.transfer.unit_id': {
+                label: 'واحد مقدار',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            'inventory.transfer.from_warehouse_id': {
+                label: 'انبار مبدأ',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'inventory.transfer.to_warehouse_id': {
+                label: 'انبار مقصد',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+                differentFrom: 'inventory.transfer.from_warehouse_id',
+            },
+            'inventory.transfer.quantity': {
+                label: 'مقدار انتقال',
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            'inventory.transfer.reason': {
+                label: 'دلیل انتقال',
+                minLength: 3,
+                maxLength: 255,
+            },
+            'inventory.stocktake.warehouse_id': {
+                label: 'انبار موجودی‌گیری',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'inventory.stocktake.reason': {
+                label: 'علت موجودی‌گیری',
+                required: true,
+                minLength: 3,
+                maxLength: 255,
+            },
+            'inventory.stocktake.items': {
+                label: 'اقلام موجودی‌گیری',
+                required: true,
+                minItems: 1,
+                maxItems: 100,
+            },
         };
 
+        stocktakeLines.forEach((_, index) => {
+            schema[`inventory.stocktake.items.${index}.product_id`] = {
+                label: 'کالای موجودی‌گیری',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`inventory.stocktake.items.${index}.counted_quantity`] = {
+                label: 'مقدار شمارش‌شده',
+                type: 'number',
+                required: true,
+                min: 0,
+                decimalPlaces: 4,
+            };
+            schema[`inventory.stocktake.items.${index}.note`] = {
+                label: 'یادداشت قلم',
+                maxLength: 255,
+            };
+        });
+
         return schema;
-    }, [editingProductId]);
+    }, [editingProductId, values.opening_valuation, values.opening_unit_cost, canManage, stocktakeLines.length]);
 
     const operationsValidation = useSmartFormValidation(
         operationsValidationValues,
