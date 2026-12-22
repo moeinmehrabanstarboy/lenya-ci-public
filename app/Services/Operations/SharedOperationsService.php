@@ -1430,7 +1430,7 @@ class SharedOperationsService
     public function lockApiPartyWriteContext(int $workspaceId, User $actor): void
     {
         if (DB::transactionLevel() < 1) {
-            throw new \\LogicException('API party authorization must run inside the idempotency transaction.');
+            throw new \LogicException('API party authorization must run inside the idempotency transaction.');
         }
 
         $this->partyContext($workspaceId, $actor, true);
