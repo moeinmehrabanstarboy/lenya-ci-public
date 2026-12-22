@@ -2611,93 +2611,191 @@ export default function OperationsLivePage({
                         'واحدها در این فضای کاری نگهداری می‌شوند. واحدهای استاندارد سیستم قابل ویرایش یا حذف نیستند و برای بسته‌بندی ضریب عمومی تعریف نمی‌شود.',
                         <>
                             <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    send(
-                                        editingUnitId
-                                            ? '/catalog/units/' + editingUnitId
-                                            : '/catalog/units',
-                                        {
-                                            name: val('unit_name'),
-                                            symbol: val('unit_symbol') || null,
-                                            category: val(
-                                                'unit_category',
-                                                'custom',
-                                            ),
-                                            ucum_code:
-                                                val('unit_ucum_code') || null,
-                                            description:
-                                                val('unit_description') || null,
-                                            factor_to_base:
-                                                val('unit_factor_to_base') ||
-                                                null,
-                                        },
-                                        editingUnitId ? 'patch' : 'post',
-                                        true,
-                                    );
-                                }}
+                                id="operations-unit-form"
+                                noValidate
+                                onSubmit={submitOperationsValidated(
+                                    'operations-unit-form',
+                                    [
+                                        'catalog.unit.name',
+                                        'catalog.unit.symbol',
+                                        'catalog.unit.category',
+                                        'catalog.unit.ucum_code',
+                                        'catalog.unit.description',
+                                        'catalog.unit.factor_to_base',
+                                    ],
+                                    editingUnitId
+                                        ? '/catalog/units/' + editingUnitId
+                                        : '/catalog/units',
+                                    () => ({
+                                        name: val('unit_name'),
+                                        symbol: val('unit_symbol') || null,
+                                        category: val('unit_category', 'custom'),
+                                        ucum_code: val('unit_ucum_code') || null,
+                                        description: val('unit_description') || null,
+                                        factor_to_base:
+                                            val('unit_factor_to_base') || null,
+                                    }),
+                                    editingUnitId ? 'patch' : 'post',
+                                    true,
+                                    () => setEditingUnitId(null),
+                                )}
                                 className="grid animate-in gap-3 duration-300 fade-in slide-in-from-top-1 md:grid-cols-3"
                             >
                                 <Field
+                                    id="catalog-unit-name"
                                     label="عنوان واحد"
                                     value={val('unit_name')}
-                                    onChange={(v) => set('unit_name', v)}
+                                    onChange={(value) => {
+                                        set('unit_name', value);
+                                        clearOperationFieldError(
+                                            'catalog.unit.name',
+                                            'name',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.unit.name',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'catalog.unit.name',
+                                        'name',
+                                    )}
                                     required
                                 />
                                 <Field
+                                    id="catalog-unit-symbol"
                                     label="نماد یا اختصار"
                                     value={val('unit_symbol')}
-                                    onChange={(v) => set('unit_symbol', v)}
+                                    onChange={(value) => {
+                                        set('unit_symbol', value);
+                                        clearOperationFieldError(
+                                            'catalog.unit.symbol',
+                                            'symbol',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.unit.symbol',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'catalog.unit.symbol',
+                                        'symbol',
+                                    )}
                                     placeholder="مثلاً kg"
                                 />
                                 <SelectField
+                                    id="catalog-unit-category"
                                     label="دسته‌بندی / بُعد"
                                     value={val('unit_category', 'custom')}
-                                    onChange={(v) => {
-                                        set('unit_category', v);
+                                    onChange={(value) => {
+                                        set('unit_category', value);
                                         set('unit_factor_to_base', '');
                                         set('unit_ucum_code', '');
+                                        clearOperationFieldError(
+                                            'catalog.unit.category',
+                                            'category',
+                                        );
+                                        clearOperationFieldError(
+                                            'catalog.unit.factor_to_base',
+                                            'factor_to_base',
+                                        );
+                                        clearOperationFieldError(
+                                            'catalog.unit.ucum_code',
+                                            'ucum_code',
+                                        );
                                     }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.unit.category',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'catalog.unit.category',
+                                        'category',
+                                    )}
                                     options={[
                                         { value: 'mass', label: 'وزن / جرم' },
                                         { value: 'count', label: 'شمارشی' },
-                                        {
-                                            value: 'packaging',
-                                            label: 'بسته‌بندی',
-                                        },
+                                        { value: 'packaging', label: 'بسته‌بندی' },
                                         { value: 'volume', label: 'حجم' },
                                         { value: 'length', label: 'طول' },
                                         { value: 'area', label: 'سطح' },
-                                        {
-                                            value: 'custom',
-                                            label: 'محلی / بدون تبدیل عمومی',
-                                        },
+                                        { value: 'custom', label: 'محلی / بدون تبدیل عمومی' },
                                     ]}
                                 />
                                 <Field
+                                    id="catalog-unit-factor"
                                     label="ضریب نسبت به واحد پایه"
                                     value={val('unit_factor_to_base')}
-                                    onChange={(v) =>
-                                        set('unit_factor_to_base', v)
+                                    onChange={(value) => {
+                                        set('unit_factor_to_base', value);
+                                        clearOperationFieldError(
+                                            'catalog.unit.factor_to_base',
+                                            'factor_to_base',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.unit.factor_to_base',
+                                        )
                                     }
+                                    error={operationFieldError(
+                                        'catalog.unit.factor_to_base',
+                                        'factor_to_base',
+                                    )}
                                     placeholder="مثلاً 1000؛ برای فیزیکی‌ها"
                                 />
                                 <Field
+                                    id="catalog-unit-ucum"
                                     label="کد UCUM (اختیاری)"
                                     value={val('unit_ucum_code')}
-                                    onChange={(v) => set('unit_ucum_code', v)}
+                                    onChange={(value) => {
+                                        set('unit_ucum_code', value);
+                                        clearOperationFieldError(
+                                            'catalog.unit.ucum_code',
+                                            'ucum_code',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.unit.ucum_code',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'catalog.unit.ucum_code',
+                                        'ucum_code',
+                                    )}
                                     placeholder="فقط کد معتبر و هم‌بُعد"
                                 />
                                 <Field
+                                    id="catalog-unit-description"
                                     label="توضیحات (اختیاری)"
                                     value={val('unit_description')}
-                                    onChange={(v) => set('unit_description', v)}
+                                    onChange={(value) => {
+                                        set('unit_description', value);
+                                        clearOperationFieldError(
+                                            'catalog.unit.description',
+                                            'description',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.unit.description',
+                                        )
+                                    }
+                                    error={operationFieldError(
+                                        'catalog.unit.description',
+                                        'description',
+                                    )}
                                 />
                                 <div className="flex items-end gap-2">
-                                    <Button disabled={!canManage || processing}>
-                                        {editingUnitId
-                                            ? 'ذخیره واحد'
-                                            : 'ثبت واحد'}
+                                    <Button
+                                        type="submit"
+                                        disabled={!canManage || processing}
+                                    >
+                                        {editingUnitId ? 'ذخیره واحد' : 'ثبت واحد'}
                                     </Button>
                                     {editingUnitId ? (
                                         <Button
@@ -2706,6 +2804,8 @@ export default function OperationsLivePage({
                                             onClick={() => {
                                                 setEditingUnitId(null);
                                                 setValues({});
+                                                operationsValidation.clearErrors();
+                                                setOperationServerErrors({});
                                             }}
                                         >
                                             انصراف
