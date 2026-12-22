@@ -46,6 +46,8 @@ final class PlatformFeatureCatalog
         ['key' => 'workspace.cheque.reminder.complete', 'module' => 'workspace', 'label' => 'تکمیل یادآوری چک'],
         ['key' => 'workspace.cheque.reminder.cancel', 'module' => 'workspace', 'label' => 'لغو یادآوری چک'],
         ['key' => 'workspace.cheque.reminder.read', 'module' => 'workspace', 'label' => 'خواندن اعلان یادآوری چک'],
+        ['key' => 'workspace.cheque.holder.transfer', 'module' => 'workspace', 'label' => 'انتقال دارنده چک و ثبت ظهرنویسی'],
+        ['key' => 'workspace.cheque.calendar.override.disable', 'module' => 'workspace', 'label' => 'غیرفعال‌کردن استثنای تقویم چک'],
         ['key' => 'workspace.financial_receivable.payment.receive', 'module' => 'workspace', 'label' => 'ثبت دریافت مطالبات'],
         ['key' => 'workspace.financial_payable.post', 'module' => 'workspace', 'label' => 'ثبت سند پرداختنی در دفترکل'],
         ['key' => 'workspace.financial_payable.payment.record', 'module' => 'workspace', 'label' => 'ثبت پرداخت بدهی'],
