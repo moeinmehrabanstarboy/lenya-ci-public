@@ -367,6 +367,37 @@ class WorkspaceInvitationTest extends TestCase
         );
     }
 
+    public function test_invitation_creation_locks_and_rejects_an_inactive_tenant_member(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create([
+            'email' => 'suspended.tenant.invitee@example.com',
+        ]);
+        $tenant->users()->attach($invitee->getKey(), ['role' => 'member']);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $invitee->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                'suspended.tenant.invitee@example.com',
+                'member',
+            );
+            $this->fail('An account with inactive Tenant membership must not receive a Workspace invitation.');
+        } catch (ValidationException) {
+            $this->assertDatabaseMissing('workspace_invitations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => 'suspended.tenant.invitee@example.com',
+            ]);
+        }
+    }
+
     public function test_disabled_accounts_cannot_be_invited_or_accept_existing_invitations(): void
     {
         Notification::fake();

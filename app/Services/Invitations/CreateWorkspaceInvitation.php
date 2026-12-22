@@ -85,6 +85,7 @@ class CreateWorkspaceInvitation
 
             $existingUser = User::query()
                 ->whereRaw('LOWER(email) = ?', [$email])
+                ->lockForUpdate()
                 ->first();
 
             if ($existingUser && $existingUser->disabled_at !== null) {
@@ -97,6 +98,7 @@ class CreateWorkspaceInvitation
                 $tenantMembership = DB::table('tenant_user')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('user_id', $existingUser->getKey())
+                    ->lockForUpdate()
                     ->first();
 
                 if ($tenantMembership && $tenantMembership->status !== 'active') {
