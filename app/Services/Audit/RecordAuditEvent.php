@@ -58,6 +58,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'financial.exchange_rate.recorded' => 'financial_exchange_rate',
+        'financial.accounting_period.closed' => 'financial_accounting_period_closure',
         'payroll.employee.created' => 'payroll_employee',
         'payroll.employee.terminated' => 'payroll_employee',
         'payroll.employee.reactivated' => 'payroll_employee',
@@ -1502,6 +1503,17 @@ class RecordAuditEvent
                 'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
                 'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
                 'payable_count' => $this->boundedCount($metadata['payable_count'] ?? null, 0, 100000),
+            ];
+        }
+
+        if ($eventKey === 'financial.accounting_period.closed') {
+            return [
+                'period_start' => $this->date($metadata['period_start'] ?? null),
+                'period_end' => $this->date($metadata['period_end'] ?? null),
+                'entry_count' => $this->boundedCount($metadata['entry_count'] ?? null, 0, 100000000),
+                'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 0, 100000000),
+                'currency_count' => $this->boundedCount($metadata['currency_count'] ?? null, 0, 100),
+                'snapshot_hash' => $this->sha256($metadata['snapshot_hash'] ?? null),
             ];
         }
 
