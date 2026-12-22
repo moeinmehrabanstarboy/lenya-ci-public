@@ -415,7 +415,7 @@ class VandarRefundTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_vandar_refund_with_mismatched_total_stays_pending_and_is_not_resubmitted(): void
+    public function test_vandar_refund_with_mismatched_total_requires_manual_review_and_is_not_resubmitted(): void
     {
         config([
             'services.vandar.subscription_token' => 'vandar_subscription_test',
@@ -457,7 +457,7 @@ class VandarRefundTest extends TestCase
             $this->fail('A partial provider refund must not be accepted as a full refund.');
         } catch (ValidationException) {
             $pending = $payment->fresh();
-            $this->assertSame('refund_pending', $pending->status);
+            $this->assertSame('refund_failed', $pending->status);
             $this->assertSame('manual_review_required', $pending->tax_snapshot['refund_provider_status']);
             $this->assertSame(1100000, $pending->tax_snapshot['refund_provider_total']);
             $this->assertSame(1200000, $pending->tax_snapshot['refund_expected_total']);
