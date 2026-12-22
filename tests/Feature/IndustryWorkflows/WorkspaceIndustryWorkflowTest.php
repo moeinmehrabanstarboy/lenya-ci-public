@@ -5204,6 +5204,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $makeOrder('PAST', $today->copy()->subDay()->toDateString(), 30, null);
         $makeOrder('WEEK', $today->copy()->addDays(5)->toDateString(), 50, 'FOOD-SAFETY-WEEK-001');
         $makeOrder('MONTH', $today->copy()->addDays(20)->toDateString(), 20, null);
+        $cancelledOrder = $makeOrder('CANCELLED', $today->copy()->addDays(2)->toDateString(), 400, null);
+        $service->transition(
+            $workspace,
+            $branch,
+            $cancelledOrder,
+            $owner,
+            'cancelled',
+            1,
+            'industry-workflow.catering-analytics-cancelled.0001',
+        );
 
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر پذیرایی',
@@ -5254,7 +5264,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $analytics = $report['cateringAnalytics'];
 
         $this->assertNotNull($analytics);
-        $this->assertSame(4, $analytics['totalOrders']);
+        $this->assertSame(5, $analytics['totalOrders']);
         $this->assertSame(1, $analytics['pastIncompleteEvents']);
         $this->assertSame(1, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['upcoming8To30Days']);
