@@ -10,6 +10,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -132,7 +133,7 @@ class GrowthMarketingAgentController extends Controller
                 'ip_address' => $request->ip(),
                 'request_id' => $request->header('X-Request-Id'),
             ]);
-        }, 3);;
+        }, 3);
 
         return Inertia::render('admin/growth/agent/index', [
             'prompt' => $validated['prompt'],
