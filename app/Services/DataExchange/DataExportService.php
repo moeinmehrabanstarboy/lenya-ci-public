@@ -382,6 +382,28 @@ final class DataExportService
 
     private function touchExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
     {
+        $job = DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $exportId)
+            ->where('status', 'processing')
+            ->where('processing_token', $processingToken)
+            ->first();
+
+        if (! $job) {
+            return false;
+        }
+
+        try {
+            // Reauthorize the export owner at every streaming heartbeat, not
+            // only when the worker initially claims the job.
+            $this->jobContext($job);
+        } catch (Throwable) {
+            return false;
+        } finally {
+            $this->currentTenant->set($tenant);
+        }
+
         $query = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
