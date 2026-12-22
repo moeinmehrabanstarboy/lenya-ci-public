@@ -190,14 +190,14 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
 
         try {
-            app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+            app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
                 $workspace,
                 $tenant,
                 $owner,
                 $target,
             );
             $this->fail('An inactive Tenant member cannot become Workspace owner.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->assertArrayHasKey('owner', $exception->errors());
         }
 
