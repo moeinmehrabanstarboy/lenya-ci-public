@@ -1335,6 +1335,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $workflowReportJson = json_encode($workflowReport, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('ORDER-STORE-PERMISSION-001', $workflowReportJson);
         $this->assertStringNotContainsString('CUSTOMER-STORE-PERMISSION-VALID', $workflowReportJson);
+        $this->assertStringNotContainsString('راننده نمونه', $workflowReportJson);
 
         try {
             $service->create($workspace, $branch, $owner, [
