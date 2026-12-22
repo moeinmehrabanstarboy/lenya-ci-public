@@ -1302,10 +1302,14 @@ function WeightEditCard({
                                 value={form.data.gross_weight}
                                 onChange={(value) => {
                                     form.setData('gross_weight', value);
-                                    weightValidation.clearFieldError('gross_weight');
+                                    weightValidation.clearFieldError(
+                                        'gross_weight',
+                                    );
                                 }}
                                 onBlur={() =>
-                                    weightValidation.validateField('gross_weight')
+                                    weightValidation.validateField(
+                                        'gross_weight',
+                                    )
                                 }
                                 error={weightValidation.errors.gross_weight}
                                 required
@@ -1319,10 +1323,14 @@ function WeightEditCard({
                                 value={form.data.tare_weight}
                                 onChange={(value) => {
                                     form.setData('tare_weight', value);
-                                    weightValidation.clearFieldError('tare_weight');
+                                    weightValidation.clearFieldError(
+                                        'tare_weight',
+                                    );
                                 }}
                                 onBlur={() =>
-                                    weightValidation.validateField('tare_weight')
+                                    weightValidation.validateField(
+                                        'tare_weight',
+                                    )
                                 }
                                 error={weightValidation.errors.tare_weight}
                                 required
