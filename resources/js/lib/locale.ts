@@ -713,15 +713,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'حساب مالی',
         'financialPayment.field.exchangeRate': 'نرخ تبدیل به ارز مبنا',
         'financialPayment.field.note': 'یادداشت پرداخت / دریافت',
-        'operations.cash.confirm.openShift': 'شیفت صندوق با موجودی آغازین {amount} {currency} باز شود؟',
-        'operations.cash.confirm.movement.in': 'دریافت {amount} {currency} در شیفت صندوق شماره {shift} ثبت شود؟',
-        'operations.cash.confirm.movement.out': 'پرداخت {amount} {currency} از شیفت صندوق شماره {shift} ثبت شود؟',
-        'operations.cash.confirm.closeShift': 'شیفت صندوق {shift} بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
+        'operations.cash.confirm.openShift':
+            'شیفت صندوق با موجودی آغازین {amount} {currency} باز شود؟',
+        'operations.cash.confirm.movement.in':
+            'دریافت {amount} {currency} در شیفت صندوق شماره {shift} ثبت شود؟',
+        'operations.cash.confirm.movement.out':
+            'پرداخت {amount} {currency} از شیفت صندوق شماره {shift} ثبت شود؟',
+        'operations.cash.confirm.closeShift':
+            'شیفت صندوق {shift} بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
         'operations.cash.result.opened': 'شیفت صندوق آغاز شد.',
-        'operations.cash.result.movement.in': 'دریافت وجه در شیفت صندوق ثبت شد.',
-        'operations.cash.result.movement.out': 'پرداخت وجه از شیفت صندوق ثبت شد.',
-        'operations.cash.result.closed': 'شیفت صندوق بسته شد؛ شمارش نهایی در سابقه حفظ شد.',
-        'operations.cash.result.alreadyRecorded': 'این گردش صندوق قبلاً ثبت شده است؛ فهرست شیفت را تازه‌سازی کنید و دوباره ارسال نکنید.',
+        'operations.cash.result.movement.in':
+            'دریافت وجه در شیفت صندوق ثبت شد.',
+        'operations.cash.result.movement.out':
+            'پرداخت وجه از شیفت صندوق ثبت شد.',
+        'operations.cash.result.closed':
+            'شیفت صندوق بسته شد؛ شمارش نهایی در سابقه حفظ شد.',
+        'operations.cash.result.alreadyRecorded':
+            'این گردش صندوق قبلاً ثبت شده است؛ فهرست شیفت را تازه‌سازی کنید و دوباره ارسال نکنید.',
         'financialPayment.receivable.status.open': 'باز',
         'financialPayment.receivable.status.partiallyPaid': 'دریافت جزئی',
         'financialPayment.receivable.status.paid': 'تسویه‌شده',
@@ -2725,15 +2733,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'Financial account',
         'financialPayment.field.exchangeRate': 'Exchange rate to base currency',
         'financialPayment.field.note': 'Payment / receipt note',
-        'operations.cash.confirm.openShift': 'Open a cash shift with an opening balance of {amount} {currency}?',
-        'operations.cash.confirm.movement.in': 'Record a cash receipt of {amount} {currency} for shift #{shift}?',
-        'operations.cash.confirm.movement.out': 'Record a cash payment of {amount} {currency} from shift #{shift}?',
-        'operations.cash.confirm.closeShift': 'Close cash shift #{shift}? The final count and any balance difference will be retained in its history.',
+        'operations.cash.confirm.openShift':
+            'Open a cash shift with an opening balance of {amount} {currency}?',
+        'operations.cash.confirm.movement.in':
+            'Record a cash receipt of {amount} {currency} for shift #{shift}?',
+        'operations.cash.confirm.movement.out':
+            'Record a cash payment of {amount} {currency} from shift #{shift}?',
+        'operations.cash.confirm.closeShift':
+            'Close cash shift #{shift}? The final count and any balance difference will be retained in its history.',
         'operations.cash.result.opened': 'Cash shift opened.',
-        'operations.cash.result.movement.in': 'Cash receipt recorded for the shift.',
-        'operations.cash.result.movement.out': 'Cash payment recorded for the shift.',
-        'operations.cash.result.closed': 'Cash shift closed; the final count was retained in its history.',
-        'operations.cash.result.alreadyRecorded': 'This cash movement was already recorded. Refresh the shift list; do not submit it again.',
+        'operations.cash.result.movement.in':
+            'Cash receipt recorded for the shift.',
+        'operations.cash.result.movement.out':
+            'Cash payment recorded for the shift.',
+        'operations.cash.result.closed':
+            'Cash shift closed; the final count was retained in its history.',
+        'operations.cash.result.alreadyRecorded':
+            'This cash movement was already recorded. Refresh the shift list; do not submit it again.',
         'financialPayment.receivable.status.open': 'Open',
         'financialPayment.receivable.status.partiallyPaid':
             'Partially received',
@@ -4768,15 +4784,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': '财务账户',
         'financialPayment.field.exchangeRate': '兑换为本位币的汇率',
         'financialPayment.field.note': '付款 / 收款备注',
-        'operations.cash.confirm.openShift': '以 {amount} {currency} 的期初余额开启现金班次吗？',
-        'operations.cash.confirm.movement.in': '确认在班次 #{shift} 记录 {amount} {currency} 的现金收入吗？',
-        'operations.cash.confirm.movement.out': '确认从班次 #{shift} 支付 {amount} {currency} 吗？',
-        'operations.cash.confirm.closeShift': '确认关闭现金班次 #{shift} 吗？最终盘点和余额差异将保留在历史记录中。',
+        'operations.cash.confirm.openShift':
+            '以 {amount} {currency} 的期初余额开启现金班次吗？',
+        'operations.cash.confirm.movement.in':
+            '确认在班次 #{shift} 记录 {amount} {currency} 的现金收入吗？',
+        'operations.cash.confirm.movement.out':
+            '确认从班次 #{shift} 支付 {amount} {currency} 吗？',
+        'operations.cash.confirm.closeShift':
+            '确认关闭现金班次 #{shift} 吗？最终盘点和余额差异将保留在历史记录中。',
         'operations.cash.result.opened': '现金班次已开启。',
         'operations.cash.result.movement.in': '班次现金收入已记录。',
         'operations.cash.result.movement.out': '班次现金支出已记录。',
-        'operations.cash.result.closed': '现金班次已关闭；最终盘点已保留在历史记录中。',
-        'operations.cash.result.alreadyRecorded': '此现金交易已记录。请刷新班次列表，不要再次提交。',
+        'operations.cash.result.closed':
+            '现金班次已关闭；最终盘点已保留在历史记录中。',
+        'operations.cash.result.alreadyRecorded':
+            '此现金交易已记录。请刷新班次列表，不要再次提交。',
         'financialPayment.receivable.status.open': '未收款',
         'financialPayment.receivable.status.partiallyPaid': '部分收款',
         'financialPayment.receivable.status.paid': '已结清',
@@ -6671,15 +6693,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.exchangeRate':
             'Taux de change vers la devise de base',
         'financialPayment.field.note': 'Note de paiement / encaissement',
-        'operations.cash.confirm.openShift': 'Ouvrir une session de caisse avec un solde initial de {amount} {currency} ?',
-        'operations.cash.confirm.movement.in': 'Enregistrer un encaissement de {amount} {currency} pour la session #{shift} ?',
-        'operations.cash.confirm.movement.out': 'Enregistrer un décaissement de {amount} {currency} depuis la session #{shift} ?',
-        'operations.cash.confirm.closeShift': 'Clore la session de caisse #{shift} ? Le comptage final et tout écart seront conservés dans l’historique.',
+        'operations.cash.confirm.openShift':
+            'Ouvrir une session de caisse avec un solde initial de {amount} {currency} ?',
+        'operations.cash.confirm.movement.in':
+            'Enregistrer un encaissement de {amount} {currency} pour la session #{shift} ?',
+        'operations.cash.confirm.movement.out':
+            'Enregistrer un décaissement de {amount} {currency} depuis la session #{shift} ?',
+        'operations.cash.confirm.closeShift':
+            'Clore la session de caisse #{shift} ? Le comptage final et tout écart seront conservés dans l’historique.',
         'operations.cash.result.opened': 'La session de caisse est ouverte.',
-        'operations.cash.result.movement.in': 'L’encaissement de caisse a été enregistré.',
-        'operations.cash.result.movement.out': 'Le décaissement de caisse a été enregistré.',
-        'operations.cash.result.closed': 'La session de caisse est close ; le comptage final est conservé dans l’historique.',
-        'operations.cash.result.alreadyRecorded': 'Ce mouvement de caisse a déjà été enregistré. Actualisez la liste des sessions et ne le soumettez pas à nouveau.',
+        'operations.cash.result.movement.in':
+            'L’encaissement de caisse a été enregistré.',
+        'operations.cash.result.movement.out':
+            'Le décaissement de caisse a été enregistré.',
+        'operations.cash.result.closed':
+            'La session de caisse est close ; le comptage final est conservé dans l’historique.',
+        'operations.cash.result.alreadyRecorded':
+            'Ce mouvement de caisse a déjà été enregistré. Actualisez la liste des sessions et ne le soumettez pas à nouveau.',
         'financialPayment.receivable.status.open': 'Ouvert',
         'financialPayment.receivable.status.partiallyPaid':
             'Partiellement encaissé',
@@ -8842,15 +8872,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'Финансовый счёт',
         'financialPayment.field.exchangeRate': 'Курс к базовой валюте',
         'financialPayment.field.note': 'Примечание к платежу / поступлению',
-        'operations.cash.confirm.openShift': 'Открыть кассовую смену с начальным остатком {amount} {currency}?',
-        'operations.cash.confirm.movement.in': 'Зарегистрировать поступление {amount} {currency} для смены №{shift}?',
-        'operations.cash.confirm.movement.out': 'Зарегистрировать выплату {amount} {currency} из смены №{shift}?',
-        'operations.cash.confirm.closeShift': 'Закрыть кассовую смену №{shift}? Итоговый подсчёт и разница остатка будут сохранены в истории.',
+        'operations.cash.confirm.openShift':
+            'Открыть кассовую смену с начальным остатком {amount} {currency}?',
+        'operations.cash.confirm.movement.in':
+            'Зарегистрировать поступление {amount} {currency} для смены №{shift}?',
+        'operations.cash.confirm.movement.out':
+            'Зарегистрировать выплату {amount} {currency} из смены №{shift}?',
+        'operations.cash.confirm.closeShift':
+            'Закрыть кассовую смену №{shift}? Итоговый подсчёт и разница остатка будут сохранены в истории.',
         'operations.cash.result.opened': 'Кассовая смена открыта.',
-        'operations.cash.result.movement.in': 'Поступление в кассу зарегистрировано.',
-        'operations.cash.result.movement.out': 'Выплата из кассы зарегистрирована.',
-        'operations.cash.result.closed': 'Кассовая смена закрыта; итоговый подсчёт сохранён в истории.',
-        'operations.cash.result.alreadyRecorded': 'Это кассовое движение уже зарегистрировано. Обновите список смен и не отправляйте его повторно.',
+        'operations.cash.result.movement.in':
+            'Поступление в кассу зарегистрировано.',
+        'operations.cash.result.movement.out':
+            'Выплата из кассы зарегистрирована.',
+        'operations.cash.result.closed':
+            'Кассовая смена закрыта; итоговый подсчёт сохранён в истории.',
+        'operations.cash.result.alreadyRecorded':
+            'Это кассовое движение уже зарегистрировано. Обновите список смен и не отправляйте его повторно.',
         'financialPayment.receivable.status.open': 'Открыта',
         'financialPayment.receivable.status.partiallyPaid': 'Частично получено',
         'financialPayment.receivable.status.paid': 'Погашена',
