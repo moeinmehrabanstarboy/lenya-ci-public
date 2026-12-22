@@ -2120,3 +2120,40 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Implementation: `1b06e1aa535bd8690a8d45cba7d4f2edb286d328`; regressions: `2f1a96a9cdb70f52b585e4ad4d0b6d912edfb479`, `23941cd03aaac2e097c41f41193b71a7383e6877`, `b8ab18de6f76422c006c29fdcf8dcce97eb75870`. Documentation: `cf95a6a287fa9be3fe370aa5df437feeff16e661`, `40d5c0e46928aa5eeb18e8346ad5e45ef4477a9c`, `1342d6e94d6bc832f96eeba32d9d3b0cfb705cd5`.
 - No tests, Pint/static analysis, frontend build, MySQL migration/full-suite, security audit, browser or WAMP validation was run. All consolidated validation remains deferred to the final stage.
 - `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains Draft/open/unmerged; no merge, rebase, cherry-pick or force update.
+
+
+## Distribution line fulfilment CSV export — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD observed before this checkpoint append: \`510a15baf5537ac828d0a67c1e14519d7aff3166\`.
+- Protected refs observed: \`development\` = \`86aa3762671f5a6b6a9c64f0f5db4cb92c188773\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Branch comparison: 1,329 commits ahead / 2,554 behind \`development\`; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open Draft/unmerged. No merge/rebase/cherry-pick/force update.
+- A concurrent latest branch commit was observed: \`feat(sports): add privacy-safe member attendance records\` (\`510a15baf5537ac828d0a67c1e14519d7aff3166\)); that concurrent change was not part of this Distribution increment.
+
+### New Distribution line export
+
+- Added \`distributionDeliveryLinesExportData\` to the Industry Workflow service. It requires \`store.view\`, filters by tenant/Workspace/branch, revalidates posted Sales order and same-branch warehouse, and selects only product order lines linked to active non-failed/non-cancelled stops.
+- Added route \`GET /reports/distribution-delivery-lines.csv\`, named \`workspaces.industry-workflows.distribution-delivery-lines.export\`, with request throttling and private/no-store/nosniff streaming.
+- The CSV is capped at 5,000 rows and formula-safe. It includes run/stop references and sequence, status, posted Sales order reference, SKU/product, base-unit ordered quantity, per-stop delivery, cumulative active-stop delivery, canonical Sales-return quantity, remaining quantity and base unit.
+- It excludes customer/driver identity, contact data, free text, unit price, cost, currency, receivable/payment amounts and collection details. The report page shows the export link only when the Distribution summary confirms the actor has Store-order visibility.
+- Query scoping applies branch on both line and parent stop, and checks the posted order warehouse is in the same branch. The parent-stop foreign key was tightened to include branch in \`(tenant, workspace, branch, delivery_stop_id)\`; its referenced composite unique key is added in the same migration.
+
+### Regression and documentation
+
+- Extended \`test_distribution_delivery_line_allocations_reconcile_posted_order_items_without_posting_stock_or_finance\` to fetch the CSV and assert base-unit order/delivery/return/remaining values plus the absence of customer/driver details.
+- Extended \`test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management\` to assert the line export is forbidden for workflow-only users.
+- Updated \`INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\`, and \`ACCEPTANCE-MATRIX.md\`.
+- Regression sources are authored but not executed. No PHPUnit, Pint, static analysis, frontend build, MySQL migration/reapply, security/dependency audit, browser or WAMP acceptance was run. Consolidated validation remains deferred until implementation closure.
+- Files in this export increment:
+  - \`app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php\`
+  - \`app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php\`
+  - \`routes/industry-workflows.php\`
+  - \`resources/js/pages/workspaces/industry-workflows/reports.tsx\`
+  - \`tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php\`
+  - \`database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php\`
+  - \`docs/industry-platform/INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md\`
+  - \`docs/industry-platform/FEATURE-GAP-MATRIX.md\`
+  - \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
+  - \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
+- Next: inspect and reconcile the concurrent sports attendance increment at the current branch HEAD, then continue the remaining safe Industry Pack/reporting gaps. Actual payment collection at a delivery stop remains gated by payment allocation, receipt and cash-shift contracts.
+- \`development\` and \`main\` remain untouched; PR #174 remains Draft/unmerged.
