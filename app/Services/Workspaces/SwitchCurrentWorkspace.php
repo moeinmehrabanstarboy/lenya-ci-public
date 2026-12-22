@@ -49,11 +49,13 @@ class SwitchCurrentWorkspace
                 throw new AuthorizationException('The selected workspace is not available to this user.');
             }
 
+            // Workspace state is rechecked by SetCurrentWorkspace on every
+            // request; avoid taking the Workspace write lock here so switching
+            // context cannot deadlock with archive/ownership transactions.
             $workspace = DB::table('workspaces')
                 ->where('id', $workspaceId)
                 ->where('tenant_id', $candidate->tenant_id)
                 ->whereNull('archived_at')
-                ->lockForUpdate()
                 ->first(['id', 'tenant_id']);
 
             if (! $workspace) {
