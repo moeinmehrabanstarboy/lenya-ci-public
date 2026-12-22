@@ -6,7 +6,10 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\SwitchCurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -269,4 +272,63 @@ class WorkspaceSwitchTest extends TestCase
             ->assertSessionHas('current_tenant_id', $secondTenant->getKey())
             ->assertSessionMissing('current_workspace_id');
     }
+
+    public function test_workspace_switch_revalidates_membership_after_account_lock(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای لغو عضویت هنگام سوییچ'],
+            ['name' => 'سازمان لغو عضویت هنگام سوییچ', 'business_type' => 'retail'],
+        );
+
+        $membershipRevokedDuringSwitch = false;
+        DB::listen(function (\\Illuminate\\Database\\Events\\QueryExecuted $query) use (
+            $owner,
+            $workspace,
+            $tenant,
+            &$membershipRevokedDuringSwitch,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                $membershipRevokedDuringSwitch
+                || ! str_contains($sql, 'select')
+                || ! str_contains($sql, 'users')
+                || ! str_contains($sql, 'disabled_at')
+            ) {
+                return;
+            }
+
+            $membershipRevokedDuringSwitch = true;
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update(['status' => 'inactive']);
+        });
+
+        try {
+            app(SwitchCurrentWorkspace::class)->execute(
+                $owner,
+                (int) $workspace->getKey(),
+                Request::create('/workspace/switch', 'POST'),
+            );
+            $this->fail('A Workspace switch must reject membership revoked during authorization.');
+        } catch (AuthorizationException) {
+            $this->assertTrue($membershipRevokedDuringSwitch);
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'inactive',
+        ]);
+    }
+
+
 }
