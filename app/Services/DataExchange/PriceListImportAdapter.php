@@ -3,7 +3,7 @@
 namespace App\Services\DataExchange;
 
 use App\Models\User;
-use App\Services\Operations\Decimal;
+use App\Support\Operations\Decimal;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Tenancy\CurrentTenant;
@@ -91,8 +91,15 @@ final class PriceListImportAdapter implements BatchImportAdapter
         $validUntil = trim((string) ($mapped['valid_until'] ?? ''));
 
         foreach (['valid_from' => $validFrom, 'valid_until' => $validUntil] as $field => $date) {
-            if ($date !== '' && (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
-                || \DateTimeImmutable::createFromFormat('!Y-m-d', $date)?->format('Y-m-d') !== $date)) {
+            if ($date === '') {
+                continue;
+            }
+
+            $parsedDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1
+                ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date)
+                : false;
+
+            if (! $parsedDate || $parsedDate->format('Y-m-d') !== $date) {
                 $errors[$field][] = 'تاریخ باید با قالب معتبر YYYY-MM-DD وارد شود.';
             }
         }
