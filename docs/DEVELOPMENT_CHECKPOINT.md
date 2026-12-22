@@ -6467,3 +6467,17 @@ Six tests were added for:
 - Current CI at feature HEAD: tests run `50963301076`, MySQL run `50963301215`, security audit `50963301084` are in progress. Previous Composer audit failure remains unresolved pending Composer availability; no lockfile hand edit.
 - No test, migration, PHP lint, frontend build, static-analysis, accessibility or security pass is claimed. Runtime route-list reconciliation still requires local execution.
 - Next: inspect CI results, resolve Composer audit properly, finish direct-service and route audit, then execute consolidated final validation. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Invitation delegation test parse fix — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD: `a9cdb81760799f1ac15a83b0d420e00a507dbf18`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 396 ahead / 151 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected branch change or branch integration operation occurred.
+- CI found a PHP parse error at `WorkspaceMembershipLifecycleTest.php:218` caused by doubled namespace separators in the new invitation delegation test. Both FQCNs were corrected.
+- Re-fetched and source-checked the corrected test plus Workspace role/member services; no remaining doubled namespace sequences or incomplete declarations in the reviewed files.
+- New tests run `50963817611` is in progress, MySQL run `50963817567` queued, security run `50963817561` in progress. The preceding SQLite/MySQL jobs did not reach test assertions.
+- Composer security audit remains unresolved due locked Fortify/CommonMark advisories; lockfile has not been hand-edited.
+- Next: inspect the fresh CI results, fix any subsequent runtime failures, resolve Composer audit properly, then continue consolidated validation. No merge/rebase/cherry-pick or protected-branch write.
