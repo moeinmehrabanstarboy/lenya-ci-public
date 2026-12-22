@@ -6240,3 +6240,17 @@ Six tests were added for:
 - Complete full route-to-middleware/controller/service reconciliation at the final local route-list stage.
 - Run the consolidated backend, frontend, SQLite/MySQL concurrency, static-analysis, browser/accessibility, security and production-build validations only after implementation is complete. Record exact outputs and fix confirmed failures.
 - Continue only on `feature/lenya-identity-access-governance-v2`; no rebase, merge, cherry-pick or PR merge without explicit separate authorization.
+
+
+---
+
+## Identity governance v2 — Growth platform-admin transaction continuation — 2026-12-22
+
+- Work remains isolated to `feature/lenya-identity-access-governance-v2`; no changes were made by this slice to `development` or `main`.
+- Feature-branch HEAD before the checkpoint update: `b824b14be39d34439acba7905a451dea03b505df`.
+- Observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The feature branch is 228 commits ahead / 87 behind `development`, with common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No branch synchronization was attempted.
+- Added transaction-level persisted administrator revalidation to Growth leads, conversions, landing-page content, media metadata/upload/delete, experiments, industries, demo sessions, marketing-agent audit writes and Lenya Club administration. Existing Article, Mission, Campaign, Plan Catalog and Announcement mutations were source-reviewed as already guarded.
+- Updated the route-permission matrix and detailed identity checkpoint with the covered handlers and remaining final-stage reconciliation.
+- Source inspection only: no tests, migrations, Pint, PHPStan, TypeScript, frontend build, browser/accessibility review, security scan or local route-list command were executed. These remain deferred to the consolidated final stage.
+- Remaining: finish direct-service account/Tenant/billing/integration review; then reconcile the local Laravel route inventory, execute full backend/frontend/concurrency/static/security checks, and record exact outcomes. Do not treat the feature branch as merged or ready to integrate.
