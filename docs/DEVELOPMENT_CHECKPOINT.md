@@ -6410,3 +6410,18 @@ Six tests were added for:
 - Added unexecuted regression coverage for rejected request owner withdrawal denial and administrator reopening to needs-resolution.
 - Rejected state remains owner-visible and blocks deletion; approved deletion remains owner-confirmed and records completion before the account FK is nulled.
 - No tests or runtime/static/build/accessibility/security validation executed. Continue custom-role delegation audit, route reconciliation and final validation. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Custom-role delegation and CI parse remediation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD: `8e8b17e53c364fcd3726d0197f71f1a862e633f8`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 362 ahead / 151 behind; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected branch writes or branch integration operations occurred.
+- Added an in-transaction delegation ceiling for Workspace custom-role create/update/copy: admins can grant only permissions available to the built-in admin role; owners retain the curated catalog ceiling.
+- Added Unit and Feature regression tests for catalog/admin alignment and admin-versus-manager role-management authority.
+- Corrected malformed namespace syntax in `WebhookDeliveryQueueTest.php` and `IntelligenceAnalyticsConsentTest.php` after CI exposed suite-loader parse errors. Rechecked directly edited test files for additional doubled namespaces.
+- Latest Composer security audit still fails because the lockfile contains Fortify v1.44.0 and CommonMark v2.10.11 with reported advisories. Composer is unavailable locally, so no hand-edited lockfile update was attempted.
+- Latest SQLite and MySQL jobs were still running at checkpoint time; previous attempts failed during PHPUnit discovery, not assertion execution. No test/build/security pass is claimed.
+- Next: resolve the dependency lock through Composer, check completed CI logs, then continue route/service audit and consolidated final validation. No merge/rebase/cherry-pick or protected-branch write.
