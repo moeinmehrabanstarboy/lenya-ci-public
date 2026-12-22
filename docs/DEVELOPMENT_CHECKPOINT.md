@@ -6404,3 +6404,53 @@ Six tests were added for:
   - Finish the form-by-form audit for sale posting, settlements, payment capture, POS finalization and remaining return/payment fields.
   - Complete general drag-and-drop/layout services, bulk actions, smart navigation/search/pins, contextual assistance and onboarding coverage, Feature Discovery and per-account admin usage reports, notification/collaboration workflows, comprehensive WCAG 2.2 AA coverage, full five-language translation audit, timezone/date handling, privacy dashboard, mobile and performance/offline work, analytics privacy controls and full regression verification.
 - Next action: inspect current-HEAD CI, then continue auditing POS finalization and payment/settlement forms against their server-side rules. Preserve the server as source of truth and do not merge this work.
+
+
+---
+
+## UX continuation checkpoint — POS, payments, feature adoption — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation commit: `14a351f5f18be6afc1e1a7a7f37177ceb544557a`.
+- Previous mission baseline inspected before this continuation: `67ba494ca516f6954ea2984f253982435e748109`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No merge, PR, rebase, cherry-pick or branch deletion was performed.
+- Files changed in the continuation:
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `composer.lock`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- POS and sale finalization:
+  - Replaced the ineffective global draft exchange-rate input with a per-order foreign-currency exchange-rate field.
+  - Added shared validation for POS financial account and per-order exchange rate, inline errors, focus, duplicate-submit protection, and a positive finite POS amount check.
+  - Existing confirmation and server-side financial/stock checks are preserved.
+- Cheque settlement:
+  - Added confirmation before simple ledger settlement, a page-level busy guard to prevent repeated posting, disabled/loading button state, and success/error feedback.
+  - The existing settlement and allocation endpoints remain unchanged.
+- Store purchase payments:
+  - Added shared dynamic validation per purchase for amount (positive, max remaining balance, four decimal places), financial account, expense category and note.
+  - Added inline/server field errors, recovery clearing, first-invalid focus, and a confirmation before posting the ledger payment.
+  - Existing idempotency key and backend request contract are preserved.
+- Feature adoption and analytics:
+  - Extended the structured feature catalog from 17 to 27 entries.
+  - Added consent-gated, success-only feature events for eight operations actions: inventory adjustment, inventory transfer, stocktake, purchase receipt, purchase return, sales return, sale finalization and POS finalization.
+  - Added success-only tracking for store purchase payment and cheque ledger settlement.
+  - Event tracking remains subject to the user's analytics consent enforced by the event recorder; failed/invalid submissions are not counted as successful feature use.
+  - The per-account customer profile already displays usage counts, first/last use, unregistered event keys and a clear note that “not observed” is not proof of non-use because tracking coverage is partial.
+- Security dependencies:
+  - `laravel/fortify` is at `v1.45.0` (from `v1.44.0`).
+  - `league/commonmark` is at `2.11.1` (from `2.10.11`) to resolve the memory-exhaustion advisory.
+  - No `composer.json` constraint was changed; lock content hash was retained.
+- Verification:
+  - Source, catalog and lock files were re-read from the development branch after the edits.
+  - Earlier current-branch security audit succeeded after the two dependency upgrades on `9d0159b0829df9ea2b02a7653d843b620fecbfdc`; the security audit also succeeded on formatter commit `257300d4be93b48f62ad5597ee645ba8defbd2d1`.
+  - CI for current HEAD `14a351f5f18be6afc1e1a7a7f37177ceb544557a` was not complete at checkpoint time. Frontend-format was in progress, security audit queued, tests pending. Do not report current-HEAD CI as passed.
+  - No local unit, integration, type-check, lint, browser, a11y or production build was run. Consolidated verification remains outstanding.
+- Remaining mission work:
+  - Expand and validate feature instrumentation across the rest of Lenya; the current catalog is 27 structured capabilities, not a complete inventory of every product function.
+  - Build/complete the end-user Feature Discovery Hub and per-user feature checklist based on role, plan, entitlement and consent.
+  - Continue contextual help and onboarding coverage, smart navigation/search/pins, universal drag-and-drop/layout builder, bulk actions, notifications/collaboration, WCAG 2.2 AA, complete five-language translation and RTL/LTR audit, timezone/date handling, Privacy Dashboard, responsive/performance/offline improvements, analytics privacy controls and final regression.
+  - Complete form-by-form audit for remaining sales payments, other payment/settlement flows, bank reconciliation and return/void actions.
+- Next action: verify CI for HEAD `14a351f5f18be6afc1e1a7a7f37177ceb544557a`, then continue feature adoption coverage and the remaining navigation/discovery UX work. Keep all development on `development`; do not merge.
