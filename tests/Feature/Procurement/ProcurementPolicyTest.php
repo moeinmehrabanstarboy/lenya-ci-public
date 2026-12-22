@@ -1559,7 +1559,7 @@ class ProcurementPolicyTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('quote_id', $quoteId)
-            ->update(['unit_price' => '12.0000', 'line_total' => '24.0000']);
+            ->update(['unit_price' => '12.0000', 'line_total' => '23.5000']);
 
         try {
             $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
