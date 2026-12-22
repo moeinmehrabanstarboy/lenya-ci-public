@@ -237,6 +237,59 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_export_creation_rechecks_account_after_preflight_before_insert(): void
+    {
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export create actor revalidation');
+        $disabledAt = now();
+        $disabledDuringPreflight = false;
+
+        DB::listen(function (\\Illuminate\\Database\\Events\\QueryExecuted $query) use (
+            $owner,
+            $disabledAt,
+            &$disabledDuringPreflight,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                $disabledDuringPreflight
+                || ! str_contains($sql, 'select')
+                || ! str_contains($sql, 'users')
+                || ! str_contains($sql, 'disabled_at')
+            ) {
+                return;
+            }
+
+            $disabledDuringPreflight = true;
+            DB::table('users')
+                ->where('id', $owner->getKey())
+                ->update(['disabled_at' => $disabledAt]);
+        });
+
+        try {
+            app(DataExportService::class)->create(
+                (int) $workspace->getKey(),
+                $owner,
+                'parties',
+                'csv',
+                [],
+                [],
+                'party-export-actor-recheck-0001',
+            );
+            $this->fail('Export creation must reject an account disabled after preflight.');
+        } catch (AuthorizationException) {
+            $this->assertTrue($disabledDuringPreflight);
+        }
+
+        $this->assertDatabaseHas('users', [
+            'id' => $owner->getKey(),
+            'disabled_at' => $disabledAt,
+        ]);
+        $this->assertDatabaseCount('data_exports', 0);
+        Bus::assertNotDispatched(CreateDataExportJob::class);
+    }
+
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
         Storage::fake('local');
