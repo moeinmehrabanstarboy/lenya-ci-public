@@ -1036,6 +1036,128 @@ final class SmsService
         }, attempts: 3);
     }
 
+    /**
+     * Resolve an ambiguous provider result after an operator has checked the
+     * provider console. This records a decision only; it never sends a message.
+     *
+     * @param  'sent'|'delivered'|'failed'  $resolution
+     */
+    public function resolveUnknownOutcome(
+        int $workspaceId,
+        int $messageId,
+        User $actor,
+        string $resolution,
+        string $reason,
+        ?string $providerMessageId = null,
+    ): void {
+        if (! in_array($resolution, ['sent', 'delivered', 'failed'], true)) {
+            throw ValidationException::withMessages([
+                'resolution' => 'نتیجه بررسی باید ارسال‌شده، تحویل‌شده یا عدم پذیرش باشد.',
+            ]);
+        }
+
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'شرح بررسی باید بین ۱۰ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $providerMessageId = $providerMessageId !== null
+            ? trim($providerMessageId)
+            : null;
+        if ($providerMessageId === '') {
+            $providerMessageId = null;
+        }
+
+        if ($providerMessageId !== null && mb_strlen($providerMessageId) > 120) {
+            throw ValidationException::withMessages([
+                'provider_message_id' => 'شناسه Provider نباید بیشتر از ۱۲۰ نویسه باشد.',
+            ]);
+        }
+
+        if (in_array($resolution, ['sent', 'delivered'], true) && $providerMessageId === null) {
+            throw ValidationException::withMessages([
+                'provider_message_id' => 'برای تأیید ارسال یا تحویل، شناسه پیام در Provider الزامی است.',
+            ]);
+        }
+
+        DB::transaction(function () use (
+            $workspaceId,
+            $messageId,
+            $actor,
+            $resolution,
+            $reason,
+            $providerMessageId,
+        ): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $message = DB::table('sms_messages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message || $message->status !== 'unknown') {
+                throw ValidationException::withMessages([
+                    'message' => 'فقط پیامک دارای نتیجه نامشخص قابل تعیین تکلیف دستی است.',
+                ]);
+            }
+
+            if ($providerMessageId !== null) {
+                $providerIdUsed = DB::table('sms_messages')
+                    ->where('provider_message_id', $providerMessageId)
+                    ->where('id', '<>', $messageId)
+                    ->exists();
+
+                if ($providerIdUsed) {
+                    throw ValidationException::withMessages([
+                        'provider_message_id' => 'این شناسه Provider قبلاً به پیام دیگری متصل شده است.',
+                    ]);
+                }
+            }
+
+            $now = now();
+            $updated = DB::table('sms_messages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $messageId)
+                ->where('status', 'unknown')
+                ->update([
+                    'status' => $resolution,
+                    'provider_message_id' => $providerMessageId,
+                    'sent_at' => in_array($resolution, ['sent', 'delivered'], true)
+                        ? ($message->sent_at ?? $now)
+                        : $message->sent_at,
+                    'delivered_at' => $resolution === 'delivered' ? $now : $message->delivered_at,
+                    'last_error' => null,
+                    'updated_at' => $now,
+                ]);
+
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'message' => 'وضعیت پیامک هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'sms.message.outcome_manually_resolved',
+                'sms_message',
+                $messageId,
+                [
+                    'resolution' => $resolution,
+                    'reason' => $reason,
+                    'provider_message_id_supplied' => $providerMessageId !== null,
+                    'previous_status' => 'unknown',
+                ],
+            );
+        }, attempts: 3);
+    }
+
     public function markFailed(int $messageId, string $reason): void
     {
         DB::transaction(function () use ($messageId, $reason): void {
