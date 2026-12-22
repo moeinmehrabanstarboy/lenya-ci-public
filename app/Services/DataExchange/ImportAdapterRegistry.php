@@ -38,6 +38,7 @@ final class ImportAdapterRegistry
                     'loyalty_members' => 'اعضای باشگاه مشتریان',
                     'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',
                     'purchase_order_drafts' => 'پیش‌نویس سفارش‌های خرید',
+                    'warehouses' => 'انبارها و محدوده شعبه',
                     default => $adapter->key(),
                 },
                 'fields' => $adapter->fields(),
