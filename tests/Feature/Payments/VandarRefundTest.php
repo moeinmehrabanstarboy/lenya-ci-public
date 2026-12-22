@@ -153,6 +153,19 @@ class VandarRefundTest extends TestCase
         $this->assertSame(150000000, $afterFirst->tax_snapshot['refund_provider_completed_total']);
         $this->assertSame('DONE', $afterFirst->tax_snapshot['vandar_refund_requests'][0]['status']);
 
+        $conflictingReplay = [
+            ...$firstNotification,
+            'amount' => '149999999',
+        ];
+        $this->post(route('payments.vandar.refund.notify'), $conflictingReplay)
+            ->assertStatus(422);
+
+        $this->assertSame(1, PaymentEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->where('event_type', 'payment.vandar_refund_item_updated')
+            ->count());
+
         $this->post(route('payments.vandar.refund.notify'), $firstNotification)
             ->assertOk()
             ->assertJson([
