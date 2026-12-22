@@ -110,7 +110,7 @@ class StripeWebhookController extends Controller
                                     ],
                                 );
                             } else {
-                                report(new \\RuntimeException(
+                                report(new \RuntimeException(
                                     'Stripe failed invoice data does not match the stored payment currency or required amount/identifier bounds.',
                                 ));
                             }
