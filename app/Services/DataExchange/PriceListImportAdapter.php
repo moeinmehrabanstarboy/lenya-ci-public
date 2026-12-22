@@ -259,6 +259,28 @@ final class PriceListImportAdapter implements BatchImportAdapter
             ]);
         }
 
+        // Serialize imports for a Workspace before re-checking the source reference.
+        // The dry-run duplicate snapshot may be stale when another import created the
+        // same source reference after validation but before this group is processed.
+        $workspaceLock = DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspaceId)
+            ->lockForUpdate()
+            ->first(['id']);
+
+        if ($workspaceLock === null) {
+            throw ValidationException::withMessages([
+                'workspace' => 'فضای کاری در زمان پردازش Import در دسترس نیست.',
+            ]);
+        }
+
+        $duplicate = DB::table('operations_price_lists')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', $sourceReference)
+            ->lockForUpdate()
+            ->first();
+
         if ($duplicate !== null) {
             $sameHeader = (string) $duplicate->source_reference === $sourceReference
                 && (string) $duplicate->name === $name
