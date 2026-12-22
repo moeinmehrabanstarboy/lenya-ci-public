@@ -6285,7 +6285,10 @@ export default function OperationsLivePage({
                             panel(
                                 'حساب دریافت POS',
                                 'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
-                                <div className="grid gap-3">
+                                <div
+                                    id="pos-finalization-settings"
+                                    className="grid gap-3"
+                                >
                                     <SelectField
                                         id="pos-finalization-account"
                                         label="حساب دریافت"
