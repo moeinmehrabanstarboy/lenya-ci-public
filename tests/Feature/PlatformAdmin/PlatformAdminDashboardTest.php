@@ -30,6 +30,8 @@ class PlatformAdminDashboardTest extends TestCase
                 ->has('overview.payments')
                 ->where('overview.payments.pending_older_than_30m', 0)
                 ->where('overview.payments.refund_review', 0)
+                ->where('overview.payments.unprocessed_webhook_events_older_than_15m', 0)
+                ->has('overview.payments.unprocessed_webhook_events_by_provider')
                 ->has('recentUsers', 2)
                 ->has('recentWorkspaces'));
     }
