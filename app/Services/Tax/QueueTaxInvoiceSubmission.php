@@ -87,13 +87,32 @@ final class QueueTaxInvoiceSubmission
             $json,
             $payloadHash,
         ): int {
+            // Lock identity first, then workspace and role scope. All actor-scoped
+            // write services use this order so account disablement and membership
+            // suspension cannot race the final tax authorization decision.
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+
+            abort_unless($account && $account->disabled_at === null, 403);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+
+            abort_unless($tenantMembership, 403);
+
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedWorkspace->isPersonal()) {
+            if ($lockedWorkspace->isPersonal() || $lockedWorkspace->isArchived()) {
                 throw ValidationException::withMessages([
                     'workspace' => 'ارسال صورتحساب مالیاتی فقط در فضای کاری کسب‌وکار فعال است.',
                 ]);
@@ -105,7 +124,8 @@ final class QueueTaxInvoiceSubmission
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('user_id', $actor->getKey())
                 ->where('status', 'active')
-                ->first();
+                ->lockForUpdate()
+                ->first(['role']);
 
             abort_unless($membership, 403);
             $this->permissions->assert(
@@ -114,18 +134,30 @@ final class QueueTaxInvoiceSubmission
                 (int) $lockedWorkspace->getKey(),
             );
 
-            $branchScope = in_array((string) $membership->role, ['owner', 'admin'], true)
-                ? null
-                : DB::table('branch_memberships')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->where('user_id', $actor->getKey())
-                    ->where('status', 'active')
-                    ->pluck('branch_id')
+            $branchScope = null;
+
+            if (! in_array((string) $membership->role, ['owner', 'admin'], true)) {
+                $branchMemberships = DB::table('branch_memberships as memberships')
+                    ->join('branches', function ($join): void {
+                        $join->on('branches.id', '=', 'memberships.branch_id')
+                            ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                            ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                    })
+                    ->where('memberships.tenant_id', $tenant->getKey())
+                    ->where('memberships.workspace_id', $lockedWorkspace->getKey())
+                    ->where('memberships.user_id', $actor->getKey())
+                    ->where('memberships.status', 'active')
+                    ->where('branches.status', 'active')
+                    ->orderBy('memberships.branch_id')
+                    ->lockForUpdate();
+
+                $branchScope = $branchMemberships
+                    ->pluck('memberships.branch_id')
                     ->map(static fn ($id): int => (int) $id)
                     ->unique()
                     ->values()
                     ->all();
+            }
 
             if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
                 abort(403, 'دسترسی به صورتحساب این شعبه برای شما مجاز نیست.');
@@ -136,7 +168,8 @@ final class QueueTaxInvoiceSubmission
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('id', $branchId)
                 ->where('status', 'active')
-                ->exists()) {
+                ->lockForUpdate()
+                ->first(['id'])) {
                 throw ValidationException::withMessages([
                     'branch_id' => 'شعبه صورتحساب در این فضای کاری معتبر نیست.',
                 ]);
