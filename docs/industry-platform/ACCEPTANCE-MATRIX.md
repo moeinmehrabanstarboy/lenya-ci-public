@@ -382,6 +382,14 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Regression coverage checks canonical lot and batch links, same-Workspace SKU resolution, inactive product handling, exact selected-branch on-hand totals, report exclusion, redaction and preserving unrelated edits for workflow-only roles. Source tests are authored but not executed before final validation.
 
 
+## Food Retail branch-scoped inventory lot reconciliation
+
+- For a Food Lot linked to a canonical lot-tracked Store product, the page may match the Food Lot's `lot_reference` to generic Inventory traceability lot numbers using the same product and only warehouses in the selected branch.
+- The read-only summary returns matching trace-unit count, sum of physical remaining quantity, earliest/latest expiry, expired-unit count and expired physical remainder. It flags a mismatch when canonical trace expiries differ from the Food Lot expiry.
+- The summary is available only with `operations.view`. It must not query other branches, expose source IDs/actors, or imply free/available stock; active reservations are not deducted.
+- A missing matching trace unit is shown as “no match” rather than zero Store stock. Food Lot metadata is never used to create, update, receive or reserve inventory.
+- The regression seeds multiple lot units, a past-expiry exhausted unit and a matching lot in another branch; it asserts the selected-branch physical remainder, expiry mismatch, branch exclusion, unmatched case and permission redaction. The source assertion is authored but unexecuted pending final exact-head validation.
+ 
 ## Food Retail expiry and batch analytics
 
 - Lot-expiry analytics are calculated only from `food_lot` records in the selected tenant/Workspace/branch and classify total lots, expired, expiry within 7 days, expiry in 8–30 days, missing expiry, quality hold and malformed legacy expiry values.
