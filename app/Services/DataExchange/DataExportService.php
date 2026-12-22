@@ -380,8 +380,13 @@ final class DataExportService
             ->exists();
     }
 
-    private function touchExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
-    {
+    private function touchExportLease(
+        object $tenant,
+        Workspace $workspace,
+        int $exportId,
+        string $processingToken,
+        ?array $expectedAllowedBranchIds,
+    ): bool {
         $job = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -395,9 +400,40 @@ final class DataExportService
         }
 
         try {
-            // Reauthorize the export owner at every streaming heartbeat, not
-            // only when the worker initially claims the job.
-            $this->jobContext($job);
+            // Reauthorize the export owner and their current branch scope at
+            // every streaming heartbeat, not only when the worker claims it.
+            [$jobTenant, $jobWorkspace, $actor] = $this->jobContext($job);
+            $this->currentTenant->set($jobTenant);
+
+            $resourceKey = (string) $job->resource_key;
+            $permission = $resourceKey === 'workspace_bundle'
+                ? 'finance.view'
+                : $this->adapters->get($resourceKey)->permission();
+            [, , $role, $currentAllowedBranchIds] = $this->context(
+                (int) $jobWorkspace->getKey(),
+                $actor,
+                $permission,
+            );
+            $this->assertResourceScope($resourceKey, $currentAllowedBranchIds);
+
+            if ($resourceKey === 'workspace_bundle') {
+                $this->assertBundlePermissions($role, (int) $jobWorkspace->getKey());
+            }
+
+            $normalizeScope = static function (?array $ids): ?array {
+                if ($ids === null) {
+                    return null;
+                }
+
+                $normalized = array_values(array_unique(array_map('intval', $ids)));
+                sort($normalized);
+
+                return $normalized;
+            };
+
+            if ($normalizeScope($currentAllowedBranchIds) !== $normalizeScope($expectedAllowedBranchIds)) {
+                return false;
+            }
         } catch (Throwable) {
             return false;
         } finally {
@@ -522,7 +558,7 @@ final class DataExportService
                             $allowedBranchIds,
                         ),
                         array_keys($adapter->columns()),
-                        fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                        fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken, $allowedBranchIds),
                     );
                     $sheets[] = [
                         'name' => $adapter->key(),
