@@ -3291,7 +3291,7 @@ final class WorkspaceIndustryWorkflowService
         $supplier = DB::table('operations_parties')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('code', $supplierCode)
+            ->whereRaw('LOWER(code) = ?', [Str::lower($supplierCode)])
             ->whereIn('type', ['supplier', 'both'])
             ->lockForUpdate()
             ->first(['id', 'status']);
