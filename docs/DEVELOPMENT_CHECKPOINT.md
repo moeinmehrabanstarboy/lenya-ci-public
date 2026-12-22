@@ -6215,3 +6215,45 @@ Six tests were added for:
   - The two financial documents pages remain only partially localized; this slice localizes field labels/errors, not all static page copy.
   - The comprehensive UX mission remains incomplete.
 - Next action: continue auditing the bank-reconciliation and cheque workflows for exact request rules, adding shared validation to editable fields while preserving statement import safety, reconciliation locks, ledger postings and audit events.
+
+
+---
+
+## UX continuation checkpoint — bank reconciliation actions and cheque form audit — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation HEAD before this Checkpoint documentation update: `8067f9c57a4f553d6e8308b65c13dba806b42a6c`.
+- Bank action validation implementation commit: `2667b1e08d1680549320b31c3235e95e2182b2fb`.
+- A subsequent formatting-only commit (`style(frontend): apply repository Oxfmt`) touched the same bank reconciliation page. Its diff only changed line wrapping/formatting; the action validation was re-read and confirmed intact. That formatting commit is not attributed to the functional change.
+- Previous Checkpoint blob read: `ebd5e0f6de1972342f7126f933751eeb70679b64`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3610 commits ahead and 0 behind at this review.
+  - No writes were sent to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Functional file changed in this slice:
+  - `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+- Delivered:
+  - Manual bank transaction-to-ledger matching now uses the shared validator for a required positive integer ledger entry ID, with focus-on-error and an associated field-level accessible message.
+  - Ignoring a bank transaction now uses the shared validator for a required 5–500 character reason, with field-level feedback and accessible error association.
+  - Existing match and ignore POST endpoints and request payload field names remain unchanged.
+  - Automatic cheque matching remains a server-driven action; restore behavior was not changed.
+  - Bank statement CSV/TXT upload and multi-document allocation forms were already connected to shared validation and were left intact. The allocation component continues exact BigInt-based sum comparison, unique document checks and 2–20 item bounds.
+- Cheque workflow audit:
+  - Re-read `resources/js/pages/workspaces/cheques/index.tsx` and `WorkspaceChequeController.php`.
+  - The visible print-layout, cheque-book, cheque-create, holder-transfer, settlement-reversal and settlement-allocation forms already use shared validation, accessible field errors and pre-submit guards.
+  - Client-side checks additionally retain cheque-book number ordering/range, account-reference digit limits, cheque number format/currency format, holder-difference/reference constraints, exact allocation sum/unique document checks and reversal reason length.
+  - Transition actions use fixed allowed statuses from the UI; the controller remains authoritative for the allowed status set and optional note.
+  - No cheque page/controller/service modification was made in this audit slice.
+- Source verification performed:
+  - Re-read bank reconciliation page, cheque page, AdvancedFinancialController and locale dictionary from GitHub after writes.
+  - Confirmed the action validator is connected, ledger-entry rule is positive integer, ignore reason is 5–500 chars, automatic cheque matching/restore and multi-allocation flows remain present, and the required field/validation locale keys exist for all five locales.
+  - A formatting-only change was compared separately; it preserved the functional diff.
+  - These are source inspection checks only, not compiler/test/runtime results.
+- Test/build status:
+  - No automated tests, type-check, lint, formatter command, production build, migrations, browser checks, accessibility scan, security audit or CI were run for this functional slice. The consolidated verification phase remains deferred until the end as requested.
+- Remaining:
+  - Cheque working-calendar and date-override flows need a separate page-level audit.
+  - Other finance workflows (fixed-asset filters, budgets and other ledger/operations forms) remain to be reviewed.
+  - The comprehensive UX mission remains incomplete.
+- Next action: locate and audit cheque working-calendar and override pages against their controller rules; add shared validation only where not already present, and keep schedule adjustments, audit history and server-side workspace authorization intact.
