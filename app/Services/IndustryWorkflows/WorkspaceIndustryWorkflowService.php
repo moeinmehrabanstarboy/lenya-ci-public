@@ -2844,6 +2844,12 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($toStatus === 'delivered' && ! $hasDeliveredQuantity) {
+            throw ValidationException::withMessages([
+                'status' => 'توقف بدون ثبت حداقل یک قلم تحویل مثبت نمی‌تواند تحویل کامل شود.',
+            ]);
+        }
+
         if ($toStatus === 'partially_delivered' && (! $hasDeliveredQuantity || ! $hasOutstandingQuantity)) {
             throw ValidationException::withMessages([
                 'status' => 'برای ثبت تحویل جزئی باید حداقل یک مقدار تحویل مثبت و دست‌کم یک مقدار باقی‌مانده در سفارش وجود داشته باشد.',
