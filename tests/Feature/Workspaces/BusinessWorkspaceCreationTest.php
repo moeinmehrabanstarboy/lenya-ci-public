@@ -10,7 +10,9 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -509,6 +511,52 @@ class BusinessWorkspaceCreationTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant}
      */
+    public function test_direct_workspace_creation_rejects_disabled_owner_and_inactive_tenant_membership(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+        $service = app(CreateBusinessWorkspace::class);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $service->execute(
+                $owner,
+                ['name' => 'حساب غیرفعال'],
+                ['name' => 'حساب غیرفعال', 'business_type' => 'retail'],
+            );
+            $this->fail('A disabled owner must not create a Workspace through direct service invocation.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspaces', [
+                'tenant_id' => $tenant->getKey(),
+                'name' => 'حساب غیرفعال',
+            ]);
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            $service->execute(
+                $owner,
+                ['name' => 'عضویت غیرفعال'],
+                ['name' => 'عضویت غیرفعال', 'business_type' => 'retail'],
+            );
+            $this->fail('An inactive Tenant owner membership must not create a Workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspaces', [
+                'tenant_id' => $tenant->getKey(),
+                'name' => 'عضویت غیرفعال',
+            ]);
+        }
+    }
+
     private function createOwnerTenant(): array
     {
         $owner = User::factory()->create();
