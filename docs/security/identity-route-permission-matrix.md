@@ -428,3 +428,13 @@ Record-specific anonymization, automatic purging and legal retention durations r
 
 - Security audit remains blocked by locked `laravel/fortify v1.44.0` and `league/commonmark v2.10.11`; patched minimums are `1.45.0` and `2.11.1`, respectively. The Composer lockfile has not been manually edited.
 - Tests and MySQL workflows were still running for feature HEAD `feb27c68f86d1f1661062ed531a7cec8e38409f8`; no passing result is claimed.
+
+
+## 23. Custom-role assignment and invitation delegation
+
+- `ManageWorkspaceMembers::add` and `update` re-resolve the actor's current built-in grants and the target role's effective grants before a new role assignment or reactivation. A non-owner cannot grant a target role with permissions outside the actor's own role ceiling.
+- Existing membership deactivation and permission downgrade remain available without requiring the actor to retain the target member's current elevated permission set.
+- The target custom-role record is row-locked before its permissions are evaluated, serializing role update/delete with assignment.
+- `CreateWorkspaceInvitation` enforces the same role-delegation ceiling for new and resent invitations and locks the target custom-role row before issuing the invitation.
+- `WorkspacePermission::permissionsFor` supports an explicit Tenant ID so the role lookup remains tenant-scoped even when service calls do not rely on ambient current-Tenant state.
+- Regression tests simulate a legacy/custom permission role above the administrator grant set and verify member assignment/reactivation and invitation creation are rejected. Tests remain unexecuted pending CI/local validation.
