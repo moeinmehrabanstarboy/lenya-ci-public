@@ -8,6 +8,8 @@ use App\Models\Tenant;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\UserPreferences\UserPreferenceService;
+use App\Ai\Memory\MemoryService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -136,6 +138,8 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 
     public function test_password_confirmed_account_export_contains_only_the_users_identity_memberships_and_consent_analytics(): void
     {
+        config(['intelligence.retention_days' => 30]);
+
         $tenantOwner = User::factory()->create(['name' => 'Tenant owner']);
         $tenant = app(ProvisionPersonalTenant::class)->execute($tenantOwner);
         $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
@@ -180,6 +184,17 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         ]);
 
         $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        app(UserPreferenceService::class)->update($user, [
+            'locale' => 'en',
+            'palette' => 'blue',
+        ]);
+        app(MemoryService::class)->create($user, 'private', [
+            'title' => 'Private exported memory',
+            'content' => 'This is the owner’s private AI memory.',
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ]);
         $eventUuid = (string) Str::uuid();
         DB::table('platform_intelligence_events')->insert([
             'event_uuid' => $eventUuid,
@@ -196,6 +211,24 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             'occurred_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+
+        $expiredEventUuid = (string) Str::uuid();
+        DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => $expiredEventUuid,
+            'event_name' => 'feature.used',
+            'user_id' => $user->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'module' => 'workspace',
+            'feature_key' => 'workspace.member.view',
+            'source' => 'web',
+            'session_fingerprint' => str_repeat('d', 64),
+            'properties' => null,
+            'schema_version' => 1,
+            'occurred_at' => now()->subDays(31),
+            'created_at' => now()->subDays(31),
+            'updated_at' => now()->subDays(31),
         ]);
 
         $otherUser = User::factory()->create([
@@ -231,6 +264,10 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 
         $this->assertSame('lenya.account-identity-export', $payload['format']);
         $this->assertSame($user->email, $payload['account']['email']);
+        $this->assertSame('en', $payload['preferences']['locale']);
+        $this->assertSame('blue', $payload['preferences']['palette']);
+        $this->assertSame('Private exported memory', $payload['private_ai_memories'][0]['title']);
+        $this->assertSame('This is the owner’s private AI memory.', $payload['private_ai_memories'][0]['content']);
         $this->assertTrue($payload['account']['two_factor_enabled'] === false);
         $this->assertSame(1, count($payload['tenant_memberships']));
         $this->assertSame('inactive', $payload['tenant_memberships'][0]['status']);
@@ -241,12 +278,17 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame(1, count($payload['branch_memberships']));
         $this->assertSame('inactive', $payload['branch_memberships'][0]['status']);
         $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
+        $this->assertSame(1, $payload['usage_analytics']['event_count']);
+        $this->assertSame(1, $payload['usage_analytics']['exported_event_count']);
+        $this->assertFalse($payload['usage_analytics']['truncated']);
         $this->assertTrue($payload['usage_analytics']['included']);
         $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
         $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
 
         $this->assertStringNotContainsString('other.person@example.test', $encoded);
         $this->assertStringNotContainsString('other-user-secret', $encoded);
+        $this->assertStringNotContainsString($expiredEventUuid, $encoded);
+        $this->assertStringNotContainsString(str_repeat('d', 64), $encoded);
         $this->assertStringNotContainsString('must-not-be-exported', $encoded);
         $this->assertStringNotContainsString(str_repeat('a', 64), $encoded);
         $this->assertArrayNotHasKey('password', $payload['account']);
@@ -337,5 +379,49 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             ->assertRedirect();
     }
 
+
+
+    public function test_analytics_consent_update_rechecks_account_disable_after_web_middleware(): void
+    {
+        $user = User::factory()->create();
+        $disabledAt = now();
+        $disabledAfterMiddlewareCheck = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $user,
+            $disabledAt,
+            &$disabledAfterMiddlewareCheck,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! $disabledAfterMiddlewareCheck
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is not null')
+            ) {
+                $disabledAfterMiddlewareCheck = true;
+                DB::table('users')
+                    ->where('id', $user->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        $this->actingAs($user)
+            ->patch(route('privacy.intelligence-consent.update'), [
+                'analytics_consent' => true,
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($disabledAfterMiddlewareCheck);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'disabled_at' => $disabledAt,
+            'intelligence_analytics_consent_at' => null,
+        ]);
+        $this->assertDatabaseMissing('platform_intelligence_events', [
+            'user_id' => $user->getKey(),
+        ]);
+    }
 
 }
