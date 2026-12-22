@@ -1,6 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    Check,
     Clock3,
     Compass,
     Grid3X3,
