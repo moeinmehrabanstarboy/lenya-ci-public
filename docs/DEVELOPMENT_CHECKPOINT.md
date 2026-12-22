@@ -6495,3 +6495,17 @@ Six tests were added for:
 - CI at the feature HEAD: PHPUnit quality job `157338392589` in progress; MySQL job `157337846228` in progress; security audit failed on the known Fortify/CommonMark advisories and three abandoned dependencies.
 - No passing tests, migration, concurrency, syntax, static-analysis, frontend, accessibility or security result is claimed. Composer is unavailable for lockfile regeneration; no manual Composer lock edit was made.
 - Next: inspect current CI outcomes, repair runtime failures, resolve Composer audit properly, and continue final route/service validation. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Invitation and ownership-transfer membership revalidation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD: `4d19cc57ed1db873bfe7af63c3435254850216fb`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; branch comparison: 419 ahead / 151 behind, base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Invitation issuance and acceptance now forbid owner-role invitations and revalidate the original inviter's current account/membership/permission state under locks.
+- Custom-role permission comparisons now use the same locked role row to avoid stale repeatable-read snapshots in member assignment and invite flows.
+- Ownership transfer row-locks target active Tenant membership before issuing a transfer; added a regression test for an inactive Tenant member with an active Workspace pivot.
+- Source scan found no doubled namespaces or incomplete method declarations in the updated tests/services.
+- CI at this HEAD: tests run `50966301849` pending; MySQL run `50966301847`, job `157340682105` in progress; security run `50966301782` failed on known Fortify/CommonMark advisories and abandoned packages. Composer unavailable; lockfile untouched.
+- No passing test/build/static/accessibility/security result is claimed. Continue CI review and final route/service validation; no merge/rebase/cherry-pick or protected-branch write.
