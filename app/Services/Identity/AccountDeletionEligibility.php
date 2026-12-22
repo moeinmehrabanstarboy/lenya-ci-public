@@ -18,6 +18,7 @@ class AccountDeletionEligibility
         $userId = (int) $user->getKey();
 
         return [
+            'account_disabled' => $user->disabled_at !== null,
             'tenant_membership_history' => DB::table('tenant_user')
                 ->where('user_id', $userId)
                 ->exists(),
