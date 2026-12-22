@@ -94,6 +94,39 @@ class AccountDeletionRequestReviewTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $subject->getKey()]);
     }
 
+    public function test_admin_cannot_approve_deletion_for_a_disabled_account(): void
+    {
+        $admin = User::factory()->create();
+        $subject = User::factory()->create(['disabled_at' => now()]);
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $deletionRequest = AccountDeletionRequest::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $subject->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.identity.deletion-requests.update', [
+                'publicId' => $deletionRequest->public_id,
+            ]), [
+                'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+                'decision_code' => 'ready_for_self_service_deletion',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $deletionRequest->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $subject->getKey(),
+            'disabled_at' => $subject->disabled_at,
+        ]);
+    }
+
     public function test_regular_user_cannot_view_or_review_account_deletion_requests(): void
     {
         $user = User::factory()->create();
