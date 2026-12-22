@@ -4223,6 +4223,39 @@ export default function OperationsLivePage({
                                               },
                                           ]
                                         : []),
+                                    ...(canViewFinancials && !purchase
+                                        ? [
+                                              {
+                                                  key: 'margin_snapshot',
+                                                  label: 'بهای تمام‌شده / حاشیه سود',
+                                                  render: (row: Row) => (
+                                                      <div className="min-w-[13rem] space-y-2 text-xs">
+                                                          {orderLines(row.id).map((line) => (
+                                                              <div
+                                                                  key={String(line.id)}
+                                                                  className="flex flex-wrap items-center justify-between gap-2"
+                                                              >
+                                                                  <span className="min-w-0 font-medium">
+                                                                      {display(line.product_name)}
+                                                                  </span>
+                                                                  <span className="tabular-nums text-muted-foreground">
+                                                                      {line.unit_cost_snapshot === null || line.unit_cost_snapshot === undefined
+                                                                          ? 'بهای تمام‌شده ثبت نشده'
+                                                                          : String(display(line.unit_cost_snapshot)) + ' ' + String(display(line.margin_currency))}
+                                                                  </span>
+                                                                  {line.gross_margin_percent_snapshot !== null &&
+                                                                  line.gross_margin_percent_snapshot !== undefined ? (
+                                                                      <span className="rounded-md bg-muted px-2 py-1 tabular-nums">
+                                                                          حاشیه {display(line.gross_margin_percent_snapshot)}٪
+                                                                      </span>
+                                                                  ) : null}
+                                                              </div>
+                                                          ))}
+                                                      </div>
+                                                  ),
+                                              },
+                                          ]
+                                        : []),
                                     { key: 'currency', label: 'واحد پول' },
                                     {
                                         key: 'actions',
