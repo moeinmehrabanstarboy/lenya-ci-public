@@ -65,13 +65,25 @@ class FinancialAccountAuthorization
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->orderBy('branch_id')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.user_id', $user->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships
+            ->orderBy('memberships.branch_id')
+            ->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -137,7 +149,7 @@ class FinancialAccountAuthorization
         User $user,
         int $branchId,
     ): void {
-        $role = $this->membershipRole($workspace, $tenant, $user);
+        $role = $this->membershipRole($workspace, $tenant, $user, true);
 
         if (! $workspace->isBusiness()
             || ! $this->permissions->allows($role, 'gaming.manage', (int) $workspace->getKey())
@@ -157,7 +169,7 @@ class FinancialAccountAuthorization
         User $user,
         bool $forWrite = false,
     ): void {
-        $role = $this->membershipRole($workspace, $tenant, $user);
+        $role = $this->membershipRole($workspace, $tenant, $user, $forWrite);
 
         if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
             throw new AuthorizationException(
@@ -181,21 +193,17 @@ class FinancialAccountAuthorization
         }
     }
 
-    private function membershipRole(Workspace $workspace, Tenant $tenant, User $user): string
+    private function membershipRole(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $user,
+        bool $forWrite = false,
+    ): string
     {
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
                 'The active Tenant context does not match the authorized Workspace.'
             );
-        }
-
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
-
-        if (! $accountIsEnabled) {
-            throw new AuthorizationException('Disabled accounts cannot access financial information.');
         }
 
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -204,18 +212,52 @@ class FinancialAccountAuthorization
 
         abort_unless(! $workspace->isArchived(), 404);
 
-        $membership = $workspace->users()
-            ->whereKey($user->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
-            ->first();
+        $shouldLock = DB::transactionLevel() > 0;
 
+        // Keep account and membership authorization stable for the whole
+        // financial transaction. Query concrete rows instead of locking an
+        // EXISTS subquery, because only a row SELECT can hold the membership lock.
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException(
+                'An enabled account with an active Tenant membership is required to access financial information.',
+            );
+        }
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $tenantMembershipQuery->first(['user_id']);
+        if (! $tenantMembership) {
+            throw new AuthorizationException(
+                'An active Tenant membership is required to access financial information.',
+            );
+        }
+
+        $workspaceMembershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $workspaceMembershipQuery->lockForUpdate();
+        }
+        $membership = $workspaceMembershipQuery->first(['role']);
         if (! $membership) {
             throw new AuthorizationException(
                 'An active Workspace membership is required to access financial information.'
             );
         }
 
-        return (string) $membership->pivot->role;
+        return (string) $membership->role;
     }
 }
