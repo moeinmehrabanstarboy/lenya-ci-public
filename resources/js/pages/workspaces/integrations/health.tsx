@@ -378,7 +378,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                                         : 'مورد معطل‌شده‌ای شناسایی نشد'}
                                 />
                                 <Metric
-                                    label="پردازش متوقف‌شده بیش از ۱۵ دقیقه"
+                                    label="پردازش متوقف‌شده بیش از ۱ ساعت"
                                     value={data_exchange.exports.stale_processing.toLocaleString('fa-IR')}
                                     note={data_exchange.exports.stale_processing > 0
                                         ? 'نیازمند بررسی Queue Worker'
