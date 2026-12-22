@@ -28,6 +28,7 @@ type DistributionRunSummary = {
     updatedAt: string | null;
 };
 type DistributionFulfilment = {
+    canViewStoreOrders: boolean;
     totalRuns: number;
     totalStops: number;
     linkedStopCount: number;
@@ -160,6 +161,14 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                             >
                                 خروجی تطبیق ارسال (CSV)
                             </a>
+                            {distributionFulfilment.canViewStoreOrders && (
+                                <a
+                                    href={branchBase + '/reports/distribution-delivery-lines.csv'}
+                                    className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
+                                >
+                                    خروجی اقلام تحویل (CSV)
+                                </a>
+                            )}
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             <Metric label="کل سری‌های ارسال" value={distributionFulfilment.totalRuns} icon={<ClipboardList className="size-4" />} />
