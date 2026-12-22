@@ -74,6 +74,7 @@ final class PlatformAdminCapacityMetrics
             'workspace_capacity' => $this->workspaceCapacityOverview($now),
             'storage' => $this->storageOverview($now),
             'growth_retention' => $this->growthRetentionOverview($now),
+            'retention_runs' => $this->retentionRunOverview(),
         ];
     }
 
@@ -264,6 +265,84 @@ final class PlatformAdminCapacityMetrics
                 'expired_by_policy_date' => $mediaExpired,
             ],
         ];
+    }
+
+    /**
+     * Last-run and last-success/failure summaries for the two Growth retention
+     * jobs. Only aggregate counts and exception class names are exposed.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function retentionRunOverview(): array
+    {
+        $empty = [
+            'last_run_status' => null,
+            'last_run_mode' => null,
+            'last_run_started_at' => null,
+            'last_run_finished_at' => null,
+            'last_run_selected_count' => 0,
+            'last_run_eligible_count' => 0,
+            'last_run_affected_count' => 0,
+            'last_run_failure_type' => null,
+            'last_success_at' => null,
+            'last_success_affected_count' => null,
+            'last_failure_at' => null,
+            'last_failure_type' => null,
+        ];
+
+        $result = [
+            'tracking' => $empty,
+            'media' => $empty,
+        ];
+
+        if (! Schema::hasTable('platform_retention_status')) {
+            return $result;
+        }
+
+        foreach ([
+            'tracking' => 'growth_tracking_events',
+            'media' => 'growth_media_assets',
+        ] as $key => $jobKey) {
+            $row = DB::table('platform_retention_status')
+                ->where('job_key', $jobKey)
+                ->first([
+                    'last_run_status',
+                    'last_run_mode',
+                    'last_run_started_at',
+                    'last_run_finished_at',
+                    'last_run_selected_count',
+                    'last_run_eligible_count',
+                    'last_run_affected_count',
+                    'last_run_failure_type',
+                    'last_success_at',
+                    'last_success_affected_count',
+                    'last_failure_at',
+                    'last_failure_type',
+                ]);
+
+            if ($row === null) {
+                continue;
+            }
+
+            $result[$key] = [
+                'last_run_status' => $row->last_run_status,
+                'last_run_mode' => $row->last_run_mode,
+                'last_run_started_at' => $row->last_run_started_at,
+                'last_run_finished_at' => $row->last_run_finished_at,
+                'last_run_selected_count' => (int) $row->last_run_selected_count,
+                'last_run_eligible_count' => (int) $row->last_run_eligible_count,
+                'last_run_affected_count' => (int) $row->last_run_affected_count,
+                'last_run_failure_type' => $row->last_run_failure_type,
+                'last_success_at' => $row->last_success_at,
+                'last_success_affected_count' => $row->last_success_affected_count === null
+                    ? null
+                    : (int) $row->last_success_affected_count,
+                'last_failure_at' => $row->last_failure_at,
+                'last_failure_type' => $row->last_failure_type,
+            ];
+        }
+
+        return $result;
     }
 
     private function storageOverview(mixed $now): array
