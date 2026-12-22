@@ -162,9 +162,19 @@ function AssetManagement({
     const transferValidation = useSmartFormValidation(
         transfer.data,
         {
-            branch_id: { label: 'شعبه مقصد', type: 'number', integer: true, min: 1 },
+            branch_id: {
+                label: 'شعبه مقصد',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
             location: { label: 'محل مقصد', maxLength: 160 },
-            custodian_user_id: { label: 'مسئول تحویل‌گیرنده', type: 'number', integer: true, min: 1 },
+            custodian_user_id: {
+                label: 'مسئول تحویل‌گیرنده',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
             reason: { label: 'علت انتقال', required: true, maxLength: 500 },
         },
         locale,
@@ -177,7 +187,11 @@ function AssetManagement({
         transitionValues,
         {
             to_status: { label: 'وضعیت بعدی', required: true, maxLength: 16 },
-            reason: { label: 'علت تغییر وضعیت', required: true, maxLength: 500 },
+            reason: {
+                label: 'علت تغییر وضعیت',
+                required: true,
+                maxLength: 500,
+            },
             disposed_at: {
                 label: 'تاریخ اسقاط',
                 type: 'date',
@@ -195,7 +209,10 @@ function AssetManagement({
         updateValidation.clearFieldError(field);
     }
 
-    function setTransferField(field: keyof typeof transfer.data, value: string) {
+    function setTransferField(
+        field: keyof typeof transfer.data,
+        value: string,
+    ) {
         transfer.setData(field, value);
         transfer.clearErrors(field);
         transferValidation.clearFieldError(field);
@@ -204,9 +221,7 @@ function AssetManagement({
     function focusAssetForm(formId: string): void {
         window.requestAnimationFrame(() => {
             document
-                .querySelector<HTMLElement>(
-                    `#${formId} [aria-invalid="true"]`,
-                )
+                .querySelector<HTMLElement>(`#${formId} [aria-invalid="true"]`)
                 ?.focus();
         });
     }
@@ -256,7 +271,8 @@ function AssetManagement({
                     transferValidation.clearErrors();
                     setFeedback('انتقال دارایی ثبت شد.');
                 },
-                onError: () => focusAssetForm(`asset-transfer-form-${asset.id}`),
+                onError: () =>
+                    focusAssetForm(`asset-transfer-form-${asset.id}`),
             },
         );
     }
@@ -272,7 +288,10 @@ function AssetManagement({
             transition.data.to_status === 'disposed' &&
             transition.data.disposed_at < asset.acquiredOn
         ) {
-            transition.setError('disposed_at', 'تاریخ اسقاط نمی‌تواند پیش از تاریخ تحصیل دارایی باشد.');
+            transition.setError(
+                'disposed_at',
+                'تاریخ اسقاط نمی‌تواند پیش از تاریخ تحصیل دارایی باشد.',
+            );
             focusAssetForm(`asset-transition-form-${asset.id}`);
             return;
         }
@@ -290,7 +309,8 @@ function AssetManagement({
                     transitionValidation.clearErrors();
                     setFeedback('وضعیت دارایی تغییر کرد.');
                 },
-                onError: () => focusAssetForm(`asset-transition-form-${asset.id}`),
+                onError: () =>
+                    focusAssetForm(`asset-transition-form-${asset.id}`),
             },
         );
     }
