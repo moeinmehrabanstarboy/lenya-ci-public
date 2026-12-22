@@ -5180,7 +5180,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $makeJob = function (
             string $suffix,
             string $colorMode,
-            int $pageCount,
+            ?int $pageCount,
             int $copyCount,
             ?string $promisedDate,
         ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
@@ -5188,9 +5188,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'print_product' => 'بروشور تبلیغاتی',
                 'paper_size' => 'A4',
                 'color_mode' => $colorMode,
-                'page_count' => $pageCount,
                 'copy_count' => $copyCount,
             ];
+            if ($pageCount !== null) {
+                $details['page_count'] = $pageCount;
+            }
             if ($promisedDate !== null) {
                 $details['promised_date'] = $promisedDate;
             }
@@ -5206,6 +5208,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $makeJob('OVERDUE', 'color', 10, 5, $today->copy()->subDay()->toDateString());
         $makeJob('UPCOMING', 'mono', 4, 3, $today->copy()->addDays(5)->toDateString());
         $makeJob('NO-DATE', 'mono', 8, 2, null);
+        $makeJob('NO-PAGES', 'mono', null, 2, null);
 
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر چاپ',
@@ -5257,13 +5260,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $analytics = $report['printAnalytics'];
 
         $this->assertNotNull($analytics);
-        $this->assertSame(4, $analytics['totalJobs']);
+        $this->assertSame(5, $analytics['totalJobs']);
         $this->assertSame(1, $analytics['overdueJobs']);
         $this->assertSame(1, $analytics['dueWithin7Days']);
-        $this->assertSame(1, $analytics['missingPromisedDate']);
+        $this->assertSame(2, $analytics['missingPromisedDate']);
         $this->assertSame(1, $analytics['invalidPromisedDate']);
-        $this->assertSame(10, $analytics['copiesTotal']);
+        $this->assertSame(12, $analytics['copiesTotal']);
         $this->assertSame(78, $analytics['pageImpressionsTotal']);
+        $this->assertSame(1, $analytics['missingPageCount']);
         $this->assertSame(1, $analytics['invalidNumericCount']);
 
         $this->assertSame([
@@ -5272,8 +5276,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'pageImpressions' => 50,
         ], $analytics['byColorMode']['color']);
         $this->assertSame([
-            'jobs' => 2,
-            'copies' => 5,
+            'jobs' => 3,
+            'copies' => 7,
             'pageImpressions' => 28,
         ], $analytics['byColorMode']['mono']);
     }
