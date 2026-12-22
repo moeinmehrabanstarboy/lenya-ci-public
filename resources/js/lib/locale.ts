@@ -607,9 +607,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.status.cleared': 'وصول/پرداخت‌شده',
         'cheques.status.returned': 'برگشتی',
         'cheques.status.voided': 'باطل‌شده',
-        'cheques.confirm.transition': 'وضعیت چک {cheque} از «{from}» به «{to}» تغییر کند؟ این تغییر در تاریخچه نگهداری می‌شود.',
+        'cheques.confirm.transition':
+            'وضعیت چک {cheque} از «{from}» به «{to}» تغییر کند؟ این تغییر در تاریخچه نگهداری می‌شود.',
         'cheques.status.updated': 'وضعیت چک {cheque} به «{status}» تغییر کرد.',
-        'cheques.status.updateFailed': 'وضعیت چک تغییر نکرد؛ وضعیت فعلی و مجوز مالی را بررسی کنید.',
+        'cheques.status.updateFailed':
+            'وضعیت چک تغییر نکرد؛ وضعیت فعلی و مجوز مالی را بررسی کنید.',
         'cheques.field.printTemplate': 'نام قالب چاپ',
         'cheques.field.paperSize': 'اندازه کاغذ',
         'cheques.field.headerText': 'متن سربرگ',
@@ -2542,9 +2544,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.status.cleared': 'Cleared',
         'cheques.status.returned': 'Returned',
         'cheques.status.voided': 'Voided',
-        'cheques.confirm.transition': 'Change cheque {cheque} from {from} to {to}? This change will be retained in its history.',
+        'cheques.confirm.transition':
+            'Change cheque {cheque} from {from} to {to}? This change will be retained in its history.',
         'cheques.status.updated': 'Cheque {cheque} status changed to {status}.',
-        'cheques.status.updateFailed': 'Cheque status was not changed. Check its current state and your financial permissions.',
+        'cheques.status.updateFailed':
+            'Cheque status was not changed. Check its current state and your financial permissions.',
         'cheques.field.printTemplate': 'Print template name',
         'cheques.field.paperSize': 'Paper size',
         'cheques.field.headerText': 'Header text',
@@ -4522,9 +4526,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.status.cleared': '已结清',
         'cheques.status.returned': '已退回',
         'cheques.status.voided': '已作废',
-        'cheques.confirm.transition': '确认将支票 {cheque} 的状态从“{from}”更改为“{to}”吗？此更改将保留在历史记录中。',
+        'cheques.confirm.transition':
+            '确认将支票 {cheque} 的状态从“{from}”更改为“{to}”吗？此更改将保留在历史记录中。',
         'cheques.status.updated': '支票 {cheque} 的状态已更改为“{status}”。',
-        'cheques.status.updateFailed': '支票状态未更改。请检查当前状态和财务权限。',
+        'cheques.status.updateFailed':
+            '支票状态未更改。请检查当前状态和财务权限。',
         'cheques.field.printTemplate': '打印模板名称',
         'cheques.field.paperSize': '纸张大小',
         'cheques.field.headerText': '页眉文本',
@@ -6337,9 +6343,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.status.cleared': 'Compensé',
         'cheques.status.returned': 'Retourné',
         'cheques.status.voided': 'Annulé',
-        'cheques.confirm.transition': 'Modifier le statut du chèque {cheque}, de « {from} » à « {to} » ? Cette modification sera conservée dans son historique.',
-        'cheques.status.updated': 'Le statut du chèque {cheque} est passé à « {status} ».',
-        'cheques.status.updateFailed': 'Le statut du chèque n’a pas changé. Vérifiez son état actuel et vos autorisations financières.',
+        'cheques.confirm.transition':
+            'Modifier le statut du chèque {cheque}, de « {from} » à « {to} » ? Cette modification sera conservée dans son historique.',
+        'cheques.status.updated':
+            'Le statut du chèque {cheque} est passé à « {status} ».',
+        'cheques.status.updateFailed':
+            'Le statut du chèque n’a pas changé. Vérifiez son état actuel et vos autorisations financières.',
         'cheques.field.printTemplate': 'Nom du modèle d’impression',
         'cheques.field.paperSize': 'Format du papier',
         'cheques.field.headerText': 'Texte d’en-tête',
@@ -8438,9 +8447,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.status.cleared': 'Погашен',
         'cheques.status.returned': 'Возвращён',
         'cheques.status.voided': 'Аннулирован',
-        'cheques.confirm.transition': 'Изменить статус чека {cheque} с «{from}» на «{to}»? Изменение будет сохранено в истории.',
+        'cheques.confirm.transition':
+            'Изменить статус чека {cheque} с «{from}» на «{to}»? Изменение будет сохранено в истории.',
         'cheques.status.updated': 'Статус чека {cheque} изменён на «{status}».',
-        'cheques.status.updateFailed': 'Статус чека не изменён. Проверьте его текущее состояние и финансовые разрешения.',
+        'cheques.status.updateFailed':
+            'Статус чека не изменён. Проверьте его текущее состояние и финансовые разрешения.',
         'cheques.field.printTemplate': 'Название шаблона печати',
         'cheques.field.paperSize': 'Размер бумаги',
         'cheques.field.headerText': 'Текст заголовка',
