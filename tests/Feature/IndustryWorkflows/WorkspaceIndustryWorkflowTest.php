@@ -5629,6 +5629,26 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $mainWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'FOOD-BATCH-LINK-001',
+                'serial_number' => null,
+                'expires_on' => '2027-01-20',
+                'received_quantity' => '7.0000',
+                'remaining_quantity' => '6.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'production_output',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
@@ -5681,6 +5701,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'batch_reference' => 'FOOD-BATCH-LINK-001',
                 'planned_quantity' => 18,
                 'unit' => 'kg',
+                'production_date' => '2027-01-01',
+                'best_before' => '2027-01-20',
             ],
         ]);
         $this->assertSame($productId, (int) $batch->linked_product_id);
@@ -5729,6 +5751,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $ownerBatchRow = collect($ownerPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertSame($ownerRow['linkedProduct'], $ownerBatchRow['linkedProduct']);
+        $this->assertSame([
+            'matched' => true,
+            'lotNumber' => 'FOOD-BATCH-LINK-001',
+            'traceUnitCount' => 1,
+            'physicalRemaining' => '6.0000',
+            'earliestExpiry' => '2027-01-20',
+            'latestExpiry' => '2027-01-20',
+            'expiredRemaining' => '0.0000',
+            'expiredUnitCount' => 0,
+            'expiryMismatch' => false,
+        ], $ownerBatchRow['linkedInventoryLot']);
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];
@@ -5849,6 +5882,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNull($restrictedRow['linkedInventoryLot']);
         $restrictedBatchRow = collect($restrictedPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertNull($restrictedBatchRow['linkedProduct']);
+        $this->assertNull($restrictedBatchRow['linkedInventoryLot']);
         $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
         $this->assertArrayNotHasKey('supplier_code', $restrictedRow['editableDetails']);
         $this->assertFalse(collect($restrictedRow['details'])->contains(
