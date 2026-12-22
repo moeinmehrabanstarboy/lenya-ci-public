@@ -4,6 +4,7 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
@@ -138,4 +139,19 @@ class ExistingPersonalTenantBackfillTest extends TestCase
             'personal_owner_id' => $owner->getKey(),
         ]);
     }
+
+    public function test_disabled_account_cannot_provision_personal_tenant_from_a_stale_user_model(): void
+    {
+        $user = User::factory()->create();
+        $staleUser = User::query()->findOrFail($user->getKey());
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ProvisionPersonalTenant::class)->execute($staleUser);
+    }
+
+
 }
