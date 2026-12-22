@@ -41,6 +41,22 @@ type Overview = {
         canceled: number;
         expired: number;
     };
+    payments: {
+        pending_older_than_30m: number;
+        failed_last_30d: number;
+        refund_review: number;
+        last_paid_at: string | null;
+        by_provider_currency_status: Array<{
+            provider: string;
+            currency: string;
+            status: string;
+            payment_count: number;
+            total_amount_minor: number;
+            total_tax_minor: number;
+            latest_paid_at: string | null;
+            latest_created_at: string | null;
+        }>;
+    };
     storage: {
         total_used_bytes: number;
         metered_used_bytes: number;
@@ -339,6 +355,30 @@ export default function PlatformAdminDashboard({
                             tone="blue"
                         />
                         <MetricCard
+                            label="پرداخت‌های معطل"
+                            value={overview.payments.pending_older_than_30m}
+                            detail="پرداخت‌های pending با بیش از ۳۰ دقیقه عمر"
+                            icon={<CreditCard aria-hidden="true" />}
+                            tone="amber"
+                        />
+                        <MetricCard
+                            label="پرداخت‌های ناموفق ۳۰ روز"
+                            value={overview.payments.failed_last_30d}
+                            detail="براساس آخرین تغییر وضعیت سند پرداخت"
+                            icon={<Activity aria-hidden="true" />}
+                            tone="slate"
+                        />
+                        <MetricCard
+                            label="بازپرداخت نیازمند بررسی"
+                            value={overview.payments.refund_review}
+                            detail={
+                                number(overview.payments.last_paid_at ? 1 : 0) +
+                                ' آخرین ثبت پرداخت موفق'
+                            }
+                            icon={<CreditCard aria-hidden="true" />}
+                            tone="violet"
+                        />
+                        <MetricCard
                             label="مصرف ذخیره‌سازی سهمیه‌دار"
                             value={gib(overview.storage.metered_used_bytes)}
                             detail={
@@ -447,6 +487,62 @@ export default function PlatformAdminDashboard({
                         />
                     </div>
                 </section>
+
+                {overview.payments.by_provider_currency_status.length > 0 && (
+                    <section
+                        className="admin-console-panel admin-console-section"
+                        aria-labelledby="admin-payment-health-title"
+                        data-dashboard-reveal
+                    >
+                        <div className="admin-console-panel-heading">
+                            <div>
+                                <span className="admin-console-section-kicker">
+                                    BILLING OPERATIONS
+                                </span>
+                                <h2 id="admin-payment-health-title">
+                                    سلامت چرخه پرداخت اشتراک
+                                </h2>
+                            </div>
+                            <span className="admin-console-panel-count">
+                                تجمیعی و تفکیک‌شده بر اساس ارز
+                            </span>
+                        </div>
+                        <div className="admin-console-workspaces">
+                            {overview.payments.by_provider_currency_status.map((item) => (
+                                <article
+                                    className="admin-console-workspace-row"
+                                    key={item.provider + '-' + item.currency + '-' + item.status}
+                                >
+                                    <span className="admin-console-workspace-icon">
+                                        <CreditCard aria-hidden="true" />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <strong>
+                                            {item.provider.toUpperCase()} · {item.currency} · {
+                                                item.status === 'paid' ? 'موفق'
+                                                    : item.status === 'pending' ? 'در انتظار'
+                                                        : item.status === 'failed' ? 'ناموفق'
+                                                            : item.status === 'refund_pending' ? 'بازپرداخت در انتظار'
+                                                                : item.status === 'refund_failed' ? 'بازپرداخت نیازمند بررسی'
+                                                                    : item.status
+                                            }
+                                        </strong>
+                                        <span>
+                                            {number(item.payment_count)} سند · مبلغ ثبت‌شده: {number(item.total_amount_minor)} واحد خرد · مالیات: {number(item.total_tax_minor)} واحد خرد
+                                        </span>
+                                    </span>
+                                    <span className="admin-console-workspace-type">
+                                        {item.latest_paid_at
+                                            ? 'آخرین پرداخت ' + dateLabel(item.latest_paid_at)
+                                            : item.latest_created_at
+                                                ? 'آخرین ثبت ' + dateLabel(item.latest_created_at)
+                                                : 'بدون زمان'}
+                                    </span>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+                )}
 
                 {Object.keys(overview.workspace_capacity.by_plan).length > 0 && (
                     <section
