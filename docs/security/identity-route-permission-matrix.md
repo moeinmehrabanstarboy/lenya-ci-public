@@ -28,6 +28,27 @@ Business Workspace services using WorkspaceAuthorization::assertCanManage enforc
 
 Built-in role grants are defined centrally in WorkspacePermission. Custom role grants are resolved only using the active Tenant and exact Workspace, then filtered through the assignable permission catalogue. A custom role key from another Tenant or Workspace must not resolve to grants in the current context.
 
+## Tenant membership, context switching and Workspace lifecycle routes
+
+| Route name | Method and path | Authentication | Required server-side authorization / checks |
+|---|---|---|---|
+| `tenant.switch` | POST `/tenant/switch` | Dashboard auth/verified group | Target Tenant must be an active membership of the enabled actor; the current Tenant context is reset on request completion. |
+| `tenant.members.index` | GET `/tenant/members` | Dashboard auth/verified group | ManageTenantMembers rechecks enabled account and active Tenant-owner membership before exposing Tenant membership data. |
+| `tenant.members.status` | PATCH `/tenant/members/{member}/status` | Dashboard auth/verified group, throttle | Locks Tenant, actor and target accounts, then both Tenant membership rows; only an active Tenant owner can change status; self/owner status changes are blocked; disabled accounts cannot be reactivated; Workspace and branch membership records remain independent; changes are audited. |
+| `workspace.switch` | POST `/workspace/switch` | Dashboard auth/verified group | Target Workspace must belong to active Tenant and have an active Workspace membership for the enabled actor. |
+| `invitations.show` | GET `/invitations/{token}` | Dashboard auth/verified group, token throttle | Token hash must resolve to a pending invitation; Workspace, Tenant and inviter details are disclosed only when authenticated email matches invitation email. |
+| `invitations.accept` | POST `/invitations/{token}/accept` | Dashboard auth/verified group, token throttle | Locks enabled user, current Tenant membership (if any), Workspace and invitation in a consistent account/Tenant/Workspace order; email must match; archived Workspace and inactive Tenant membership are rejected; acceptance cannot silently reactivate an inactive Tenant membership. |
+| `invitations.decline` | POST `/invitations/{token}/decline` | Dashboard auth/verified group, token throttle | Decline service validates invitation token, intended email/user and pending state; no Tenant/Workspace membership is created. |
+| `workspace-ownership-transfers.accept` | POST `/workspace-ownership-transfers/{transfer}/accept` | Dashboard auth/verified group, throttle | Only the intended recipient can respond; both accounts must still exist and be enabled, both Tenant memberships active, transfer must remain pending/unexpired and the unique active owner invariant must hold. |
+| `workspace-ownership-transfers.decline` | POST `/workspace-ownership-transfers/{transfer}/decline` | Dashboard auth/verified group, throttle | Only the intended recipient can decline a pending request scoped to the expected Tenant/Workspace; decline does not grant ownership. |
+| `workspaces.settings.edit` | GET `/workspaces/{workspace}/settings` | Dashboard auth/verified group | Workspace must belong to CurrentTenant; enabled actor must have active Tenant and Workspace membership and relevant view permission. |
+| `workspaces.settings.update` | PATCH `/workspaces/{workspace}/settings` | Dashboard auth/verified group, throttle | Workspace-specific settings write authorization plus entitlement gate and validated settings payload. |
+| `workspaces.archive` | POST `/workspaces/{workspace}/archive` | Dashboard auth/verified group, throttle | Active owner-only archive workflow; Workspace row lock; pending invitations revoked and ownership transfers cancelled; audit retained; no financial or operational rows are deleted. |
+| `workspaces.restore` | POST `/workspaces/{workspace}/restore` | Dashboard auth/verified group, throttle | Enabled account and active Tenant owner membership are rechecked under locks before Workspace lock; only archived business Workspaces can be restored and quota entitlement is rechecked. |
+| `workspaces.leave` | POST `/workspaces/{workspace}/leave` | Dashboard auth/verified group, throttle | Membership-specific service; owners cannot leave while they are owner; branch links are deactivated and membership status is retained as history. |
+
+Tenant membership status is deliberately separate from account-level disabled status and from each Workspace membership. Suspending a Tenant membership blocks effective Tenant/Workspace authorization through active-membership checks, but does not erase Workspace assignments or financial history. Reactivation is an explicit Tenant-owner operation and refuses disabled accounts.
+
 ## High-risk identity routes
 
 | Route name | Method and path | Authentication | Required server-side authorization / checks |
