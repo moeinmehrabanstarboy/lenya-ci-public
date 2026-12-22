@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `41342e7ec6400940a2567d2fa6ed3e419e9f8e89`
+- Latest implementation commit before this checkpoint update: `4fe57697c5d51ae55fc37b46fcdadb27e427331f`
 - Current observed `development` HEAD: `cab273f5710d954be0c2368115066faba1be21c3`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 565 / behind 505; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 572 / behind 505; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 64% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L and category summaries, journal category snapshot/type/normal-side validation, budget actuals including journals and reversals, cheque FX snapshots, fixed-asset register, opening-balance and privacy-safe account/category/cost-center/budget/rate/bank/cheque Data Exchange implemented; general accounting close, legacy conversion and statutory/local reporting policy remain |
-| Commercial operations | 36% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; remaining sales/purchase reconciliation and concurrency coverage remain |
+| Commercial operations | 38% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; independent MySQL concurrency regressions now cover one-time sale posting, one-time purchase receipt, and idempotent exact replay of sale/purchase returns; additional sales/purchase/cash/ledger reconciliation and concurrency gaps remain |
 | External integrations | 62% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, composite mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports, Warehouse/price-list and privacy-safe finance-domain imports/exports implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
@@ -126,12 +126,12 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 ## Remaining implementation — next actions
 
-1. Financial: AP/AR ageing now values outstanding amounts at each document's immutable original exchange-rate snapshot. Existing cheque partial/multi-document settlement and reversal flows were source-reviewed; continue with reconciliation regression cases, multi-currency reports and financial report completeness.
-2. Commercial: ledger-based cash-shift close snapshots are implemented for base-currency cash accounts. Continue with order approval gates, price/margin ceilings, inventory reservation under concurrency and sales/purchase/cash/ledger cross-checks.
-3. Integrations: source-referenced order draft imports, warehouse mapping exports and Workspace integration health are implemented. Continue other import resources, email configuration/provider contracts and operational health integration with real runtime telemetry when available.
-4. Platform: expand plan/subscription lifecycle, organization-account summaries, tenant/workspace storage quota reporting and retention/archival policies.
-5. Once implementation is complete, execute the consolidated PHPUnit, migration, authorization/isolation, concurrency, API, frontend and defensive security test matrix and record real results.
-6. Keep this checkpoint current after each logical slice and commit.
+1. Financial: continue bank/cheque reconciliation edge cases, legacy FX migration strategy, period-closing scope and currency-safe financial statements. Journal-category P&L and budget actuals now include advanced journal postings/reversals; do not activate depreciation, revaluation, impairment or disposal journal formulas without approved accounting policy.
+2. Commercial: policy, stock locking, margin controls, returns and cash-shift ledger snapshots exist. Newly authored independent MySQL concurrency cases cover sale posting, purchase receipt, exact sale-return replay and exact purchase-return replay; next close the cross-module reconciliation matrix for sale/POS receivable and COGS, purchase receipt/payable, supplier refund, cash-shift count and ledger.
+3. Integrations: continue only provider contracts with verifiable official specifications and genuine sandbox/configuration evidence. OTA/marketplace adapters and live email/SMS delivery verification remain unimplemented/unverified; current mailer checks report configuration only.
+4. Platform: subscription lifecycle/capacity, storage quotas, archive lifecycle, Growth retention observability and aggregate payment/Webhook health are present. Complete the isolated backup/restore rehearsal and finalize retention/archival decisions only with approved legal/product policy.
+5. After implementation is complete, run the consolidated PHPUnit/Pest, PHP lint/format, migration, MySQL 8.4 + SQLite, authorization/tenant isolation, concurrency, API, TypeScript/frontend build, browser and defensive-security matrix; record actual results and resolve every failure.
+6. Before requesting merge approval, refresh and review the large divergence against current `development`; do not rebase, merge, cherry-pick or create a PR without explicit owner approval.
 
 ## Known constraints and coordination
 
@@ -1466,3 +1466,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before the checkpoint update was `8cbd00ce2a8d4aecc22024ef306da45fa21799f5`; latest implementation/test commit was `8cbd00ce2a8d4aecc22024ef306da45fa21799f5`. Current observed `development` HEAD was `28963ffd8bde9b7f43364c3dcbbdc990180eed5b`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 540 ahead / 494 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue cheque/bank reconciliation completeness, financial lifecycle/reporting edge cases, remaining commercial approvals/returns, integration recovery and platform subscription/backup/retention gaps before final validation and explicit merge-readiness decision.
+
+
+## Independent MySQL concurrency coverage for sales, receipts and returns — 2026-12-22
+
+- Extended `tests/Support/OperationsMutationWorker.php` with independent-worker scenarios for `sale-post`, `purchase-receipt`, `sale-return` and `purchase-return`. Existing worker barriers ensure the requests enter their mutation paths concurrently using separate Laravel application processes and database connections.
+- Added `test_concurrent_sale_posting_depletes_inventory_and_posts_cost_once`: races two finalizations of the same draft; asserts exactly one success and one expected conflict, the sale reaches `posted`, one sale stock movement and one COGS journal link exist, and on-hand quantity is reduced once.
+- Added `test_concurrent_purchase_receipt_does_not_duplicate_receipt_stock_or_payable`: races the same full receipt; asserts one success/one conflict, one receipt header/item, one supplier payable and exactly one inventory receipt quantity.
+- Added `test_concurrent_exact_sale_return_replay_creates_one_return_and_one_stock_movement` and `test_concurrent_exact_purchase_return_replay_creates_one_return_and_one_stock_movement`: two identical concurrent return requests must both complete as safe idempotent replays while creating one return document, one line/movement, a single returned-quantity increase and one audit event.
+- Files changed: `tests/Support/OperationsMutationWorker.php`, `tests/Feature/Operations/OperationsConcurrencyTest.php`.
+- These concurrency tests are explicitly MySQL-only in the existing test fixture and require `proc_open`; they skip on other drivers. They have been authored but not executed. No PHPUnit/Pest, PHP lint, database migration, frontend build or CI result is claimed.
+- At this checkpoint, feature HEAD before this checkpoint update was `4fe57697c5d51ae55fc37b46fcdadb27e427331f`; observed `development` HEAD was `cab273f5710d954be0c2368115066faba1be21c3`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 572 ahead / 505 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue closing the cross-module sales/purchase/cash/ledger reconciliation matrix and the remaining integration/platform lifecycle work before the final test matrix and explicit merge-readiness decision.
