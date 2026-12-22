@@ -1482,9 +1482,63 @@ export default function OperationsLivePage({
     );
     const [processing, setProcessing] = useState(false);
     const processingRef = useRef(false);
+    const cashMovementAttemptsRef = useRef<Record<string, string>>({});
+    const cashMovementStorageKeyRef = useRef<string | null>(null);
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
+
+    const cashMovementIdempotencyKey = (shiftId: string): string => {
+        const storageKey =
+            'lenya:cash-register-movement:' +
+            props.workspace.id +
+            ':' +
+            shiftId;
+        cashMovementStorageKeyRef.current = storageKey;
+
+        let idempotencyKey = cashMovementAttemptsRef.current[storageKey];
+        if (!idempotencyKey && typeof window !== 'undefined') {
+            try {
+                const stored = window.sessionStorage.getItem(storageKey);
+                if (
+                    stored &&
+                    /^[A-Za-z0-9._:-]{16,100}$/.test(stored)
+                ) {
+                    idempotencyKey = stored;
+                }
+            } catch {
+                idempotencyKey = undefined;
+            }
+        }
+
+        idempotencyKey ??= key();
+        cashMovementAttemptsRef.current[storageKey] = idempotencyKey;
+
+        if (typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.setItem(storageKey, idempotencyKey);
+            } catch {
+                // In-memory retries remain protected when session storage is blocked.
+            }
+        }
+
+        return idempotencyKey;
+    };
+
+    const clearCashMovementIdempotencyKey = (): void => {
+        const storageKey = cashMovementStorageKeyRef.current;
+        if (!storageKey) return;
+
+        delete cashMovementAttemptsRef.current[storageKey];
+        if (typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.removeItem(storageKey);
+            } catch {
+                // The server accepted or confirmed the movement; cleanup is best-effort.
+            }
+        }
+        cashMovementStorageKeyRef.current = null;
+    };
 
     const cashValidationValues = useMemo(() => {
         const current: Record<string, unknown> = {
@@ -2563,6 +2617,7 @@ export default function OperationsLivePage({
             path: string,
             build: () => OperationPayload,
             message: string,
+            afterSuccess?: () => void,
         ) =>
         (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
@@ -2581,7 +2636,7 @@ export default function OperationsLivePage({
 
             if (!window.confirm(message)) return;
             setCashServerErrors({});
-            send(path, build(), 'post');
+            send(path, build(), 'post', false, afterSuccess);
         };
 
     const closeCashShift = (shiftId: number): void => {
@@ -2597,7 +2652,9 @@ export default function OperationsLivePage({
 
         if (
             !window.confirm(
-                'شیفت صندوق بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
+                translate(locale, 'operations.cash.confirm.closeShift', {
+                    shift: shiftId,
+                }),
             )
         )
             return;
@@ -2608,6 +2665,10 @@ export default function OperationsLivePage({
             { closing_amount: val(`close_${shiftId}`) },
             'post',
             true,
+            () =>
+                setFeedback(
+                    translate(locale, 'operations.cash.result.closed'),
+                ),
         );
     };
 
@@ -2715,6 +2776,20 @@ export default function OperationsLivePage({
                 path.startsWith('/pos/sales/') && path.endsWith('/post'),
                 'operations.pos.finalize',
             ],
+            [
+                path === '/cash-register/shifts',
+                'operations.cash.shift.open',
+            ],
+            [
+                path.startsWith('/cash-register/shifts/') &&
+                    path.endsWith('/movements'),
+                'operations.cash.shift.movement',
+            ],
+            [
+                path.startsWith('/cash-register/shifts/') &&
+                    path.endsWith('/close'),
+                'operations.cash.shift.close',
+            ],
         ].find(([matches]) => matches)?.[1] as string | undefined;
         const cashRegisterWrite =
             section === 'cash-register' && canManageFinancials;
@@ -2759,6 +2834,26 @@ export default function OperationsLivePage({
                 if (section === 'cash-register') {
                     setCashServerErrors(errors);
                 }
+
+                const movementAlreadyRecorded =
+                    section === 'cash-register' &&
+                    errors.idempotency_key?.includes('قبلاً ثبت شده');
+
+                if (movementAlreadyRecorded) {
+                    if (featureKey) {
+                        recordPlatformFeatureUse('operations', featureKey);
+                    }
+                    afterSuccess?.();
+                    setFeedbackType('status');
+                    setFeedback(
+                        translate(
+                            locale,
+                            'operations.cash.result.alreadyRecorded',
+                        ),
+                    );
+                    return;
+                }
+
                 setFeedbackType('alert');
                 setFeedback(
                     Object.values(errors).join(' · ') ||
@@ -9124,7 +9219,21 @@ export default function OperationsLivePage({
                                         : null,
                                     opening_amount: val('opening_amount'),
                                 }),
-                                'شیفت صندوق با موجودی آغازین واردشده باز شود؟',
+                                translate(
+                                    locale,
+                                    'operations.cash.confirm.openShift',
+                                    {
+                                        amount: val('opening_amount'),
+                                        currency: props.workspace.currency,
+                                    },
+                                ),
+                                () =>
+                                    setFeedback(
+                                        translate(
+                                            locale,
+                                            'operations.cash.result.opened',
+                                        ),
+                                    ),
                             )}
                             className="grid gap-3 md:grid-cols-4"
                         >
@@ -9230,11 +9339,36 @@ export default function OperationsLivePage({
                                     currency: val('currency').toUpperCase(),
                                     category_id: Number(val('category_id')),
                                     reason: val('reason'),
-                                    idempotency_key: key(),
+                                    idempotency_key:
+                                        cashMovementIdempotencyKey(
+                                            val('shift_id'),
+                                        ),
                                 }),
-                                val('direction', 'in') === 'in'
-                                    ? 'دریافت وجه در این شیفت ثبت شود؟'
-                                    : 'پرداخت وجه از این شیفت ثبت شود؟',
+                                translate(
+                                    locale,
+                                    val('direction', 'in') === 'in'
+                                        ? 'operations.cash.confirm.movement.in'
+                                        : 'operations.cash.confirm.movement.out',
+                                    {
+                                        amount: val('amount'),
+                                        currency: val(
+                                            'currency',
+                                            props.workspace.currency,
+                                        ).toUpperCase(),
+                                        shift: val('shift_id'),
+                                    },
+                                ),
+                                () => {
+                                    clearCashMovementIdempotencyKey();
+                                    setFeedback(
+                                        translate(
+                                            locale,
+                                            val('direction', 'in') === 'in'
+                                                ? 'operations.cash.result.movement.in'
+                                                : 'operations.cash.result.movement.out',
+                                        ),
+                                    );
+                                },
                             )}
                             className="grid gap-3 md:grid-cols-3"
                         >
