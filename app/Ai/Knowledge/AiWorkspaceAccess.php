@@ -27,10 +27,17 @@ final class AiWorkspaceAccess
             throw new AuthorizationException('An active Tenant and Workspace are required.');
         }
 
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
+
+        // Keep the account row stable during knowledge writes so a concurrent
+        // account suspension cannot race a document or memory mutation.
+        if (DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
 
         if (! $accountIsEnabled) {
             throw new AuthorizationException('Disabled accounts cannot access AI Workspace knowledge.');
