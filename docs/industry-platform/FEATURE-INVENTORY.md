@@ -103,3 +103,11 @@ Profile availability means the Workspace can be created with the correct family/
 - **Fallback coverage:** Other Services and Other Manufacturing provide a server-owned baseline for businesses that do not yet have a validated dedicated vertical model.
 
 The matrix deliberately separates a selectable profile, a Lenya V1 workflow, existing shared module support and full third-party parity. It does not claim the 150-specialty marketing statement equals 150 verified product manuals.
+
+
+## Bakery and Grains — finished-product reference to Store — 2026-12-22
+
+- The server-owned production-batch schema now supports an optional output-SKU association to an active Store product in the same Workspace.
+- Batch unit must equal the Store base unit. Production lot traceability is shown only for lot-tracked products and only from warehouses in the selected branch.
+- `operations.view` gates the Store SKU field, product identity, book balance and traceability. The link is read-only and does not post receipts, material issues, reservations or journals.
+- Recipe costing, ingredient reservation/consumption, scales/barcode hardware and ledger integration remain open pending authoritative product contracts and approved accounting/inventory policies.

@@ -419,6 +419,11 @@ function ItemCard({
                                 اتصال صرفاً برای تطبیق کالا و مشاهده موجودی دفتری همین شعبه است؛ ثبت محموله هیچ دریافت یا حرکت موجودی در Store ایجاد نمی‌کند.
                             </p>
                         )}
+                        {item.recordType === 'production_batch' && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                این اتصال فقط محصول خروجی و موجودی دفتری/رهگیری بچ همین شعبه را می‌خواند؛ ثبت یا آزادسازی بچ هیچ رسید، حرکت موجودی، رزرو یا سند حسابداری در Store ایجاد نمی‌کند.
+                            </p>
+                        )}
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}
@@ -433,7 +438,9 @@ function ItemCard({
                             <p className="text-xs text-muted-foreground">
                                 {item.recordType === 'material_lot'
                                     ? 'تطبیق شماره بچ با رهگیری انبار همین شعبه'
-                                    : 'تطبیق شناسه محموله با رهگیری انبار همین شعبه'}
+                                    : item.recordType === 'production_batch'
+                                        ? 'تطبیق بچ تولید با رهگیری انبار همین شعبه'
+                                        : 'تطبیق شناسه محموله با رهگیری انبار همین شعبه'}
                             </p>
                             <p className="mt-1 text-sm font-medium" dir="ltr">{item.linkedInventoryLot.lotNumber}</p>
                         </div>

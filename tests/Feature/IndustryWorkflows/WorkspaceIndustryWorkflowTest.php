@@ -2827,6 +2827,208 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 5);
     }
 
+    public function test_bakery_output_store_link_is_read_only_branch_scoped_and_permission_gated(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.bakery_grains');
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'category_id' => null,
+            'sku' => 'BAKERY-FG-STORE-001', 'name' => 'نان روزانه', 'type' => 'product',
+            'unit' => 'kg', 'unit_id' => null, 'track_inventory' => true, 'tracking_mode' => 'lot',
+            'requires_expiry_date' => true, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر نانوایی', 'code' => 'BAKERYOUTPUT02',
+        ]);
+        $warehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(), 'code' => 'BAKERY-OUTPUT-WH-01',
+            'name' => 'انبار محصول نهایی نانوایی', 'status' => 'active',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $otherWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'branch_id' => $otherBranch->getKey(), 'code' => 'BAKERY-OTHER-WH-01',
+            'name' => 'انبار شعبه دیگر نانوایی', 'status' => 'active',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            [
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId, 'product_id' => $productId, 'quantity' => '48.0000',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $otherWarehouseId, 'product_id' => $productId, 'quantity' => '90.0000',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+        $traceUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId, 'warehouse_id' => $warehouseId, 'tracking_mode' => 'lot',
+            'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
+            'received_quantity' => '48.0000', 'remaining_quantity' => '38.0000', 'origin_unit_id' => null,
+            'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
+            'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('operations_inventory_traceability_units')->insert([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId, 'warehouse_id' => $otherWarehouseId, 'tracking_mode' => 'lot',
+            'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
+            'received_quantity' => '90.0000', 'remaining_quantity' => '90.0000', 'origin_unit_id' => null,
+            'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
+            'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $batch = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_batch', 'title' => 'بچ تولید نان روزانه',
+            'idempotency_key' => 'industry-workflow.bakery-store-link.batch.0001',
+            'details' => [
+                'product_name' => 'نان روزانه', 'formula_reference' => 'RECIPE-DAILY-001',
+                'production_lot' => 'BAKERY-STORE-LOT-001', 'planned_quantity' => 100,
+                'unit' => 'kg', 'store_sku' => 'bakery-fg-store-001',
+            ],
+        ]);
+        $this->assertSame($productId, (int) $batch->linked_product_id);
+
+        $updated = $service->updateDetails(
+            $workspace, $branch, $batch, $owner,
+            [
+                'actual_quantity' => 96, 'waste_quantity' => 4,
+                'production_date' => '2027-01-15', 'best_before' => '2027-01-17',
+            ],
+            1,
+            'industry-workflow.bakery-store-link.actuals.0001',
+        );
+        $this->assertSame($productId, (int) $updated->linked_product_id);
+
+        $page = $service->pageData($workspace, $branch, $owner);
+        $row = collect($page['items'])->firstWhere('id', (int) $batch->getKey());
+        $this->assertSame($productId, (int) $row['linkedProduct']['id']);
+        $this->assertSame('BAKERY-FG-STORE-001', $row['linkedProduct']['sku']);
+        $this->assertSame('48.0000', $row['linkedProduct']['branchOnHand']);
+        $this->assertTrue($row['linkedInventoryLot']['matched']);
+        $this->assertSame('BAKERY-STORE-LOT-001', $row['linkedInventoryLot']['lotNumber']);
+        $this->assertSame(1, $row['linkedInventoryLot']['traceUnitCount']);
+        $this->assertSame('38.0000', $row['linkedInventoryLot']['physicalRemaining']);
+        $this->assertSame('2027-01-17', $row['linkedInventoryLot']['earliestExpiry']);
+        $this->assertFalse($row['linkedInventoryLot']['expiryMismatch']);
+
+        $report = $service->reportExportData($workspace, $branch, $owner);
+        $selectedColumns = $report['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'production_batch', 'title' => 'بچ با واحد ناسازگار',
+                'idempotency_key' => 'industry-workflow.bakery-store-link.unit-mismatch.0001',
+                'details' => [
+                    'product_name' => 'محصول ناسازگار', 'formula_reference' => 'RECIPE-MISMATCH-001',
+                    'planned_quantity' => 2, 'unit' => 'piece', 'store_sku' => 'BAKERY-FG-STORE-001',
+                ],
+            ]);
+            $this->fail('A Bakery output SKU must have the same unit as its production batch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.unit', $exception->errors());
+        }
+
+        DB::table('operations_products')->insert([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'category_id' => null,
+            'sku' => 'BAKERY-NONLOT-001', 'name' => 'محصول بدون رهگیری بچ', 'type' => 'product',
+            'unit' => 'kg', 'unit_id' => null, 'track_inventory' => false, 'tracking_mode' => 'none',
+            'requires_expiry_date' => false, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'production_batch', 'title' => 'بچ با محصول بدون رهگیری',
+                'idempotency_key' => 'industry-workflow.bakery-store-link.nonlot.0001',
+                'details' => [
+                    'product_name' => 'محصول بدون رهگیری', 'formula_reference' => 'RECIPE-NONLOT-001',
+                    'production_lot' => 'BAKERY-NONTRACKED-LOT-001', 'planned_quantity' => 2,
+                    'unit' => 'kg', 'store_sku' => 'BAKERY-NONLOT-001',
+                ],
+            ]);
+            $this->fail('A production lot cannot link to a Store product without lot tracking.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.production_lot', $exception->errors());
+        }
+
+        $ownerRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())->value('role');
+        $this->assertNotEmpty($ownerRole);
+        $restrictedRole = 'bakery.workflow.without.operations.view';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'role_key' => $restrictedRole, 'name' => 'مدیر گردش‌کار نانوایی بدون مشاهده عملیات',
+            'permissions' => json_encode([
+                'workspace.view', 'branches.view', 'industry_workflows.view', 'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $restrictedRole, 'updated_at' => now()]);
+
+        $restrictedDefinition = $service->definition($workspace, $branch, $owner);
+        $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['production_batch']['fields']);
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $batch->getKey());
+        $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertNull($restrictedRow['linkedInventoryLot']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'store_sku',
+        ));
+
+        $safeEdit = $service->updateDetails(
+            $workspace, $branch, $updated, $owner,
+            ['input_material_reference' => 'BAKERY-INGREDIENT-REF-001'],
+            2,
+            'industry-workflow.bakery-store-link.hidden-link-preserved.0001',
+        );
+        $this->assertSame($productId, (int) $safeEdit->linked_product_id);
+        $this->assertSame('bakery-fg-store-001', $safeEdit->details['store_sku']);
+
+        try {
+            $service->updateDetails(
+                $workspace, $branch, $safeEdit, $owner, ['store_sku' => ''], 3,
+                'industry-workflow.bakery-store-link.unlink-denied.0001',
+            );
+            $this->fail('Clearing a canonical Store output link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $batch->getKey(), 'linked_product_id' => $productId, 'revision' => 3,
+            ]);
+        }
+        try {
+            $service->updateDetails(
+                $workspace, $branch, $safeEdit, $owner, ['store_sku' => 'UNKNOWN-OUTPUT-SKU'], 3,
+                'industry-workflow.bakery-store-link.replace-denied.0001',
+            );
+            $this->fail('Replacing a canonical Store output link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $batch->getKey(), 'linked_product_id' => $productId, 'revision' => 3,
+            ]);
+        }
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $ownerRole, 'updated_at' => now()]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId, 'product_id' => $productId, 'quantity' => '48.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'id' => $traceUnitId, 'remaining_quantity' => '38.0000',
+        ]);
+    }
+
     public function test_bakery_and_recycling_records_require_operational_evidence_before_release_or_settlement(): void
     {
         [$bakeryOwner, $bakeryTenant, $bakeryWorkspace, $bakeryBranch] = $this->industryWorkspace('industrial.bakery_grains');

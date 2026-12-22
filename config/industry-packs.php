@@ -11,6 +11,6 @@ return [
     |
     */
     'platform_version' => '1.0.0',
-    'pack_version' => '1.26.16',
+    'pack_version' => '1.26.17',
     'minimum_platform_version' => '1.0.0',
 ];

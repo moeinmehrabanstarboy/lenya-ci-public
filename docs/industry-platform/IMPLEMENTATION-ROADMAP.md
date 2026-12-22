@@ -538,3 +538,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Trusted Industry Pack version advanced from `1.26.15` to `1.26.16`.
 - MySQL 8.4 CI for parent `0e7130d0499a6f61efba3514dc007461e3392476` now passes the original duplicate-index stage but fails on a second migration defect: `ops_trace_events_reversal_fk` references `(tenant_id, workspace_id, id)` on its own table without a matching composite unique key. The rerun also encounters the already-created traceability-units table left by MySQL's non-transactional failed DDL. This increment adds the missing scoped key to the events table, guards creation of both traceability tables on re-entry, and makes product-column rollback conditional. No successful MySQL migration run has yet confirmed these changes.
 - The same parent CI SQLite job stops at the unrelated integrated AI extension registry test after 11 Node subtests; Industry Workflow tests have not executed. Security audit passed. Do not treat authored test code as a test pass.
+
+
+## Delivered increment — Bakery finished-product Store reference — 2026-12-22
+
+- Added optional `store_sku` to Bakery/Grains `production_batch`, resolving to an active Store output product in the same tenant and Workspace. The batch `unit` must exactly match the product base unit.
+- If a linked batch includes `production_lot`, the selected Store product must use lot tracking. Existing branch-scoped Inventory traceability matches the product and production lot, showing selected-branch physical remaining quantity, trace-unit count and the `best_before` match.
+- Product and lot summaries are read-only; batch create/prepare/update does not create Store receipts, stock movements, reservations, ingredient consumption or ledger postings. `operations.view` gates the field and all linked metadata; generic CSV export excludes raw `store_sku`.
+- Added regression source for exact unit validation, non-lot product rejection, branch book stock and lot traceability, CSV exclusion, permission redaction, hidden-link preservation, denied unlink/replacement and unchanged Store balances. Tests remain authored only; no manual test command was run.
+- Trusted Industry Pack version advanced from `1.26.16` to `1.26.17`; 22 settings schemas retained.

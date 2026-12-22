@@ -419,6 +419,7 @@ final class IndustryWorkflowCatalog
                         'transitions' => ['planned' => ['preparing', 'cancelled'], 'preparing' => ['produced', 'cancelled'], 'produced' => ['quality_hold', 'released'], 'quality_hold' => ['released', 'cancelled'], 'released' => ['sold'], 'sold' => [], 'cancelled' => []],
                         'fields' => [
                             'product_name' => ['label' => 'محصول', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:140']],
+                            'store_sku' => ['label' => 'SKU محصول خروجی در Store', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'formula_reference' => ['label' => 'شناسه دستور تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
                             'production_lot' => ['label' => 'شناسه بچ تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
                             'input_material_reference' => ['label' => 'مرجع مواد اولیه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],

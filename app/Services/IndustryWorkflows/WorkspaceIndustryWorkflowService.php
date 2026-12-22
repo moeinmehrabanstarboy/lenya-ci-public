@@ -92,6 +92,9 @@ final class WorkspaceIndustryWorkflowService
                     $definition['record_types']['material_lot']['fields']['supplier_code'],
                 );
             }
+            if (! $canViewOperations && $definition['key'] === 'bakery_grains') {
+                unset($definition['record_types']['production_batch']['fields']['store_sku']);
+            }
 
             if (
                 $definition['key'] === 'auto_service'
@@ -137,6 +140,9 @@ final class WorkspaceIndustryWorkflowService
                 $definition['record_types']['material_lot']['fields']['store_lot_number'],
                 $definition['record_types']['material_lot']['fields']['supplier_code'],
             );
+        }
+        if ($definition['key'] === 'bakery_grains' && ! $canViewOperations) {
+            unset($definition['record_types']['production_batch']['fields']['store_sku']);
         }
         if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
             unset($definition['record_types']['part_request']['fields']['store_sku']);
@@ -247,7 +253,7 @@ final class WorkspaceIndustryWorkflowService
         }
 
         $linkedInventoryLotsByItemId = [];
-        if (in_array($definition['key'], ['food_retail', 'recycling'], true) && $canViewOperations) {
+        if (in_array($definition['key'], ['food_retail', 'recycling', 'bakery_grains'], true) && $canViewOperations) {
             $lotCandidatesByItem = [];
             $lotPairs = [];
             foreach ($items as $workflowItem) {
@@ -255,9 +261,11 @@ final class WorkspaceIndustryWorkflowService
                     && in_array($workflowItem->record_type, ['food_lot', 'food_batch'], true);
                 $isRecyclingLot = $definition['key'] === 'recycling'
                     && $workflowItem->record_type === 'material_lot';
+                $isBakeryBatch = $definition['key'] === 'bakery_grains'
+                    && $workflowItem->record_type === 'production_batch';
 
                 if (
-                    (! $isFoodLot && ! $isRecyclingLot)
+                    (! $isFoodLot && ! $isRecyclingLot && ! $isBakeryBatch)
                     || $workflowItem->linked_product_id === null
                 ) {
                     continue;
@@ -268,10 +276,14 @@ final class WorkspaceIndustryWorkflowService
                 $details = is_array($workflowItem->details) ? $workflowItem->details : [];
                 $referenceKey = $isRecyclingLot
                     ? 'store_lot_number'
-                    : ($workflowItem->record_type === 'food_batch' ? 'batch_reference' : 'lot_reference');
+                    : ($isBakeryBatch
+                        ? 'production_lot'
+                        : ($workflowItem->record_type === 'food_batch' ? 'batch_reference' : 'lot_reference'));
                 $expiryKey = $isRecyclingLot
                     ? null
-                    : ($workflowItem->record_type === 'food_batch' ? 'best_before' : 'expires_on');
+                    : ($isBakeryBatch
+                        ? 'best_before'
+                        : ($workflowItem->record_type === 'food_batch' ? 'best_before' : 'expires_on'));
                 $lotNumber = trim((string) ($details[$referenceKey] ?? ''));
 
                 if (! $product || $product['trackingMode'] !== 'lot' || $lotNumber === '') {
@@ -789,6 +801,7 @@ final class WorkspaceIndustryWorkflowService
                     && (
                         in_array($item->record_type, ['food_lot', 'food_batch'], true)
                         || ($definition['key'] === 'recycling' && $item->record_type === 'material_lot')
+                        || ($definition['key'] === 'bakery_grains' && $item->record_type === 'production_batch')
                     )
                     ? ($linkedInventoryLotsByItemId[(int) $item->getKey()] ?? null)
                     : null,
@@ -3650,6 +3663,7 @@ final class WorkspaceIndustryWorkflowService
             $domain === 'food_retail' && in_array($recordType, ['food_lot', 'food_batch'], true) => 'store_sku',
             $domain === 'auto_service' && $recordType === 'part_request' => 'store_sku',
             $domain === 'recycling' && $recordType === 'material_lot' => 'store_sku',
+            $domain === 'bakery_grains' && $recordType === 'production_batch' => 'store_sku',
             default => null,
         };
 
@@ -3663,6 +3677,9 @@ final class WorkspaceIndustryWorkflowService
             ? trim((string) ($details['store_lot_number'] ?? ''))
             : '';
         $previousStoreLotNumber = trim((string) ($existingDetails['store_lot_number'] ?? ''));
+        $bakeryProductionLot = $domain === 'bakery_grains' && $recordType === 'production_batch'
+            ? trim((string) ($details['production_lot'] ?? ''))
+            : '';
 
         if ($existingDetails !== null && $storeLotNumber !== $previousStoreLotNumber) {
             $this->assertOperationsReadPermission($tenant, $workspace, $actor);
@@ -3701,6 +3718,22 @@ final class WorkspaceIndustryWorkflowService
                 ) {
                     throw ValidationException::withMessages([
                         'details.weight_unit' => 'واحد وزن محموله باید با واحد پایه کالای متصل در Store یکسان باشد.',
+                    ]);
+                }
+
+                if (
+                    $domain === 'bakery_grains'
+                    && $recordType === 'production_batch'
+                    && Str::lower(trim((string) $existingProduct->unit)) !== Str::lower(trim((string) ($details['unit'] ?? '')))
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.unit' => 'واحد بچ تولید باید با واحد پایه محصول خروجی متصل در Store یکسان باشد.',
+                    ]);
+                }
+
+                if ($bakeryProductionLot !== '' && $existingProduct->tracking_mode !== 'lot') {
+                    throw ValidationException::withMessages([
+                        'details.production_lot' => 'شناسه بچ تولید فقط برای محصول دارای رهگیری بچ در Store مجاز است.',
                     ]);
                 }
 
@@ -3778,6 +3811,22 @@ final class WorkspaceIndustryWorkflowService
         ) {
             throw ValidationException::withMessages([
                 'details.weight_unit' => 'واحد وزن محموله باید با واحد پایه کالای انتخاب‌شده در Store یکسان باشد.',
+            ]);
+        }
+
+        if (
+            $domain === 'bakery_grains'
+            && $recordType === 'production_batch'
+            && Str::lower(trim((string) $product->unit)) !== Str::lower(trim((string) ($details['unit'] ?? '')))
+        ) {
+            throw ValidationException::withMessages([
+                'details.unit' => 'واحد بچ تولید باید با واحد پایه محصول خروجی انتخاب‌شده در Store یکسان باشد.',
+            ]);
+        }
+
+        if ($bakeryProductionLot !== '' && $product->tracking_mode !== 'lot') {
+            throw ValidationException::withMessages([
+                'details.production_lot' => 'شناسه بچ تولید فقط برای محصول دارای رهگیری بچ در Store مجاز است.',
             ]);
         }
 

@@ -27,7 +27,10 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('operations_inventory_traceability_units')
                 ->restrictOnDelete();
-            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('created_by', 'ops_res_trace_alloc_user_fk')
+                ->references('id')
+                ->on('users')
+                ->restrictOnDelete();
 
             $table->unique(
                 ['tenant_id', 'workspace_id', 'reservation_id', 'traceability_unit_id'],
