@@ -47,8 +47,7 @@ export const DEFAULT_DASHBOARD_LAYOUT = {
     ],
 } as const;
 
-export type DashboardWidgetId =
-    (typeof DEFAULT_WIDGET_ORDER)[number];
+export type DashboardWidgetId = (typeof DEFAULT_WIDGET_ORDER)[number];
 
 export type DashboardLayoutProfile = {
     id: string;
@@ -196,9 +195,12 @@ export default function DashboardLayoutBuilder({
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
-    const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(null);
-    const [dropTargetId, setDropTargetId] =
-        useState<DashboardWidgetId | null>(null);
+    const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(
+        null,
+    );
+    const [dropTargetId, setDropTargetId] = useState<DashboardWidgetId | null>(
+        null,
+    );
     const undoRedo = useUndoRedo(layout, setLayout, cloneLayout, 20);
 
     useEffect(() => {
@@ -568,10 +570,7 @@ export default function DashboardLayoutBuilder({
 
                     {layout.profiles.length >= MAX_LAYOUT_PROFILES ? (
                         <p className="dashboard-layout-profile-limit">
-                            {translate(
-                                locale,
-                                'dashboard.layout.profileLimit',
-                            )}
+                            {translate(locale, 'dashboard.layout.profileLimit')}
                         </p>
                     ) : null}
 
@@ -584,7 +583,9 @@ export default function DashboardLayoutBuilder({
                         {statusMessage}
                     </p>
                     <div className="dashboard-layout-editor-heading">
-                        <p>{translate(locale, 'dashboard.layout.editorHint')}</p>
+                        <p>
+                            {translate(locale, 'dashboard.layout.editorHint')}
+                        </p>
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 type="button"
@@ -594,10 +595,7 @@ export default function DashboardLayoutBuilder({
                                 onClick={undoRedo.undo}
                                 aria-keyshortcuts="Control+Z Meta+Z"
                             >
-                                <Undo2
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
+                                <Undo2 aria-hidden="true" className="size-4" />
                                 {translate(locale, 'dashboard.layout.undo')}
                             </Button>
                             <Button
@@ -608,10 +606,7 @@ export default function DashboardLayoutBuilder({
                                 onClick={undoRedo.redo}
                                 aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
                             >
-                                <Redo2
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
+                                <Redo2 aria-hidden="true" className="size-4" />
                                 {translate(locale, 'dashboard.layout.redo')}
                             </Button>
                             <Button
