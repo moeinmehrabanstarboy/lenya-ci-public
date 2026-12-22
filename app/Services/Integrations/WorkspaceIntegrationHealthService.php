@@ -83,6 +83,62 @@ final class WorkspaceIntegrationHealthService
                 ->count(),
         ];
 
+        $importStatusCounts = $scope(DB::table('data_imports'))
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn ($row): array => [
+                'status' => (string) $row->status,
+                'count' => (int) $row->total,
+            ])
+            ->values()
+            ->all();
+
+        $exportStatusCounts = $scope(DB::table('data_exports'))
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn ($row): array => [
+                'status' => (string) $row->status,
+                'count' => (int) $row->total,
+            ])
+            ->values()
+            ->all();
+
+        $dataExchange = [
+            'imports' => [
+                'by_status' => $importStatusCounts,
+                'stale_processing' => (int) $scope(DB::table('data_imports'))
+                    ->whereIn('status', ['validating', 'processing'])
+                    ->where(function ($query) use ($staleBefore): void {
+                        $query->where(function ($active) use ($staleBefore): void {
+                            $active->whereNotNull('processing_at')
+                                ->where('processing_at', '<=', $staleBefore);
+                        })->orWhere(function ($unclaimed) use ($staleBefore): void {
+                            $unclaimed->whereNull('processing_at')
+                                ->where('updated_at', '<=', $staleBefore);
+                        });
+                    })
+                    ->count(),
+            ],
+            'exports' => [
+                'by_status' => $exportStatusCounts,
+                'stale_queued' => (int) $scope(DB::table('data_exports'))
+                    ->where('status', 'queued')
+                    ->where('updated_at', '<=', $staleBefore)
+                    ->count(),
+                'stale_processing' => (int) $scope(DB::table('data_exports'))
+                    ->where('status', 'processing')
+                    ->whereNotNull('processing_at')
+                    ->where('processing_at', '<=', $staleBefore)
+                    ->count(),
+            ],
+        ];
+
         $smsEnvironment = $this->smsEnvironmentConfiguration();
         $mailEnvironment = $this->mailEnvironmentConfiguration();
         $allowedWebhookHosts = config('services.api_webhooks.allowed_hosts', []);
@@ -106,6 +162,7 @@ final class WorkspaceIntegrationHealthService
                 'delivery_verified' => (int) ($endpointStats->active ?? 0) > 0
                     && $endpointStats->last_success_at !== null,
             ],
+            'data_exchange' => $dataExchange,
             'sms' => [
                 'environment_enabled' => (bool) config('services.sms.enabled'),
                 'provider' => (string) config('services.sms.provider', 'generic_http'),
@@ -128,8 +185,11 @@ final class WorkspaceIntegrationHealthService
                 'command' => 'integrations:recover-stuck-deliveries',
                 'scheduler_declared' => true,
                 'declared_cadence' => 'everyFifteenMinutes',
+                'data_exchange_command' => 'data-exchange:recover-stuck-exports',
+                'data_exchange_scheduler_declared' => true,
+                'data_exchange_declared_cadence' => 'everyFifteenMinutes',
                 'runtime_verified' => false,
-                'note' => 'زمان‌بندی در کد Laravel تعریف شده است؛ اجرای واقعی Scheduler و Worker در این گزارش قابل مشاهده نیست.',
+                'note' => 'فرمان Integration برای SMS، Webhook و Import و فرمان Data Exchange برای Export در Scheduler تعریف شده است؛ اجرای واقعی Scheduler و Worker در این گزارش قابل مشاهده نیست.',
             ],
         ];
     }
