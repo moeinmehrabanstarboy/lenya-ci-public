@@ -9042,13 +9042,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'service_order_reference' => $approvedOrder->reference,
                 'part_reference' => 'BRAKE-PAD-FRONT-001',
                 'store_sku' => 'AUTO-PART-SKU-001',
-                'requested_quantity' => 2,
+                'requested_quantity' => '2.1250',
                 'unit' => 'عدد',
                 'required_by_stage' => 'in_service',
             ],
         ]);
         $this->assertSame('درخواست قطعه خودرو', $partRequest->title);
         $this->assertSame('requested', $partRequest->status);
+        $this->assertSame('2.1250', $partRequest->details['requested_quantity']);
         $this->assertSame($productId, (int) $partRequest->linked_product_id);
         $this->assertDatabaseHas('industry_workflow_items', [
             'id' => $partRequest->getKey(),
@@ -9109,6 +9110,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->fail('A linked part request must use the canonical Store product unit.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.unit', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'part_request',
+                'idempotency_key' => 'industry-workflow.auto-parts.excess-precision.0001',
+                'details' => [
+                    'service_order_reference' => $approvedOrder->reference,
+                    'part_reference' => 'BRAKE-PAD-PRECISION-003',
+                    'requested_quantity' => '1.00001',
+                    'unit' => 'عدد',
+                    'required_by_stage' => 'in_service',
+                ],
+            ]);
+            $this->fail('Part request quantities cannot exceed the four-decimal precision of Store inventory.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.requested_quantity', $exception->errors());
         }
 
         try {
