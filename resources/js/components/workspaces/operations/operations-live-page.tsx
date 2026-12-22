@@ -335,11 +335,7 @@ function Field({
                 />
             )}
             {id ? (
-                <InputError
-                    id={`${id}-error`}
-                    role="alert"
-                    message={error}
-                />
+                <InputError id={`${id}-error`} role="alert" message={error} />
             ) : null}
         </label>
     );
@@ -418,11 +414,7 @@ function SelectField({
                 ))}
             </select>
             {id ? (
-                <InputError
-                    id={`${id}-error`}
-                    role="alert"
-                    message={error}
-                />
+                <InputError id={`${id}-error`} role="alert" message={error} />
             ) : null}
         </label>
     );
@@ -1164,8 +1156,7 @@ export default function OperationsLivePage({
 
     const cashValidationValues = useMemo(() => {
         const current: Record<string, unknown> = {
-            'cash.open.financial_account_id':
-                values.financial_account_id ?? '',
+            'cash.open.financial_account_id': values.financial_account_id ?? '',
             'cash.open.branch_id': values.branch_id ?? '',
             'cash.open.opening_amount': values.opening_amount ?? '',
             'cash.movement.shift_id': values.shift_id ?? '',
@@ -1176,10 +1167,12 @@ export default function OperationsLivePage({
             'cash.movement.reason': values.reason ?? '',
         };
 
-        shifts.filter((shift) => shift.status === 'open').forEach((shift) => {
-            current[`cash.close.${shift.id}.closing_amount`] =
-                values[`close_${shift.id}`] ?? '';
-        });
+        shifts
+            .filter((shift) => shift.status === 'open')
+            .forEach((shift) => {
+                current[`cash.close.${shift.id}.closing_amount`] =
+                    values[`close_${shift.id}`] ?? '';
+            });
 
         return current;
     }, [values, shifts]);
@@ -1245,15 +1238,17 @@ export default function OperationsLivePage({
             },
         };
 
-        shifts.filter((shift) => shift.status === 'open').forEach((shift) => {
-            schema[`cash.close.${shift.id}.closing_amount`] = {
-                label: 'موجودی پایان شیفت',
-                type: 'number',
-                required: true,
-                min: 0,
-                decimalPlaces: 4,
-            };
-        });
+        shifts
+            .filter((shift) => shift.status === 'open')
+            .forEach((shift) => {
+                schema[`cash.close.${shift.id}.closing_amount`] = {
+                    label: 'موجودی پایان شیفت',
+                    type: 'number',
+                    required: true,
+                    min: 0,
+                    decimalPlaces: 4,
+                };
+            });
 
         return schema;
     }, [shifts]);
@@ -1264,7 +1259,10 @@ export default function OperationsLivePage({
         locale,
     );
 
-    const cashFieldError = (key: string, serverKey: string): string | undefined =>
+    const cashFieldError = (
+        key: string,
+        serverKey: string,
+    ): string | undefined =>
         cashServerErrors[serverKey] ?? cashValidation.errors[key];
 
     const clearCashFieldError = (key: string, serverKey: string): void => {
@@ -5967,7 +5965,10 @@ export default function OperationsLivePage({
                                 onChange={(value) => {
                                     set(
                                         'currency',
-                                        value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                        value
+                                            .toUpperCase()
+                                            .replace(/[^A-Z]/g, '')
+                                            .slice(0, 3),
                                     );
                                     clearCashFieldError(
                                         'cash.movement.currency',
@@ -6109,7 +6110,9 @@ export default function OperationsLivePage({
                                                         value={val(
                                                             `close_${row.id}`,
                                                         )}
-                                                        onValueChange={(value) => {
+                                                        onValueChange={(
+                                                            value,
+                                                        ) => {
                                                             set(
                                                                 `close_${row.id}`,
                                                                 value,
@@ -6120,7 +6123,8 @@ export default function OperationsLivePage({
                                                             );
                                                         }}
                                                         currency={
-                                                            props.workspace.currency
+                                                            props.workspace
+                                                                .currency
                                                         }
                                                         min="0"
                                                         density="compact"
@@ -6143,7 +6147,9 @@ export default function OperationsLivePage({
                                                         processing
                                                     }
                                                     onClick={() =>
-                                                        closeCashShift(Number(row.id))
+                                                        closeCashShift(
+                                                            Number(row.id),
+                                                        )
                                                     }
                                                 >
                                                     بستن شیفت
