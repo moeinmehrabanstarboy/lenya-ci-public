@@ -6196,3 +6196,47 @@ Six tests were added for:
 - Validation: tests, migrations, static analysis, formatting, frontend contracts, TypeScript, build, browser, accessibility, security scan and CI have not been run. They remain deferred to the final consolidated phase.
 - Remaining: finish direct-service and queued actor review; document privacy export/analytics-consent boundaries; at final stage run local `php artisan route:list` and reconcile the complete route matrix; then execute all backend/frontend, SQLite/MySQL concurrency, static-analysis, browser/security and production-build checks.
 - No changes were made to `development` or `main`; no integration/merge action was performed.
+
+
+
+---
+
+## Identity governance continuation — personal finance, storage, privacy export and checkout ownership — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; this work remains branch-isolated.
+- Branch HEAD before this checkpoint append: `e247d3ce1fc02e139736b80b884fea43c2206a7a`.
+- Branch creation base: `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Latest observed `development`: `c68dc27f60586a9eb0616b7d853198147b1f0837`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; no writes to `main`.
+- The v2 branch remains diverged from current development. It has not been rebased, merged, cherry-picked or opened as an integration PR.
+
+### Continued implementation
+
+- Personal-finance scope now revalidates the enabled account and active Tenant membership even on direct service invocation; only business Workspaces with active owner membership for the same account/Tenant are included.
+- Storage reservations and reservation commits now lock and recheck the creator account, active Tenant membership, exact non-archived Workspace and active Workspace membership. System cleanup/release paths remain available after account disablement.
+- Account export now includes allow-listed preferences and unexpired private AI memories owned by the account, with analytics bounded by configured retention and the export row cap. Shared conversations, shared operational/financial data, credentials, sessions and arbitrary private-memory metadata remain excluded.
+- Profile and avatar changes revalidate the persisted account under lock. Physical account deletion remains blocked while Tenant/Workspace/Branch membership history or Tenant owner/creator references remain.
+- Platform intelligence telemetry writes now require both an enabled persisted account and explicit consent under a user-row lock.
+- Stripe/Vandar checkout service calls now receive the initiating User and revalidate exact CurrentTenant context, enabled account and active Tenant-owner membership under row locks before Payment creation. Callback/reconciliation and scheduled renewal remain system-owned.
+- API token middleware rejects disabled users and inactive Tenant memberships; the regression test has one valid class terminator.
+- Custom role copy now persists the selected permission set (allow-list normalized), not just the source role's previous permissions.
+- Added regression coverage for personal-finance scope, storage reserve/commit revocation, privacy consent/export, checkout actor authorization and API-token account/Tenant rejection.
+
+### Documentation
+
+- Updated `docs/security/identity-route-permission-matrix.md` with checkout, personal-finance, telemetry, privacy-export and account-owned storage boundaries.
+- Updated `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` with this v2 continuation and remaining work.
+- This entry preserves earlier checkpoint history and does not rewrite it.
+
+### Validation status
+
+- Structural source review fixed duplicate closing braces in the Workspace-role, Platform-points, ownership-transfer, invitation, profile and API-token test files.
+- Tests have been added but **have not been executed**. No PHPUnit, migration, Pint, PHPStan, TypeScript, frontend contracts, production build, browser/accessibility, security scan or CI result is claimed as passing.
+- Full route inventory reconciliation with local `php artisan route:list` is still pending for final validation.
+
+### Remaining / next action
+
+- Continue direct-service audit of remaining interactive Tenant billing, account management, integration and platform-admin operations; keep system-owned outbox/callback/reconciliation paths distinct from user-attributed writes.
+- Complete full route-to-middleware/controller/service reconciliation at the final local route-list stage.
+- Run the consolidated backend, frontend, SQLite/MySQL concurrency, static-analysis, browser/accessibility, security and production-build validations only after implementation is complete. Record exact outputs and fix confirmed failures.
+- Continue only on `feature/lenya-identity-access-governance-v2`; no rebase, merge, cherry-pick or PR merge without explicit separate authorization.
