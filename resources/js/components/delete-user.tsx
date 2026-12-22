@@ -18,16 +18,46 @@ import { Label } from '@/components/ui/label';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
-type Props = {
-    canDeleteAccount: boolean;
+type PendingDeletionRequest = {
+    public_id: string;
+    status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion' | 'rejected';
+    requested_at: string;
 };
 
-export default function DeleteUser({ canDeleteAccount }: Props) {
+type Props = {
+    canDeleteAccount: boolean;
+    pendingDeletionRequest: PendingDeletionRequest | null;
+};
+
+const deletionStatusLabels: Record<PendingDeletionRequest['status'], string> = {
+    pending_review: 'در انتظار بررسی',
+    needs_resolution: 'نیازمند تعیین تکلیف',
+    approved_for_deletion: 'بررسی تأیید شده؛ اقدام نهایی با کاربر',
+    rejected: 'درخواست رد شده',
+};
+
+export default function DeleteUser({
+    canDeleteAccount,
+    pendingDeletionRequest,
+}: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
+    const requestPasswordInput = useRef<HTMLInputElement>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
     const deleteForm = useForm({ password: '' });
+    const requestForm = useForm({ password: '' });
+    const cancelRequestForm = useForm({});
+    const requestValidation = useSmartFormValidation(
+        requestForm.data,
+        {
+            password: {
+                label: translate(locale, 'security.delete.password'),
+                required: true,
+            },
+        },
+        locale,
+    );
     const validation = useSmartFormValidation(
         deleteForm.data,
         {
@@ -40,6 +70,13 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
     );
     const accountError = (deleteForm.errors as Record<string, string | undefined>)
         .account;
+    const requestAccountError = (
+        requestForm.errors as Record<string, string | undefined>
+    ).account;
+    const canDeleteNow =
+        canDeleteAccount &&
+        (!pendingDeletionRequest ||
+            pendingDeletionRequest.status === 'approved_for_deletion');
 
     function resetDeleteForm(): void {
         deleteForm.reset();
@@ -49,7 +86,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
 
     function submitDeletion(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
-        if (!canDeleteAccount || deleteForm.processing) return;
+        if (!canDeleteNow || deleteForm.processing) return;
 
         if (!validation.validate()) {
             window.requestAnimationFrame(() => passwordInput.current?.focus());
@@ -68,19 +105,57 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
         });
     }
 
+    function submitDeletionRequest(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        if (
+            canDeleteAccount ||
+            pendingDeletionRequest ||
+            requestForm.processing
+        ) return;
+
+        if (!requestValidation.validate()) {
+            window.requestAnimationFrame(() => requestPasswordInput.current?.focus());
+            return;
+        }
+
+        requestForm.post('/settings/profile/deletion-request', {
+            preserveScroll: true,
+            onSuccess: () => {
+                requestForm.reset();
+                requestValidation.clearErrors();
+            },
+            onError: () => {
+                requestForm.reset();
+                requestValidation.clearErrors();
+                window.requestAnimationFrame(() => requestPasswordInput.current?.focus());
+            },
+        });
+    }
+
+    function cancelDeletionRequest(): void {
+        if (!pendingDeletionRequest || cancelRequestForm.processing) return;
+
+        cancelRequestForm.delete(
+            '/settings/profile/deletion-request/' + pendingDeletionRequest.public_id,
+            { preserveScroll: true },
+        );
+    }
+
     return (
         <div dir={direction} className="space-y-6">
             <Heading
                 variant="small"
                 title={translate(locale, 'security.delete.title')}
                 description={
-                    canDeleteAccount
+                    canDeleteNow
                         ? translate(locale, 'security.delete.descriptionAllowed')
-                        : translate(locale, 'security.delete.descriptionBlocked')
+                        : pendingDeletionRequest
+                          ? 'درخواست حذف حساب شما در حال بررسی است؛ تا پایان بررسی حساب و دسترسی‌های آن فعال می‌مانند.'
+                          : translate(locale, 'security.delete.descriptionBlocked')
                 }
             />
 
-            {canDeleteAccount ? (
+            {canDeleteNow ? (
                 <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
                     <div className="lenya-account-delete-warning-copy relative space-y-0.5">
                         <p className="font-medium">{translate(locale, 'security.delete.warningTitle')}</p>
@@ -220,14 +295,77 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         </DialogContent>
                     </Dialog>
                 </div>
+            ) : pendingDeletionRequest ? (
+                <div className="space-y-3 rounded-lg border p-4" role="status" aria-live="polite">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="font-semibold">وضعیت درخواست حذف حساب</p>
+                        <span className="rounded-full border px-3 py-1 text-xs">
+                            {deletionStatusLabels[pendingDeletionRequest.status]}
+                        </span>
+                    </div>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                        درخواست ثبت‌شده در {new Date(pendingDeletionRequest.requested_at).toLocaleString(locale)}.
+                        بررسی فقط برای تعیین تکلیف مالکیت و سوابق مشترک است و به‌تنهایی هیچ داده‌ای را حذف نمی‌کند.
+                    </p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={cancelRequestForm.processing}
+                        onClick={cancelDeletionRequest}
+                    >
+                        انصراف از درخواست
+                    </Button>
+                </div>
             ) : (
-                <div className="lenya-account-delete-blocked rounded-lg border p-4">
-                    <p className="font-medium">
+                <div className="space-y-4 rounded-lg border p-4">
+                    <div className="lenya-account-delete-blocked">
+                        <p className="font-medium">
 {translate(locale, 'security.delete.blocked.title')}
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">
 {translate(locale, 'security.delete.blocked.description')}
-                    </p>
+                        </p>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                            درخواست بررسی، مالکیت و سوابق Workspace را مشخص می‌کند. تا تأیید و اقدام نهایی خود کاربر، حساب فعال باقی می‌ماند.
+                        </p>
+                    </div>
+                    <form noValidate onSubmit={submitDeletionRequest} className="space-y-3">
+                        <div className="grid gap-2">
+                            <Label htmlFor="request-account-deletion-password">
+                                تأیید رمز عبور برای ثبت درخواست
+                            </Label>
+                            <PasswordInput
+                                id="request-account-deletion-password"
+                                name="password"
+                                ref={requestPasswordInput}
+                                value={requestForm.data.password}
+                                onChange={(event) => {
+                                    requestForm.setData('password', event.target.value);
+                                    requestForm.clearErrors();
+                                    requestValidation.clearFieldError('password');
+                                }}
+                                onBlur={() => requestValidation.validateField('password')}
+                                autoComplete="current-password"
+                                required
+                                showPasswordLabel={translate(locale, 'security.password.show')}
+                                hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                aria-invalid={Boolean(
+                                    requestForm.errors.password ??
+                                    requestValidation.errors.password,
+                                )}
+                            />
+                            <InputError
+                                message={
+                                    requestForm.errors.password ??
+                                    requestValidation.errors.password
+                                }
+                            />
+                            <InputError role="alert" message={requestAccountError} />
+                        </div>
+                        <Button type="submit" variant="outline" disabled={requestForm.processing}>
+                            {requestForm.processing ? 'در حال ثبت...' : 'ثبت درخواست بررسی'}
+                        </Button>
+                    </form>
                 </div>
             )}
         </div>
