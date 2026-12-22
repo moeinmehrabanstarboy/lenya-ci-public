@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\Feature\PlatformAdmin;
+
+use App\Models\AccountDeletionRequest;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class AccountDeletionRequestReviewTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_allowlisted_platform_admin_can_review_requests_without_deleting_the_account(): void
+    {
+        $admin = User::factory()->create();
+        $subject = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $deletionRequest = AccountDeletionRequest::query()->create([
+            'public_id' => (string) str()->uuid(),
+            'user_id' => $subject->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.identity.deletion-requests.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/identity/deletion-requests/index')
+                ->has('requests', 1)
+                ->where('requests.0.public_id', $deletionRequest->public_id));
+
+        $this->actingAs($admin)
+            ->patch(route('admin.identity.deletion-requests.update', [
+                'publicId' => $deletionRequest->public_id,
+            ]), [
+                'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+                'decision_code' => 'ready_for_self_service_deletion',
+            ])
+            ->assertRedirect(route('admin.identity.deletion-requests.index'));
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $deletionRequest->getKey(),
+            'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+            'reviewed_by' => $admin->getKey(),
+            'decision_code' => 'ready_for_self_service_deletion',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $subject->getKey(),
+            'disabled_at' => null,
+        ]);
+    }
+
+    public function test_admin_cannot_approve_deletion_while_workspace_relationship_history_remains(): void
+    {
+        $admin = User::factory()->create();
+        $subject = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($subject);
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $deletionRequest = AccountDeletionRequest::query()->create([
+            'public_id' => (string) str()->uuid(),
+            'user_id' => $subject->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.identity.deletion-requests.update', [
+                'publicId' => $deletionRequest->public_id,
+            ]), [
+                'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+                'decision_code' => 'ready_for_self_service_deletion',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $deletionRequest->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+        ]);
+        $this->assertDatabaseHas('users', ['id' => $subject->getKey()]);
+    }
+
+    public function test_regular_user_cannot_view_or_review_account_deletion_requests(): void
+    {
+        $user = User::factory()->create();
+        config(['growth.platform_admin_ids' => []]);
+
+        $this->actingAs($user)
+            ->get(route('admin.identity.deletion-requests.index'))
+            ->assertForbidden();
+    }
+
+    public function test_disabled_allowlisted_admin_cannot_review_account_deletion_requests(): void
+    {
+        $admin = User::factory()->create(['disabled_at' => now()]);
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.identity.deletion-requests.index'))
+            ->assertForbidden();
+    }
+}
