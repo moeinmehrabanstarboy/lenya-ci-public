@@ -125,7 +125,7 @@ class SecurityController extends Controller
         $userId = (int) $request->user()->getKey();
 
         DB::transaction(function () use ($request, $reference, $userId): void {
-            $user = $this->lockEnabledUser(User::query()->findOrFail($userId));
+            $user = $this->lockEnabledUser($userId);
 
             $session = $this->sessionQuery()
                 ->where('user_id', $user->getKey())
@@ -170,7 +170,7 @@ class SecurityController extends Controller
 
         $userId = (int) $request->user()->getKey();
         $revokedSessions = DB::transaction(function () use ($userId): int {
-            $user = $this->lockEnabledUser(User::query()->findOrFail($userId));
+            $user = $this->lockEnabledUser($userId);
 
             return $this->sessionQuery()
                 ->where('user_id', $user->getKey())
@@ -226,6 +226,7 @@ class SecurityController extends Controller
         return DB::connection(config('session.connection'))
             ->table(config('session.table', 'sessions'));
     }
+
     private function lockEnabledUser(int $userId): User
     {
         $user = User::query()
@@ -239,6 +240,4 @@ class SecurityController extends Controller
 
         return $user;
     }
-
-
 }
