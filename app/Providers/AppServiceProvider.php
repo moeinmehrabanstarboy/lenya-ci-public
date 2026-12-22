@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\DataExchange\FinancialCategoryImportAdapter;
 use App\Services\DataExchange\CostCenterImportAdapter;
+use App\Services\DataExchange\CostCentersExportAdapter;
 use App\Services\DataExchange\FinancialPayablesExportAdapter;
 use App\Services\DataExchange\FinancialReceivablesExportAdapter;
 use App\Services\DataExchange\ImportAdapterRegistry;
@@ -109,6 +110,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(
             ExportAdapterRegistry::class,
             fn ($app) => new ExportAdapterRegistry([
+                $app->make(CostCentersExportAdapter::class),
                 $app->make(PartyExportAdapter::class),
                 $app->make(ProductExportAdapter::class),
                 $app->make(InventoryExportAdapter::class),
