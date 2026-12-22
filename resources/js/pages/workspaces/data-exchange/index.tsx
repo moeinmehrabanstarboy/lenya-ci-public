@@ -112,6 +112,7 @@ export default function DataExchangeIndex({
         from: '',
         to: '',
         status: '',
+        direction: '',
         branch_id: '',
         search: '',
         type: '',
@@ -144,6 +145,7 @@ export default function DataExchangeIndex({
         exportForm.transform((data) => ({
             ...data,
             branch_id: data.branch_id ? Number(data.branch_id) : null,
+            direction: data.direction || null,
             type: data.type || null,
             is_active: data.is_active === '' ? null : data.is_active === 'true',
             currency: data.currency.trim() || null,
@@ -300,6 +302,7 @@ export default function DataExchangeIndex({
                                             ),
                                         );
                                         exportForm.setData('branch_id', '');
+                                        exportForm.setData('direction', '');
                                         exportForm.setData('type', '');
                                         exportForm.setData('is_active', '');
                                         exportForm.setData('currency', '');
@@ -421,6 +424,31 @@ export default function DataExchangeIndex({
                                     />
                                 </label>
     
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_cheques' ? (
+                                <>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>جهت چک</span>
+                                        <select
+                                            value={exportForm.data.direction}
+                                            onChange={(e) => exportForm.setData('direction', e.target.value)}
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">دریافتی و صادره</option>
+                                            <option value="incoming">دریافتی</option>
+                                            <option value="outgoing">صادره</option>
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز چک</span>
+                                        <Input
+                                            value={exportForm.data.currency}
+                                            onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً USD"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                </>
                             ) : null}
                             {exportForm.data.resource_key === 'financial_categories' ? (
                                 <label className="grid gap-1 text-sm">
