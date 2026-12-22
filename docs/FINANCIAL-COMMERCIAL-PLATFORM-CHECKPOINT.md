@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `1fad5d5c1a85b56c90838b54d96cf4626b7f87cd`
+- Latest implementation commit before this checkpoint update: `9e0e1695a669c7b0a4a44b55eb4b84a1475b2650`
 - Current observed `development` HEAD: `151d6c75194a1079f219c94f91e36967cb116197`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 296 / behind 390; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 298 / behind 390; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1050,3 +1050,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `1fad5d5c1a85b56c90838b54d96cf4626b7f87cd`; `development` HEAD was `151d6c75194a1079f219c94f91e36967cb116197`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 296 ahead / 390 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: inspect bank reconciliation overlapping-period and exact re-import boundaries, then continue remaining integration recovery and platform lifecycle improvements before final validation.
+
+
+## Closed-period bank CSV re-import boundary — 2026-12-22
+
+- Added `test_closed_period_allows_exact_statement_reimport_but_rejects_new_rows_atomically` in `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`.
+- The scenario imports two identical-looking statement rows before close, relying on deterministic occurrence fingerprints, then closes their period with an explained ledger discrepancy.
+- Re-importing the exact same file after close must count both rows as duplicates, create no new bank transaction and persist an import summary with zero imported rows/two duplicates.
+- A mixed file containing an existing row plus a new transaction dated inside the closed period must be rejected. The test asserts the whole import transaction rolls back: no third import record, no third bank transaction and no partial new reference.
+- File changed: `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`.
+- Commit: `9e0e1695a669c7b0a4a44b55eb4b84a1475b2650`.
+- Test, PHP lint and migration execution remain deferred to final consolidated validation; no pass result is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `9e0e1695a669c7b0a4a44b55eb4b84a1475b2650`; `development` HEAD was `151d6c75194a1079f219c94f91e36967cb116197`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 298 ahead / 390 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue integration retry/audit gaps and platform lifecycle controls, retaining all database, PHP and browser checks for the final validation stage.
