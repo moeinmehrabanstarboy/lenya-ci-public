@@ -1583,12 +1583,30 @@ export default function OperationsLivePage({
                     ];
                 }),
             ),
+            ...Object.fromEntries(
+                orderItems.flatMap((line) => {
+                    const orderId = Number(line.purchase_order_id);
+                    if (!Number.isInteger(orderId) || orderId < 1) return [];
+                    const inputPrefix = 'receipt_' + orderId + '_' + line.id;
+                    const fieldPrefix =
+                        'operations.receipt.' + orderId + '.' + line.id + '.';
+                    return [
+                        [fieldPrefix + 'quantity', values[inputPrefix + '_quantity'] ?? ''],
+                        [fieldPrefix + 'method', values[inputPrefix + '_method'] ?? ''],
+                        [fieldPrefix + 'unit', values[inputPrefix + '_unit'] ?? ''],
+                        [fieldPrefix + 'gross', values[inputPrefix + '_gross'] ?? ''],
+                        [fieldPrefix + 'tare', values[inputPrefix + '_tare'] ?? ''],
+                        [fieldPrefix + 'net', values[inputPrefix + '_net'] ?? ''],
+                    ];
+                }),
+            ),
         }),
         [
             values,
             defaultPartyType,
             stocktakeLines,
             lineItems,
+            orderItems,
             props.workspace.currency,
         ],
     );
@@ -2005,6 +2023,55 @@ export default function OperationsLivePage({
             };
         });
 
+
+        orderItems.forEach((line) => {
+            const orderId = Number(line.purchase_order_id);
+            if (!Number.isInteger(orderId) || orderId < 1) return;
+
+            const inputPrefix = 'receipt_' + orderId + '_' + line.id;
+            const fieldPrefix =
+                'operations.receipt.' + orderId + '.' + line.id + '.';
+            const method = values[inputPrefix + '_method'] ?? '';
+
+            schema[fieldPrefix + 'quantity'] = {
+                label: 'مقدار دریافت',
+                type: 'number',
+                min: 0,
+                decimalPlaces: 4,
+            };
+            schema[fieldPrefix + 'method'] = {
+                label: 'روش وزن‌کشی',
+                maxLength: 12,
+            };
+            schema[fieldPrefix + 'unit'] = {
+                label: 'واحد وزن',
+                required: Boolean(method),
+                minLength: 1,
+                maxLength: 12,
+            };
+            schema[fieldPrefix + 'gross'] = {
+                label: 'وزن ناخالص',
+                type: 'number',
+                required: method === 'gross_tare',
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[fieldPrefix + 'tare'] = {
+                label: 'وزن ظرف یا بسته',
+                type: 'number',
+                required: method === 'gross_tare',
+                min: 0,
+                decimalPlaces: 4,
+            };
+            schema[fieldPrefix + 'net'] = {
+                label: 'وزن خالص',
+                type: 'number',
+                required: method === 'net',
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+        });
+
         return schema;
     }, [
         editingProductId,
@@ -2013,6 +2080,8 @@ export default function OperationsLivePage({
         canManage,
         stocktakeLines.length,
         lineItems,
+        orderItems,
+        values,
     ]);
 
     const operationsValidation = useSmartFormValidation(
