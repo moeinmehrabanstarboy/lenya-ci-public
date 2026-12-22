@@ -46,7 +46,7 @@ type Member = {
     isCurrentUser: boolean;
 };
 
-type CustomRole = { key: string; name: string; permissions: string[] };
+type CustomRole = { key: string; name: string; permissions: string[]; isInUse: boolean };
 type PermissionGroup = { label: string; permissions: Record<string, string> };
 
 type OwnershipTransfer = {
@@ -379,7 +379,7 @@ export default function WorkspaceMembers({
         setRoleEditorMode('copy');
         setRoleEditorKey(role.key);
         roleForm.setData({
-            name: role.name + ' - کپی',
+            name: Array.from(role.name).slice(0, 94).join('') + ' - کپی',
             permissions: [...role.permissions],
         });
         roleForm.clearErrors();
@@ -1022,38 +1022,45 @@ export default function WorkspaceMembers({
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            {canCreateRoles && (
-                                                <>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={pendingMutation !== null || roleForm.processing}
-                                                        onClick={() => editRole(role)}
-                                                    >
-                                                        ویرایش
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={pendingMutation !== null || roleForm.processing}
-                                                        onClick={() => prepareRoleCopy(role)}
-                                                    >
-                                                        کپی نقش
-                                                    </Button>
-                                                </>
+                                            {canCreateRoles && !role.isInUse && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={pendingMutation !== null || roleForm.processing}
+                                                    onClick={() => editRole(role)}
+                                                >
+                                                    ویرایش
+                                                </Button>
                                             )}
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="destructive"
-                                                disabled={pendingMutation !== null || roleForm.processing}
-                                                onClick={() => deleteRole(role)}
-                                            >
-                                                <Trash2 className="ml-1 size-4" />
-                                                حذف نقش
-                                            </Button>
+                                            {canCreateRoles && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={pendingMutation !== null || roleForm.processing}
+                                                    onClick={() => prepareRoleCopy(role)}
+                                                >
+                                                    کپی نقش
+                                                </Button>
+                                            )}
+                                            {canCreateRoles && !role.isInUse && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="destructive"
+                                                    disabled={pendingMutation !== null || roleForm.processing}
+                                                    onClick={() => deleteRole(role)}
+                                                >
+                                                    <Trash2 className="ml-1 size-4" />
+                                                    حذف نقش
+                                                </Button>
+                                            )}
+                                            {role.isInUse && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    به‌دلیل سابقه عضویت یا دعوت، این نقش قابل ویرایش یا حذف نیست؛ برای تغییر دسترسی، آن را کپی کنید.
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
