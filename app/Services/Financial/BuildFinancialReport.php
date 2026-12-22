@@ -224,10 +224,10 @@ class BuildFinancialReport
             ->where('entries.tenant_id', $tenant->getKey())
             ->whereIn('entries.workspace_id', $workspaceIds)
             ->where(function ($query): void {
-                $query->whereIn('entries.type', ['income', 'expense'])
+                $query->whereIn('entries.type', ['income', 'expense', 'journal'])
                     ->orWhere(function ($reversal): void {
                         $reversal->where('entries.type', 'reversal')
-                            ->whereIn('original.type', ['income', 'expense']);
+                            ->whereIn('original.type', ['income', 'expense', 'journal']);
                     });
             });
 
