@@ -541,8 +541,17 @@ final class WorkspaceIndustryWorkflowService
                     ->orderBy('id')
                     ->limit(10001)
                     ->get($canViewStoreOrders
-                        ? ['status', 'details', 'linked_sales_order_id']
-                        : ['status', 'details']);
+                        ? [
+                            'status',
+                            'details->run_reference as run_reference',
+                            'details->stop_sequence as stop_sequence',
+                            'linked_sales_order_id',
+                        ]
+                        : [
+                            'status',
+                            'details->run_reference as run_reference',
+                            'details->stop_sequence as stop_sequence',
+                        ]);
             }
 
             $recentStopSnapshotTruncated = $recentStopItems->count() > 10000;
@@ -552,7 +561,7 @@ final class WorkspaceIndustryWorkflowService
 
             $stopsByRun = [];
             foreach ($recentStopItems as $stopItem) {
-                $runReference = trim((string) ($stopItem->details['run_reference'] ?? ''));
+                $runReference = trim((string) ($stopItem->run_reference ?? ''));
                 if ($runReference !== '') {
                     $stopsByRun[$runReference][] = $stopItem;
                 }
@@ -599,8 +608,7 @@ final class WorkspaceIndustryWorkflowService
                 foreach ($runStops as $runStop) {
                     $stopStatus = (string) $runStop->status;
                     $stopStatusSummary[$stopStatus] = ($stopStatusSummary[$stopStatus] ?? 0) + 1;
-                    $stopDetails = is_array($runStop->details) ? $runStop->details : [];
-                    $stopSequences[] = (int) ($stopDetails['stop_sequence'] ?? 0);
+                    $stopSequences[] = (int) ($runStop->stop_sequence ?? 0);
 
                     $linkedOrderId = ! $canViewStoreOrders || $runStop->linked_sales_order_id === null
                         ? null
