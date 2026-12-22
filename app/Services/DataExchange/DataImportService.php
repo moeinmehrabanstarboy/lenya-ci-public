@@ -96,6 +96,62 @@ final class DataImportService
         return [$tenant, $workspace];
     }
 
+    private function canUseAdapter(ImportAdapter $adapter, string $role, int $workspaceId): bool
+    {
+        return ! $adapter instanceof PermissionAwareImportAdapter
+            || $this->permissions->allows($role, $adapter->requiredPermission(), $workspaceId);
+    }
+
+    private function assertAdapterPermission(
+        ImportAdapter $adapter,
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): void {
+        if (! $adapter instanceof PermissionAwareImportAdapter) {
+            return;
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (! $membership || ! $this->canUseAdapter(
+            $adapter,
+            (string) $membership->role,
+            (int) $workspace->getKey(),
+        )) {
+            throw new AuthorizationException('برای ورود این منبع، مجوز مدیریت مالی Workspace لازم است.');
+        }
+    }
+
+    private function filteredResourceCatalog(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (! is_string($role) || $role === '') {
+            return [];
+        }
+
+        return array_filter(
+            $this->adapters->catalog(),
+            fn (array $resource, string $key): bool => $this->canUseAdapter(
+                $this->adapters->get($key),
+                $role,
+                (int) $workspace->getKey(),
+            ),
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $subjectId, array $metadata = []): void
     {
         AuditEvent::query()->create([
@@ -312,10 +368,22 @@ final class DataImportService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
 
+        $role = (string) DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $importsQuery = $scope(DB::table('data_imports'));
+        if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
+            $importsQuery->whereNotIn('resource_key', ['financial_categories', 'financial_budgets']);
+        }
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'resources' => $this->adapters->catalog(),
-            'imports' => $scope(DB::table('data_imports'))
+            'resources' => $this->filteredResourceCatalog($tenant, $workspace, $actor),
+            'imports' => $importsQuery
                 ->orderByDesc('id')
                 ->paginate(15, [
                     'id', 'resource_key', 'format', 'original_name', 'status', 'rows_total',
@@ -331,6 +399,7 @@ final class DataImportService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
         $adapter = $this->adapters->get($resourceKey);
+        $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
         $extension = strtolower((string) $file->getClientOriginalExtension());
 
         $format = match ($extension) {
@@ -540,6 +609,7 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
 
         return ['data' => $import];
     }
@@ -557,6 +627,7 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
         if ($import->status === 'expired' || $import->status === 'pruning' || $import->file_path === null) {
             abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
         }
@@ -629,6 +700,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
 
         $sourceExpired = in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null;
         $preview = null;
@@ -713,6 +785,7 @@ final class DataImportService
         }
 
         $adapter = $this->adapters->get((string) $import->resource_key);
+        $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
         $headers = $this->reader->preview(
             Storage::disk($import->disk)->path($import->file_path),
             (string) $import->format,
@@ -929,6 +1002,7 @@ final class DataImportService
 
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
+            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
             $mapping = json_decode((string) $import->column_mapping, true) ?: [];
             $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
             if ((string) $import->disk !== 'local' || preg_match($expectedFilePattern, (string) $import->file_path) !== 1) {
@@ -1056,6 +1130,11 @@ final class DataImportService
                 return;
             }
         } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($importId, $processingToken);
+                return;
+            }
+
             $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1089,6 +1168,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
         if ($import->status !== 'validated' || (int) $import->rows_valid < 1) {
             throw ValidationException::withMessages(['import' => 'ابتدا Dry Run را کامل کنید و حداقل یک ردیف معتبر داشته باشید.']);
         }
@@ -1145,6 +1225,7 @@ final class DataImportService
 
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
+            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
             $options = json_decode((string) $import->options, true) ?: [];
             $policy = (string) ($options['duplicate_policy'] ?? 'reject');
 
@@ -1327,6 +1408,11 @@ final class DataImportService
                 ]);
             });
         } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($importId, $processingToken);
+                return;
+            }
+
             $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1556,6 +1642,7 @@ final class DataImportService
             ->first(['id', 'status', 'file_path']);
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
         if (in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null) {
             throw ValidationException::withMessages(['download' => 'داده اصلی گزارش این Import پس از پایان دوره نگهداری پاک شده است.']);
         }
