@@ -50,6 +50,19 @@ type Overview = {
         over_quota_tenants: number;
         percent_used: number | null;
     };
+    growth_retention: {
+        as_of: string;
+        tracking: {
+            retention_days: number;
+            cutoff_at: string;
+            total_events: number;
+            expired_events: number;
+        };
+        media: {
+            total_assets: number;
+            expired_by_policy_date: number;
+        };
+    };
     workspace_memberships: number;
     workspace_capacity: {
         basis: 'base_plan_entitlement' | string;
@@ -322,6 +335,30 @@ export default function PlatformAdminDashboard({
                                 ' حساب سازمانی نیازمند بازبینی ظرفیت'
                             }
                             icon={<Layers3 aria-hidden="true" />}
+                            tone="amber"
+                        />
+                        <MetricCard
+                            label="رویدادهای قدیمی Growth"
+                            value={overview.growth_retention.tracking.expired_events}
+                            detail={
+                                'از ' +
+                                number(overview.growth_retention.tracking.total_events) +
+                                ' رویداد · نگهداری ' +
+                                number(overview.growth_retention.tracking.retention_days) +
+                                ' روز'
+                            }
+                            icon={<Activity aria-hidden="true" />}
+                            tone="slate"
+                        />
+                        <MetricCard
+                            label="رسانه‌های گذشته از مهلت نگهداری"
+                            value={overview.growth_retention.media.expired_by_policy_date}
+                            detail={
+                                'از ' +
+                                number(overview.growth_retention.media.total_assets) +
+                                ' دارایی ثبت‌شده · ممکن است ارجاع منتشرشده داشته باشند'
+                            }
+                            icon={<HardDrive aria-hidden="true" />}
                             tone="amber"
                         />
                     </div>
