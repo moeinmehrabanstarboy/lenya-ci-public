@@ -10,6 +10,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class ActionsContextFactory
@@ -26,6 +27,13 @@ final class ActionsContextFactory
 
         if (! $actor instanceof User) {
             throw new AuthorizationException('An authenticated user is required for AI actions.');
+        }
+
+        if (! DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()) {
+            throw new AuthorizationException('Disabled accounts cannot access AI actions.');
         }
 
         if (is_string($actionPublicId) && $actionPublicId !== '') {
@@ -56,7 +64,7 @@ final class ActionsContextFactory
                 if (! $workspace instanceof Workspace
                     || (int) $action->tenant_id !== (int) $tenant->getKey()
                     || (int) $action->workspace_id !== (int) $workspace->getKey()
-                    || ! $tenant->users()->whereKey($actor->getKey())->wherePivot('role', 'owner')->exists()
+                    || ! $tenant->users()->whereKey($actor->getKey())->wherePivot('role', 'owner')->wherePivot('status', 'active')->exists()
                     || ! $workspace->users()
                         ->whereKey($actor->getKey())
                         ->wherePivot('tenant_id', $tenant->getKey())
