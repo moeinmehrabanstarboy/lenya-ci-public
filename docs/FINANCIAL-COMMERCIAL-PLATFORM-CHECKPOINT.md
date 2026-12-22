@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a`
-- Current observed `development` HEAD: `c68dc27f60586a9eb0616b7d853198147b1f0837`
+- Latest implementation commit before this checkpoint update: `b0b725a099a726c9129d065b566c53e159a61d9a`
+- Current observed `development` HEAD: `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 157 / behind 316; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 160 / behind 319; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -507,7 +507,33 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No migrations, PHPUnit/Pest, PHP lint/Pint, TypeScript check, frontend build, browser test, concurrency test or security test has been run in this GitHub-only environment. The requested consolidated final test stage remains deferred.
 - Final regression coverage must include: new ledger FX snapshots and reversal parity; old foreign-ledger missing-rate handling; multi-base-currency P&L aggregation and CSV safety; AP/AR original-rate carrying value; finance-only export field visibility; sales discount plus post-discount margin threshold; weighted-average inventory currency mismatch; posting-time margin recheck; reservation-vs-sale stock race; product/warehouse deactivation race; tenant/workspace/branch isolation; and migration rollback protections.
 - Financial import policy remains intentionally conservative: do not import standalone AP/AR documents, payments or posted journal transactions from flat files. The safe current path is source-referenced unposted sales/purchase drafts and bank statement reconciliation under its dedicated guarded workflow. Additional financial import requires a source-linked document contract and duplicate/reversal/approval policy first.
-- Latest feature HEAD before this checkpoint update: `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a`.
-- Current observed `development`: `c68dc27f60586a9eb0616b7d853198147b1f0837`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature compare: 157 commits ahead / 316 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The mission branch remains intentionally divergent; no merge, rebase, cherry-pick or PR was performed.
+- Latest feature HEAD before this checkpoint update: `b0b725a099a726c9129d065b566c53e159a61d9a`.
+- Current observed `development`: `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: 160 commits ahead / 319 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The mission branch remains intentionally divergent; no merge, rebase, cherry-pick or PR was performed.
 - Next implementation: audit cross-workspace and branch authorization for margin snapshots and ledger exports; continue provider-neutral integration recovery/health gaps and platform archive lifecycle policy; run the consolidated test stage only after all four mission domains are implemented.
+
+
+## Privacy and integration-retention hardening — 2026-12-21
+
+- Confirmed `PruneGrowthTrackingEvents` is registered by command auto-discovery and scheduled in `routes/console.php` at 03:25 daily, separately from Growth media and platform intelligence cleanup. The command clamps retention to 30–730 days, defaults to configured 365 days, and deletes only rows older than the `occurred_at` cutoff in bounded batches.
+- `GrowthTrackingController` previously accepted arbitrary strings in public `utm` and `properties` arrays despite the pseudonymous-only contract. It now restricts UTM keys to `source`, `medium`, `campaign`; restricts properties to `page_type`, `page_key`, `cta_key`, `placement`, `experiment_key`, `variant_key`, `scenario_key`, `plan_code`, `billing_interval`, `module_key`; and limits values to short ASCII token identifiers rather than free-form labels or contact data.
+- `page_path` is restricted to a relative internal route token, with no query string, fragment, URL or arbitrary user text. Referrer is reduced to hostname only. Visitor/session keys remain HMAC-pseudonymized.
+- Updated `docs/platform/data-retention-and-archival-policy.md` to record payload-minimization rules. Existing retention durations remain implementation defaults, not a statement of statutory requirements.
+- The Integration Health dashboard and recovery service were source-reviewed again. The dashboard deliberately marks SMS/email delivery and Scheduler/Worker runtime as unverified; it exposes queue age/counts without Secrets or payloads. `RecoverStuckCustomerIntegrations` is present and scheduled; no duplicate command or unsupported provider adapter was added.
+
+### Files and commits
+
+- Updated `app/Services/DataExchange/LedgerExportAdapter.php` — `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a` (exports `base_currency`, `exchange_rate`, `base_amount` under `finance.view` authorization).
+- Updated `app/Http/Controllers/Growth/GrowthTrackingController.php` — `06672fbf522cc22d1e1142a96d5e99ee4f685c3b`.
+- Updated `docs/platform/data-retention-and-archival-policy.md` — `b0b725a099a726c9129d065b566c53e159a61d9a`.
+
+### Validation and remaining risks
+
+- Source review confirmed the Growth cleanup Scheduler entry at 03:25. Runtime execution cannot be verified from GitHub source; no live Scheduler/Worker status is claimed.
+- No tests or local runtime checks were run for this privacy hardening. Final regression coverage must include rejected unknown keys, rejected free-form/URL/contact-like metadata, accepted allowlisted tokens, relative-only page paths, HMAC identifiers and retention cutoff boundaries.
+- No telemetry client implementation was found in the current repository tree. Any external client sending properties outside this now-explicit allowlist must be versioned to the token-only contract before production rollout.
+- Latest feature HEAD before this checkpoint update: `b0b725a099a726c9129d065b566c53e159a61d9a`.
+- Current observed refs: `development` `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`; `main` `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 160 ahead / 319 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Next: continue financial/commercial authorization and integration health/reporting review; implement platform archive read-only lifecycle only where schema and ownership rules support it. Keep the consolidated test matrix deferred until implementation across all four domains is complete.
+
