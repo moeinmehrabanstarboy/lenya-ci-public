@@ -841,11 +841,30 @@ function Lines({
                                 variant="outline"
                                 className="self-end"
                                 disabled={value.length === 1}
-                                onClick={() =>
+                                onClick={() => {
+                                    value.forEach((_, lineIndex) => {
+                                        [
+                                            'product_id',
+                                            'unit_id',
+                                            'quantity',
+                                            'unit_price',
+                                            'weight_method',
+                                            'weight_unit',
+                                            'gross_weight',
+                                            'tare_weight',
+                                            'net_weight',
+                                        ].forEach((field) =>
+                                            clearFieldError?.(
+                                                'order.items.' + lineIndex + '.' + field,
+                                                'items.' + lineIndex + '.' + field,
+                                            ),
+                                        );
+                                    });
+                                    clearFieldError?.('order.items', 'items');
                                     onChange(
                                         value.filter((_, i) => i !== index),
-                                    )
-                                }
+                                    );
+                                }}
                             >
                                 حذف
                             </Button>
@@ -1033,12 +1052,13 @@ function Lines({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() =>
+                onClick={() => {
+                    clearFieldError?.('order.items', 'items');
                     onChange([
                         ...value,
                         { product_id: '', quantity: '1', unit_price: '' },
-                    ])
-                }
+                    ]);
+                }}
             >
                 افزودن قلم
             </Button>
