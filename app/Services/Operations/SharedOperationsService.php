@@ -6610,18 +6610,39 @@ class SharedOperationsService
                     'idempotency_key' => 'این پرداخت قبلاً ثبت شده است.',
                 ]);
             }
-            $isIncome = $data['direction'] === 'in';
+            $direction = $data['direction'] ?? null;
+            if (! in_array($direction, ['in', 'out'], true)) {
+                throw ValidationException::withMessages([
+                    'direction' => 'جهت گردش صندوق باید دریافت یا پرداخت باشد.',
+                ]);
+            }
+
+            $reasonInput = $data['reason'] ?? null;
+            if ($reasonInput !== null && ! is_string($reasonInput)) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح گردش صندوق باید متن معتبر باشد.',
+                ]);
+            }
+
+            $reason = trim((string) ($reasonInput ?? ''));
+            if (mb_strlen($reason) > 180) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح گردش صندوق نباید بیشتر از ۱۸۰ نویسه باشد.',
+                ]);
+            }
+
+            $isIncome = $direction === 'in';
             $ledger = $this->financialTransactions->execute($workspace, $actor, [
                 'type' => $isIncome ? 'income' : 'expense', 'amount' => $amount,
                 'currency' => $baseCurrency, 'financial_account_id' => $shift->financial_account_id,
                 'category_id' => $data['category_id'], 'branch_id' => $shift->branch_id,
-                'description' => $data['reason'] ?? null, 'occurred_at' => now(),
+                'description' => $reason !== '' ? $reason : null, 'occurred_at' => now(),
                 'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$idempotencyKey),
             ]);
             try {
                 DB::table('operations_cash_movements')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
-                    'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $amount, 'reason' => $data['reason'] ?? null,
+                    'ledger_entry_id' => $ledger->id, 'direction' => $direction, 'amount' => $amount, 'reason' => $reason !== '' ? $reason : null,
                     'idempotency_key' => $idempotencyKey, 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             } catch (QueryException $exception) {
@@ -6639,7 +6660,7 @@ class SharedOperationsService
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_movement.recorded', 'operations_cash_shift', $shiftId, [
                 'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
-                'direction' => $data['direction'],
+                'direction' => $direction,
             ]);
         });
     }
