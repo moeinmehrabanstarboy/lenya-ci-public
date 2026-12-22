@@ -295,6 +295,89 @@ final class BankReconciliationPeriodCloseTest extends TestCase
         }
     }
 
+    public function test_imported_bank_rows_cannot_be_changed_after_their_reconciliation_period_is_closed(): void
+    {
+        [$owner, , $workspace, , $account] = $this->createBankWorkspace();
+        $date = now()->toDateString();
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',5.0000,USD,ردیف نادیده‌گرفته‌شده,CLOSED-IGNORED',
+            $date.',5.0000,USD,ردیف تطبیق‌نیافته,CLOSED-UNMATCHED',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('closed-period.csv', $csv),
+            (int) $account->getKey(),
+        );
+        $transactionIds = DB::table('financial_bank_transactions')
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertCount(2, $transactionIds);
+
+        $documents = app(FinancialDocumentService::class);
+        $documents->ignoreBankTransaction(
+            (int) $workspace->getKey(),
+            $transactionIds[0],
+            $owner,
+            'تراکنش تکراری صورت‌حساب است.',
+        );
+        $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $date,
+                'period_end' => $date,
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '10.0000',
+                'discrepancy_reason' => 'یک ردیف نادیده‌گرفته‌شده و یک ردیف تطبیق‌نیافته برای بررسی باقی مانده است.',
+                'idempotency_key' => 'bank-closed-row-immutability-01',
+            ],
+        );
+
+        $operations = [
+            fn () => $documents->restoreIgnoredBankTransaction(
+                (int) $workspace->getKey(), $transactionIds[0], $owner,
+            ),
+            fn () => $documents->ignoreBankTransaction(
+                (int) $workspace->getKey(), $transactionIds[1], $owner, 'نیازمند بررسی دستی است.',
+            ),
+            fn () => $documents->matchBankTransaction(
+                (int) $workspace->getKey(), $transactionIds[1], 1, $owner,
+            ),
+            fn () => $documents->allocateBankTransaction(
+                (int) $workspace->getKey(), $transactionIds[1], $owner,
+                [
+                    ['ledger_entry_id' => 1, 'amount' => '5.0000'],
+                    ['ledger_entry_id' => 2, 'amount' => '5.0000'],
+                ],
+            ),
+        ];
+
+        foreach ($operations as $operation) {
+            try {
+                $operation();
+                $this->fail('A bank statement row inside a closed reconciliation period must remain immutable.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('transaction', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $transactionIds[0],
+            'status' => 'ignored',
+        ]);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $transactionIds[1],
+            'status' => 'unmatched',
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
