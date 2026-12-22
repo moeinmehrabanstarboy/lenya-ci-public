@@ -216,6 +216,3 @@ class PointsLedgerServiceTest extends TestCase
 
 
 }
-
-
-}
