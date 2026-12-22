@@ -75,6 +75,20 @@ type WorkflowItem = {
         currency: string;
         status: string;
     } | null;
+    attendanceSummary:
+        | {
+              limited: true;
+          }
+        | {
+              limited: false;
+              total: number;
+              present: number;
+              late: number;
+              capacity: number | null;
+              remainingCapacity: number | null;
+              overCapacity: boolean;
+          }
+        | null;
     revision: number;
     updatedAt: string | null;
     transitions: WorkflowTransition[];
@@ -358,6 +372,58 @@ function ItemCard({
                         </div>
                     ))}
                 </dl>
+            )}
+
+            {item.attendanceSummary && (
+                <section className="mt-4 space-y-3 rounded-xl border bg-muted/20 p-4" aria-label="خلاصه حضور اعضای رزرو">
+                    <div>
+                        <h4 className="text-sm font-semibold">خلاصه حضور اعضا</h4>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            فقط تعداد حضورها نمایش داده می‌شود؛ شناسه اعضا در این خلاصه قرار نمی‌گیرد.
+                        </p>
+                    </div>
+                    {item.attendanceSummary.limited ? (
+                        <p className="text-sm text-muted-foreground">
+                            به دلیل حجم بالای سوابق شعبه، خلاصه کامل حضور در این نما در دسترس نیست.
+                        </p>
+                    ) : (
+                        <>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">ثبت حضور</p>
+                                    <p className="mt-1 text-lg font-semibold tabular-nums">
+                                        {item.attendanceSummary.total}
+                                        {item.attendanceSummary.capacity !== null
+                                            ? ' / ' + item.attendanceSummary.capacity
+                                            : ''}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">حاضر</p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {item.attendanceSummary.present}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">با تأخیر</p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {item.attendanceSummary.late}
+                                    </p>
+                                </div>
+                            </div>
+                            {item.attendanceSummary.remainingCapacity !== null && (
+                                <p className="text-xs text-muted-foreground">
+                                    ظرفیت باقی‌مانده: {item.attendanceSummary.remainingCapacity}
+                                </p>
+                            )}
+                            {item.attendanceSummary.overCapacity && (
+                                <p className="text-xs text-destructive" role="status">
+                                    تعداد حضور ثبت‌شده از ظرفیت رزرو بیشتر است؛ پیش از پایان جلسه مغایرت را بررسی کنید.
+                                </p>
+                            )}
+                        </>
+                    )}
+                </section>
             )}
 
             {hasDeliveryLines && (
