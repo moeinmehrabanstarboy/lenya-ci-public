@@ -1407,12 +1407,28 @@ final class DataImportService
                         return false;
                     }
 
-                    $rows = DB::table('data_import_rows')
+                    $groupScope = DB::table('data_import_rows')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('import_id', $importId)
                         ->where('group_key', $groupKey)
-                        ->whereIn('status', ['valid', 'duplicate', 'invalid'])
+                        ->whereIn('status', ['valid', 'duplicate', 'invalid']);
+
+                    if ((clone $groupScope)->count() > 100) {
+                        $groupScope
+                            ->whereIn('status', ['valid', 'duplicate'])
+                            ->update([
+                                'status' => 'rejected',
+                                'errors' => json_encode([
+                                    'group' => ['هر سفارش واردشده حداکثر می‌تواند ۱۰۰ قلم داشته باشد؛ کل گروه رد شد.'],
+                                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+
+                        return true;
+                    }
+
+                    $rows = $groupScope
                         ->orderBy('row_number')
                         ->lockForUpdate()
                         ->get();
