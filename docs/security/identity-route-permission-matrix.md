@@ -296,3 +296,12 @@ Public lead acquisition, public tracking, public article/landing-page reads and 
 | Product feedback | `POST /settings/feedback` stores only allowlisted structured fields. The handler locks the account and checks it is enabled; tenant-scoped feedback requires active Tenant membership; workspace-scoped feedback additionally requires a non-archived Workspace and active Workspace membership. The user ID and scope IDs are server-derived. Support telemetry is written in the same transaction. |
 
 The disabled-account product-feedback regression is present in `tests/Feature/Settings/ProductFeedbackTest.php`. It remains unexecuted pending the consolidated final test stage. This source-level matrix does not substitute for the local runtime route inventory.
+
+
+## 11. SMS/Webhook route and worker boundaries
+
+- Workspace SMS settings, template, consent, single-send and bulk-send controllers pass the authenticated User to `SmsService`; the service rechecks the account, Tenant membership, Workspace membership and applicable permission within each user-attributed write transaction.
+- Workspace Webhook routes and token-authenticated API v1 Webhook routes pass the authenticated token owner to `WebhookService`. API v1 Webhook routes also require the token scope `webhooks:manage`.
+- Webhook creation performs an authorization preflight before DNS resolution and repeats the authorization under row locks inside the insert transaction.
+- SMS provider delivery reports use the dedicated signed-callback middleware. SMS/Webhook queue workers and failed-job callbacks are system-owned paths and do not accept a user-supplied actor.
+- Regression tests added: disabled actor before Webhook DNS resolution and disabled account on Product Feedback. They have not yet been executed.
