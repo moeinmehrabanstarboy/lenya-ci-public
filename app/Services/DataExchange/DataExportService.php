@@ -168,7 +168,14 @@ final class DataExportService
                 }
 
                 return $allowedBranchIds === null
-                    || ! in_array($key, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger'], true);
+                    || ! in_array($key, [
+                        'parties',
+                        'products',
+                        'loyalty_members',
+                        'loyalty_points_ledger',
+                        'financial_categories',
+                        'financial_exchange_rates',
+                    ], true);
             },
             ARRAY_FILTER_USE_BOTH,
         );
