@@ -1244,44 +1244,114 @@ export default function WorkspaceFixedAssets({
                                 <Input
                                     id="asset_code"
                                     value={form.data.asset_code}
-                                    onChange={(event) => setCreateField('asset_code', event.target.value.toUpperCase())}
-                                    onBlur={() => createValidation.validateField('asset_code')}
-                                    aria-invalid={Boolean(form.errors.asset_code ?? createValidation.errors.asset_code)}
-                                    aria-describedby={form.errors.asset_code || createValidation.errors.asset_code ? 'fixed-asset-code-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'asset_code',
+                                            event.target.value.toUpperCase(),
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'asset_code',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.asset_code ??
+                                        createValidation.errors.asset_code,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.asset_code ||
+                                        createValidation.errors.asset_code
+                                            ? 'fixed-asset-code-error'
+                                            : undefined
+                                    }
                                     maxLength={64}
                                     required
                                     placeholder="مثلاً LAP-001"
                                 />
-                                <InputError id="fixed-asset-code-error" role="alert" message={form.errors.asset_code ?? createValidation.errors.asset_code} />
+                                <InputError
+                                    id="fixed-asset-code-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.asset_code ??
+                                        createValidation.errors.asset_code
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="name">نام دارایی</Label>
                                 <Input
                                     id="name"
                                     value={form.data.name}
-                                    onChange={(event) => setCreateField('name', event.target.value)}
-                                    onBlur={() => createValidation.validateField('name')}
-                                    aria-invalid={Boolean(form.errors.name ?? createValidation.errors.name)}
-                                    aria-describedby={form.errors.name || createValidation.errors.name ? 'fixed-asset-name-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'name',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField('name')
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.name ??
+                                        createValidation.errors.name,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.name ||
+                                        createValidation.errors.name
+                                            ? 'fixed-asset-name-error'
+                                            : undefined
+                                    }
                                     maxLength={160}
                                     required
                                 />
-                                <InputError id="fixed-asset-name-error" role="alert" message={form.errors.name ?? createValidation.errors.name} />
+                                <InputError
+                                    id="fixed-asset-name-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.name ??
+                                        createValidation.errors.name
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="category">دسته‌بندی</Label>
                                 <Input
                                     id="category"
                                     value={form.data.category}
-                                    onChange={(event) => setCreateField('category', event.target.value)}
-                                    onBlur={() => createValidation.validateField('category')}
-                                    aria-invalid={Boolean(form.errors.category ?? createValidation.errors.category)}
-                                    aria-describedby={form.errors.category || createValidation.errors.category ? 'fixed-asset-category-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'category',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'category',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.category ??
+                                        createValidation.errors.category,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.category ||
+                                        createValidation.errors.category
+                                            ? 'fixed-asset-category-error'
+                                            : undefined
+                                    }
                                     maxLength={100}
                                     required
                                     placeholder="تجهیزات اداری"
                                 />
-                                <InputError id="fixed-asset-category-error" role="alert" message={form.errors.category ?? createValidation.errors.category} />
+                                <InputError
+                                    id="fixed-asset-category-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.category ??
+                                        createValidation.errors.category
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="serial_number">
@@ -1290,39 +1360,109 @@ export default function WorkspaceFixedAssets({
                                 <Input
                                     id="serial_number"
                                     value={form.data.serial_number}
-                                    onChange={(event) => setCreateField('serial_number', event.target.value)}
-                                    onBlur={() => createValidation.validateField('serial_number')}
-                                    aria-invalid={Boolean(form.errors.serial_number ?? createValidation.errors.serial_number)}
-                                    aria-describedby={form.errors.serial_number || createValidation.errors.serial_number ? 'fixed-asset-serial-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'serial_number',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'serial_number',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.serial_number ??
+                                        createValidation.errors.serial_number,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.serial_number ||
+                                        createValidation.errors.serial_number
+                                            ? 'fixed-asset-serial-error'
+                                            : undefined
+                                    }
                                     maxLength={120}
                                 />
-                                <InputError id="fixed-asset-serial-error" role="alert" message={form.errors.serial_number ?? createValidation.errors.serial_number} />
+                                <InputError
+                                    id="fixed-asset-serial-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.serial_number ??
+                                        createValidation.errors.serial_number
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="manufacturer">سازنده</Label>
                                 <Input
                                     id="manufacturer"
                                     value={form.data.manufacturer}
-                                    onChange={(event) => setCreateField('manufacturer', event.target.value)}
-                                    onBlur={() => createValidation.validateField('manufacturer')}
-                                    aria-invalid={Boolean(form.errors.manufacturer ?? createValidation.errors.manufacturer)}
-                                    aria-describedby={form.errors.manufacturer || createValidation.errors.manufacturer ? 'fixed-asset-manufacturer-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'manufacturer',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'manufacturer',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.manufacturer ??
+                                        createValidation.errors.manufacturer,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.manufacturer ||
+                                        createValidation.errors.manufacturer
+                                            ? 'fixed-asset-manufacturer-error'
+                                            : undefined
+                                    }
                                     maxLength={120}
                                 />
-                                <InputError id="fixed-asset-manufacturer-error" role="alert" message={form.errors.manufacturer ?? createValidation.errors.manufacturer} />
+                                <InputError
+                                    id="fixed-asset-manufacturer-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.manufacturer ??
+                                        createValidation.errors.manufacturer
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="model">مدل</Label>
                                 <Input
                                     id="model"
                                     value={form.data.model}
-                                    onChange={(event) => setCreateField('model', event.target.value)}
-                                    onBlur={() => createValidation.validateField('model')}
-                                    aria-invalid={Boolean(form.errors.model ?? createValidation.errors.model)}
-                                    aria-describedby={form.errors.model || createValidation.errors.model ? 'fixed-asset-model-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'model',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField('model')
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.model ??
+                                        createValidation.errors.model,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.model ||
+                                        createValidation.errors.model
+                                            ? 'fixed-asset-model-error'
+                                            : undefined
+                                    }
                                     maxLength={120}
                                 />
-                                <InputError id="fixed-asset-model-error" role="alert" message={form.errors.model ?? createValidation.errors.model} />
+                                <InputError
+                                    id="fixed-asset-model-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.model ??
+                                        createValidation.errors.model
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="acquired_on">تاریخ خرید</Label>
@@ -1330,13 +1470,37 @@ export default function WorkspaceFixedAssets({
                                     id="acquired_on"
                                     type="date"
                                     value={form.data.acquired_on}
-                                    onChange={(event) => setCreateField('acquired_on', event.target.value)}
-                                    onBlur={() => createValidation.validateField('acquired_on')}
-                                    aria-invalid={Boolean(form.errors.acquired_on ?? createValidation.errors.acquired_on)}
-                                    aria-describedby={form.errors.acquired_on || createValidation.errors.acquired_on ? 'fixed-asset-acquired-on-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'acquired_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'acquired_on',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.acquired_on ??
+                                        createValidation.errors.acquired_on,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.acquired_on ||
+                                        createValidation.errors.acquired_on
+                                            ? 'fixed-asset-acquired-on-error'
+                                            : undefined
+                                    }
                                     required
                                 />
-                                <InputError id="fixed-asset-acquired-on-error" role="alert" message={form.errors.acquired_on ?? createValidation.errors.acquired_on} />
+                                <InputError
+                                    id="fixed-asset-acquired-on-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.acquired_on ??
+                                        createValidation.errors.acquired_on
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="acquisition_cost">
@@ -1345,15 +1509,40 @@ export default function WorkspaceFixedAssets({
                                 <MoneyInput
                                     id="acquisition_cost"
                                     value={form.data.acquisition_cost}
-                                    onValueChange={(value) => setCreateField('acquisition_cost', value)}
-                                    onBlur={() => createValidation.validateField('acquisition_cost')}
-                                    aria-invalid={Boolean(form.errors.acquisition_cost ?? createValidation.errors.acquisition_cost)}
-                                    aria-describedby={form.errors.acquisition_cost || createValidation.errors.acquisition_cost ? 'fixed-asset-cost-error' : undefined}
+                                    onValueChange={(value) =>
+                                        setCreateField(
+                                            'acquisition_cost',
+                                            value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'acquisition_cost',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.acquisition_cost ??
+                                        createValidation.errors
+                                            .acquisition_cost,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.acquisition_cost ||
+                                        createValidation.errors.acquisition_cost
+                                            ? 'fixed-asset-cost-error'
+                                            : undefined
+                                    }
                                     currency={form.data.currency}
                                     min="0"
                                     required
                                 />
-                                <InputError id="fixed-asset-cost-error" role="alert" message={form.errors.acquisition_cost ?? createValidation.errors.acquisition_cost} />
+                                <InputError
+                                    id="fixed-asset-cost-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.acquisition_cost ??
+                                        createValidation.errors.acquisition_cost
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="currency">واحد پول</Label>
@@ -1363,17 +1552,39 @@ export default function WorkspaceFixedAssets({
                                     onChange={(event) =>
                                         setCreateField(
                                             'currency',
-                                            event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                            event.target.value
+                                                .toUpperCase()
+                                                .replace(/[^A-Z]/g, '')
+                                                .slice(0, 3),
                                         )
                                     }
-                                    onBlur={() => createValidation.validateField('currency')}
-                                    aria-invalid={Boolean(form.errors.currency ?? createValidation.errors.currency)}
-                                    aria-describedby={form.errors.currency || createValidation.errors.currency ? 'fixed-asset-currency-error' : undefined}
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'currency',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.currency ??
+                                        createValidation.errors.currency,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.currency ||
+                                        createValidation.errors.currency
+                                            ? 'fixed-asset-currency-error'
+                                            : undefined
+                                    }
                                     maxLength={3}
                                     minLength={3}
                                     required
                                 />
-                                <InputError id="fixed-asset-currency-error" role="alert" message={form.errors.currency ?? createValidation.errors.currency} />
+                                <InputError
+                                    id="fixed-asset-currency-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.currency ??
+                                        createValidation.errors.currency
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="source_reference">
@@ -1382,14 +1593,39 @@ export default function WorkspaceFixedAssets({
                                 <Input
                                     id="source_reference"
                                     value={form.data.source_reference}
-                                    onChange={(event) => setCreateField('source_reference', event.target.value)}
-                                    onBlur={() => createValidation.validateField('source_reference')}
-                                    aria-invalid={Boolean(form.errors.source_reference ?? createValidation.errors.source_reference)}
-                                    aria-describedby={form.errors.source_reference || createValidation.errors.source_reference ? 'fixed-asset-source-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'source_reference',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'source_reference',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.source_reference ??
+                                        createValidation.errors
+                                            .source_reference,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.source_reference ||
+                                        createValidation.errors.source_reference
+                                            ? 'fixed-asset-source-error'
+                                            : undefined
+                                    }
                                     maxLength={150}
                                     placeholder="شماره سفارش خرید یا فاکتور"
                                 />
-                                <InputError id="fixed-asset-source-error" role="alert" message={form.errors.source_reference ?? createValidation.errors.source_reference} />
+                                <InputError
+                                    id="fixed-asset-source-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.source_reference ??
+                                        createValidation.errors.source_reference
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="branch_id">شعبه</Label>
@@ -1397,10 +1633,27 @@ export default function WorkspaceFixedAssets({
                                     id="branch_id"
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.branch_id}
-                                    onChange={(event) => setCreateField('branch_id', event.target.value)}
-                                    onBlur={() => createValidation.validateField('branch_id')}
-                                    aria-invalid={Boolean(form.errors.branch_id ?? createValidation.errors.branch_id)}
-                                    aria-describedby={form.errors.branch_id || createValidation.errors.branch_id ? 'fixed-asset-branch-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'branch_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'branch_id',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.branch_id ??
+                                        createValidation.errors.branch_id,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.branch_id ||
+                                        createValidation.errors.branch_id
+                                            ? 'fixed-asset-branch-error'
+                                            : undefined
+                                    }
                                 >
                                     {canManageWorkspaceWide && (
                                         <option value="">
@@ -1416,7 +1669,14 @@ export default function WorkspaceFixedAssets({
                                         </option>
                                     ))}
                                 </select>
-                                <InputError id="fixed-asset-branch-error" role="alert" message={form.errors.branch_id ?? createValidation.errors.branch_id} />
+                                <InputError
+                                    id="fixed-asset-branch-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.branch_id ??
+                                        createValidation.errors.branch_id
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="custodian_user_id">
@@ -1426,10 +1686,29 @@ export default function WorkspaceFixedAssets({
                                     id="custodian_user_id"
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.custodian_user_id}
-                                    onChange={(event) => setCreateField('custodian_user_id', event.target.value)}
-                                    onBlur={() => createValidation.validateField('custodian_user_id')}
-                                    aria-invalid={Boolean(form.errors.custodian_user_id ?? createValidation.errors.custodian_user_id)}
-                                    aria-describedby={form.errors.custodian_user_id || createValidation.errors.custodian_user_id ? 'fixed-asset-custodian-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'custodian_user_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'custodian_user_id',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.custodian_user_id ??
+                                        createValidation.errors
+                                            .custodian_user_id,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.custodian_user_id ||
+                                        createValidation.errors
+                                            .custodian_user_id
+                                            ? 'fixed-asset-custodian-error'
+                                            : undefined
+                                    }
                                 >
                                     <option value="">تعیین نشده</option>
                                     {custodians.map((custodian) => (
@@ -1441,39 +1720,100 @@ export default function WorkspaceFixedAssets({
                                         </option>
                                     ))}
                                 </select>
-                                <InputError id="fixed-asset-custodian-error" role="alert" message={form.errors.custodian_user_id ?? createValidation.errors.custodian_user_id} />
+                                <InputError
+                                    id="fixed-asset-custodian-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.custodian_user_id ??
+                                        createValidation.errors
+                                            .custodian_user_id
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="location">محل استقرار</Label>
                                 <Input
                                     id="location"
                                     value={form.data.location}
-                                    onChange={(event) => setCreateField('location', event.target.value)}
-                                    onBlur={() => createValidation.validateField('location')}
-                                    aria-invalid={Boolean(form.errors.location ?? createValidation.errors.location)}
-                                    aria-describedby={form.errors.location || createValidation.errors.location ? 'fixed-asset-location-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'location',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField(
+                                            'location',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.location ??
+                                        createValidation.errors.location,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.location ||
+                                        createValidation.errors.location
+                                            ? 'fixed-asset-location-error'
+                                            : undefined
+                                    }
                                     maxLength={160}
                                     placeholder="طبقه، اتاق یا انبار"
                                 />
-                                <InputError id="fixed-asset-location-error" role="alert" message={form.errors.location ?? createValidation.errors.location} />
+                                <InputError
+                                    id="fixed-asset-location-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.location ??
+                                        createValidation.errors.location
+                                    }
+                                />
                             </div>
                             <div className="space-y-1.5 sm:col-span-2 xl:col-span-3">
                                 <Label htmlFor="notes">یادداشت</Label>
                                 <Input
                                     id="notes"
                                     value={form.data.notes}
-                                    onChange={(event) => setCreateField('notes', event.target.value)}
-                                    onBlur={() => createValidation.validateField('notes')}
-                                    aria-invalid={Boolean(form.errors.notes ?? createValidation.errors.notes)}
-                                    aria-describedby={form.errors.notes || createValidation.errors.notes ? 'fixed-asset-notes-error' : undefined}
+                                    onChange={(event) =>
+                                        setCreateField(
+                                            'notes',
+                                            event.target.value,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        createValidation.validateField('notes')
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.notes ??
+                                        createValidation.errors.notes,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.notes ||
+                                        createValidation.errors.notes
+                                            ? 'fixed-asset-notes-error'
+                                            : undefined
+                                    }
                                     maxLength={2000}
                                 />
-                                <InputError id="fixed-asset-notes-error" role="alert" message={form.errors.notes ?? createValidation.errors.notes} />
+                                <InputError
+                                    id="fixed-asset-notes-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.notes ??
+                                        createValidation.errors.notes
+                                    }
+                                />
                             </div>
                             {(Object.keys(form.errors).length > 0 ||
-                                Object.keys(createValidation.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-destructive sm:col-span-2 xl:col-span-4">
-                                    {translate(locale, 'forms.validation.summary')}
+                                Object.keys(createValidation.errors).length >
+                                    0) && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive sm:col-span-2 xl:col-span-4"
+                                >
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <div className="flex items-end">
