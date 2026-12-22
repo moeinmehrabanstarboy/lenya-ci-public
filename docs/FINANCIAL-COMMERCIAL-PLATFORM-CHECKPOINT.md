@@ -716,3 +716,22 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature comparison: 193 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue platform subscription/capacity/archival and financial/branch authorization audits, while keeping the consolidated test phase deferred until all four implementation domains are complete.
 
+
+
+## Platform capacity dashboard data binding correction — 2026-12-22
+
+- During the platform-admin subscription/capacity audit, source review found that `PlatformAdminCapacityMetrics::overview()` correctly returned `workspace_capacity` and the Admin Dashboard UI consumed it, but `PlatformAdminDashboardController` did not pass that key through the Inertia props.
+- Added `workspace_capacity` to the Controller's `overview` payload. The per-plan capacity cards, over-quota summary, unconfigured-plan count and no-active-subscription notice now receive the service data rather than relying on an absent prop.
+- Source-level contract was checked after the change: Controller contains the `workspace_capacity` binding and the UI reads `overview.workspace_capacity`. No runtime Inertia render or TypeScript test was executed.
+
+### File and commit
+
+- Updated `app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php` — `70af72a14facfd3466c1aec46190dbfaa573882a`.
+
+### Validation
+
+- Source inspection only. Add a final Feature test asserting that a configured tenant's workspace quota metrics are present in the Admin Dashboard response and grouped by plan; add cases for unconfigured entitlement, no active subscription, archived Workspace quota counting and reward-grant exclusion.
+- Latest feature HEAD before this checkpoint update: `70af72a14facfd3466c1aec46190dbfaa573882a`.
+- Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 195 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+
