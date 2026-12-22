@@ -17,7 +17,7 @@ type PageProps = {
     auth: Auth;
     mustVerifyEmail: boolean;
     status?: string | null;
-    canDeleteAccount: boolean;
+    canDeleteAccount: boolean;\n    deletionRequiresReview: boolean;\n    accountDeletionRequest: { id: number; status: string; requestedAt: string | null } | null;
     locale?: string;
 };
 
@@ -350,7 +350,7 @@ export default function Profile() {
                 </form>
             </div>
 
-            <DeleteUser canDeleteAccount={canDeleteAccount} />
+            <DeleteUser\n                canDeleteAccount={canDeleteAccount}\n                deletionRequiresReview={deletionRequiresReview}\n                accountDeletionRequest={accountDeletionRequest}\n            />
         </>
     );
 }

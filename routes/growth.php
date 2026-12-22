@@ -68,6 +68,15 @@ Route::get('/admin', PlatformAdminDashboardController::class)
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.dashboard');
 
+Route::get('/admin/account-deletion-requests', [AccountDeletionRequestController::class, 'index'])
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.account-deletion-requests.index');
+
+Route::patch('/admin/account-deletion-requests/{deletionRequest}', [AccountDeletionRequestController::class, 'review'])
+    ->whereNumber('deletionRequest')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.account-deletion-requests.review');
+
 Route::get('/admin/intelligence/{section}/export', [PlatformIntelligenceController::class, 'export'])
     ->where('section', 'overview|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|reports')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])

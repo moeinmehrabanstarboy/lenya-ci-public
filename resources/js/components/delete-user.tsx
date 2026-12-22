@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
 import Heading from '@/components/heading';
@@ -22,7 +22,7 @@ type Props = {
     canDeleteAccount: boolean;
 };
 
-export default function DeleteUser({ canDeleteAccount }: Props) {
+export default function DeleteUser({ canDeleteAccount, deletionRequiresReview, accountDeletionRequest }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
@@ -80,7 +80,29 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                 }
             />
 
-            {canDeleteAccount ? (
+            {accountDeletionRequest ? (
+                <div className="rounded-lg border p-4 space-y-3" role="status">
+                    <p className="font-medium">
+                        {translate(locale, accountDeletionRequest.status === 'pending'
+                            ? 'security.delete.request.pending'
+                            : accountDeletionRequest.status === 'in_review'
+                              ? 'security.delete.request.review'
+                              : 'security.delete.request.approved')}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                        {translate(locale, 'security.delete.request.noAutomaticRemoval')}
+                    </p>
+                    {accountDeletionRequest.status === 'pending' && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.post('/settings/profile/deletion-request/cancel')}
+                        >
+                            {translate(locale, 'security.delete.request.cancel')}
+                        </Button>
+                    )}
+                </div>
+            ) : canDeleteAccount ? (
                 <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
                     <div className="lenya-account-delete-warning-copy relative space-y-0.5">
                         <p className="font-medium">{translate(locale, 'security.delete.warningTitle')}</p>

@@ -7,8 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use App\Models\User;
-use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Models\AccountDeletionRequest;\nuse App\Models\User;
+use App\Services\Identity\CancelAccountDeletionRequest;\nuse App\Services\Identity\RequestAccountDeletion;\nuse App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -25,11 +25,24 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $deletionRequest = AccountDeletionRequest::query()
+            ->where('user_id', $user->getKey())
+            ->whereIn('status', ['pending', 'in_review', 'approved_for_manual_processing'])
+            ->orderByDesc('id')
+            ->first();
+
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => config('auth.email_verification_required', true)
-                && $request->user() instanceof MustVerifyEmail,
+                && $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'canDeleteAccount' => $this->canDeleteAccount($request->user()),
+            'canDeleteAccount' => $deletionRequest === null,
+            'deletionRequiresReview' => ! $this->canPhysicallyDeleteAccount($user),
+            'accountDeletionRequest' => $deletionRequest ? [
+                'id' => (int) $deletionRequest->getKey(),
+                'status' => (string) $deletionRequest->status,
+                'requestedAt' => $deletionRequest->requested_at?->toIso8601String(),
+            ] : null,
         ]);
     }
 
@@ -115,26 +128,32 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
-    {
+    public function destroy(
+        ProfileDeleteRequest $request,
+        RequestAccountDeletion $deletionRequests,
+    ): RedirectResponse {
         $userId = (int) $request->user()->getKey();
 
-        // Serialize physical deletion with identity and membership changes. The
-        // restricted pivots/history must be checked while the account row is locked.
-        DB::transaction(function () use ($userId): void {
+        $deleted = DB::transaction(function () use ($userId): bool {
             $user = User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $this->canDeleteAccount($user)) {
-                throw ValidationException::withMessages([
-                    'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، ابتدا Tenant، فضای کاری و سوابق شعب باید تعیین تکلیف شوند. حذف فیزیکی این حساب در وضعیت فعلی امکان‌پذیر نیست.',
-                ]);
+            if (! $this->canPhysicallyDeleteAccount($user)) {
+                return false;
             }
 
             $user->delete();
+
+            return true;
         }, 3);
+
+        if (! $deleted) {
+            $deletionRequests->execute(User::query()->findOrFail($userId));
+
+            return to_route('profile.edit')->with('status', 'account-deletion-requested');
+        }
 
         Auth::logout();
 
@@ -150,7 +169,16 @@ class ProfileController extends Controller
         return redirect('/');
     }
 
-    private function canDeleteAccount(User $user): bool
+    public function cancelDeletionRequest(
+        Request $request,
+        CancelAccountDeletionRequest $cancel,
+    ): RedirectResponse {
+        $cancel->execute($request->user());
+
+        return to_route('profile.edit')->with('status', 'account-deletion-request-cancelled');
+    }
+
+    private function canPhysicallyDeleteAccount(User $user): bool
     {
         $userId = (int) $user->getKey();
 
