@@ -170,7 +170,7 @@ final class WorkspaceIndustryWorkflowService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->whereIn('id', $linkedProductIds)
-                    ->get(['id', 'sku', 'name', 'status', 'unit'])
+                    ->get(['id', 'sku', 'name', 'status', 'unit', 'tracking_mode'])
                     ->keyBy('id')
                     ->map(static fn ($product): array => [
                         'id' => (int) $product->id,
@@ -178,6 +178,7 @@ final class WorkspaceIndustryWorkflowService
                         'name' => (string) $product->name,
                         'status' => (string) $product->status,
                         'unit' => (string) $product->unit,
+                        'trackingMode' => (string) $product->tracking_mode,
                         'branchOnHand' => '0.0000',
                     ])
                     ->all();
@@ -211,6 +212,136 @@ final class WorkspaceIndustryWorkflowService
                         (string) $linkedProductsById[$productId]['branchOnHand'],
                         (string) $stockRow->quantity,
                     );
+                }
+            }
+        }
+
+        $linkedInventoryLotsByItemId = [];
+        if ($definition['key'] === 'food_retail' && $canViewOperations) {
+            $lotCandidatesByItem = [];
+            $lotPairs = [];
+            foreach ($items as $workflowItem) {
+                if (
+                    $workflowItem->record_type !== 'food_lot'
+                    || $workflowItem->linked_product_id === null
+                ) {
+                    continue;
+                }
+
+                $productId = (int) $workflowItem->linked_product_id;
+                $product = $linkedProductsById[$productId] ?? null;
+                $details = is_array($workflowItem->details) ? $workflowItem->details : [];
+                $lotNumber = trim((string) ($details['lot_reference'] ?? ''));
+
+                if (! $product || $product['trackingMode'] !== 'lot' || $lotNumber === '') {
+                    continue;
+                }
+
+                $normalizedLot = Str::lower($lotNumber);
+                $pairKey = $productId.'|'.$normalizedLot;
+                $expectedExpiry = isset($details['expires_on'])
+                    ? CarbonImmutable::parse((string) $details['expires_on'])->toDateString()
+                    : null;
+
+                $lotCandidatesByItem[(int) $workflowItem->getKey()] = [
+                    'pairKey' => $pairKey,
+                    'productId' => $productId,
+                    'lotNumber' => $lotNumber,
+                    'expectedExpiry' => $expectedExpiry,
+                ];
+                $lotPairs[$pairKey] = [
+                    'productId' => $productId,
+                    'normalizedLot' => $normalizedLot,
+                ];
+            }
+
+            if ($lotPairs !== []) {
+                $traceQuery = DB::table('operations_inventory_traceability_units as trace_units')
+                    ->join('operations_warehouses as trace_warehouses', function ($join) use (
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                    ): void {
+                        $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
+                            ->on('trace_warehouses.tenant_id', '=', 'trace_units.tenant_id')
+                            ->on('trace_warehouses.workspace_id', '=', 'trace_units.workspace_id')
+                            ->where('trace_warehouses.branch_id', $lockedBranch->getKey());
+                    })
+                    ->where('trace_units.tenant_id', $tenant->getKey())
+                    ->where('trace_units.workspace_id', $lockedWorkspace->getKey())
+                    ->where('trace_units.tracking_mode', 'lot')
+                    ->whereIn(
+                        'trace_units.product_id',
+                        array_values(array_unique(array_column($lotPairs, 'productId'))),
+                    )
+                    ->where(function ($query) use ($lotPairs): void {
+                        foreach ($lotPairs as $pair) {
+                            $query->orWhere(function ($pairQuery) use ($pair): void {
+                                $pairQuery->where('trace_units.product_id', $pair['productId'])
+                                    ->whereRaw('LOWER(trace_units.lot_number) = ?', [$pair['normalizedLot']]);
+                            });
+                        }
+                    });
+
+                $traceRows = $traceQuery
+                    ->select('trace_units.product_id')
+                    ->selectRaw('LOWER(trace_units.lot_number) AS normalized_lot_number')
+                    ->selectRaw('COUNT(*) AS trace_unit_count')
+                    ->selectRaw("COALESCE(SUM(trace_units.remaining_quantity), '0.0000') AS physical_remaining")
+                    ->selectRaw('MIN(trace_units.expires_on) AS earliest_expiry')
+                    ->selectRaw('MAX(trace_units.expires_on) AS latest_expiry')
+                    ->selectRaw(
+                        'COALESCE(SUM(CASE WHEN trace_units.expires_on IS NOT NULL AND trace_units.expires_on < ? THEN trace_units.remaining_quantity ELSE 0 END), 0) AS expired_remaining',
+                        [CarbonImmutable::today()->toDateString()],
+                    )
+                    ->selectRaw(
+                        'COALESCE(SUM(CASE WHEN trace_units.expires_on IS NOT NULL AND trace_units.expires_on < ? AND trace_units.remaining_quantity > 0 THEN 1 ELSE 0 END), 0) AS expired_unit_count',
+                        [CarbonImmutable::today()->toDateString()],
+                    )
+                    ->groupBy('trace_units.product_id')
+                    ->groupByRaw('LOWER(trace_units.lot_number)')
+                    ->get()
+                    ->keyBy(static fn ($row): string =>
+                        (int) $row->product_id.'|'.Str::lower((string) $row->normalized_lot_number)
+                    );
+
+                foreach ($lotCandidatesByItem as $itemId => $candidate) {
+                    $traceRow = $traceRows->get($candidate['pairKey']);
+                    if (! $traceRow) {
+                        $linkedInventoryLotsByItemId[$itemId] = [
+                            'matched' => false,
+                            'lotNumber' => $candidate['lotNumber'],
+                            'traceUnitCount' => 0,
+                            'physicalRemaining' => '0.0000',
+                            'earliestExpiry' => null,
+                            'latestExpiry' => null,
+                            'expiredRemaining' => '0.0000',
+                            'expiredUnitCount' => 0,
+                            'expiryMismatch' => null,
+                        ];
+                        continue;
+                    }
+
+                    $earliestExpiry = $traceRow->earliest_expiry === null
+                        ? null
+                        : CarbonImmutable::parse((string) $traceRow->earliest_expiry)->toDateString();
+                    $latestExpiry = $traceRow->latest_expiry === null
+                        ? null
+                        : CarbonImmutable::parse((string) $traceRow->latest_expiry)->toDateString();
+                    $expectedExpiry = $candidate['expectedExpiry'];
+
+                    $linkedInventoryLotsByItemId[$itemId] = [
+                        'matched' => true,
+                        'lotNumber' => $candidate['lotNumber'],
+                        'traceUnitCount' => (int) $traceRow->trace_unit_count,
+                        'physicalRemaining' => Decimal::add((string) $traceRow->physical_remaining, '0'),
+                        'earliestExpiry' => $earliestExpiry,
+                        'latestExpiry' => $latestExpiry,
+                        'expiredRemaining' => Decimal::add((string) $traceRow->expired_remaining, '0'),
+                        'expiredUnitCount' => (int) $traceRow->expired_unit_count,
+                        'expiryMismatch' => $expectedExpiry !== null
+                            && ($earliestExpiry !== $expectedExpiry || $latestExpiry !== $expectedExpiry),
+                    ];
                 }
             }
         }
@@ -543,6 +674,7 @@ final class WorkspaceIndustryWorkflowService
             $canViewOperations,
             $linkedProductsById,
             $linkedSuppliersById,
+            $linkedInventoryLotsByItemId,
         ): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
@@ -605,6 +737,9 @@ final class WorkspaceIndustryWorkflowService
                     : null,
                 'linkedSupplier' => $canViewOperations && $item->linked_supplier_party_id !== null
                     ? ($linkedSuppliersById[(int) $item->linked_supplier_party_id] ?? null)
+                    : null,
+                'linkedInventoryLot' => $canViewOperations && $item->record_type === 'food_lot'
+                    ? ($linkedInventoryLotsByItemId[(int) $item->getKey()] ?? null)
                     : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
                     && $canViewStoreOrders
