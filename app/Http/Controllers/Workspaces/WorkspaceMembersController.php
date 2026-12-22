@@ -54,12 +54,26 @@ class WorkspaceMembersController extends Controller
             ->contains((int) $workspace->getKey());
         $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
         $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
+        $roleMembershipHistory = DB::table('workspace_user')
+            ->select('role')
+            ->selectRaw('COUNT(*) as history_count')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->groupBy('role')
+            ->pluck('history_count', 'role');
+        $roleInvitationHistory = DB::table('workspace_invitations')
+            ->select('role')
+            ->selectRaw('COUNT(*) as history_count')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->groupBy('role')
+            ->pluck('history_count', 'role');
         $customRoles = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('name')
             ->get(['role_key', 'name', 'permissions'])
-            ->map(function (object $role) use ($permissionCatalog): array {
+            ->map(function (object $role) use ($permissionCatalog, $roleMembershipHistory, $roleInvitationHistory): array {
                 $decodedPermissions = is_string($role->permissions)
                     ? json_decode($role->permissions, true)
                     : $role->permissions;
@@ -68,6 +82,10 @@ class WorkspaceMembersController extends Controller
                 return [
                     'key' => $role->role_key,
                     'name' => $role->name,
+                    'membershipHistoryCount' => (int) ($roleMembershipHistory[$role->role_key] ?? 0),
+                    'invitationHistoryCount' => (int) ($roleInvitationHistory[$role->role_key] ?? 0),
+                    'isUsed' => (int) ($roleMembershipHistory[$role->role_key] ?? 0) > 0
+                        || (int) ($roleInvitationHistory[$role->role_key] ?? 0) > 0,
                     'permissions' => is_array($decodedPermissions)
                         ? array_values(array_filter(
                             $decodedPermissions,
