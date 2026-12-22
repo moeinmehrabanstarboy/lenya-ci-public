@@ -176,6 +176,47 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_workspace_admin_can_create_custom_roles_but_manager_cannot(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $admin = $this->addMember($tenant, $workspace, 'custom-role-admin', 'admin');
+        $manager = $this->addMember($tenant, $workspace, 'custom-role-manager', 'manager');
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $admin,
+            'نقش ساخته‌شده توسط مدیر',
+            ['operations.manage'],
+        );
+
+        $this->assertDatabaseHas('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نقش ساخته‌شده توسط مدیر',
+        ]);
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $manager,
+                'نقش ساخته‌شده توسط مدیر میانی',
+                ['operations.view'],
+            );
+
+            $this->fail('A manager without members.manage must not manage custom role definitions.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_roles', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'نقش ساخته‌شده توسط مدیر میانی',
+            ]);
+        }
+    }
+
     public function test_owner_can_create_and_assign_a_tenant_scoped_custom_role(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
