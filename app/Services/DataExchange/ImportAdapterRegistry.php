@@ -34,6 +34,7 @@ final class ImportAdapterRegistry
             $catalog[$adapter->key()] = [
                 'label' => match ($adapter->key()) {
                     'parties' => 'مشتریان و تأمین‌کنندگان',
+                    'financial_categories' => 'دسته‌های مالی درآمد و هزینه',
                     'products' => 'کالاها و خدمات',
                     'loyalty_members' => 'اعضای باشگاه مشتریان',
                     'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',
