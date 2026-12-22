@@ -68,6 +68,65 @@ class StripeWebhookTest extends TestCase
         $this->assertNotNull($record->processed_at);
     }
 
+    public function test_preexisting_incomplete_stripe_event_is_reprocessed_on_a_valid_signed_replay(): void
+    {
+        Config::set('services.stripe.webhook_secret', 'whsec_test');
+        PaymentWebhookEvent::query()->create([
+            'provider' => 'stripe',
+            'event_id' => 'evt_legacy_unprocessed',
+            'event_type' => 'customer.updated',
+            'processed_at' => null,
+        ]);
+
+        $this->sendStripeEvent([
+            'id' => 'evt_legacy_unprocessed',
+            'type' => 'customer.updated',
+            'data' => ['object' => ['id' => 'cus_legacy']],
+        ]);
+
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_unprocessed')
+            ->firstOrFail();
+        $this->assertNotNull($record->processed_at);
+        $this->assertSame('customer.updated', $record->event_type);
+        $this->assertSame(1, PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_unprocessed')
+            ->count());
+    }
+
+    public function test_incomplete_stripe_event_replay_with_a_different_type_is_rejected(): void
+    {
+        Config::set('services.stripe.webhook_secret', 'whsec_test');
+        PaymentWebhookEvent::query()->create([
+            'provider' => 'stripe',
+            'event_id' => 'evt_legacy_type_conflict',
+            'event_type' => 'customer.updated',
+            'processed_at' => null,
+        ]);
+
+        $payload = json_encode([
+            'id' => 'evt_legacy_type_conflict',
+            'type' => 'invoice.paid',
+            'data' => ['object' => []],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertBadRequest();
+
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_type_conflict')
+            ->firstOrFail();
+        $this->assertNull($record->processed_at);
+        $this->assertSame('customer.updated', $record->event_type);
+    }
+
     public function test_checkout_webhook_accepts_exact_plan_subtotal_with_additional_tax(): void
     {
         $secret = 'whsec_test';
