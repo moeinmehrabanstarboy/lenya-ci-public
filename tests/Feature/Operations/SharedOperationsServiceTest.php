@@ -61,6 +61,201 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    private function configureMinimumSalesMargin(Workspace $workspace, User $owner, string $minimum = '20.00'): void
+    {
+        app(SharedOperationsService::class)->updateSalesDiscountPolicy($workspace->getKey(), $owner, [
+            'max_discount_percent' => '50.00',
+            'approval_level_1_threshold_percent' => '10.00',
+            'approval_level_2_threshold_percent' => '25.00',
+            'minimum_margin_percent' => $minimum,
+        ]);
+    }
+
+    private function receiveValuedStock(
+        User $owner,
+        Workspace $workspace,
+        int $productId,
+        int $warehouseId,
+        string $quantity,
+        string $unitCost,
+        string $key,
+    ): void {
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Supplier '.$key,
+            'type' => 'supplier',
+        ]);
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => $key.'-purchase',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'unit_price' => $unitCost,
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => $key.'-receipt',
+            'items' => [['order_item_id' => $itemId, 'quantity' => $quantity]],
+        ]);
+    }
+
+    public function test_minimum_sales_margin_rejects_below_margin_draft_without_changing_inventory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کنترل حداقل حاشیه سود فروش');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $productId = $this->product($owner, $workspace, 'MIN-MARGIN-DRAFT-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'MIN-MARGIN-DRAFT-WH');
+        $operations = app(SharedOperationsService::class);
+        $this->configureMinimumSalesMargin($workspace, $owner);
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '4.0000',
+            '8.0000',
+            'minimum-margin-draft',
+        );
+
+        try {
+            $operations->createSale($workspace->getKey(), $owner, [
+                'party_id' => null,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'minimum-margin-below-threshold-draft',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => '9.0000',
+                ]],
+            ]);
+            $this->fail('A draft below the Workspace minimum gross margin must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '4.0000',
+            'average_unit_cost' => '8.0000',
+            'valuation_currency' => 'USD',
+        ]);
+    }
+
+    public function test_posting_revalidates_minimum_sales_margin_against_latest_weighted_average_cost(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازبینی حاشیه سود در نهایی‌سازی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $productId = $this->product($owner, $workspace, 'MIN-MARGIN-POST-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'MIN-MARGIN-POST-WH');
+        $operations = app(SharedOperationsService::class);
+        $this->configureMinimumSalesMargin($workspace, $owner);
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '4.0000',
+            '8.0000',
+            'minimum-margin-post-initial',
+        );
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'minimum-margin-post-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ]],
+        ]);
+
+        $this->assertDatabaseHas('operations_sales_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $saleId,
+            'product_id' => $productId,
+            'unit_cost_snapshot' => '8.0000',
+            'margin_currency' => 'USD',
+        ]);
+
+        // A later receipt raises the current weighted-average cost from 8 to 10.
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '4.0000',
+            '12.0000',
+            'minimum-margin-post-later',
+        );
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '8.0000',
+            'average_unit_cost' => '10.0000',
+            'valuation_currency' => 'USD',
+        ]);
+
+        try {
+            $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+            $this->fail('A draft whose current weighted-average margin is below policy must not post.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('minimum_margin_percent', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $saleId,
+            'status' => 'draft',
+            'ledger_entry_id' => null,
+        ]);
+        $this->assertDatabaseMissing('financial_receivables', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $saleId,
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '8.0000',
+            'reserved_quantity' => '0.0000',
+            'average_unit_cost' => '10.0000',
+            'valuation_currency' => 'USD',
+        ]);
+    }
+
     public function test_shared_operations_generate_party_unit_sku_variant_warehouse_and_price_list_codes(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شناسه‌های خودکار عملیات');
