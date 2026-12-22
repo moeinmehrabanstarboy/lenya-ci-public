@@ -1500,10 +1500,7 @@ export default function OperationsLivePage({
         if (!idempotencyKey && typeof window !== 'undefined') {
             try {
                 const stored = window.sessionStorage.getItem(storageKey);
-                if (
-                    stored &&
-                    /^[A-Za-z0-9._:-]{16,100}$/.test(stored)
-                ) {
+                if (stored && /^[A-Za-z0-9._:-]{16,100}$/.test(stored)) {
                     idempotencyKey = stored;
                 }
             } catch {
@@ -2666,9 +2663,7 @@ export default function OperationsLivePage({
             'post',
             true,
             () =>
-                setFeedback(
-                    translate(locale, 'operations.cash.result.closed'),
-                ),
+                setFeedback(translate(locale, 'operations.cash.result.closed')),
         );
     };
 
@@ -2776,10 +2771,7 @@ export default function OperationsLivePage({
                 path.startsWith('/pos/sales/') && path.endsWith('/post'),
                 'operations.pos.finalize',
             ],
-            [
-                path === '/cash-register/shifts',
-                'operations.cash.shift.open',
-            ],
+            [path === '/cash-register/shifts', 'operations.cash.shift.open'],
             [
                 path.startsWith('/cash-register/shifts/') &&
                     path.endsWith('/movements'),
@@ -9339,10 +9331,9 @@ export default function OperationsLivePage({
                                     currency: val('currency').toUpperCase(),
                                     category_id: Number(val('category_id')),
                                     reason: val('reason'),
-                                    idempotency_key:
-                                        cashMovementIdempotencyKey(
-                                            val('shift_id'),
-                                        ),
+                                    idempotency_key: cashMovementIdempotencyKey(
+                                        val('shift_id'),
+                                    ),
                                 }),
                                 translate(
                                     locale,
