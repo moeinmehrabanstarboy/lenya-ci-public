@@ -206,6 +206,85 @@ function SmsTemplateCard({
     );
 }
 
+function UnknownOutcomeResolutionForm({
+    workspaceId,
+    messageId,
+}: {
+    workspaceId: number;
+    messageId: number;
+}) {
+    const form = useForm({
+        resolution: 'failed' as 'sent' | 'delivered' | 'failed',
+        provider_message_id: '',
+        reason: '',
+    });
+    const needsProviderId = form.data.resolution !== 'failed';
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.patch(
+            '/workspaces/' + workspaceId + '/sms/messages/' + messageId + '/outcome',
+            {
+                preserveScroll: true,
+            },
+        );
+    }
+
+    return (
+        <form onSubmit={submit} className="min-w-64 space-y-2">
+            <select
+                aria-label="نتیجه بررسی پیامک"
+                value={form.data.resolution}
+                onChange={(event) =>
+                    form.setData('resolution', event.target.value as 'sent' | 'delivered' | 'failed')
+                }
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
+            >
+                <option value="failed">Provider پیام را نپذیرفته است</option>
+                <option value="sent">Provider ارسال را پذیرفته است</option>
+                <option value="delivered">تحویل در Provider تأیید شده است</option>
+            </select>
+            {needsProviderId ? (
+                <div className="space-y-1">
+                    <Input
+                        aria-label="شناسه پیام در Provider"
+                        placeholder="شناسه پیام در Provider"
+                        value={form.data.provider_message_id}
+                        maxLength={120}
+                        onChange={(event) =>
+                            form.setData('provider_message_id', event.target.value)
+                        }
+                    />
+                    {form.errors.provider_message_id ? (
+                        <p className="text-xs text-destructive">{form.errors.provider_message_id}</p>
+                    ) : null}
+                </div>
+            ) : null}
+            <div className="space-y-1">
+                <Input
+                    aria-label="شرح بررسی نتیجه پیامک"
+                    placeholder="شرح بررسی (حداقل ۱۰ نویسه)"
+                    value={form.data.reason}
+                    maxLength={500}
+                    onChange={(event) => form.setData('reason', event.target.value)}
+                />
+                {form.errors.reason ? (
+                    <p className="text-xs text-destructive">{form.errors.reason}</p>
+                ) : null}
+                {form.errors.resolution ? (
+                    <p className="text-xs text-destructive">{form.errors.resolution}</p>
+                ) : null}
+            </div>
+            <Button type="submit" size="sm" disabled={form.processing}>
+                {form.processing ? 'در حال ثبت…' : 'ثبت نتیجه بررسی‌شده'}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+                این کار فقط وضعیت و Audit را ثبت می‌کند و پیامک جدیدی ارسال نمی‌کند.
+            </p>
+        </form>
+    );
+}
+
 export default function SmsIndex({
     workspace,
     settings,
@@ -934,6 +1013,7 @@ export default function SmsIndex({
                                         'کد Provider',
                                         'خطا',
                                         'زمان',
+                                        'تعیین نتیجه',
                                     ].map((h) => (
                                         <th key={h} className="px-3 py-3">
                                             {h}
@@ -973,12 +1053,22 @@ export default function SmsIndex({
                                                 message.sent_at ??
                                                 message.created_at}
                                         </td>
+                                        <td className="px-3 py-3 align-top">
+                                            {message.status === 'unknown' ? (
+                                                <UnknownOutcomeResolutionForm
+                                                    workspaceId={workspace.id}
+                                                    messageId={message.id}
+                                                />
+                                            ) : (
+                                                '—'
+                                            )}
+                                        </td>
                                     </tr>
                                 ))}
                                 {!messages.length ? (
                                     <tr>
                                         <td
-                                            colSpan={8}
+                                            colSpan={9}
                                             className="p-8 text-center text-muted-foreground"
                                         >
                                             پیامی ثبت نشده است.
