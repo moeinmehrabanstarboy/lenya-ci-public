@@ -30,7 +30,7 @@ final class RecordPlatformIntelligenceEvent
         'auth', 'dashboard', 'subscriptions', 'growth', 'personal-finance',
         'workspace', 'projects', 'store', 'operations', 'manufacturing',
         'restaurant', 'hospitality', 'gaming', 'payroll', 'reports',
-        'settings', 'members', 'integrations', 'flame',
+        'settings', 'members', 'integrations', 'flame', 'experience',
     ];
 
     /**
