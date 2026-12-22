@@ -51,6 +51,9 @@ final class DataExportService
             $tenantMembershipQuery->lockForUpdate();
         }
         $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+        if (! $tenantMember) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
+        }
 
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
@@ -70,7 +73,7 @@ final class DataExportService
         if ($shouldLock) {
             $membershipQuery->lockForUpdate();
         }
-        $membership = $tenantMember ? $membershipQuery->first() : null;
+        $membership = $membershipQuery->first();
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
