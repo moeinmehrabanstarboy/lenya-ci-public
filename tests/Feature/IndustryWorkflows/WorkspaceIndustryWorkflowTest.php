@@ -3425,7 +3425,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'details' => [
                 'facility_name' => 'سالن اصلی',
                 'instructor_name' => 'مربی نمونه',
-                'capacity' => 1,
+                'capacity' => 2,
                 'scheduled_at' => '2027-01-20 10:00:00',
                 'duration_minutes' => 60,
                 'booking_reference' => 'SPORT-ATTENDANCE-BOOKING-001',
