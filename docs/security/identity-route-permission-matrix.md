@@ -19,8 +19,8 @@ This is the identity-focused route inventory verified from the current routes/we
 | POST /workspaces/{workspace}/roles/{roleKey}/copy | Copy custom role | Same owner/Admin and scope checks; generates a new UUID role key and records an audit event |
 | DELETE /workspaces/{workspace}/roles/{roleKey} | Delete custom role | Owner/Admin; denied while any membership or invitation references the role |
 | POST /workspaces/{workspace}/members/{user}/transfer-ownership | Request ownership transfer | Current enabled owner; target enabled and active in same Tenant and Workspace; Workspace locked |
-| POST /ownership-transfers/{transfer}/accept | Accept ownership transfer | Intended recipient; pending unexpired transfer; recent password confirmation; enabled account and active Tenant membership; exactly one current active owner |
-| POST /ownership-transfers/{transfer}/decline | Decline ownership transfer | Intended recipient and active Tenant context; transfer must remain pending |
+| POST /workspace-ownership-transfers/{transfer}/accept | Accept ownership transfer | Intended recipient; pending unexpired transfer; recent password confirmation; enabled account and active Tenant membership; exactly one current active owner |
+| POST /workspace-ownership-transfers/{transfer}/decline | Decline ownership transfer | Intended recipient and active Tenant context; transfer must remain pending |
 | POST /workspaces/{workspace}/ownership-transfers/{transfer}/cancel | Cancel pending transfer | Current Workspace owner; transfer bound to the same Tenant and Workspace |
 | POST /workspaces/{workspace}/invitations/bulk-revoke | Revoke invitations in bulk | members.manage; each invitation is scoped to the current Tenant and Workspace |
 | DELETE /workspaces/{workspace}/invitations/{invitation} | Revoke invitation | members.manage; current invitation state and scope rechecked |
@@ -41,6 +41,19 @@ This is the identity-focused route inventory verified from the current routes/we
 | GET /settings/privacy/export | Export allowlisted identity data | Authenticated account; recent password confirmation; private/no-store response; request throttled |
 | GET /admin/account-deletion-requests | Review queue | Authenticated ID present in growth.platform_admin_ids, enforced by EnsureGrowthPlatformAdmin |
 | PATCH /admin/account-deletion-requests/{deletionRequest} | Move request to review/rejected/manual-processing approval | Same platform-admin allowlist; state transition checked under lock; a manual-processing approval never erases or disables the account |
+
+## API token routes
+
+Routes registered by routes/api-tokens.php are grouped under the authenticated dashboard middleware and the target Workspace prefix:
+- GET /workspaces/{workspace}/api-tokens
+- POST /workspaces/{workspace}/api-tokens
+- DELETE /workspaces/{workspace}/api-tokens/{token}
+
+Each operation is checked by ApiTokenController against the exact active Tenant and Workspace plus the actor's manage capability. Token secrets are shown only on creation and stored hashed; revoking a token is a workspace-scoped mutation.
+
+Workspace webhook and SMS routes in routes/webhooks.php and routes/sms.php also inherit the dashboard middleware and Workspace prefix. Their controllers/services independently require WorkspaceAuthorization and the matching webhook/SMS permission and entitlement before each mutation.
+
+The public API route group in routes/api.php uses api.token, SetUserLocale and api.scope middleware. Each route declares a scope such as parties:read/write, products:read/write, imports:read/write, exports:request/read, webhooks:manage and loyalty:read/write. AuthenticateApiToken independently rejects disabled accounts, inactive Tenant/Workspace membership, mismatched Workspace IDs, expired/revoked tokens and missing token scope. Route parameter identifiers cannot replace the Workspace ID resolved from the token.
 
 ## API token and module routes
 

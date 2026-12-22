@@ -142,8 +142,8 @@ class ManageWorkspaceRoles
                 [
                     'name_before' => (string) $role->name,
                     'name_after' => $name,
-                    'permission_count_before' => count($before),
-                    'permission_count_after' => count($permissions),
+                    'permissions_before' => array_values(array_filter($before, 'is_string')),
+                    'permissions_after' => $permissions,
                 ],
             );
         }, 3);

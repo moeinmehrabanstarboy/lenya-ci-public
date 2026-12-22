@@ -4,6 +4,7 @@ namespace App\Services\Identity;
 
 use App\Models\AccountDeletionRequest;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,22 @@ final class ReviewAccountDeletionRequest
             ]);
         }
 
+        if ($decision !== 'in_review' && trim((string) $note) === '') {
+            throw ValidationException::withMessages([
+                'review_note' => 'A review note is required for a final decision.',
+            ]);
+        }
+
         return DB::transaction(function () use ($request, $reviewer, $decision, $note): AccountDeletionRequest {
+            $lockedReviewer = User::query()
+                ->whereKey($reviewer->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedReviewer->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot review deletion requests.');
+            }
+
             $locked = AccountDeletionRequest::query()
                 ->whereKey($request->getKey())
                 ->lockForUpdate()
