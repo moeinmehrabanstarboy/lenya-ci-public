@@ -1574,6 +1574,7 @@ export default function OperationsLivePage({
             },
             'inventory.adjustment.reason': {
                 label: 'دلیل تعدیل',
+                required: true,
                 minLength: 3,
                 maxLength: 255,
             },
@@ -1588,6 +1589,7 @@ export default function OperationsLivePage({
                 label: 'واحد مقدار',
                 type: 'number',
                 integer: true,
+                required: true,
                 min: 1,
             },
             'inventory.transfer.from_warehouse_id': {
@@ -1614,6 +1616,7 @@ export default function OperationsLivePage({
             },
             'inventory.transfer.reason': {
                 label: 'دلیل انتقال',
+                required: true,
                 minLength: 3,
                 maxLength: 255,
             },
@@ -4313,7 +4316,21 @@ export default function OperationsLivePage({
                         'ثبت گردش موجودی',
                         'هر تعدیل به همراه دلیل در دفتر گردش ثبت می‌شود؛ موجودی منفی مجاز نیست.',
                         <form
-                            onSubmit={submitConfirmed(
+                            id="inventory-adjustment-form"
+                            noValidate
+                            onSubmit={submitOperationsValidated(
+                                'inventory-adjustment-form',
+                                [
+                                    'inventory.adjustment.product_id',
+                                    'inventory.adjustment.warehouse_id',
+                                    'inventory.adjustment.unit_id',
+                                    'inventory.adjustment.direction',
+                                    'inventory.adjustment.opening_valuation',
+                                    'inventory.adjustment.quantity',
+                                    'inventory.adjustment.unit_cost',
+                                    'inventory.adjustment.currency',
+                                    'inventory.adjustment.reason',
+                                ],
                                 '/inventory/adjustments',
                                 () => ({
                                     product_id: Number(val('product_id')),
@@ -4333,6 +4350,9 @@ export default function OperationsLivePage({
                                     reason: val('adjustment_reason'),
                                     idempotency_key: key(),
                                 }),
+                                'post',
+                                false,
+                                undefined,
                                 'گردش موجودی ثبت شود؟ مقدار موجودی همان کالا و انبار تغییر خواهد کرد.',
                             )}
                             className="grid gap-3 md:grid-cols-3"
@@ -4500,7 +4520,18 @@ export default function OperationsLivePage({
                         'انتقال بین انبارها',
                         'انتقال دارای سند مستقل است و هر دو سمت در یک تراکنش اتمیک ثبت می‌شوند.',
                         <form
-                            onSubmit={submitConfirmed(
+                            id="inventory-transfer-form"
+                            noValidate
+                            onSubmit={submitOperationsValidated(
+                                'inventory-transfer-form',
+                                [
+                                    'inventory.transfer.product_id',
+                                    'inventory.transfer.unit_id',
+                                    'inventory.transfer.from_warehouse_id',
+                                    'inventory.transfer.to_warehouse_id',
+                                    'inventory.transfer.quantity',
+                                    'inventory.transfer.reason',
+                                ],
                                 '/inventory/transfers',
                                 () => ({
                                     product_id: Number(
@@ -4519,6 +4550,9 @@ export default function OperationsLivePage({
                                     reason: val('transfer_reason'),
                                     idempotency_key: key(),
                                 }),
+                                'post',
+                                false,
+                                undefined,
                                 'انتقال موجودی ثبت شود؟ خروج از انبار مبدأ و ورود به انبار مقصد در یک تراکنش انجام می‌شود.',
                             )}
                             className="grid gap-3 md:grid-cols-3"
@@ -4651,7 +4685,20 @@ export default function OperationsLivePage({
                                 </Button>
                             </form>
                             <form
-                                onSubmit={submitConfirmedAndClear(
+                                id="inventory-stocktake-form"
+                                noValidate
+                                onSubmit={submitOperationsValidated(
+                                    'inventory-stocktake-form',
+                                    [
+                                        'inventory.stocktake.warehouse_id',
+                                        'inventory.stocktake.reason',
+                                        'inventory.stocktake.items',
+                                        ...stocktakeLines.flatMap((_, index) => [
+                                            'inventory.stocktake.items.' + index + '.product_id',
+                                            'inventory.stocktake.items.' + index + '.counted_quantity',
+                                            'inventory.stocktake.items.' + index + '.note',
+                                        ]),
+                                    ],
                                     '/inventory/stocktakes',
                                     () => ({
                                         warehouse_id: Number(
@@ -4669,6 +4716,16 @@ export default function OperationsLivePage({
                                             note: line.note || null,
                                         })),
                                     }),
+                                    'post',
+                                    false,
+                                    () =>
+                                        setStocktakeLines([
+                                            {
+                                                product_id: '',
+                                                counted_quantity: '',
+                                                note: '',
+                                            },
+                                        ]),
                                     'موجودی‌گیری ثبت شود؟ مقادیر شمارش‌شده جایگزین مانده فعلی می‌شوند و اختلاف‌ها ثبت خواهند شد.',
                                 )}
                                 className="space-y-3"
