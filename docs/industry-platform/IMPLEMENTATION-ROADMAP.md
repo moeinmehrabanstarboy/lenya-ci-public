@@ -488,3 +488,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - No stock reservation, purchasing, receipt, goods issue, inventory movement, consumption, cost, receivable, cash or journal entry is performed. Inventory and Finance retain ownership of those effects.
 - Added Unit and Feature source coverage for schema/lifecycle, parent approval, branch isolation, duplicate references, product SKU/unit resolution, branch-only stock visibility, restricted-role redaction/link preservation and no inventory movement.
 - Trusted Industry Pack version advanced from `1.26.10` to `1.26.11`. Full tests and quality gates remain intentionally deferred until implementation closure.
+
+
+## Delivered increment — Auto Service structured requests satisfy the parts prerequisite — 2026-12-21
+
+- Connected the existing `require_parts_summary_before_service` Workspace policy to the structured `part_request` workflow.
+- When a service order transitions to `in_service`, the setting accepts either its legacy free-text `parts_summary` or at least one active `requested` part_request for that exact service-order reference within the same tenant/Workspace/branch.
+- Cancelled part requests are excluded. The query locks and scopes child request rows; part-request creation already locks and validates the same parent service-order row, so concurrent create/transition operations serialize on the parent.
+- The vehicle odometer requirement remains separate and must still be satisfied. The policy change does not create reservation, purchase, receipt, stock movement, consumption, labor cost or financial posting.
+- Extended the existing settings regression: a cancelled request does not satisfy the gate, a requested row does, and the odometer gate still blocks until mileage is supplied.
+- Trusted Industry Pack version advanced from `1.26.11` to `1.26.12`. Test source only; no tests or quality suites have been run.
