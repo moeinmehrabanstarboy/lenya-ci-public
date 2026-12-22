@@ -18,7 +18,7 @@ type PageProps = {
     mustVerifyEmail: boolean;
     status?: string | null;
     canDeleteAccount: boolean;
-    pendingDeletionRequest: { public_id: string; requested_at: string } | null;
+    pendingDeletionRequest: { public_id: string; status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion'; requested_at: string } | null;
     locale?: string;
 };
 
