@@ -187,13 +187,20 @@ final class WorkspaceIndustryWorkflowService
                                     ->on('sales_warehouses.tenant_id', '=', 'sales_orders.tenant_id')
                                     ->on('sales_warehouses.workspace_id', '=', 'sales_orders.workspace_id');
                             })
+                            ->join('ledger_entries as receivable_journals', function ($join): void {
+                                $join->on('receivable_journals.id', '=', 'receivables.journal_entry_id')
+                                    ->on('receivable_journals.tenant_id', '=', 'receivables.tenant_id')
+                                    ->on('receivable_journals.workspace_id', '=', 'receivables.workspace_id');
+                            })
                             ->where('receivables.tenant_id', $tenant->getKey())
                             ->where('receivables.workspace_id', $lockedWorkspace->getKey())
                             ->where('receivables.branch_id', $lockedBranch->getKey())
                             ->whereIn('receivables.sale_order_id', $deliveryOrderIds)
+                            ->whereIn('receivables.status', ['open', 'partially_paid', 'paid'])
                             ->where('sales_orders.status', 'posted')
                             ->whereNotNull('sales_orders.posted_at')
                             ->where('sales_warehouses.branch_id', $lockedBranch->getKey())
+                            ->where('receivable_journals.branch_id', $lockedBranch->getKey())
                             ->get([
                                 'receivables.sale_order_id',
                                 'receivables.total_amount',
@@ -203,15 +210,34 @@ final class WorkspaceIndustryWorkflowService
                             ]);
 
                         foreach ($receivables as $receivable) {
+                            $totalAmount = Decimal::add((string) $receivable->total_amount, '0');
+                            $receivedAmount = Decimal::add((string) $receivable->received_amount, '0');
+                            $currency = strtoupper((string) $receivable->currency);
+                            $status = (string) $receivable->status;
+
+                            if (
+                                Decimal::compare($totalAmount, '0') < 0
+                                || Decimal::compare($receivedAmount, '0') < 0
+                                || Decimal::compare($receivedAmount, $totalAmount) > 0
+                                || strlen($currency) !== 3
+                            ) {
+                                continue;
+                            }
+
+                            $expectedStatus = Decimal::compare($receivedAmount, $totalAmount) === 0
+                                ? 'paid'
+                                : (Decimal::compare($receivedAmount, '0') === 0 ? 'open' : 'partially_paid');
+
+                            if ($status !== $expectedStatus) {
+                                continue;
+                            }
+
                             $collectionSummariesByOrder[(int) $receivable->sale_order_id] = [
-                                'totalAmount' => Decimal::add((string) $receivable->total_amount, '0'),
-                                'receivedAmount' => Decimal::add((string) $receivable->received_amount, '0'),
-                                'remainingAmount' => Decimal::subtract(
-                                    (string) $receivable->total_amount,
-                                    (string) $receivable->received_amount,
-                                ),
-                                'currency' => strtoupper((string) $receivable->currency),
-                                'status' => (string) $receivable->status,
+                                'totalAmount' => $totalAmount,
+                                'receivedAmount' => $receivedAmount,
+                                'remainingAmount' => Decimal::subtract($totalAmount, $receivedAmount),
+                                'currency' => $currency,
+                                'status' => $status,
                             ];
                         }
                     }
