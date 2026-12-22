@@ -311,6 +311,45 @@ class BranchOperationTransferTest extends TestCase
     /**
      * @return array{0: User, 1: User, 2: Tenant, 3: Workspace, 4: Branch, 5: Branch}
      */
+    public function test_branch_transfer_service_rejects_disabled_actor_and_inactive_tenant_membership(): void
+    {
+        [$owner, , $tenant, , $source, $destination] = $this->scenario();
+        $service = app(BranchOperationTransferService::class);
+        $data = [
+            'destination_branch_id' => (int) $destination->getKey(),
+            'idempotency_key' => 'disabled-actor-transfer',
+            'reason' => 'درخواست انتقال آزمایشی',
+            'notes' => null,
+            'items' => [],
+        ];
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $service->createDraft($source, $owner, $data);
+            $this->fail('A disabled account must not create a branch operation transfer.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            $service->createDraft($source, $owner, $data);
+            $this->fail('An inactive Tenant membership must not create a branch operation transfer.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
+    }
+
     private function scenario(): array
     {
         $owner = User::factory()->create();
