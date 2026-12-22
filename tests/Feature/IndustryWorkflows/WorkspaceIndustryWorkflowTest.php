@@ -6663,44 +6663,67 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.auto-settings.approved.0001',
         );
 
-        try {
-            $service->transition(
-                $workspace, $branch, $approved, $owner, 'in_service', 7,
-                'industry-workflow.auto-settings.in-service-missing-parts.0001',
-            );
-            $this->fail('The configured parts summary must exist before service begins.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('details.parts_summary', $exception->errors());
-        }
-
-        $withParts = $service->updateDetails(
-            $workspace, $branch, $approved, $owner,
-            ['parts_summary' => 'قطعات موردنیاز بررسی و ثبت شد'],
-            7, 'industry-workflow.auto-settings.parts.0001',
+        $cancelledPartRequest = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'part_request',
+            'idempotency_key' => 'industry-workflow.auto-settings.cancelled-part.0001',
+            'details' => [
+                'service_order_reference' => $approved->reference,
+                'part_reference' => 'AUTO-SETTINGS-CANCELLED-001',
+                'requested_quantity' => 1,
+                'unit' => 'عدد',
+                'required_by_stage' => 'in_service',
+            ],
+        ]);
+        $service->transition(
+            $workspace, $branch, $cancelledPartRequest, $owner, 'cancelled', 1,
+            'industry-workflow.auto-settings.cancel-part.0001',
         );
 
         try {
             $service->transition(
-                $workspace, $branch, $withParts, $owner, 'in_service', 8,
+                $workspace, $branch, $approved, $owner, 'in_service', 7,
+                'industry-workflow.auto-settings.in-service-cancelled-only.0001',
+            );
+            $this->fail('A cancelled structured part request must not satisfy the configured parts requirement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.parts_summary', $exception->errors());
+        }
+
+        $activePartRequest = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'part_request',
+            'idempotency_key' => 'industry-workflow.auto-settings.active-part.0001',
+            'details' => [
+                'service_order_reference' => $approved->reference,
+                'part_reference' => 'AUTO-SETTINGS-ACTIVE-001',
+                'requested_quantity' => 2,
+                'unit' => 'عدد',
+                'required_by_stage' => 'in_service',
+            ],
+        ]);
+        $this->assertSame('requested', $activePartRequest->status);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $approved, $owner, 'in_service', 7,
                 'industry-workflow.auto-settings.in-service-missing-mileage.0001',
             );
-            $this->fail('The configured vehicle mileage must exist before service begins.');
+            $this->fail('The configured vehicle mileage must exist even when a structured part request is active.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.odometer', $exception->errors());
         }
 
         $withMileage = $service->updateDetails(
-            $workspace, $branch, $withParts, $owner,
+            $workspace, $branch, $approved, $owner,
             ['odometer' => 45000],
-            8, 'industry-workflow.auto-settings.mileage.0001',
+            7, 'industry-workflow.auto-settings.mileage.0001',
         );
         $inService = $service->transition(
-            $workspace, $branch, $withMileage, $owner, 'in_service', 9,
+            $workspace, $branch, $withMileage, $owner, 'in_service', 8,
             'industry-workflow.auto-settings.in-service.0001',
         );
 
         $this->assertSame('in_service', $inService->status);
-        $this->assertSame(10, (int) $inService->revision);
+        $this->assertSame(9, (int) $inService->revision);
     }
 
     public function test_sports_and_beauty_settings_enforce_capacity_and_resource_requirements(): void
