@@ -14,6 +14,7 @@ use App\Services\Loyalty\LoyaltyService;
 use App\Services\Manufacturing\ManufacturingCostingLedgerService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Operations\MeasurementUnitCatalog;
 use App\Support\Operations\WeightMeasurement;
@@ -1413,7 +1414,7 @@ class SharedOperationsService
                         ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
                         ->where('is_active', true)
                         ->orderBy('name')
-                        ->get(['id', 'name', 'currency', 'branch_id'])
+                        ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                     : collect(),
                 'incomeCategories' => $canViewFinancials
                     ? $scope(DB::table('financial_categories'))->where('type', 'income')->where('is_active', true)->get(['id', 'name'])
@@ -6421,27 +6422,97 @@ class SharedOperationsService
             $this->assertFinanceWritePermission($workspaceId, $actor);
             $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
-            $account = DB::table('financial_accounts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['financial_account_id'])->where('is_active', true)->lockForUpdate()->first();
-            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['financial_account_id'])
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! empty($data['branch_id']) && ! DB::table('branches')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['branch_id'])
+                ->where('status', 'active')
+                ->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه صندوق معتبر نیست.']);
             }
-            if ($account && $account->branch_id !== null && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) {
-                throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
-            }
+
             if (! $account) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و معتبر نیست.']);
             }
-            $exists = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('financial_account_id', $account->id)->where('status', 'open')->lockForUpdate()->exists();
+
+            if ($account->branch_id !== null
+                && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) {
+                throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
+            }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages(['workspace' => 'تنظیمات مالی سازمان یافت نشد.']);
+            }
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $baseCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $accountCurrency = $currencyPolicy->assertCurrency((string) $account->currency);
+
+            if ((string) $account->type !== 'cash' || $accountCurrency !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای شیفت صندوق، حساب فعال از نوع نقدی با ارز مبنای سازمان انتخاب کنید تا تطبیق دفترکل دقیق و بدون اختلاط ارز انجام شود.',
+                ]);
+            }
+
+            $openingInput = $data['opening_amount'] ?? null;
+            if (! is_string($openingInput) && ! is_int($openingInput)) {
+                throw ValidationException::withMessages(['opening_amount' => 'موجودی آغازین باید مبلغ عددی دقیق باشد.']);
+            }
+
+            $openingAmount = $currencyPolicy->normalize(
+                (string) $openingInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare((string) $openingInput, $openingAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'opening_amount' => 'موجودی آغازین با دقت مجاز ارز مبنا وارد شود؛ سیستم مبلغ را خودکار گرد نمی‌کند.',
+                ]);
+            }
+
+            $exists = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('financial_account_id', $account->id)
+                ->where('status', 'open')
+                ->lockForUpdate()
+                ->exists();
+
             if ($exists) {
                 throw ValidationException::withMessages(['financial_account_id' => 'برای این حساب صندوق شیفت باز وجود دارد.']);
             }
+
             $id = DB::table('operations_cash_shifts')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
-                'financial_account_id' => $account->id, 'opened_by' => $actor->id, 'opening_amount' => $data['opening_amount'],
-                'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'branch_id' => $data['branch_id'] ?? null,
+                'financial_account_id' => $account->id,
+                'opened_by' => $actor->id,
+                'opening_amount' => $openingAmount,
+                'status' => 'open',
+                'opened_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.opened', 'operations_cash_shift', $id, [
                 'branch_id' => isset($data['branch_id']) ? (int) $data['branch_id'] : null,
+                'opening_amount' => $openingAmount,
+                'currency' => $baseCurrency,
             ]);
 
             return $id;
@@ -6529,17 +6600,145 @@ class SharedOperationsService
                 ->value('branch_id');
             $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
-            $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
+            $shift = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $shiftId)
+                ->lockForUpdate()
+                ->first();
+
             if (! $shift || $shift->status !== 'open') {
                 throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
             }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages(['workspace' => 'تنظیمات مالی سازمان یافت نشد.']);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $shift->financial_account_id)
+                ->lockForUpdate()
+                ->first(['id', 'type', 'currency', 'branch_id']);
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $baseCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $accountCurrency = $account
+                ? $currencyPolicy->assertCurrency((string) $account->currency)
+                : '';
+
+            if (! $account || (string) $account->type !== 'cash' || $accountCurrency !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب نقدی شیفت باید همچنان متعلق به همین Workspace و دارای ارز مبنای سازمان باشد؛ تطبیق حساب ارزی از این گردش پشتیبانی نمی‌شود.',
+                ]);
+            }
+
+            if ($account->branch_id !== null
+                && (int) $account->branch_id !== (int) ($shift->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه حساب صندوق با شعبه شیفت یکسان نیست.',
+                ]);
+            }
+
+            $closingInput = $data['closing_amount'] ?? null;
+            if (! is_string($closingInput) && ! is_int($closingInput)) {
+                throw ValidationException::withMessages(['closing_amount' => 'موجودی پایان باید مبلغ عددی دقیق باشد.']);
+            }
+
+            $closingAmount = $currencyPolicy->normalize(
+                (string) $closingInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare((string) $closingInput, $closingAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'closing_amount' => 'موجودی پایان با دقت مجاز ارز مبنا وارد شود؛ سیستم مبلغ را خودکار گرد نمی‌کند.',
+                ]);
+            }
+
+            $reasonInput = $data['discrepancy_reason'] ?? null;
+            if ($reasonInput !== null && ! is_string($reasonInput)) {
+                throw ValidationException::withMessages(['discrepancy_reason' => 'شرح مغایرت باید متن معتبر باشد.']);
+            }
+
+            $reason = trim((string) ($reasonInput ?? ''));
+            if ($reason !== '' && (mb_strlen($reason) < 10 || mb_strlen($reason) > 500)) {
+                throw ValidationException::withMessages([
+                    'discrepancy_reason' => 'شرح مغایرت باید بین ۱۰ تا ۵۰۰ نویسه باشد.',
+                ]);
+            }
+
+            // Serialize legacy account transactions and advanced journal postings
+            // against the account's mapped chart-of-accounts row before the snapshot.
+            DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $account->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+
+            $closedAt = now();
+            $movementTotal = DB::table('ledger_lines as lines')
+                ->join('ledger_entries as entries', function ($join): void {
+                    $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                        ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                        ->on('entries.workspace_id', '=', 'lines.workspace_id');
+                })
+                ->where('lines.tenant_id', $tenant->getKey())
+                ->where('lines.workspace_id', $workspace->getKey())
+                ->where('lines.financial_account_id', $account->id)
+                ->where('entries.currency', $baseCurrency)
+                ->where('entries.created_at', '>=', $shift->opened_at)
+                ->where('entries.created_at', '<=', $closedAt)
+                ->when($shift->branch_id !== null, fn ($query) => $query->where('entries.branch_id', (int) $shift->branch_id))
+                ->selectRaw("COALESCE(SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE -lines.amount END), 0) AS movement_total")
+                ->value('movement_total');
+
+            $expectedAmount = Decimal::add(
+                (string) $shift->opening_amount,
+                (string) ($movementTotal ?? '0.0000'),
+            );
+            $differenceAmount = Decimal::subtract($closingAmount, $expectedAmount);
+
+            if (Decimal::compare($differenceAmount, '0') !== 0 && $reason === '') {
+                throw ValidationException::withMessages([
+                    'discrepancy_reason' => 'برای ثبت اختلاف موجودی پایان با مانده مورد انتظار دفترکل، شرح علت مغایرت الزامی است.',
+                ]);
+            }
+
             DB::table('operations_cash_shifts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $shiftId)
-                ->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
+                ->update([
+                    'status' => 'closed',
+                    'closing_amount' => $closingAmount,
+                    'closing_currency' => $baseCurrency,
+                    'expected_closing_amount' => $expectedAmount,
+                    'closing_difference_amount' => $differenceAmount,
+                    'discrepancy_reason' => $reason !== '' ? $reason : null,
+                    'closed_by' => $actor->id,
+                    'closed_at' => $closedAt,
+                    'updated_at' => $closedAt,
+                ]);
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId, [
                 'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
+                'financial_account_id' => (int) $account->id,
+                'currency' => $baseCurrency,
+                'opening_amount' => (string) $shift->opening_amount,
+                'expected_closing_amount' => $expectedAmount,
+                'closing_amount' => $closingAmount,
+                'closing_difference_amount' => $differenceAmount,
+                'discrepancy_reason' => $reason !== '' ? $reason : null,
             ]);
         });
     }
