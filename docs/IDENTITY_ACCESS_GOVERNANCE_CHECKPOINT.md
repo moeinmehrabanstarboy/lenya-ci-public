@@ -354,3 +354,59 @@ Continue source review of remaining direct-service boundaries, prioritizing spec
 
 Continue reviewing remaining direct-service read and write boundaries outside the Workspace service directory, focusing on User-accepting report, dashboard and integration services. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+---
+
+## User Activity and subscription checkout actor-boundary hardening — 2026-12-21
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this checkpoint update: 9a712aa47d213ae7c732e9494ab32c0f62813533.
+- Latest observed development: a5937206a5d0b6a86060a818d925a73c55edc9c3.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 184 commits ahead / 71 behind development, merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- BuildUserActivityCalendar now verifies that the requested Tenant matches the current Tenant context, reloads the persisted account, rejects disabled users, and requires active membership in the exact Tenant before returning a user's activity calendar.
+- Added UserActivityCalendarTest::test_activity_calendar_service_rejects_disabled_and_inactive_tenant_users.
+- VandarSubscriptionBillingService::beginAuthorization now verifies CurrentTenant context and, inside the consent/payment transaction, locks the persisted User and the exact active Tenant-owner membership before locking Tenant or creating a Payment/consent row. Disabled accounts, non-owner members and suspended Tenant owners cannot initiate a direct-debit mandate through a direct service call.
+- Added VandarSubscriptionBillingTest::test_direct_debit_authorization_rejects_disabled_or_inactive_tenant_owners_at_service_boundary.
+- StripeCheckoutService and VandarCheckoutService now receive the initiating User explicitly. Both perform a CurrentTenant match and a persisted enabled-account / active Tenant-owner preflight before provider checkout activity; each repeats the account and owner-membership checks under row locks inside the Payment creation transaction before locking Tenant and checking pending-payment idempotency.
+- The Stripe checkout session retry path forwards the same actor when it recursively creates a replacement session.
+- Updated CreateCheckoutController and CreateStripeCheckoutController to pass the authenticated User into the service boundaries.
+- Updated StripeCheckoutTest fixtures to provision a real Tenant owner/active membership and pass the User; added a direct-service test rejecting disabled and inactive Tenant owners before any Stripe request or Payment insertion.
+- Updated VandarCheckoutTest to pass the actor consistently; added a direct-service test rejecting disabled and inactive Tenant owners before any Vandar request or Payment insertion.
+- Updated the payment route-permission matrix to document service-level owner and identity verification for both Stripe and Vandar checkout, in addition to the existing refund and provider-callback guarantees.
+
+### Files changed in this slice
+
+- app/Services/UserActivity/BuildUserActivityCalendar.php
+- tests/Feature/UserActivity/UserActivityCalendarTest.php
+- app/Services/Payments/VandarSubscriptionBillingService.php
+- tests/Feature/Payments/VandarSubscriptionBillingTest.php
+- app/Services/Payments/StripeCheckoutService.php
+- app/Services/Payments/VandarCheckoutService.php
+- app/Http/Controllers/Payments/CreateCheckoutController.php
+- app/Http/Controllers/Payments/CreateStripeCheckoutController.php
+- tests/Feature/Payments/StripeCheckoutTest.php
+- tests/Feature/Payments/VandarCheckoutTest.php
+- docs/security/identity-route-permission-matrix.md
+- This checkpoint.
+
+### Validation status
+
+- All new/updated activity, Stripe, Vandar checkout and Vandar direct-debit tests are source-reviewed only and have not been run.
+- No PHPUnit, SQLite/MySQL concurrency, formatter, static analysis, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Call-site inspection confirms the two checkout Controllers and the Stripe retry path pass the actor using the updated signatures; feature tests have been updated to use a provisioned active Tenant owner.
+- Main remains at 0339f608ea3055254128e7008210a1311838a14d; development advanced independently. No branch synchronization or merge was attempted.
+
+### Remaining work
+
+1. Continue the direct-service audit for report, settings, integration and platform-admin operations that accept a User or Tenant but may only rely on route middleware.
+2. Reconcile registered Laravel routes using php artisan route:list at the final local validation stage.
+3. Run targeted identity/payment/activity tests, full PHPUnit, SQLite/MySQL concurrency, formatting/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks only at the consolidated final stage; record actual outputs and remediate confirmed failures.
+
+### Next exact action
+
+Continue reviewing direct-service account and Tenant identity boundaries in settings/profile, integration administration and platform-admin services. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
