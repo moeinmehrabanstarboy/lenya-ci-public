@@ -3,6 +3,8 @@
 namespace Tests\Feature\PlatformAdmin;
 
 use App\Models\Plan;
+use App\Models\Payment;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\PlatformAdmin\PlatformAdminCapacityMetrics;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -96,6 +98,100 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('name', 'Capacity branch two')
             ->value('id'));
+    }
+
+    public function test_platform_capacity_reports_payment_health_as_currency_separated_aggregates_only(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Billing metrics tenant',
+            'created_by' => $owner->getKey(),
+        ]);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'status' => 'paid',
+            'amount' => 1299,
+            'tax_amount' => 99,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+            'paid_at' => now()->subDay(),
+        ]);
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'status' => 'pending',
+            'amount' => 250000,
+            'tax_amount' => 0,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+        $pendingId = (int) DB::table('payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('provider', 'vandar')
+            ->where('status', 'pending')
+            ->value('id');
+        DB::table('payments')->where('id', $pendingId)->update([
+            'created_at' => now()->subMinutes(45),
+        ]);
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'status' => 'failed',
+            'amount' => 500,
+            'tax_amount' => 0,
+            'currency' => 'USD',
+            'billing_interval' => 'month',
+        ]);
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'status' => 'refund_failed',
+            'amount' => 250000,
+            'tax_amount' => 0,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
+        $payments = $metrics['payments'];
+
+        $this->assertSame(1, $payments['pending_older_than_30m']);
+        $this->assertSame(1, $payments['failed_last_30d']);
+        $this->assertSame(1, $payments['refund_review']);
+        $this->assertNotNull($payments['last_paid_at']);
+
+        $groups = collect($payments['by_provider_currency_status'])
+            ->keyBy(fn (array $row): string => $row['provider'].'|'.$row['currency'].'|'.$row['status']);
+
+        $this->assertSame(1299, $groups['stripe|EUR|paid']['total_amount_minor']);
+        $this->assertSame(99, $groups['stripe|EUR|paid']['total_tax_minor']);
+        $this->assertSame(250000, $groups['vandar|IRR|pending']['total_amount_minor']);
+        $this->assertSame(250000, $groups['vandar|IRR|refund_failed']['total_amount_minor']);
+        $this->assertCount(4, $groups);
+
+        $this->assertSame([
+            'pending_older_than_30m',
+            'failed_last_30d',
+            'refund_review',
+            'last_paid_at',
+            'by_provider_currency_status',
+        ], array_keys($payments));
+        foreach ($payments['by_provider_currency_status'] as $group) {
+            $this->assertArrayNotHasKey('tenant_id', $group);
+            $this->assertArrayNotHasKey('payment_id', $group);
+            $this->assertArrayNotHasKey('provider_payment_id', $group);
+            $this->assertArrayNotHasKey('invoice_number', $group);
+        }
     }
 
     public function test_growth_retention_overview_reports_aggregate_cutoff_counts_without_private_identifiers(): void
