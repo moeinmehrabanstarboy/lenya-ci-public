@@ -1656,8 +1656,7 @@ export default function OperationsLivePage({
             'order.currency': (
                 values.currency ?? props.workspace.currency
             ).toUpperCase(),
-            'pos.finalization.financial_account_id':
-                values.pos_account ?? '',
+            'pos.finalization.financial_account_id': values.pos_account ?? '',
             'order.items': lineItems,
             ...Object.fromEntries(
                 (section === 'purchasing'
@@ -1668,7 +1667,9 @@ export default function OperationsLivePage({
                               String(
                                   order.currency ?? props.workspace.currency,
                               ).toUpperCase() !==
-                                  String(props.workspace.currency).toUpperCase(),
+                                  String(
+                                      props.workspace.currency,
+                                  ).toUpperCase(),
                       )
                 ).map((order) => [
                     'sales.post.' + order.id + '.exchange_rate',
@@ -7388,10 +7389,12 @@ export default function OperationsLivePage({
                                                     >
                                                         {String(
                                                             row.currency ??
-                                                                props.workspace.currency,
+                                                                props.workspace
+                                                                    .currency,
                                                         ).toUpperCase() !==
                                                         String(
-                                                            props.workspace.currency,
+                                                            props.workspace
+                                                                .currency,
                                                         ).toUpperCase() ? (
                                                             <Field
                                                                 id={`sale-post-${row.id}-exchange-rate`}
@@ -7403,7 +7406,9 @@ export default function OperationsLivePage({
                                                                     'sale_post_exchange_rate_' +
                                                                         row.id,
                                                                 )}
-                                                                onChange={(value) => {
+                                                                onChange={(
+                                                                    value,
+                                                                ) => {
                                                                     set(
                                                                         'sale_post_exchange_rate_' +
                                                                             row.id,
@@ -7436,20 +7441,26 @@ export default function OperationsLivePage({
                                                             size="sm"
                                                             disabled={
                                                                 !canManage ||
-                                                                (section === 'pos' &&
+                                                                (section ===
+                                                                    'pos' &&
                                                                     !canManageFinancials) ||
                                                                 processing
                                                             }
                                                             onClick={() => {
                                                                 const isPos =
-                                                                    section === 'pos';
+                                                                    section ===
+                                                                    'pos';
                                                                 const isForeignCurrency =
                                                                     String(
                                                                         row.currency ??
-                                                                            props.workspace.currency,
+                                                                            props
+                                                                                .workspace
+                                                                                .currency,
                                                                     ).toUpperCase() !==
                                                                     String(
-                                                                        props.workspace.currency,
+                                                                        props
+                                                                            .workspace
+                                                                            .currency,
                                                                     ).toUpperCase();
                                                                 const exchangeRateField =
                                                                     'sales.post.' +
@@ -7466,14 +7477,17 @@ export default function OperationsLivePage({
                                                                         exchangeRateField,
                                                                     );
                                                                 const paymentAmount =
-                                                                    Number(row.total_amount);
+                                                                    Number(
+                                                                        row.total_amount,
+                                                                    );
 
                                                                 if (
                                                                     isPos &&
                                                                     (!Number.isFinite(
                                                                         paymentAmount,
                                                                     ) ||
-                                                                        paymentAmount <= 0)
+                                                                        paymentAmount <=
+                                                                            0)
                                                                 ) {
                                                                     setFeedbackType(
                                                                         'alert',
@@ -7743,10 +7757,17 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onValueChange={(value) => {
-                                                                            set(`purchase_return_refund_amount_${row.id}`, value);
+                                                                        onValueChange={(
+                                                                            value,
+                                                                        ) => {
+                                                                            set(
+                                                                                `purchase_return_refund_amount_${row.id}`,
+                                                                                value,
+                                                                            );
                                                                             clearOperationFieldError(
-                                                                                'operations.purchase-return.' + row.id + '.refund_amount',
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
                                                                                 'refund_amount',
                                                                             );
                                                                         }}
@@ -7812,10 +7833,19 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_account_${row.id}`,
                                                                         )}
-                                                                        onChange={(event) => {
-                                                                            set(`purchase_return_account_${row.id}`, event.target.value);
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) => {
+                                                                            set(
+                                                                                `purchase_return_account_${row.id}`,
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            );
                                                                             clearOperationFieldError(
-                                                                                'operations.purchase-return.' + row.id + '.financial_account_id',
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
                                                                                 'financial_account_id',
                                                                             );
                                                                         }}
@@ -7911,10 +7941,19 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_category_${row.id}`,
                                                                         )}
-                                                                        onChange={(event) => {
-                                                                            set(`purchase_return_category_${row.id}`, event.target.value);
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) => {
+                                                                            set(
+                                                                                `purchase_return_category_${row.id}`,
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            );
                                                                             clearOperationFieldError(
-                                                                                'operations.purchase-return.' + row.id + '.category_id',
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
                                                                                 'category_id',
                                                                             );
                                                                         }}
@@ -8467,10 +8506,17 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `sale_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onValueChange={(value) => {
-                                                                            set(`sale_return_refund_amount_${row.id}`, value);
+                                                                        onValueChange={(
+                                                                            value,
+                                                                        ) => {
+                                                                            set(
+                                                                                `sale_return_refund_amount_${row.id}`,
+                                                                                value,
+                                                                            );
                                                                             clearOperationFieldError(
-                                                                                'operations.sale-return.' + row.id + '.refund_amount',
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
                                                                                 'refund_amount',
                                                                             );
                                                                         }}
@@ -8536,10 +8582,19 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `sale_return_account_${row.id}`,
                                                                         )}
-                                                                        onChange={(event) => {
-                                                                            set(`sale_return_account_${row.id}`, event.target.value);
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) => {
+                                                                            set(
+                                                                                `sale_return_account_${row.id}`,
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            );
                                                                             clearOperationFieldError(
-                                                                                'operations.sale-return.' + row.id + '.financial_account_id',
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
                                                                                 'financial_account_id',
                                                                             );
                                                                         }}
@@ -8635,10 +8690,19 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `sale_return_category_${row.id}`,
                                                                         )}
-                                                                        onChange={(event) => {
-                                                                            set(`sale_return_category_${row.id}`, event.target.value);
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) => {
+                                                                            set(
+                                                                                `sale_return_category_${row.id}`,
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            );
                                                                             clearOperationFieldError(
-                                                                                'operations.sale-return.' + row.id + '.category_id',
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
                                                                                 'category_id',
                                                                             );
                                                                         }}
