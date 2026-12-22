@@ -21,6 +21,7 @@ use App\Http\Controllers\Growth\PlatformArticleAdminController;
 use App\Http\Controllers\Growth\PlatformMissionsAdminController;
 use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
+use App\Http\Controllers\PlatformAdmin\AccountDeletionRequestController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
@@ -67,6 +68,18 @@ Route::post('/intelligence/events', PlatformIntelligenceEventController::class)
 Route::get('/admin', PlatformAdminDashboardController::class)
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.dashboard');
+
+Route::prefix('/admin/identity')
+    ->name('admin.identity.')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->group(function (): void {
+        Route::get('/deletion-requests', [AccountDeletionRequestController::class, 'index'])
+            ->name('deletion-requests.index');
+        Route::patch('/deletion-requests/{publicId}', [AccountDeletionRequestController::class, 'update'])
+            ->where('publicId', '[0-9a-fA-F-]{36}')
+            ->middleware('throttle:20,1')
+            ->name('deletion-requests.update');
+    });
 
 Route::get('/admin/intelligence/{section}/export', [PlatformIntelligenceController::class, 'export'])
     ->where('section', 'overview|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|reports')
