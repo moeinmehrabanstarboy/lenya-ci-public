@@ -4358,6 +4358,7 @@ export default function OperationsLivePage({
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <SelectField
+                                id="inventory-adjustment-product"
                                 label="کالا"
                                 value={val('product_id')}
                                 onChange={(v) => {
@@ -4369,7 +4370,20 @@ export default function OperationsLivePage({
                                         'adjustment_unit_id',
                                         scalarString(selected?.unit_id),
                                     );
+                                    clearOperationFieldError(
+                                        'inventory.adjustment.product_id',
+                                        'product_id',
+                                    );
                                 }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.adjustment.product_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.adjustment.product_id',
+                                    'product_id',
+                                )}
                                 options={optionRows(
                                     products.filter(
                                         (p) =>
@@ -4383,9 +4397,25 @@ export default function OperationsLivePage({
                                 }
                             />
                             <SelectField
+                                id="inventory-adjustment-warehouse"
                                 label="انبار"
                                 value={val('warehouse_id')}
-                                onChange={(v) => set('warehouse_id', v)}
+                                onChange={(v) => {
+                                    set('warehouse_id', v);
+                                    clearOperationFieldError(
+                                        'inventory.adjustment.warehouse_id',
+                                        'warehouse_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.adjustment.warehouse_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.adjustment.warehouse_id',
+                                    'warehouse_id',
+                                )}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
                                 onEmptyClick={() =>
@@ -4393,13 +4423,27 @@ export default function OperationsLivePage({
                                 }
                             />
                             <SelectField
+                                id="inventory-adjustment-direction"
                                 label="نوع گردش"
                                 value={val('direction', 'in')}
                                 onChange={(v) => {
                                     set('direction', v);
                                     if (v === 'out')
                                         set('opening_valuation', '0');
+                                    clearOperationFieldError(
+                                        'inventory.adjustment.direction',
+                                        'direction',
+                                    );
                                 }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.adjustment.direction',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.adjustment.direction',
+                                    'direction',
+                                )}
                                 options={[
                                     { value: 'in', label: 'ورود' },
                                     { value: 'out', label: 'خروج' },
@@ -4407,11 +4451,25 @@ export default function OperationsLivePage({
                             />
                             {val('direction', 'in') === 'in' && (
                                 <SelectField
+                                    id="inventory-adjustment-opening-valuation"
                                     label="روش ورود"
                                     value={val('opening_valuation', '0')}
-                                    onChange={(v) =>
-                                        set('opening_valuation', v)
+                                    onChange={(v) => {
+                                        set('opening_valuation', v);
+                                        clearOperationFieldError(
+                                            'inventory.adjustment.opening_valuation',
+                                            'opening_valuation',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'inventory.adjustment.opening_valuation',
+                                        )
                                     }
+                                    error={operationFieldError(
+                                        'inventory.adjustment.opening_valuation',
+                                        'opening_valuation',
+                                    )}
                                     options={[
                                         {
                                             value: '0',
@@ -4427,6 +4485,7 @@ export default function OperationsLivePage({
                             {val('opening_valuation', '0') !== '1' && (
                                 <>
                                     <SelectField
+                                        id="inventory-adjustment-unit"
                                         label="واحد مقدار"
                                         value={val(
                                             'adjustment_unit_id',
@@ -4440,9 +4499,22 @@ export default function OperationsLivePage({
                                                 )?.unit_id,
                                             ),
                                         )}
-                                        onChange={(v) =>
-                                            set('adjustment_unit_id', v)
+                                        onChange={(v) => {
+                                            set('adjustment_unit_id', v);
+                                            clearOperationFieldError(
+                                                'inventory.adjustment.unit_id',
+                                                'unit_id',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'inventory.adjustment.unit_id',
+                                            )
                                         }
+                                        error={operationFieldError(
+                                            'inventory.adjustment.unit_id',
+                                            'unit_id',
+                                        )}
                                         options={unitSelectOptions(
                                             unitsForProduct(
                                                 val('product_id'),
@@ -4452,12 +4524,28 @@ export default function OperationsLivePage({
                                         required
                                     />
                                     <Field
+                                        id="inventory-adjustment-quantity"
                                         label="مقدار"
                                         type="number"
                                         min={0.0001}
                                         step="any"
                                         value={val('quantity')}
-                                        onChange={(v) => set('quantity', v)}
+                                        onChange={(v) => {
+                                            set('quantity', v);
+                                            clearOperationFieldError(
+                                                'inventory.adjustment.quantity',
+                                                'quantity',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'inventory.adjustment.quantity',
+                                            )
+                                        }
+                                        error={operationFieldError(
+                                            'inventory.adjustment.quantity',
+                                            'quantity',
+                                        )}
                                         required
                                     />
                                 </>
@@ -4465,6 +4553,7 @@ export default function OperationsLivePage({
                             {val('direction', 'in') === 'in' && (
                                 <>
                                     <Field
+                                        id="inventory-adjustment-unit-cost"
                                         label={
                                             val('opening_valuation', '0') ===
                                             '1'
@@ -4479,23 +4568,50 @@ export default function OperationsLivePage({
                                             props.workspace.currency,
                                         )}
                                         value={val('opening_unit_cost')}
-                                        onChange={(v) =>
-                                            set('opening_unit_cost', v)
+                                        onChange={(v) => {
+                                            set('opening_unit_cost', v);
+                                            clearOperationFieldError(
+                                                'inventory.adjustment.unit_cost',
+                                                'unit_cost',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'inventory.adjustment.unit_cost',
+                                            )
                                         }
+                                        error={operationFieldError(
+                                            'inventory.adjustment.unit_cost',
+                                            'unit_cost',
+                                        )}
                                         required={
                                             val('opening_valuation', '0') ===
                                             '1'
                                         }
                                     />
                                     <Field
+                                        id="inventory-adjustment-currency"
                                         label="ارز بهای ورودی (سه حرف)"
                                         value={val('valuation_currency')}
-                                        onChange={(v) =>
+                                        onChange={(v) => {
                                             set(
                                                 'valuation_currency',
                                                 v.toUpperCase(),
+                                            );
+                                            clearOperationFieldError(
+                                                'inventory.adjustment.currency',
+                                                'currency',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'inventory.adjustment.currency',
                                             )
                                         }
+                                        error={operationFieldError(
+                                            'inventory.adjustment.currency',
+                                            'currency',
+                                        )}
                                         required={
                                             val('opening_valuation', '0') ===
                                             '1'
@@ -4504,9 +4620,25 @@ export default function OperationsLivePage({
                                 </>
                             )}
                             <Field
+                                id="inventory-adjustment-reason"
                                 label="دلیل تعدیل"
                                 value={val('adjustment_reason')}
-                                onChange={(v) => set('adjustment_reason', v)}
+                                onChange={(v) => {
+                                    set('adjustment_reason', v);
+                                    clearOperationFieldError(
+                                        'inventory.adjustment.reason',
+                                        'reason',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.adjustment.reason',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.adjustment.reason',
+                                    'reason',
+                                )}
                                 required
                             />
                             <Button
