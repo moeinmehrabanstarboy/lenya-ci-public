@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Growth;
 use App\Http\Controllers\Controller;
 use App\Models\PlatformAnnouncement;
 use App\Models\User;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -15,9 +15,13 @@ use Inertia\Response;
 
 final class PlatformAnnouncementController extends Controller
 {
+    public function __construct(
+        private readonly PlatformAdminAuthorization $platformAdmins,
+    ) {}
+
     public function index(Request $request): Response
     {
-        $this->authorizePlatformAdmin((int) $request->user()->getKey());
+        $this->platformAdmins->assertEnabled((int) $request->user()->getKey());
 
         $tablesReady = Schema::hasTable('platform_announcements')
             && Schema::hasTable('platform_announcement_user');
@@ -44,7 +48,7 @@ final class PlatformAnnouncementController extends Controller
         $actorId = (int) $request->user()->getKey();
 
         DB::transaction(function () use ($actorId, $data): void {
-            $actor = $this->authorizePlatformAdmin($actorId, true);
+            $actor = $this->platformAdmins->assertEnabled($actorId, true);
             $announcement = PlatformAnnouncement::query()->create([...$data, 'created_by' => $actor->getKey()]);
             User::query()->select('id')->orderBy('id')->chunkById(500, function ($users) use ($announcement): void {
                 $now = now();
@@ -63,22 +67,4 @@ final class PlatformAnnouncementController extends Controller
 
         return back()->with('success', 'اعلان برای همه کاربران ارسال شد.');
     }
-    private function authorizePlatformAdmin(int $userId, bool $forUpdate = false): User
-    {
-        $query = User::query()->whereKey($userId);
-
-        if ($forUpdate) {
-            $query->lockForUpdate();
-        }
-
-        $user = $query->firstOrFail();
-        $allowedIds = config('growth.platform_admin_ids', []);
-
-        if ($user->disabled_at !== null || ! in_array((int) $user->getKey(), $allowedIds, true)) {
-            throw new AuthorizationException('An enabled allowlisted platform administrator is required.');
-        }
-
-        return $user;
-    }
-
 }
