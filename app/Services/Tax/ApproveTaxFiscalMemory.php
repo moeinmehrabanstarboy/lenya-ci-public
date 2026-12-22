@@ -32,13 +32,7 @@ final class ApproveTaxFiscalMemory
                 ->firstOrFail();
 
             abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
-            $this->authorization->assertCanManage(
-                $lockedWorkspace,
-                $tenant,
-                $reviewer,
-                true,
-                'tax_invoices.manage',
-            );
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $reviewer, true, 'tax_invoices.manage');
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')
