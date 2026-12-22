@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 final class PruneGrowthTrackingEvents extends Command
 {
-    protected $signature = 'growth:tracking-prune-events {--days=} {--batch=1000}';
+    protected $signature = 'growth:tracking-prune-events {--days=} {--batch=1000} {--dry-run : Count eligible events without deleting them}';
 
     protected $description = 'Delete pseudonymous public Growth tracking events after the configured retention window';
 
@@ -19,6 +19,17 @@ final class PruneGrowthTrackingEvents extends Command
         $days = min(730, max(30, $configuredDays));
         $batchSize = min(5000, max(100, (int) $this->option('batch')));
         $cutoff = now()->subDays($days);
+
+        if ($this->option('dry-run')) {
+            $eligible = DB::table('growth_tracking_events')
+                ->where('occurred_at', '<', $cutoff)
+                ->count();
+
+            $this->info("Dry run: {$eligible} pseudonymous Growth tracking event(s) older than {$days} days would be pruned; no events were deleted.");
+
+            return self::SUCCESS;
+        }
+
         $deleted = 0;
 
         do {
