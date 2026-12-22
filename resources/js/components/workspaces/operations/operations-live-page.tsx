@@ -4607,12 +4607,20 @@ export default function OperationsLivePage({
                                 [
                                     'inventory.adjustment.product_id',
                                     'inventory.adjustment.warehouse_id',
-                                    'inventory.adjustment.unit_id',
+                                    ...(val('opening_valuation', '0') === '1'
+                                        ? []
+                                        : [
+                                              'inventory.adjustment.unit_id',
+                                              'inventory.adjustment.quantity',
+                                          ]),
                                     'inventory.adjustment.direction',
                                     'inventory.adjustment.opening_valuation',
-                                    'inventory.adjustment.quantity',
-                                    'inventory.adjustment.unit_cost',
-                                    'inventory.adjustment.currency',
+                                    ...(val('direction', 'in') === 'in'
+                                        ? [
+                                              'inventory.adjustment.unit_cost',
+                                              'inventory.adjustment.currency',
+                                          ]
+                                        : []),
                                     'inventory.adjustment.reason',
                                 ],
                                 '/inventory/adjustments',
