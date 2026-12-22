@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 type DeletionRequest = {
     public_id: string;
-    status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion';
+    status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion' | 'rejected';
     reason_code: string;
     requested_at: string | null;
     user: { id: number; name: string; email: string } | null;
@@ -18,6 +18,7 @@ const statusLabels: Record<string, string> = {
     pending_review: 'در انتظار بررسی',
     needs_resolution: 'نیازمند تعیین تکلیف',
     approved_for_deletion: 'تأیید شده؛ منتظر اقدام کاربر',
+    rejected: 'رد شده',
 };
 
 const blockerLabels: Record<string, string> = {
