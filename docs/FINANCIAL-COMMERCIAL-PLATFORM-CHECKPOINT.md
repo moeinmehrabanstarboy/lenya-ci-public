@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `c9ae6f03c3a357ee11cb8550081671e8c29e29c6`
-- Current observed `development` HEAD: `dfc7c38a6d0f32ad0e981514fd74ef14851af5c2`
+- Latest implementation commit before this checkpoint update: `46632b6e919aa678a2db55a31c79aac82b96a647`
+- Current observed `development` HEAD: `8bf095ea953e404b672797701b43a2b81efe8bf4`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 279 / behind 380; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 283 / behind 386; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,10 +18,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain |
+| Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
 | Commercial operations | 28% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe return idempotency implemented; full margin audit, return-edge coverage and broader concurrency tests remain |
 | External integrations | 38% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and related contracts exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase and price-list Import groups are bounded and atomic. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
-| Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
+| Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
 
@@ -971,3 +971,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `c9ae6f03c3a357ee11cb8550081671e8c29e29c6`; `development` HEAD was `dfc7c38a6d0f32ad0e981514fd74ef14851af5c2`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 279 ahead / 380 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: extend the financial reconciliation coverage and close remaining commercial return/audit edge cases; keep full validation for the final consolidated test phase.
+
+
+## Foreign-currency cheque settlement FX snapshot coverage — 2026-12-22
+
+- Added an integration regression in `tests/Feature/Financial/ChequeManagementTest.php` for an organization whose base currency is EUR, a USD receivable, a USD bank account and a USD incoming cheque.
+- The scenario books the receivable at 1.2500, settles a partial USD cheque at its own recorded 1.5000 rate, and asserts the payment retains the cheque's exchange-rate snapshot and base amount (6.0000 EUR). It also checks the base-currency journal composition: cash debit 6.0000, receivable credit 5.0000, and realized FX gain credit 1.0000.
+- The test then reverses the cheque settlement and verifies that the receivable balance is restored, the cheque is returned, and the original payment retains its FX/base-amount snapshot with reversal references.
+- The existing Growth tracking retention test added in commit `88384099b98ee5374887cb5de09c2ba2984318b6` verifies the exact configured retention boundary and the 30-day minimum override behavior.
+- Files changed since the previous checkpoint: `tests/Feature/Growth/GrowthPublicAcquisitionTest.php` (latest owner commit); `tests/Feature/Financial/ChequeManagementTest.php`.
+- Commits: `88384099b98ee5374887cb5de09c2ba2984318b6`, `1759bd08dfa891e1e492214401ca737947b5c9e0`, `46632b6e919aa678a2db55a31c79aac82b96a647`.
+- Source inspection verified that cheque registration stores a normalized FX rate and settlement passes that stored value into the existing receivable payment flow. Tests were added but not executed. PHPUnit/Pest, PHP lint, migrations and the consolidated test suite remain deferred; no test or CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `46632b6e919aa678a2db55a31c79aac82b96a647`; `development` HEAD was `8bf095ea953e404b672797701b43a2b81efe8bf4`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 283 ahead / 386 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue financial bank/cheque concurrency and FX reporting coverage, then close remaining commercial return/audit and integration/platform lifecycle gaps before the final consolidated test stage.
