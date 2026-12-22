@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { forgetOnboardingStepCompletion } from '@/lib/onboarding-progress';
 
@@ -164,6 +165,18 @@ export default function ProgressiveOnboardingChecklist() {
 
             if (!response.ok) {
                 throw new Error('Unable to persist onboarding progress.');
+            }
+
+            if (state === 'completed') {
+                recordPlatformFeatureUse(
+                    'experience',
+                    'experience.onboarding.step.complete',
+                );
+            } else if (state === 'skipped') {
+                recordPlatformFeatureUse(
+                    'experience',
+                    'experience.onboarding.step.skip',
+                );
             }
 
             setMessage(translate(locale, 'onboarding.message.saved'));
