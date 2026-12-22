@@ -28,6 +28,17 @@ class CreateWorkspaceInvitation
     /**
      * @return array{invitation: WorkspaceInvitation, acceptanceUrl: string}
      */
+    private function assertCanDelegateRole(Workspace $workspace, string $actorRole, string $targetRole): void
+    {
+        $workspaceId = (int) $workspace->getKey();
+        $actorPermissions = $this->workspacePermissions->permissionsFor($actorRole, $workspaceId);
+        $targetPermissions = $this->workspacePermissions->permissionsFor($targetRole, $workspaceId);
+
+        if (array_diff($targetPermissions, $actorPermissions) !== []) {
+            throw new AuthorizationException('An actor cannot invite a member to a Workspace role with permissions they do not hold.');
+        }
+    }
+
     public function execute(
         Workspace $workspace,
         Tenant $tenant,
@@ -70,7 +81,14 @@ class CreateWorkspaceInvitation
             $actorMembership = $lockedWorkspace->users()
                 ->whereKey($actor->getKey())
                 ->wherePivot('tenant_id', $tenant->getKey())
+                ->wherePivot('status', 'active')
                 ->firstOrFail();
+
+            $this->assertCanDelegateRole(
+                $lockedWorkspace,
+                (string) $actorMembership->pivot->role,
+                $role,
+            );
 
             if ($role === 'admin' && $actorMembership->pivot->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can invite an admin.');
