@@ -6,6 +6,7 @@ use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\DataExchange\FinancialCategoryImportAdapter;
 use App\Services\DataExchange\FinancialCategoriesExportAdapter;
 use App\Services\DataExchange\FinancialBudgetsExportAdapter;
+use App\Services\DataExchange\FinancialBudgetImportAdapter;
 use App\Services\DataExchange\CostCenterImportAdapter;
 use App\Services\DataExchange\CostCentersExportAdapter;
 use App\Services\DataExchange\FinancialPayablesExportAdapter;
@@ -99,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
             fn ($app) => new ImportAdapterRegistry([
                 $app->make(PartyImportAdapter::class),
                 $app->make(FinancialCategoryImportAdapter::class),
+                $app->make(FinancialBudgetImportAdapter::class),
                 $app->make(CostCenterImportAdapter::class),
                 $app->make(ProductImportAdapter::class),
                 $app->make(LoyaltyMemberImportAdapter::class),
