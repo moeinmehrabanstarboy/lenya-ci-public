@@ -98,6 +98,12 @@ class CreateWorkspaceInvitation
                 ->whereRaw('LOWER(email) = ?', [$email])
                 ->first();
 
+            if ($existingUser && $existingUser->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'email' => 'حساب این کاربر غیرفعال است و امکان ارسال دعوت‌نامه ندارد.',
+                ]);
+            }
+
             if (
                 $existingUser
                 && $lockedWorkspace->users()
