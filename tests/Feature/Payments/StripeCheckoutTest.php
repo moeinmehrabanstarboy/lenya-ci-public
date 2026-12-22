@@ -5,6 +5,7 @@ namespace Tests\Feature\Payments;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Models\User;
 use App\Services\Payments\StripeCheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -168,4 +169,40 @@ class StripeCheckoutTest extends TestCase
         $this->expectException(ValidationException::class);
         app(StripeCheckoutService::class)->create($tenant, $plan, $user, $user->email);
     }
+    public function test_stripe_checkout_service_rejects_disabled_and_inactive_tenant_owners(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        Http::preventStrayRequests();
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            app(StripeCheckoutService::class)->create($tenant, $plan, $user, $user->email);
+            $this->fail('A disabled account must not create a Stripe checkout.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payments', 0);
+        }
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(StripeCheckoutService::class)->create($tenant, $plan, $user, $user->email);
+            $this->fail('An inactive Tenant owner membership must not create a Stripe checkout.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payments', 0);
+        }
+
+        Http::assertNothingSent();
+    }
+
 }
