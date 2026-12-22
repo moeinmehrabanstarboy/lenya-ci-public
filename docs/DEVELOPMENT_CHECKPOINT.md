@@ -6384,3 +6384,17 @@ Six tests were added for:
 - Added unexecuted regression tests for rejected-request deletion bypass and disabled-subject approval.
 - No test, syntax, migration, TypeScript, build, route-list, accessibility or security check was executed. No passing result is claimed.
 - Next: continue direct-service and route audit; final local runtime reconciliation and consolidated test phase remain pending. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Rejected request reopening and owner withdrawal gate — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `46c1b320ce16d3fd6a202785a96b607737004d05`.
+- Observed `development`: `07293e6627cf90f207c569b90cca96a5247e3721`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 351 ahead / 119 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Rejected requests remain owner-visible and deletion-gating but are not owner-withdrawable. Platform admins can reopen them after re-review.
+- Added unexecuted regression tests for rejected deletion bypass, owner withdrawal rejection and administrator reopening.
+- No tests, PHP syntax, migration, TypeScript/build, route-list, accessibility or security validation has been run.
+- Next: continue custom-role delegation and permission-resolver review, then consolidate final validation. No merge/rebase/cherry-pick or protected-branch write.
