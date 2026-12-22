@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class ManageWorkspaceRoles
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermissionCatalog $catalog,
+        private readonly WorkspacePermission $workspacePermissions,
         private readonly RecordAuditEvent $auditEvents,
     ) {}
 
@@ -41,6 +43,7 @@ class ManageWorkspaceRoles
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
 
             $duplicate = DB::table('workspace_roles')
                 ->where('tenant_id', $tenant->getKey())
@@ -86,6 +89,132 @@ class ManageWorkspaceRoles
                 ['name' => $name, 'permission_count' => count($permissions)],
             );
         });
+    }
+
+    public function update(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $actor,
+        string $roleKey,
+        string $name,
+        array $permissions,
+    ): void {
+        $name = trim($name);
+        $permissions = $this->catalog->normalize($permissions);
+        $this->assertValidName($name);
+
+        DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey, $name, $permissions): void {
+            $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
+            $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
+
+            $role = DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('role_key', $roleKey)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($role, 404);
+            $this->assertUniqueName($tenant, $lockedWorkspace, $name, (int) $role->id);
+
+            $before = is_string($role->permissions)
+                ? (json_decode($role->permissions, true) ?: [])
+                : (array) $role->permissions;
+
+            DB::table('workspace_roles')
+                ->where('id', $role->id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->update([
+                    'name' => $name,
+                    'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+                    'updated_at' => now(),
+                ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.role.updated',
+                (int) $role->id,
+                [
+                    'name_before' => (string) $role->name,
+                    'name_after' => $name,
+                    'permission_count_before' => count($before),
+                    'permission_count_after' => count($permissions),
+                ],
+            );
+        }, 3);
+    }
+
+    public function copy(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $actor,
+        string $sourceRoleKey,
+        string $name,
+    ): void {
+        $name = trim($name);
+        $this->assertValidName($name);
+
+        DB::transaction(function () use ($workspace, $tenant, $actor, $sourceRoleKey, $name): void {
+            $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
+            $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+
+            $source = DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('role_key', $sourceRoleKey)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($source, 404);
+
+            $permissions = is_string($source->permissions)
+                ? (json_decode($source->permissions, true) ?: [])
+                : (array) $source->permissions;
+            $permissions = $this->catalog->normalize($permissions);
+            $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
+            $this->assertUniqueName($tenant, $lockedWorkspace, $name);
+
+            $roleCount = DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->count();
+
+            if ($roleCount >= 50) {
+                throw ValidationException::withMessages([
+                    'name' => 'برای هر فضای کاری حداکثر ۵۰ نقش سفارشی قابل تعریف است.',
+                ]);
+            }
+
+            $newRoleId = DB::table('workspace_roles')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'role_key' => (string) Str::uuid(),
+                'name' => $name,
+                'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.role.copied',
+                (int) $newRoleId,
+                [
+                    'source_role_id' => (int) $source->id,
+                    'name' => $name,
+                    'permission_count' => count($permissions),
+                ],
+            );
+        }, 3);
     }
 
     public function delete(
@@ -137,6 +266,53 @@ class ManageWorkspaceRoles
 
             DB::table('workspace_roles')->where('id', $role->id)->delete();
         });
+    }
+
+    private function assertValidName(string $name): void
+    {
+        if ($name === '' || mb_strlen($name) > 100) {
+            throw ValidationException::withMessages([
+                'name' => 'نام نقش باید بین ۱ تا ۱۰۰ نویسه باشد.',
+            ]);
+        }
+    }
+
+    private function assertUniqueName(Tenant $tenant, Workspace $workspace, string $name, ?int $exceptId = null): void
+    {
+        $query = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)]);
+
+        if ($exceptId !== null) {
+            $query->where('id', '<>', $exceptId);
+        }
+
+        if ($query->exists()) {
+            throw ValidationException::withMessages([
+                'name' => 'نقشی با این نام در این فضای کاری وجود دارد.',
+            ]);
+        }
+    }
+
+    /** @param list<string> $permissions */
+    private function assertCanDelegatePermissions(Workspace $workspace, Tenant $tenant, User $actor, array $permissions): void
+    {
+        $membership = $workspace->users()
+            ->whereKey($actor->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->first();
+
+        $actorPermissions = $membership
+            ? $this->workspacePermissions->permissionsFor(
+                (string) $membership->pivot->role,
+                (int) $workspace->getKey(),
+            )
+            : [];
+
+        if (array_diff($permissions, $actorPermissions) !== []) {
+            throw new AuthorizationException('A role administrator cannot grant permissions they do not hold.');
+        }
     }
 
     private function lockWorkspace(Workspace $workspace, Tenant $tenant): Workspace

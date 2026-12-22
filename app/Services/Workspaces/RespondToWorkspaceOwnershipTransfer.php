@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
@@ -106,6 +107,49 @@ class RespondToWorkspaceOwnershipTransfer
 
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
 
+            $accounts = User::query()
+                ->whereIn('id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $senderAccount = $accounts->get($lockedTransfer->from_user_id);
+            $recipientAccount = $accounts->get($recipient->getKey());
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $senderTenantMembership = $tenantMemberships->get($lockedTransfer->from_user_id);
+            $recipientTenantMembership = $tenantMemberships->get($recipient->getKey());
+
+            if (
+                ! $senderAccount || $senderAccount->disabled_at !== null
+                || ! $recipientAccount || $recipientAccount->disabled_at !== null
+                || ! $senderTenantMembership || $senderTenantMembership->status !== 'active'
+                || ! $recipientTenantMembership || $recipientTenantMembership->status !== 'active'
+            ) {
+                $lockedTransfer->forceFill([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $recipient,
+                    'workspace.ownership_transfer.cancelled',
+                    (int) $lockedTransfer->getKey(),
+                );
+
+                return false;
+            }
+
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -118,18 +162,6 @@ class RespondToWorkspaceOwnershipTransfer
             $currentOwner = $memberships->get($lockedTransfer->from_user_id);
             $newOwner = $memberships->get($recipient->getKey());
 
-            $tenantMemberIds = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
-                ->orderBy('user_id')
-                ->lockForUpdate()
-                ->pluck('user_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            $senderStillBelongsToTenant = in_array((int) $lockedTransfer->from_user_id, $tenantMemberIds, true);
-            $recipientStillBelongsToTenant = in_array((int) $recipient->getKey(), $tenantMemberIds, true);
-
             $ownerCount = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -138,8 +170,6 @@ class RespondToWorkspaceOwnershipTransfer
                 ->count();
 
             if (
-                ! $senderStillBelongsToTenant
-                || ! $recipientStillBelongsToTenant
                 || ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'

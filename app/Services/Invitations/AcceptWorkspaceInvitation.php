@@ -74,6 +74,27 @@ class AcceptWorkspaceInvitation
                 );
             }
 
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot accept Workspace invitations.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('user_id', $lockedUser->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($tenantMembership && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'invitation' => 'عضویت این حساب در Tenant غیرفعال است؛ ابتدا مالک Tenant باید آن را فعال کند.',
+                ]);
+            }
+
             $existingMembership = DB::table('workspace_user')
                 ->where('tenant_id', $invitation->tenant_id)
                 ->where('workspace_id', $invitation->workspace_id)
@@ -112,7 +133,7 @@ class AcceptWorkspaceInvitation
 
                 $timestamp = now();
 
-                DB::table('tenant_user')->insertOrIgnore([
+                if (! $tenantMembership) {\n                    DB::table('tenant_user')->insert([
                     'tenant_id' => $invitation->tenant_id,
                     'user_id' => $user->getKey(),
                     'role' => 'member',

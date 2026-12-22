@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -39,10 +40,46 @@ class TransferWorkspaceOwnership
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
+            $accounts = User::query()
+                ->whereIn('id', [$actor->getKey(), $newOwner->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $lockedActor = $accounts->get($actor->getKey());
+            $lockedNewOwner = $accounts->get($newOwner->getKey());
+
+            if (! $lockedActor || ! $lockedNewOwner || $lockedActor->disabled_at !== null || $lockedNewOwner->disabled_at !== null) {
+                throw new AuthorizationException('Both ownership-transfer accounts must be enabled.');
+            }
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$lockedActor->getKey(), $lockedNewOwner->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $actorTenantMembership = $tenantMemberships->get($lockedActor->getKey());
+            $targetTenantMembership = $tenantMemberships->get($lockedNewOwner->getKey());
+
+            if (
+                ! $actorTenantMembership
+                || $actorTenantMembership->status !== 'active'
+                || ! $targetTenantMembership
+                || $targetTenantMembership->status !== 'active'
+            ) {
+                throw ValidationException::withMessages([
+                    'owner' => 'مالک فعلی و مالک جدید باید عضو فعال همین Tenant باشند.',
+                ]);
+            }
+
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->whereIn('user_id', [$actor->getKey(), $newOwner->getKey()])
+                ->whereIn('user_id', [$lockedActor->getKey(), $lockedNewOwner->getKey()])
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
