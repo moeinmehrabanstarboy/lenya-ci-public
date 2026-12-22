@@ -28,6 +28,7 @@ class RecordFinancialTransaction
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
         private readonly ChartOfAccounts $chart,
+        private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): LedgerEntry
@@ -441,6 +442,24 @@ class RecordFinancialTransaction
                 }
             }
 
+            $baseCurrency = strtoupper((string) $organization->currency);
+            $exchangeRateDate = CarbonImmutable::parse($occurredAt, 'UTC')
+                ->setTimezone((string) ($organization->timezone ?: config('app.timezone', 'UTC')))
+                ->toDateString();
+            $exchangeRate = $this->exchangeRateResolver->execute(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $baseCurrency,
+                $currency,
+                $exchangeRateDate,
+            );
+            $baseAmount = $this->currencyPolicy->toBase(
+                $amount,
+                $exchangeRate,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
             $timestamp = now();
             $entryId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -449,6 +468,8 @@ class RecordFinancialTransaction
                 'type' => $type,
                 'amount' => $amount,
                 'currency' => $currency,
+                'exchange_rate' => $exchangeRate,
+                'base_amount' => $baseAmount,
                 'description' => $description,
                 'occurred_at' => $occurredAt,
                 'idempotency_key' => $idempotencyKey,
