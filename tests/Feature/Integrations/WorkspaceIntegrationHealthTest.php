@@ -27,6 +27,7 @@ final class WorkspaceIntegrationHealthTest extends TestCase
             'services.sms.api_url' => 'https://sms.partner.example/v1/send',
             'services.sms.allowed_hosts' => ['sms.partner.example'],
             'services.sms.api_key' => 'test-only-fake-api-key',
+            'services.sms.idempotency_supported' => false,
             'services.sms.sender_id' => 'LENYA-TEST',
             'mail.default' => 'log',
         ]);
@@ -119,6 +120,11 @@ final class WorkspaceIntegrationHealthTest extends TestCase
             'idempotency_key' => 'health-sms-retrying-0001',
             'status' => 'retrying',
         ]);
+        DB::table('sms_messages')->insert([
+            ...$baseSms,
+            'idempotency_key' => 'health-sms-unknown-0001',
+            'status' => 'unknown',
+        ]);
 
         $health = app(WorkspaceIntegrationHealthService::class)->dashboard(
             (int) $workspace->getKey(),
@@ -142,6 +148,8 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertSame(1, $health['sms']['queue']['stale_queued']);
         $this->assertSame(1, $health['sms']['queue']['stale_sending']);
         $this->assertSame(1, $health['sms']['queue']['stale_retrying']);
+        $this->assertSame(1, $health['sms']['queue']['unknown_outcome']);
+        $this->assertFalse($health['sms']['idempotency_supported']);
 
         $this->assertFalse($health['email']['configuration_present']);
         $this->assertFalse($health['email']['delivery_verified']);
