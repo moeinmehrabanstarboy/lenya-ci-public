@@ -1028,6 +1028,11 @@ export default function OperationsLivePage({
     const defaultPartyType = partyKind ?? 'customer';
     const pageTitle = section === 'parties' ? partyTitle : titles[section];
     const records = props.records ?? {};
+    const salesDiscountPolicy =
+        records.salesDiscountPolicy &&
+        typeof records.salesDiscountPolicy === 'object'
+            ? (records.salesDiscountPolicy as Row)
+            : {};
     const workspaceId = props.workspace?.id;
     const base = `/workspaces/${workspaceId}/operations`;
     const partyListPage = partyKind === 'customer' ? 'customers' : 'suppliers';
@@ -1178,7 +1183,11 @@ export default function OperationsLivePage({
         afterSuccess?: () => void,
     ) => {
         const inventoryWrite = path.startsWith('/inventory/');
-        const allowed = canManage || (inventoryWrite && canManageInventory);
+        const financePolicyWrite = path === '/sales/discount-policy';
+        const allowed =
+            canManage ||
+            (inventoryWrite && canManageInventory) ||
+            (financePolicyWrite && canManageFinancials);
         if (!allowed || processingRef.current) return;
 
         processingRef.current = true;
@@ -3792,6 +3801,124 @@ export default function OperationsLivePage({
             const createPath = purchase ? '/purchasing' : '/sales';
             return (
                 <>
+                    {section === 'sales' && canManageFinancials
+                        ? panel(
+                              'سیاست تخفیف فروش',
+                              'سقف تخفیف و آستانه‌های تأیید برای سفارش‌های جدید این فضای کاری؛ سفارش‌های قبلی تنظیمات زمان ایجاد خود را حفظ می‌کنند.',
+                              <form
+                                  className="grid gap-3"
+                                  onSubmit={(event) => {
+                                      event.preventDefault();
+                                      send(
+                                          '/sales/discount-policy',
+                                          {
+                                              max_discount_percent: val(
+                                                  'policy_max_discount_percent',
+                                                  scalarString(
+                                                      salesDiscountPolicy.max_discount_percent,
+                                                      '0.00',
+                                                  ),
+                                              ),
+                                              approval_level_1_threshold_percent: val(
+                                                  'policy_approval_level_1_threshold_percent',
+                                                  scalarString(
+                                                      salesDiscountPolicy.approval_level_1_threshold_percent,
+                                                      '0.00',
+                                                  ),
+                                              ),
+                                              approval_level_2_threshold_percent: val(
+                                                  'policy_approval_level_2_threshold_percent',
+                                                  scalarString(
+                                                      salesDiscountPolicy.approval_level_2_threshold_percent,
+                                                      '0.00',
+                                                  ),
+                                              ),
+                                          },
+                                          'patch',
+                                      );
+                                  }}
+                              >
+                                  <div className="grid gap-3 sm:grid-cols-3">
+                                      <Field
+                                          label="حداکثر تخفیف مجاز (%)"
+                                          value={val(
+                                              'policy_max_discount_percent',
+                                              scalarString(
+                                                  salesDiscountPolicy.max_discount_percent,
+                                                  '0.00',
+                                              ),
+                                          )}
+                                          onChange={(value) =>
+                                              set('policy_max_discount_percent', value)
+                                          }
+                                          type="number"
+                                          min={0}
+                                          max={100}
+                                          step={0.01}
+                                          required
+                                      />
+                                      <Field
+                                          label="آستانه تأیید اول (%)"
+                                          value={val(
+                                              'policy_approval_level_1_threshold_percent',
+                                              scalarString(
+                                                  salesDiscountPolicy.approval_level_1_threshold_percent,
+                                                  '0.00',
+                                              ),
+                                          )}
+                                          onChange={(value) =>
+                                              set(
+                                                  'policy_approval_level_1_threshold_percent',
+                                                  value,
+                                              )
+                                          }
+                                          type="number"
+                                          min={0}
+                                          max={100}
+                                          step={0.01}
+                                          required
+                                      />
+                                      <Field
+                                          label="آستانه تأیید دوم (%)"
+                                          value={val(
+                                              'policy_approval_level_2_threshold_percent',
+                                              scalarString(
+                                                  salesDiscountPolicy.approval_level_2_threshold_percent,
+                                                  '0.00',
+                                              ),
+                                          )}
+                                          onChange={(value) =>
+                                              set(
+                                                  'policy_approval_level_2_threshold_percent',
+                                                  value,
+                                              )
+                                          }
+                                          type="number"
+                                          min={0}
+                                          max={100}
+                                          step={0.01}
+                                          required
+                                      />
+                                  </div>
+                                  <div className="flex flex-wrap items-center justify-between gap-3">
+                                      <p className="text-xs text-muted-foreground">
+                                          {salesDiscountPolicy.configured === true
+                                              ? 'نسخه سیاست: ' +
+                                                display(salesDiscountPolicy.revision)
+                                              : 'سیاست هنوز پیکربندی نشده؛ تا زمان تعیین سقف، تخفیف فعال نیست.'}
+                                          {' '}آستانه دوم باید کمتر از آستانه اول نباشد و هیچ‌کدام از سقف تخفیف بیشتر نیستند.
+                                      </p>
+                                      <Button
+                                          type="submit"
+                                          size="sm"
+                                          disabled={processing || !canManageFinancials}
+                                      >
+                                          ذخیره سیاست تخفیف
+                                      </Button>
+                                  </div>
+                              </form>,
+                          )
+                        : null}
                     {section === 'pos' && canManageFinancials ? (
                         accounts.length > 0 ? (
                             panel(
