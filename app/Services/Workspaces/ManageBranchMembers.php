@@ -198,7 +198,15 @@ class ManageBranchMembers
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
+            if ($member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'حساب غیرفعال را نمی‌توان به شعبه اضافه یا دوباره فعال کرد.',
+                ]);
+            }
+
+            $workspaceMembership = $this->activeWorkspaceMembership($tenant, $workspace, $member);
+
+            if (! $workspaceMembership) {
                 throw ValidationException::withMessages([
                     'user_id' => 'کاربر باید عضو فعال همین Tenant و همین Workspace باشد.',
                 ]);
@@ -296,6 +304,12 @@ class ManageBranchMembers
             $nextRole = $role ?? (string) $membership->role;
             $this->assertRole($nextRole);
 
+            if ($status === 'active' && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'حساب اصلی کاربر غیرفعال است و عضویت شعبه قابل فعال‌سازی نیست.',
+                ]);
+            }
+
             if ($status === 'active' && ! $organization->isActive()) {
                 throw ValidationException::withMessages([
                     'organization' => 'فعال‌کردن عضویت در سازمان غیرفعال مجاز نیست.',
@@ -308,9 +322,7 @@ class ManageBranchMembers
                 ]);
             }
 
-            if ($status === 'active'
-                && ($member->disabled_at !== null
-                    || ! $this->activeWorkspaceMembership($tenant, $workspace, $member))) {
+            if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
                 throw ValidationException::withMessages([
                     'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
                 ]);
@@ -479,10 +491,9 @@ class ManageBranchMembers
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($member->disabled_at !== null
-                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
+            if ($member->disabled_at !== null) {
                 throw ValidationException::withMessages([
-                    'member' => 'حساب اصلی و عضویت Tenant/Workspace کاربر باید فعال باشد.',
+                    'member' => 'حساب اصلی غیرفعال است و انتقال عضویت شعبه مجاز نیست.',
                 ]);
             }
 
@@ -673,31 +684,42 @@ class ManageBranchMembers
         Workspace $workspace,
         User $actor,
     ): ?object {
-        $hasTenantMembership = DB::table('tenant_user')
+        $accountQuery = DB::table('users')
+            ->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
 
-        if (! $hasTenantMembership) {
+        if (DB::transactionLevel() > 0) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+
+        $hasTenantMembership = $tenantMembershipQuery->first(['user_id']) !== null;
+
+        if (! $accountIsEnabled || ! $hasTenantMembership) {
             return null;
         }
 
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
-
-        if (! $accountIsEnabled) {
-            return null;
-        }
-
-        return DB::table('workspace_user')
+        $workspaceMembershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $workspaceMembershipQuery->lockForUpdate();
+        }
+
+        return $workspaceMembershipQuery->first();
     }
 
     private function assertCanView(
