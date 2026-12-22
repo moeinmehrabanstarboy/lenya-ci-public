@@ -192,13 +192,11 @@ export default function StorePurchasePayments() {
 
         if (
             !window.confirm(
-                'پرداخت ' +
-                    amount +
-                    ' ' +
-                    order.currency +
-                    ' برای سفارش ' +
-                    order.number +
-                    ' در دفترکل ثبت شود؟',
+                translate(locale, 'financialPayment.purchase.confirm', {
+                    amount,
+                    currency: order.currency,
+                    order: order.number,
+                }),
             )
         ) {
             return;
@@ -225,7 +223,12 @@ export default function StorePurchasePayments() {
                         'store',
                         'store.purchase.payment.record',
                     );
-                    setNotice('پرداخت در دفترکل ثبت شد.');
+                    setNotice(
+                        translate(
+                            locale,
+                            'financialPayment.purchase.result.saved',
+                        ),
+                    );
                     setPaymentErrors((current) => {
                         const next = { ...current };
                         delete next[order.id];
@@ -241,7 +244,10 @@ export default function StorePurchasePayments() {
                         [order.id]: serverErrors as Record<string, string>,
                     }));
                     setNotice(
-                        'پرداخت ثبت نشد؛ مانده، دسترسی مالی و خطاهای سرور را بررسی کنید.',
+                        translate(
+                            locale,
+                            'financialPayment.purchase.result.failed',
+                        ),
                     );
                     const firstInvalid = fields.find(
                         (field) =>
