@@ -1405,7 +1405,7 @@ export default function OperationsLivePage({
                 label: 'کاربرد ضریب تبدیل',
                 required: true,
                 minLength: 3,
-                maxLength: 10,
+                maxLength: 11,
             },
             'catalog.conversion.factor': {
                 label: 'ضریب تبدیل',
@@ -1435,6 +1435,7 @@ export default function OperationsLivePage({
             'catalog.product.attributes': {
                 label: 'ویژگی‌های کالا',
                 maxItems: 20,
+                maxItemLength: 255,
             },
             'catalog.product.type': {
                 label: 'نوع قلم',
