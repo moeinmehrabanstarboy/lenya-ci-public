@@ -2360,3 +2360,21 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Latest branch comparison: **1,500 ahead / 2,657 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` observed at `ab0e77f4e99a687d7934d9340a4ad93df43833bc`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
 - PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick, force update or integration was performed.
 - Next: continue Industry Pack implementation; keep the unrelated AI provider-discovery PHPUnit process termination visible as an unresolved whole-repository CI blocker, and do the full consolidated validation only after implementation closure.
+
+
+## Food Batch branch-scoped Inventory traceability reconciliation — Industry Pack 1.26.10 — 2026-12-22
+
+- Active branch: `feature/lenya-industry-pack-platform`; feature HEAD before this checkpoint append: `1d22cfe985add9d940aaf2d0f3f7e2b49582c7fc`.
+- Extended the Food Retail Inventory handoff to both `food_lot` and `food_batch` records. Food Lot resolves `lot_reference` and compares expected expiry `expires_on`; Food Batch resolves `batch_reference` and compares expected expiry `best_before`.
+- Both require a canonical linked Store product configured for lot tracking. Matching is case-insensitive on product + traceability lot number and tenant/Workspace scoped; only Inventory traceability rows in warehouses owned by the selected branch are included.
+- The shared read-only projection shows trace-unit count, physical remaining quantity, earliest/latest expiry, expired physical remainder/count and expiry mismatch. It is explicitly physical remainder rather than free/available stock; active reservations are not deducted. Missing trace rows remain “no match”, not zero Store stock.
+- `operations.view` is required; unauthorized members receive no linked traceability projection. No inventory receipt, production output, stock movement, reservation, traceability event, sale, valuation, payable, cash, or ledger entry is created by this read path.
+- Extended the existing Food Retail canonical-link Feature regression with a same-branch production-batch trace unit and a same-product/same-batch reference in another branch. The projection should include only the branch-local 6.0000 physical remainder, match `best_before`, and return null to a role without Operations view.
+- Implementation commit: `faa5fc32072f35ba893baa01e2423b5ae7cea074`; regression commits: `7413e196f3057959278139875f53ac0060c5a68e`, `2654a1fa91495c1d25ad0b0923670377ebeef9c8`; version/docs commits: `123e89d6dcd6b72ffa4fbef932809efa75cb587f`, `eb56d8d8624062279daf2545a677dbc303cde66c`, `9ed2783ac6d026b63417d02428c2611cda18a56a`, `7f400974beaeb34c08efab51e64def85f75f296c`, `cfa3084049f9885aab632e1367aa88ab21348497`, `1d22cfe985add9d940aaf2d0f3f7e2b49582c7fc`.
+- Trusted Industry Pack version advanced from `1.26.9` to `1.26.10`.
+- Authored source inventory remains 71 Industry Workflow Feature methods, 18 Workflow Catalog Unit attributes and 37 Industry Pack Registry Unit attributes. These are source counts only; no tests were run.
+- Last observed historical CI blocker remains: prior migration/PSR-4 namespace issues and CommonMark advisory have code fixes committed; the whole-suite PHPUnit process ended prematurely in an unrelated AI extension-discovery Unit test. There has not yet been a confirmed rerun of CI on this Food Batch head. Do not claim any current-head workflow as passing.
+- No local PHPUnit, Pint, static analysis, frontend build, database migration rollback/reapply, dependency audit, browser or WAMP validation was run. Consolidated validation remains deferred to final implementation closure.
+- `development` observed at `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Latest compare before this append: 1,511 ahead / 2,664 behind development; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Neither base branch was modified.
+- PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick, force update or integration.
+- Next: continue verified, policy-independent Food Retail/Manufacturing handoffs and source-backed domain gaps; preserve Inventory, Sales and ledger ownership.
