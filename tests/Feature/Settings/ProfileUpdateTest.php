@@ -475,7 +475,6 @@ class ProfileUpdateTest extends TestCase
     }
 
 
-    public function 
     public function test_pending_account_deletion_request_requires_admin_approval_before_physical_deletion(): void
     {
         $user = User::factory()->create();
