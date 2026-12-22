@@ -1302,6 +1302,116 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
     }
 
+    public function test_sale_return_idempotency_allows_exact_replay_and_rejects_changed_payload(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شناسه یکتای مرجوعی فروش');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SALE-RETURN-IDEMPOTENCY-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SALE-RETURN-IDEMPOTENCY-WH');
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'sale-return-idem-opening-stock',
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'sale-return-idem-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '3.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        $payload = [
+            'idempotency_key' => 'sale-return-idempotency-0001',
+            'reason' => 'مرجوعی بخشی از سفارش',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ];
+
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, $payload);
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, $payload);
+
+        $return = DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->assertNotNull($return->request_payload_hash);
+        $this->assertSame(1, DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->count());
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_sales_order_items')
+            ->where('id', $itemId)
+            ->value('returned_quantity')));
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale_return')
+            ->where('reference_id', $return->id)
+            ->count());
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity')));
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.sale.returned')
+            ->count());
+
+        try {
+            $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+                ...$payload,
+                'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
+            ]);
+            $this->fail('Reusing a return idempotency key with a changed quantity must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->count());
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_sales_order_items')
+            ->where('id', $itemId)
+            ->value('returned_quantity')));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity')));
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.sale.returned')
+            ->count());
+    }
+
     public function test_inactive_service_cannot_be_finalized_from_an_existing_sale_draft(): void
     {
         [$owner, , $workspace] = $this->business();
