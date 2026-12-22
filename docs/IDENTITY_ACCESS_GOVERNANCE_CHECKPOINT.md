@@ -1070,3 +1070,57 @@ Continue account-data retention and remaining identity/access audit without intr
 
 - Re-fetched the current controller, model, migration, admin route, dashboard shortcut, profile page, component, locale strings, retention policy and new tests from the feature branch.
 - Static source inspection only. No PHP syntax lint, migration run, PHPUnit, TypeScript check, frontend build, browser/accessibility review, local route-list or security scan has been executed. No passing result is claimed.
+
+
+---
+
+## Deletion decision lifecycle hardening — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `706351590f7238907a189d9d4fa614be5837b982`.
+- Latest observed `origin/development`: `a50956cdab1f863565b49ed3437b8df97d8f3d15`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 346 commits ahead / 115 behind `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected-branch write, merge, rebase, cherry-pick or PR operation occurred.
+
+### Delivered
+
+- Account-deletion blockers now explicitly include disabled accounts. An allowlisted administrator cannot approve a deletion for a disabled subject, and the review queue explains that blocker.
+- Request states `pending_review`, `needs_resolution`, `approved_for_deletion` and `rejected` remain visible to the account owner and in the review queue.
+- All four non-completed states gate direct deletion unless the latest request is approved. Rejected requests cannot be withdrawn by the requester; only an administrator can reopen them to `needs_resolution` or change the review decision.
+- Withdrawal remains available for pending, needs-resolution and approved requests.
+- After the user confirms self-service deletion with the current password, an approved request is marked `completed` in the same transaction before account removal. The nullable user foreign key preserves the completion/review row with `user_id = null`.
+- The profile UI hides the physical-delete action while a request is pending, needs resolution or rejected; it only reveals it for an approved request and a currently eligible account. Server-side checks remain authoritative.
+- The admin review page recognizes rejected state and disabled-account blockers.
+
+### Regression coverage added
+
+- Added `ProfileUpdateTest::test_rejected_account_deletion_request_remains_visible_and_blocks_direct_deletion`.
+- Added `AccountDeletionRequestReviewTest::test_admin_cannot_approve_deletion_for_a_disabled_account`.
+- The approved self-service deletion test now asserts the retained request is `completed`, has `completed_at`, and survives with a null subject FK.
+- These tests are present in source but have not been executed.
+
+### Updated files
+
+- `app/Models/AccountDeletionRequest.php`
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `app/Services/Identity/AccountDeletionEligibility.php`
+- `resources/js/components/delete-user.tsx`
+- `resources/js/pages/settings/profile.tsx`
+- `resources/js/pages/admin/identity/deletion-requests/index.tsx`
+- `resources/js/lib/locale.ts`
+- `tests/Feature/Settings/ProfileUpdateTest.php`
+- `tests/Feature/PlatformAdmin/AccountDeletionRequestReviewTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ACCOUNT_DATA_RETENTION_POLICY.md`
+
+### Validation status
+
+- Changed source files were fetched again from the feature branch and inspected for the new state handling and regression test declarations.
+- No PHP syntax lint, migration run, PHPUnit, MySQL concurrency/deadlock test, TypeScript check, frontend build, runtime `php artisan route:list`, browser/accessibility review or security scan has been run. No passing result is claimed.
+- The mission remains incomplete: further route/service audit, runtime route reconciliation and consolidated final verification remain.
+
+### Next exact action
+
+Continue the remaining identity/access source audit; then perform consolidated local validation and record exact command output. Keep work only on `feature/lenya-identity-access-governance-v2`; do not merge, rebase, cherry-pick or write to `development` or `main`.
