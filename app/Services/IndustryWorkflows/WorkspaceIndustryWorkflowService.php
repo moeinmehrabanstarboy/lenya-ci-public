@@ -1425,6 +1425,7 @@ final class WorkspaceIndustryWorkflowService
             ->where('sales_orders.status', 'posted')
             ->whereNotNull('sales_orders.posted_at')
             ->where('warehouses.branch_id', $lockedBranch->getKey())
+            ->where('products.type', 'product')
             ->orderBy('stops.id')
             ->orderBy('order_lines.id')
             ->select([
