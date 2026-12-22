@@ -1535,6 +1535,7 @@ export default function OperationsLivePage({
                 label: 'واحد مقدار',
                 type: 'number',
                 integer: true,
+                required: values.opening_valuation !== '1',
                 min: 1,
             },
             'inventory.adjustment.direction': {
@@ -1718,6 +1719,7 @@ export default function OperationsLivePage({
             method: 'post' | 'patch' = 'post',
             clearDrafts = true,
             afterSuccess?: () => void,
+            confirmMessage?: string,
         ) =>
         (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
@@ -1733,6 +1735,8 @@ export default function OperationsLivePage({
                 focusOperationFormError(formId);
                 return;
             }
+
+            if (confirmMessage && !window.confirm(confirmMessage)) return;
 
             setOperationServerErrors({});
             send(path, build(), method, clearDrafts, afterSuccess);
