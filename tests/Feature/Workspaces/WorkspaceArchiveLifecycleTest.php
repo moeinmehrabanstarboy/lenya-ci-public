@@ -5,6 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Integrations\WebhookService;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -12,6 +13,8 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -40,6 +43,29 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             'member',
         );
 
+        Bus::fake();
+        $endpointId = (int) DB::table('api_webhook_endpoints')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'Endpoint آرشیو',
+            'url' => 'https://trusted.example.test/events',
+            'signing_secret_encrypted' => Crypt::encryptString('archive-webhook-signing-secret'),
+            'events' => json_encode(['sale.posted'], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'max_attempts' => 6,
+            'timeout_seconds' => 10,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        app(WebhookService::class)->queueEvent(
+            (int) $workspace->getKey(),
+            $owner,
+            'sale.posted',
+            91001,
+            ['sale_id' => 91001],
+        );
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.archive', $workspace))
@@ -63,6 +89,19 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             'name' => 'صندوق محفوظ پس از بایگانی',
         ]);
         $this->assertNotNull($createdInvitation['invitation']->fresh()->revoked_at);
+        $this->assertDatabaseHas('api_webhook_endpoints', [
+            'id' => $endpointId,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'status' => 'failed',
+            'next_attempt_at' => null,
+            'sending_at' => null,
+        ]);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
