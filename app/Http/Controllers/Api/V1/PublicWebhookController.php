@@ -10,6 +10,13 @@ use Illuminate\Validation\Rule;
 
 final class PublicWebhookController extends Controller
 {
+    private function apiTokenId(Request $request): ?int
+    {
+        $token = $request->attributes->get('api_token');
+
+        return is_object($token) && isset($token->id) ? (int) $token->id : null;
+    }
+
     private function branchScopeUnavailable(Request $request): ?JsonResponse
     {
         if (! is_array($request->attributes->get('api_allowed_branch_ids'))) {
@@ -50,7 +57,7 @@ final class PublicWebhookController extends Controller
             'timeout_seconds' => ['required', 'integer', 'min:3', 'max:30'],
         ]);
 
-        $created = $webhooks->createEndpoint($workspace, $request->user(), $data);
+        $created = $webhooks->createEndpoint($workspace, $request->user(), $data, $this->apiTokenId($request));
 
         return response()->json([
             'data' => [
@@ -70,7 +77,7 @@ final class PublicWebhookController extends Controller
             return $denied;
         }
 
-        $webhooks->enableEndpoint($workspace, $endpoint, $request->user());
+        $webhooks->enableEndpoint($workspace, $endpoint, $request->user(), $this->apiTokenId($request));
 
         return response()->json(['data' => ['id' => $endpoint, 'is_active' => true]]);
     }
@@ -81,7 +88,7 @@ final class PublicWebhookController extends Controller
             return $denied;
         }
 
-        $rotated = $webhooks->rotateSigningSecret($workspace, $endpoint, $request->user());
+        $rotated = $webhooks->rotateSigningSecret($workspace, $endpoint, $request->user(), $this->apiTokenId($request));
 
         return response()->json([
             'data' => [
@@ -98,7 +105,7 @@ final class PublicWebhookController extends Controller
             return $denied;
         }
 
-        $webhooks->disableEndpoint($workspace, $endpoint, $request->user());
+        $webhooks->disableEndpoint($workspace, $endpoint, $request->user(), $this->apiTokenId($request));
 
         return response()->json(['data' => ['id' => $endpoint, 'is_active' => false]]);
     }
@@ -109,7 +116,7 @@ final class PublicWebhookController extends Controller
             return $denied;
         }
 
-        $webhooks->retry($workspace, $delivery, $request->user());
+        $webhooks->retry($workspace, $delivery, $request->user(), $this->apiTokenId($request));
 
         return response()->json(['data' => ['id' => $delivery, 'status' => 'queued']], 202);
     }
