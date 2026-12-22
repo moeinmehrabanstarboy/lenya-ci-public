@@ -73,6 +73,12 @@ try {
             $actor,
             $payload['movement'],
         ),
+        'cash-close' => app(SharedOperationsService::class)->closeShift(
+            (int) $workspaceId,
+            (int) $payload['shift_id'],
+            $actor,
+            $payload['closing'],
+        ),
         'transaction' => app(RecordFinancialTransaction::class)->execute(
             $workspace,
             $actor,
