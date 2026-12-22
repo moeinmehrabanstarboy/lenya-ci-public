@@ -2281,3 +2281,23 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No local PHPUnit, Pint/formatter, static analysis, frontend build, MySQL migration rollback/reapply, dependency/security audit, browser or WAMP validation was executed. Exact-head GitHub Actions/status lookup for `82ebcf27ed219c2a32696a9e4702993cbb9ca5ca` returned zero workflow runs and zero status entries. Consolidated validation is still deferred as requested.
 - Latest branch comparison: **1,455 commits ahead / 2,644 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Divergence remains intentional; no rebase or integration.
 - `development` observed at `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Catering branch event and food-safety analytics — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; feature head before checkpoint append: `f9f64f5a968aade1fe3e4031af85fee0275d1db8`.
+- Added `cateringAnalytics` for the selected tenant/Workspace/branch and `catering_order` records only:
+  - total orders;
+  - past events not yet completed/cancelled;
+  - upcoming events in the next 7 days and 8–30 days;
+  - missing/invalid event dates;
+  - missing food-safety-check references (excluding cancelled records);
+  - total valid planned guest count, with invalid legacy guest counts counted and skipped.
+- Analytics cursor selects only `status`, `event_date`, `guest_count` and `food_safety_check_reference` JSON paths. It does not select `service_location`, menu details, contact/customer identity, complete details JSON or financial fields. The UI labels guest totals as planned guests, not attendance.
+- Added a Persian report panel and Feature regression source covering past/upcoming date windows, food safety evidence completeness, exact guest totals, malformed historic event date/guest count, other-branch exclusion and non-disclosure of location data in the analytics response.
+- Implementation commit: `5495ac99c3b94e8a3a331427f72cb7b08886cf80`; UI commit: `0faca23f80d109b8e48b5b8b18ed69e051e4f152`; test commit: `c85070fd75540353ceea278dc4ade307f0be308a`; spec/feature-gap/acceptance/roadmap commits: `ea7c773cc12e5a4f7a384a2c677dcc8d3bdabebb`, `c861345c1e10c3658482daf69e12aeced363a9cb`, `4382c649edd39f31553a1564eb644592106480dd`, `1c634c2db107629a30c5f19940e0ef91272ad739`; pack version/gap update: `d6506b0d7f20c39bee08bf80a10a5b81a076ce79`, `f9f64f5a968aade1fe3e4031af85fee0275d1db8`.
+- Trusted Industry Pack schema version advanced to `1.26.7`.
+- Current authored source inventory: **70** Industry Workflow Feature methods, **18** Workflow Catalog Unit `#[Test]` attributes and **37** Industry Pack Registry Unit `#[Test]` attributes. These are source counts only; no tests were run.
+- No local PHPUnit, Pint/formatter, static analysis, frontend build, MySQL migration rollback/reapply, dependency/security audit, browser or WAMP acceptance was executed. Exact-head Actions/status lookup for `f9f64f5a968aade1fe3e4031af85fee0275d1db8` returned zero workflows and zero commit statuses. Consolidated validation is deferred to the requested final phase.
+- Latest branch comparison: **1,466 commits ahead / 2,644 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. No rebase or integration.
+- `development` observed at `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
