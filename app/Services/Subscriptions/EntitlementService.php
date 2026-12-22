@@ -680,6 +680,12 @@ class EntitlementService
             return;
         }
 
+        if ($workspace->isArchived()) {
+            throw new AuthorizationException(
+                'This business workspace is archived and read-only until an authorized owner restores it.'
+            );
+        }
+
         $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, $lockSubscription);
 
         if (! $writableWorkspaceIds->contains((int) $workspace->getKey())) {
