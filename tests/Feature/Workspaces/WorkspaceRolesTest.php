@@ -784,4 +784,177 @@ class WorkspaceRolesTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_unassigned_custom_role_can_be_edited_and_permission_changes_are_audited(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان اولیه',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'گزارش‌خوان اولیه')
+            ->first();
+
+        $this->assertNotNull($role);
+
+        app(ManageWorkspaceRoles::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $role->role_key,
+            'مدیر مالی',
+            ['finance.manage'],
+        );
+
+        $updated = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', $role->role_key)
+            ->first();
+
+        $this->assertSame('مدیر مالی', $updated->name);
+        $this->assertSame(
+            ['finance.manage', 'finance.view'],
+            json_decode((string) $updated->permissions, true, 512, JSON_THROW_ON_ERROR),
+        );
+
+        $event = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.role.updated')
+            ->where('subject_id', $role->id)
+            ->first();
+
+        $this->assertNotNull($event);
+        $metadata = json_decode((string) $event->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('گزارش‌خوان اولیه', $metadata['name_before']);
+        $this->assertSame('مدیر مالی', $metadata['name_after']);
+        $this->assertSame(['reports.view'], $metadata['permissions_before']);
+        $this->assertSame(['finance.manage', 'finance.view'], $metadata['permissions_after']);
+    }
+
+
+    public function test_assigned_custom_roles_cannot_be_edited_and_reserved_permissions_cannot_be_granted(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش در حال استفاده',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش در حال استفاده')
+            ->first();
+
+        $this->assertNotNull($role);
+        $member = $this->addMember($tenant, $workspace, 'assigned-role-member', $role->role_key);
+
+        try {
+            app(ManageWorkspaceRoles::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $role->role_key,
+                'تغییر غیرمجاز نقش',
+                ['finance.manage'],
+            );
+            $this->fail('Assigned roles must remain immutable until memberships and invitations are reassigned.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $role->role_key,
+        ]);
+
+        $admin = $this->addMember($tenant, $workspace, 'role-admin', 'admin');
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $admin,
+                'نقش با مجوز رزروشده',
+                ['workspace.manage'],
+            );
+            $this->fail('Reserved Workspace administration permissions must not be assignable to custom roles.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('permissions', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نقش با مجوز رزروشده',
+        ]);
+    }
+
+
+
+    public function test_workspace_owner_can_update_an_unused_custom_role_through_the_authorized_route(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش اولیه',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش اولیه')
+            ->first();
+
+        $this->assertNotNull($role);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.roles.update', [$workspace, $role->role_key]), [
+                'name' => 'نقش ویرایش‌شده',
+                'permissions' => ['branches.manage'],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $updated = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', $role->role_key)
+            ->first();
+
+        $this->assertSame('نقش ویرایش‌شده', $updated->name);
+        $this->assertSame(
+            ['branches.manage', 'branches.view'],
+            json_decode((string) $updated->permissions, true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+
+}
+
+
 }
