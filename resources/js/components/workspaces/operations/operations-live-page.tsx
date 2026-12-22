@@ -1739,26 +1739,37 @@ export default function OperationsLivePage({
                             '_' +
                             line.id;
                         const fieldPrefix =
-                            'operations.purchase-return.' + purchaseOrderId + '.';
+                            'operations.purchase-return.' +
+                            purchaseOrderId +
+                            '.';
                         entries.push([
                             fieldPrefix + line.id + '.quantity',
                             values[inputPrefix] ?? available,
                         ]);
                         entries.push([
                             fieldPrefix + 'reason',
-                            values['purchase_return_reason_' + purchaseOrderId] ?? '',
+                            values[
+                                'purchase_return_reason_' + purchaseOrderId
+                            ] ?? '',
                         ]);
                         entries.push([
                             fieldPrefix + 'refund_amount',
-                            values['purchase_return_refund_amount_' + purchaseOrderId] ?? '',
+                            values[
+                                'purchase_return_refund_amount_' +
+                                    purchaseOrderId
+                            ] ?? '',
                         ]);
                         entries.push([
                             fieldPrefix + 'financial_account_id',
-                            values['purchase_return_account_' + purchaseOrderId] ?? '',
+                            values[
+                                'purchase_return_account_' + purchaseOrderId
+                            ] ?? '',
                         ]);
                         entries.push([
                             fieldPrefix + 'category_id',
-                            values['purchase_return_category_' + purchaseOrderId] ?? '',
+                            values[
+                                'purchase_return_category_' + purchaseOrderId
+                            ] ?? '',
                         ]);
                     }
 
@@ -1770,7 +1781,10 @@ export default function OperationsLivePage({
                                 scalarString(line.returned_quantity ?? '0'),
                             ) ?? '0.0000';
                         const inputPrefix =
-                            'sale_return_quantity_' + saleOrderId + '_' + line.id;
+                            'sale_return_quantity_' +
+                            saleOrderId +
+                            '_' +
+                            line.id;
                         const fieldPrefix =
                             'operations.sale-return.' + saleOrderId + '.';
                         entries.push([
@@ -1783,7 +1797,9 @@ export default function OperationsLivePage({
                         ]);
                         entries.push([
                             fieldPrefix + 'refund_amount',
-                            values['sale_return_refund_amount_' + saleOrderId] ?? '',
+                            values[
+                                'sale_return_refund_amount_' + saleOrderId
+                            ] ?? '',
                         ]);
                         entries.push([
                             fieldPrefix + 'financial_account_id',
@@ -2227,7 +2243,9 @@ export default function OperationsLivePage({
                 const fieldPrefix =
                     'operations.purchase-return.' + purchaseOrderId + '.';
                 const refundAmount = String(
-                    values['purchase_return_refund_amount_' + purchaseOrderId] ?? '',
+                    values[
+                        'purchase_return_refund_amount_' + purchaseOrderId
+                    ] ?? '',
                 ).trim();
                 const available =
                     remainingDecimalAmount(
@@ -7341,9 +7359,9 @@ export default function OperationsLivePage({
                                                     String(row.status),
                                                 ) ? (
                                                     <div
-                                                             id={`purchase-return-${row.id}`}
-                                                             className="flex min-w-[15rem] flex-col gap-2"
-                                                         >
+                                                        id={`purchase-return-${row.id}`}
+                                                        className="flex min-w-[15rem] flex-col gap-2"
+                                                    >
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
@@ -7781,9 +7799,9 @@ export default function OperationsLivePage({
                                                 {!purchase &&
                                                 row.status === 'posted' ? (
                                                     <div
-                                                             id={`sale-return-${row.id}`}
-                                                             className="flex min-w-[15rem] flex-col gap-2"
-                                                         >
+                                                        id={`sale-return-${row.id}`}
+                                                        className="flex min-w-[15rem] flex-col gap-2"
+                                                    >
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
