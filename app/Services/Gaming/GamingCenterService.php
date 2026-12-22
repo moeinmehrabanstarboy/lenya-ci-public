@@ -125,9 +125,6 @@ class GamingCenterService
 
         abort_unless($branch, 404);
 
-        $tenantMembershipExists = $accountIsEnabled
-            && $tenantMembershipQuery->first(['user_id']) !== null;
-
         $anyBranchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
