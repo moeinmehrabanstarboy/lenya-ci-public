@@ -10,7 +10,14 @@ import {
     Sparkles,
     Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type MouseEvent,
+} from 'react';
 import { toast } from 'sonner';
 
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
@@ -29,11 +36,7 @@ import {
     setNavigationShortcutPinned,
     type NavigationShortcutPreferences,
 } from '@/lib/navigation-preferences';
-import {
-    localeDirection,
-    normalizeLocale,
-    translate,
-} from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
 type PageProps = {
@@ -45,9 +48,7 @@ type PageProps = {
 };
 
 function normalizeSearch(value: string, locale: string): string {
-    return value.trim().toLocaleLowerCase(
-        locale === 'fa' ? 'fa-IR' : locale,
-    );
+    return value.trim().toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale);
 }
 
 export default function FeatureDiscoveryPage() {
@@ -59,8 +60,9 @@ export default function FeatureDiscoveryPage() {
     const [selectedGroup, setSelectedGroup] = useState('all');
     const [pendingPinHref, setPendingPinHref] = useState<string | null>(null);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
-    const [branchGuideItem, setBranchGuideItem] =
-        useState<ShortcutItem | null>(null);
+    const [branchGuideItem, setBranchGuideItem] = useState<ShortcutItem | null>(
+        null,
+    );
     const trackedView = useRef(false);
 
     const tenancy = props.tenancy ?? null;
@@ -108,9 +110,10 @@ export default function FeatureDiscoveryPage() {
         .sort((left, right) => right[1] - left[1])
         .map(([href]) => availableByHref.get(href))
         .filter((item): item is ShortcutItem => item !== undefined)
-        .filter((item, index, list) =>
-            list.findIndex((candidate) => candidate.href === item.href) ===
-            index,
+        .filter(
+            (item, index, list) =>
+                list.findIndex((candidate) => candidate.href === item.href) ===
+                index,
         )
         .slice(0, 6);
 
@@ -302,16 +305,10 @@ export default function FeatureDiscoveryPage() {
                                     className="size-4"
                                     aria-hidden="true"
                                 />
-                                {translate(
-                                    locale,
-                                    'featureDiscovery.title',
-                                )}
+                                {translate(locale, 'featureDiscovery.title')}
                             </div>
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                {translate(
-                                    locale,
-                                    'featureDiscovery.title',
-                                )}
+                                {translate(locale, 'featureDiscovery.title')}
                             </h1>
                             <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
                                 {translate(
@@ -366,7 +363,9 @@ export default function FeatureDiscoveryPage() {
                             />
                             <Input
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
                                 placeholder={translate(
                                     locale,
                                     'featureDiscovery.searchPlaceholder',
@@ -406,9 +405,7 @@ export default function FeatureDiscoveryPage() {
                                     }
                                     size="sm"
                                     aria-pressed={selectedGroup === group.id}
-                                    onClick={() =>
-                                        setSelectedGroup(group.id)
-                                    }
+                                    onClick={() => setSelectedGroup(group.id)}
                                 >
                                     {group.title}
                                 </Button>
@@ -428,7 +425,10 @@ export default function FeatureDiscoveryPage() {
                                     id="feature-discovery-pinned"
                                     className="mb-3 flex items-center gap-2 text-sm font-bold"
                                 >
-                                    <Pin className="size-4" aria-hidden="true" />
+                                    <Pin
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                     {translate(
                                         locale,
                                         'featureDiscovery.pinnedHeading',
@@ -471,7 +471,10 @@ export default function FeatureDiscoveryPage() {
                                     id="feature-discovery-frequent"
                                     className="mb-3 flex items-center gap-2 text-sm font-bold"
                                 >
-                                    <Zap className="size-4" aria-hidden="true" />
+                                    <Zap
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                     {translate(
                                         locale,
                                         'featureDiscovery.frequentHeading',
@@ -522,10 +525,7 @@ export default function FeatureDiscoveryPage() {
                             aria-hidden="true"
                         />
                         <h2 className="mt-3 text-lg font-bold">
-                            {translate(
-                                locale,
-                                'featureDiscovery.emptyTitle',
-                            )}
+                            {translate(locale, 'featureDiscovery.emptyTitle')}
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {translate(
