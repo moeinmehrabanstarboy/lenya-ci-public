@@ -1438,12 +1438,12 @@ final class WorkspaceIndustryWorkflowService
                 'lines.base_unit_name',
                 'lines.base_unit_symbol',
                 'lines.quantity_delivered as stop_delivered_quantity',
+                'stops.details->run_reference as run_reference',
+                'stops.details->stop_sequence as stop_sequence',
             ])
             ->selectRaw(
                 "COALESCE(delivery_totals.total_delivered_quantity, '0.0000') AS total_delivered_quantity",
-            )
-            ->selectRaw("COALESCE(stops.details->>'$.run_reference', '') AS run_reference")
-            ->selectRaw("COALESCE(stops.details->>'$.stop_sequence', '') AS stop_sequence");
+            );
 
         return [
             'count' => (clone $query)->count('lines.id'),
