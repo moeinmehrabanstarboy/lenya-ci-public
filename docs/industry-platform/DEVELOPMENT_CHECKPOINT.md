@@ -1992,3 +1992,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No PHPUnit/Pint/static/frontend/DB parity/security/browser/WAMP validation was executed; consolidated validation remains deferred.
 - Next: continue the same role-by-route and data-projection audit for specialist exports, then close remaining policy-independent operational gaps.
 - `development` and `main` untouched; no merge/rebase/cherry-pick/force update or PR merge.
+
+
+## Report serialization and query projection follow-up — 2026-12-21
+
+- The generic Industry workflow CSV now intersects the central field allowlist with the service-provided permission-filtered schema; Store order references cannot be restored by controller-side schema lookup.
+- Distribution dashboard reporting uses selected JSON paths for route name, stop count, run reference and stop sequence. Order manifests are selected only with `store.view`; the report no longer loads complete run/stop detail payloads that contain driver or customer fields.
+- Added regression assertions for private order, customer and driver values in the report JSON and actual generic CSV; all are authored and unexecuted.
+- The generic CSV response now sets `X-Content-Type-Options: nosniff`; formula-leading values are covered by a focused regression.
+- Implementation commits: `d715a3a7036e34b372ad740a220dafb387448fa6`, `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `f7b7d0674f89c802e65f24352b817fd0bee2e0d1`, `e2e97a38c0531571f9ea938d082cc66edb217a66`.
+- Regression commits: `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
+- No tests, formatter/static analysis, frontend build, DB parity, security audit, browser or WAMP acceptance were run. Consolidated validation remains deferred.
+- No merge/rebase/cherry-pick/force update or PR merge; `development` and `main` remain untouched.
