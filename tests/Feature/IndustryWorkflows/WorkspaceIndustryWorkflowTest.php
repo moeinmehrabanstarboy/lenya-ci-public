@@ -5146,7 +5146,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
      */
     public function test_food_lot_links_to_workspace_store_product_and_redacts_it_without_operations_view(): void
     {
-        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.produce_market');
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.confectionery');
         $productId = (int) DB::table('operations_products')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -5184,6 +5184,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'linked_product_id' => $productId,
         ]);
 
+        $batch = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'food_batch',
+            'title' => 'بچ آماده‌سازی سیب',
+            'idempotency_key' => 'industry-workflow.food-batch-linked-product.0001',
+            'details' => [
+                'product_reference' => 'STORE-FOOD-REF-001',
+                'store_sku' => 'FOOD-STORE-SKU-001',
+                'batch_reference' => 'FOOD-BATCH-LINK-001',
+                'planned_quantity' => 18,
+                'unit' => 'kg',
+            ],
+        ]);
+        $this->assertSame($productId, (int) $batch->linked_product_id);
+
         $ownerPage = $service->pageData($workspace, $branch, $owner);
         $ownerRow = collect($ownerPage['items'])->firstWhere('id', (int) $lot->getKey());
         $this->assertSame([
@@ -5192,6 +5206,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'name' => 'سیب درجه یک',
             'status' => 'active',
         ], $ownerRow['linkedProduct']);
+        $ownerBatchRow = collect($ownerPage['items'])->firstWhere('id', (int) $batch->getKey());
+        $this->assertSame($ownerRow['linkedProduct'], $ownerBatchRow['linkedProduct']);
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];
@@ -5206,6 +5222,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $inactiveProductPage = $service->pageData($workspace, $branch, $owner);
         $inactiveProductRow = collect($inactiveProductPage['items'])->firstWhere('id', (int) $lot->getKey());
         $this->assertSame('inactive', $inactiveProductRow['linkedProduct']['status']);
+        $inactiveBatchPage = collect($inactiveProductPage['items'])->firstWhere('id', (int) $batch->getKey());
+        $this->assertSame('inactive', $inactiveBatchPage['linkedProduct']['status']);
 
         try {
             $service->create($workspace, $branch, $owner, [
@@ -5259,6 +5277,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $lot->getKey());
         $this->assertNotNull($restrictedRow);
         $this->assertNull($restrictedRow['linkedProduct']);
+        $restrictedBatchRow = collect($restrictedPage['items'])->firstWhere('id', (int) $batch->getKey());
+        $this->assertNull($restrictedBatchRow['linkedProduct']);
         $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
         $this->assertFalse(collect($restrictedRow['details'])->contains(
             static fn (array $detail): bool => $detail['key'] === 'store_sku',
