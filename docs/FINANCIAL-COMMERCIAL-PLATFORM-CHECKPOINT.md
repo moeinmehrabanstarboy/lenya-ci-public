@@ -924,12 +924,21 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ## Closed bank statement row immutability — 2026-12-22
 
 - Closed bank reconciliation runs were already immutable at the database layer, and new ledger postings were blocked from changing balances inside closed periods. A remaining gap allowed imported statement rows to be matched, allocated, ignored or restored after the period snapshot had been closed.
-- Added a server-side closed-period guard to all four mutation paths in `FinancialDocumentService`: `ignoreBankTransaction`, `restoreIgnoredBankTransaction`, `matchBankTransaction` and `allocateBankTransaction`.
+- Added a server-side closed-period guard to all five mutation paths in `FinancialDocumentService`: `ignoreBankTransaction`, `restoreIgnoredBankTransaction`, `matchBankTransaction`, `allocateBankTransaction` and `matchBankTransactionToCheque`.
 - The guard scopes by Tenant, Workspace, bank account and transaction date; any row covered by an immutable reconciliation run is rejected with a validation error. Existing row status and audit history remain unchanged.
-- Added a feature regression covering all four mutation paths after close, including preserving the pre-close ignored/unmatched statuses.
+- Added a feature regression covering all five mutation paths after close, including cheque matching and preserving the pre-close ignored/unmatched statuses.
 - Files changed: `app/Services/Financial/FinancialDocumentService.php`; `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`.
 - Source-level checks: verified all four mutation paths call the guard and the regression method is present. No PHPUnit/Pest, PHP lint, migration, TypeScript or browser tests were run; all remain deferred to the consolidated final test stage.
 - Implementation commits: `de5969ee4febb3bd8ebbf3b25bab275cb4325910`, `44149ed752d3d3c533c58f2b5bb79a9b1c234704`.
 - Current observed `development` HEAD at this checkpoint: `79d0fbe0c7ade2ebcb3019c9c6da342c2d6083d0`; `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`.
 - The mission branch remains independent. No merge, rebase, cherry-pick, PR, or writes to `development` / `main` were performed.
 - Next: continue closing financial reconciliation and cheque lifecycle gaps, then complete commercial, integration and platform lifecycle implementation before running the final consolidated test matrix.
+
+
+## Cheque reconciliation period guard — 2026-12-22
+
+- Extended the closed-period protection to `matchBankTransactionToCheque`; cheque matching can no longer mutate the status of a bank statement row after its reconciliation snapshot is closed.
+- Expanded the existing regression to cover cheque matching alongside direct matching, multi-entry allocation, ignore and restore.
+- Files changed: `app/Services/Financial/FinancialDocumentService.php`; `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`.
+- Commits: `9f62060aa085673c361f95061d681df65381adf3`, `3827fab1c1768128b5c3ba541e2bb5e535b1c9eb`.
+- Validation remains source-only; PHPUnit/Pest and PHP lint are still deferred to the final consolidated test stage.
