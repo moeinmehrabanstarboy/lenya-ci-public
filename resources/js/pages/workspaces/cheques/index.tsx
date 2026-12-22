@@ -526,8 +526,7 @@ export default function WorkspaceChequesPage() {
                         translate(locale, 'cheques.calendar.savedOverride'),
                     );
                 },
-                onError: () =>
-                    focusInvalid('cheque-calendar-override-form'),
+                onError: () => focusInvalid('cheque-calendar-override-form'),
             },
         );
     }
@@ -551,10 +550,7 @@ export default function WorkspaceChequesPage() {
                 preserveScroll: true,
                 onSuccess: () =>
                     setCalendarNotice(
-                        translate(
-                            locale,
-                            'cheques.calendar.disabledOverride',
-                        ),
+                        translate(locale, 'cheques.calendar.disabledOverride'),
                     ),
                 onError: () =>
                     setCalendarNotice(
@@ -570,8 +566,7 @@ export default function WorkspaceChequesPage() {
         working_days_updated: 'cheques.calendar.event.workingDaysUpdated',
         override_created: 'cheques.calendar.event.overrideCreated',
         override_updated: 'cheques.calendar.event.overrideUpdated',
-        override_reactivated:
-            'cheques.calendar.event.overrideReactivated',
+        override_reactivated: 'cheques.calendar.event.overrideReactivated',
         override_disabled: 'cheques.calendar.event.overrideDisabled',
     };
 
@@ -870,7 +865,10 @@ export default function WorkspaceChequesPage() {
                         </div>
 
                         {calendarNotice ? (
-                            <p role="status" className="text-sm text-muted-foreground">
+                            <p
+                                role="status"
+                                className="text-sm text-muted-foreground"
+                            >
                                 {calendarNotice}
                             </p>
                         ) : null}
@@ -886,17 +884,20 @@ export default function WorkspaceChequesPage() {
                                     id="cheque-working-days"
                                     tabIndex={
                                         workingDaysForm.errors.working_days ||
-                                        workingDaysValidation.errors.working_days
+                                        workingDaysValidation.errors
+                                            .working_days
                                             ? -1
                                             : undefined
                                     }
                                     aria-invalid={Boolean(
                                         workingDaysForm.errors.working_days ??
-                                            workingDaysValidation.errors.working_days,
+                                        workingDaysValidation.errors
+                                            .working_days,
                                     )}
                                     aria-describedby={
                                         workingDaysForm.errors.working_days ||
-                                        workingDaysValidation.errors.working_days
+                                        workingDaysValidation.errors
+                                            .working_days
                                             ? 'cheque-working-days-error'
                                             : undefined
                                     }
@@ -935,7 +936,9 @@ export default function WorkspaceChequesPage() {
                                                             'working_days',
                                                             event.target.checked
                                                                 ? [
-                                                                      ...workingDaysForm.data.working_days,
+                                                                      ...workingDaysForm
+                                                                          .data
+                                                                          .working_days,
                                                                       weekday,
                                                                   ]
                                                                 : workingDaysForm.data.working_days.filter(
@@ -957,7 +960,10 @@ export default function WorkspaceChequesPage() {
                                                         )
                                                     }
                                                 />
-                                                {translate(locale, translationKey)}
+                                                {translate(
+                                                    locale,
+                                                    translationKey,
+                                                )}
                                             </label>
                                         );
                                     })}
@@ -967,7 +973,8 @@ export default function WorkspaceChequesPage() {
                                     role="alert"
                                     message={
                                         workingDaysForm.errors.working_days ??
-                                        workingDaysValidation.errors.working_days
+                                        workingDaysValidation.errors
+                                            .working_days
                                     }
                                 />
                                 <div className="flex justify-end">
@@ -983,7 +990,10 @@ export default function WorkspaceChequesPage() {
                                 </div>
                             </form>
                         ) : (
-                            <p role="status" className="text-xs text-muted-foreground">
+                            <p
+                                role="status"
+                                className="text-xs text-muted-foreground"
+                            >
                                 {translate(locale, 'cheques.calendar.readOnly')}
                             </p>
                         )}
@@ -1015,7 +1025,8 @@ export default function WorkspaceChequesPage() {
                                             type="date"
                                             required
                                             value={
-                                                calendarOverrideForm.data.calendar_date
+                                                calendarOverrideForm.data
+                                                    .calendar_date
                                             }
                                             onChange={(event) => {
                                                 calendarOverrideForm.setData(
@@ -1035,12 +1046,16 @@ export default function WorkspaceChequesPage() {
                                                 )
                                             }
                                             aria-invalid={Boolean(
-                                                calendarOverrideForm.errors.calendar_date ??
-                                                    calendarOverrideValidation.errors.calendar_date,
+                                                calendarOverrideForm.errors
+                                                    .calendar_date ??
+                                                calendarOverrideValidation
+                                                    .errors.calendar_date,
                                             )}
                                             aria-describedby={
-                                                calendarOverrideForm.errors.calendar_date ||
-                                                calendarOverrideValidation.errors.calendar_date
+                                                calendarOverrideForm.errors
+                                                    .calendar_date ||
+                                                calendarOverrideValidation
+                                                    .errors.calendar_date
                                                     ? 'cheque-calendar-override-date-error'
                                                     : undefined
                                             }
@@ -1050,8 +1065,10 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-calendar-override-date-error"
                                             role="alert"
                                             message={
-                                                calendarOverrideForm.errors.calendar_date ??
-                                                calendarOverrideValidation.errors.calendar_date
+                                                calendarOverrideForm.errors
+                                                    .calendar_date ??
+                                                calendarOverrideValidation
+                                                    .errors.calendar_date
                                             }
                                         />
                                     </label>
@@ -1066,14 +1083,16 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-calendar-override-status"
                                             required
                                             value={
-                                                calendarOverrideForm.data.is_working_day
+                                                calendarOverrideForm.data
+                                                    .is_working_day
                                                     ? 'working'
                                                     : 'holiday'
                                             }
                                             onChange={(event) =>
                                                 calendarOverrideForm.setData(
                                                     'is_working_day',
-                                                    event.target.value === 'working',
+                                                    event.target.value ===
+                                                        'working',
                                                 )
                                             }
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -1103,7 +1122,9 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-calendar-override-label"
                                             required
                                             maxLength={120}
-                                            value={calendarOverrideForm.data.label}
+                                            value={
+                                                calendarOverrideForm.data.label
+                                            }
                                             onChange={(event) => {
                                                 calendarOverrideForm.setData(
                                                     'label',
@@ -1122,12 +1143,16 @@ export default function WorkspaceChequesPage() {
                                                 )
                                             }
                                             aria-invalid={Boolean(
-                                                calendarOverrideForm.errors.label ??
-                                                    calendarOverrideValidation.errors.label,
+                                                calendarOverrideForm.errors
+                                                    .label ??
+                                                calendarOverrideValidation
+                                                    .errors.label,
                                             )}
                                             aria-describedby={
-                                                calendarOverrideForm.errors.label ||
-                                                calendarOverrideValidation.errors.label
+                                                calendarOverrideForm.errors
+                                                    .label ||
+                                                calendarOverrideValidation
+                                                    .errors.label
                                                     ? 'cheque-calendar-override-label-error'
                                                     : undefined
                                             }
@@ -1137,15 +1162,19 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-calendar-override-label-error"
                                             role="alert"
                                             message={
-                                                calendarOverrideForm.errors.label ??
-                                                calendarOverrideValidation.errors.label
+                                                calendarOverrideForm.errors
+                                                    .label ??
+                                                calendarOverrideValidation
+                                                    .errors.label
                                             }
                                         />
                                     </label>
                                     <div className="flex items-end">
                                         <Button
                                             type="submit"
-                                            disabled={calendarOverrideForm.processing}
+                                            disabled={
+                                                calendarOverrideForm.processing
+                                            }
                                             className="w-full"
                                         >
                                             {translate(
@@ -1156,7 +1185,10 @@ export default function WorkspaceChequesPage() {
                                     </div>
                                 </form>
                             ) : !props.workingCalendar.configured ? (
-                                <p role="status" className="text-sm text-muted-foreground">
+                                <p
+                                    role="status"
+                                    className="text-sm text-muted-foreground"
+                                >
                                     {translate(
                                         locale,
                                         'cheques.calendar.requiresDays',
@@ -1166,54 +1198,58 @@ export default function WorkspaceChequesPage() {
 
                             {props.workingCalendar.overrides.length > 0 ? (
                                 <ul className="space-y-2">
-                                    {props.workingCalendar.overrides.map((override) => (
-                                        <li
-                                            key={override.id}
-                                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"
-                                        >
-                                            <div>
-                                                <p className="font-medium">
-                                                    {override.label}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {formatPersianDate(
-                                                        override.calendarDate,
-                                                    )}{' '}
-                                                    ·{' '}
-                                                    {translate(
-                                                        locale,
-                                                        override.isWorkingDay
-                                                            ? 'cheques.calendar.workingDay'
-                                                            : 'cheques.calendar.holiday',
-                                                    )}
-                                                </p>
-                                            </div>
-                                            {props.workingCalendar.canManage ? (
-                                                <Button
-                                                    type="button"
-                                                    color="danger"
-                                                    variant="outline"
-                                                    disabled={
-                                                        disablingCalendarOverrideId !== null
-                                                    }
-                                                    loading={
-                                                        disablingCalendarOverrideId ===
-                                                        override.id
-                                                    }
-                                                    onClick={() =>
-                                                        disableCalendarException(
-                                                            override.id,
-                                                        )
-                                                    }
-                                                >
-                                                    {translate(
-                                                        locale,
-                                                        'cheques.calendar.disableOverride',
-                                                    )}
-                                                </Button>
-                                            ) : null}
-                                        </li>
-                                    ))}
+                                    {props.workingCalendar.overrides.map(
+                                        (override) => (
+                                            <li
+                                                key={override.id}
+                                                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"
+                                            >
+                                                <div>
+                                                    <p className="font-medium">
+                                                        {override.label}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {formatPersianDate(
+                                                            override.calendarDate,
+                                                        )}{' '}
+                                                        ·{' '}
+                                                        {translate(
+                                                            locale,
+                                                            override.isWorkingDay
+                                                                ? 'cheques.calendar.workingDay'
+                                                                : 'cheques.calendar.holiday',
+                                                        )}
+                                                    </p>
+                                                </div>
+                                                {props.workingCalendar
+                                                    .canManage ? (
+                                                    <Button
+                                                        type="button"
+                                                        color="danger"
+                                                        variant="outline"
+                                                        disabled={
+                                                            disablingCalendarOverrideId !==
+                                                            null
+                                                        }
+                                                        loading={
+                                                            disablingCalendarOverrideId ===
+                                                            override.id
+                                                        }
+                                                        onClick={() =>
+                                                            disableCalendarException(
+                                                                override.id,
+                                                            )
+                                                        }
+                                                    >
+                                                        {translate(
+                                                            locale,
+                                                            'cheques.calendar.disableOverride',
+                                                        )}
+                                                    </Button>
+                                                ) : null}
+                                            </li>
+                                        ),
+                                    )}
                                 </ul>
                             ) : (
                                 <p className="text-sm text-muted-foreground">
@@ -1227,33 +1263,37 @@ export default function WorkspaceChequesPage() {
 
                         <div className="space-y-3 border-t pt-4">
                             <h3 className="font-semibold">
-                                {translate(
-                                    locale,
-                                    'cheques.calendar.history',
-                                )}
+                                {translate(locale, 'cheques.calendar.history')}
                             </h3>
                             {props.workingCalendar.events.length > 0 ? (
                                 <ol className="space-y-2">
-                                    {props.workingCalendar.events.slice(0, 20).map((event) => (
-                                        <li
-                                            key={event.id}
-                                            className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/30 p-3 text-sm"
-                                        >
-                                            <span>
-                                                {translate(
-                                                    locale,
-                                                    calendarEventTranslationKeys[event.eventKey] ??
-                                                        'cheques.calendar.history',
-                                                )}
-                                                {event.actorName
-                                                    ? ' · ' + event.actorName
-                                                    : ''}
-                                            </span>
-                                            <span className="text-xs text-muted-foreground">
-                                                {formatPersianDate(event.occurredAt)}
-                                            </span>
-                                        </li>
-                                    ))}
+                                    {props.workingCalendar.events
+                                        .slice(0, 20)
+                                        .map((event) => (
+                                            <li
+                                                key={event.id}
+                                                className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/30 p-3 text-sm"
+                                            >
+                                                <span>
+                                                    {translate(
+                                                        locale,
+                                                        calendarEventTranslationKeys[
+                                                            event.eventKey
+                                                        ] ??
+                                                            'cheques.calendar.history',
+                                                    )}
+                                                    {event.actorName
+                                                        ? ' · ' +
+                                                          event.actorName
+                                                        : ''}
+                                                </span>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {formatPersianDate(
+                                                        event.occurredAt,
+                                                    )}
+                                                </span>
+                                            </li>
+                                        ))}
                                 </ol>
                             ) : (
                                 <p className="text-sm text-muted-foreground">
