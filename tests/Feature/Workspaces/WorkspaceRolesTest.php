@@ -593,15 +593,19 @@ class WorkspaceRolesTest extends TestCase
 
         $this->assertNotNull($source);
 
-        $member = $this->addMember($tenant, $workspace, 'role-editor-member', 'member');
-        app(ManageWorkspaceMembers::class)->update(
-            $workspace,
-            $tenant,
-            $owner,
-            $member,
-            $source->role_key,
-            'active',
-        );
+        $member = $this->addMember($tenant, $workspace, 'role-editor-member', $source->role_key);
+
+        DB::table('workspace_invitations')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'role-version-invite@example.test',
+            'role' => $source->role_key,
+            'token_hash' => hash('sha256', 'role-version-invite-token'),
+            'expires_at' => now()->addDay(),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         app(ManageWorkspaceRoles::class)->update(
             $workspace,
@@ -613,10 +617,18 @@ class WorkspaceRolesTest extends TestCase
         );
 
         $updated = DB::table('workspace_roles')
-            ->where('id', $source->id)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'انباردار ارشد')
             ->first();
 
-        $this->assertSame('انباردار ارشد', $updated->name);
+        $this->assertNotNull($updated);
+        $this->assertNotSame($source->role_key, $updated->role_key);
+        $this->assertDatabaseMissing('workspace_roles', [
+            'id' => $source->id,
+            'role_key' => $source->role_key,
+        ]);
+
         $updatedPermissions = json_decode((string) $updated->permissions, true, 512, JSON_THROW_ON_ERROR);
         $this->assertContains('operations.manage', $updatedPermissions);
         $this->assertContains('operations.view', $updatedPermissions);
@@ -624,15 +636,21 @@ class WorkspaceRolesTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
-            'role' => $source->role_key,
+            'role' => $updated->role_key,
             'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'role-version-invite@example.test',
+            'role' => $updated->role_key,
         ]);
 
         app(ManageWorkspaceRoles::class)->copy(
             $workspace,
             $tenant,
             $owner,
-            $source->role_key,
+            $updated->role_key,
             'کپی انباردار',
         );
 
@@ -643,7 +661,7 @@ class WorkspaceRolesTest extends TestCase
             ->first();
 
         $this->assertNotNull($copy);
-        $this->assertNotSame($source->role_key, $copy->role_key);
+        $this->assertNotSame($updated->role_key, $copy->role_key);
         $this->assertSame(
             $updatedPermissions,
             json_decode((string) $copy->permissions, true, 512, JSON_THROW_ON_ERROR),
@@ -651,7 +669,7 @@ class WorkspaceRolesTest extends TestCase
         $this->assertDatabaseHas('audit_events', [
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'workspace.role.updated',
-            'subject_id' => $source->id,
+            'subject_id' => $updated->id,
         ]);
         $this->assertDatabaseHas('audit_events', [
             'workspace_id' => $workspace->getKey(),

@@ -22,6 +22,23 @@ return new class extends Migration
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Workspace role scope and key are immutable';
                     END IF;
+
+                    IF NEW.permissions <> OLD.permissions AND (
+                        EXISTS (
+                            SELECT 1 FROM workspace_user
+                            WHERE tenant_id = OLD.tenant_id
+                              AND workspace_id = OLD.workspace_id
+                              AND role = OLD.role_key
+                        ) OR EXISTS (
+                            SELECT 1 FROM workspace_invitations
+                            WHERE tenant_id = OLD.tenant_id
+                              AND workspace_id = OLD.workspace_id
+                              AND role = OLD.role_key
+                        )
+                    ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Assigned Workspace role permissions must be versioned';
+                    END IF;
                 END
             SQL);
 
@@ -56,6 +73,22 @@ return new class extends Migration
                 WHEN NEW.tenant_id <> OLD.tenant_id
                   OR NEW.workspace_id <> OLD.workspace_id
                   OR NEW.role_key <> OLD.role_key
+                  OR (
+                    NEW.permissions <> OLD.permissions
+                    AND (
+                        EXISTS (
+                            SELECT 1 FROM workspace_user
+                            WHERE tenant_id = OLD.tenant_id
+                              AND workspace_id = OLD.workspace_id
+                              AND role = OLD.role_key
+                        ) OR EXISTS (
+                            SELECT 1 FROM workspace_invitations
+                            WHERE tenant_id = OLD.tenant_id
+                              AND workspace_id = OLD.workspace_id
+                              AND role = OLD.role_key
+                        )
+                    )
+                  )
                 BEGIN
                     SELECT RAISE(ABORT, 'Workspace role scope and key are immutable');
                 END

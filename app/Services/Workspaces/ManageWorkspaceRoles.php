@@ -123,22 +123,88 @@ class ManageWorkspaceRoles
                 ? (json_decode($role->permissions, true) ?: [])
                 : (array) $role->permissions;
 
-            DB::table('workspace_roles')
-                ->where('id', $role->id)
+            $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->update([
-                    'name' => $name,
+                ->where('role', $roleKey)
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get(['user_id']);
+
+            $invitations = DB::table('workspace_invitations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('role', $roleKey)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+
+            $updatedRoleId = (int) $role->id;
+
+            if ($memberships->isEmpty() && $invitations->isEmpty()) {
+                DB::table('workspace_roles')
+                    ->where('id', $role->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->update([
+                        'name' => $name,
+                        'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+                        'updated_at' => now(),
+                    ]);
+            } else {
+                // Version an assigned role instead of mutating its permission payload.
+                // Database triggers continue to reject direct permission changes while
+                // a role is referenced by any active/history membership or invitation.
+                $newRoleKey = (string) Str::uuid();
+                $newRoleId = DB::table('workspace_roles')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'role_key' => $newRoleKey,
+                    'name' => '__role_update_'.str_replace('-', '', $newRoleKey),
                     'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('role', $roleKey)
+                    ->update(['role' => $newRoleKey, 'updated_at' => now()]);
+
+                DB::table('workspace_invitations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('role', $roleKey)
+                    ->update(['role' => $newRoleKey, 'updated_at' => now()]);
+
+                DB::table('workspace_roles')
+                    ->where('id', $role->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->delete();
+
+                // The assigned-role trigger permits a cosmetic rename while the
+                // permission payload and immutable scope remain unchanged.
+                DB::table('workspace_roles')
+                    ->where('id', $newRoleId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->update([
+                        'name' => $name,
+                        'updated_at' => now(),
+                    ]);
+
+                $updatedRoleId = (int) $newRoleId;
+            }
 
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
                 'workspace.role.updated',
-                (int) $role->id,
+                $updatedRoleId,
                 [
                     'name_before' => (string) $role->name,
                     'name_after' => $name,
