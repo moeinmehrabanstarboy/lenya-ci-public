@@ -145,6 +145,29 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_custom_role_names_cannot_shadow_builtin_system_roles(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        foreach (['owner', 'Admin', 'MANAGER', 'Member'] as $name) {
+            try {
+                app(ManageWorkspaceRoles::class)->create(
+                    $workspace,
+                    $tenant,
+                    $owner,
+                    $name,
+                    ['finance.view'],
+                );
+                $this->fail('A custom role must not shadow a built-in system role name.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('name', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('workspace_roles', 0);
+    }
+
     public function test_owner_can_create_and_assign_a_tenant_scoped_custom_role(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();

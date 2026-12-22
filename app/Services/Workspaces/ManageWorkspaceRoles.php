@@ -32,12 +32,7 @@ class ManageWorkspaceRoles
     ): void {
         $name = trim($name);
         $permissions = $this->catalog->normalize($permissions);
-
-        if ($name === '' || mb_strlen($name) > 100) {
-            throw ValidationException::withMessages([
-                'name' => 'نام نقش باید بین ۱ تا ۱۰۰ نویسه باشد.',
-            ]);
-        }
+        $this->assertValidName($name);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $name, $permissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
@@ -336,9 +331,17 @@ class ManageWorkspaceRoles
 
     private function assertValidName(string $name): void
     {
-        if ($name === '' || mb_strlen($name) > 100) {
+        $normalized = mb_strtolower(trim($name));
+
+        if ($normalized === '' || mb_strlen($normalized) > 100) {
             throw ValidationException::withMessages([
                 'name' => 'نام نقش باید بین ۱ تا ۱۰۰ نویسه باشد.',
+            ]);
+        }
+
+        if (in_array($normalized, ['owner', 'admin', 'manager', 'member'], true)) {
+            throw ValidationException::withMessages([
+                'name' => 'نام نقش‌های سیستمی رزرو شده است و برای نقش سفارشی قابل استفاده نیست.',
             ]);
         }
     }
