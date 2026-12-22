@@ -373,3 +373,14 @@ Administrator review UI and approval/rejection/needs-resolution decisions are im
 | Admin UI | The Dashboard links to the review queue. The UI supports pending, needs-resolution, approved and rejected decisions with fixed decision codes and displays the current blocker list. |
 
 Record-specific anonymization, automatic purging and legal retention durations remain intentionally unimplemented. The identity route matrix still requires final reconciliation against the local runtime route list.
+
+
+## 17. Rejected and completed account-deletion request states
+
+- Owner-visible and admin-reviewable states now include `pending_review`, `needs_resolution`, `approved_for_deletion` and `rejected`.
+- All four states block direct physical deletion unless the current request is `approved_for_deletion`. A rejected request is deliberately not withdrawable by the owner; an administrator must reopen or revise the decision.
+- Owners can withdraw only pending, needs-resolution or approved requests.
+- A disabled subject account is an explicit deletion blocker and cannot receive approval.
+- The approved request is changed to `completed` in the same transaction as the owner-confirmed physical account deletion. The nullable subject FK preserves the request and decision record after deletion with `user_id = null`.
+- The profile UI exposes physical deletion only when the current account is eligible and the request is approved (or no review request exists).
+- Regression tests for rejected-request bypass and disabled-subject approval are present but remain unexecuted.
