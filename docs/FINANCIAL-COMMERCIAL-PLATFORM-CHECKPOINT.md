@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `b0b725a099a726c9129d065b566c53e159a61d9a`
-- Current observed `development` HEAD: `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`
+- Latest implementation commit before this checkpoint update: `847ec70be0b2d1b87cc525e6ac0e49eca9d4e82c`
+- Current observed `development` HEAD: `aaff93a0211c7f8b194315702d70cfc986d43121`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 160 / behind 319; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 172 / behind 326; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -507,8 +507,8 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No migrations, PHPUnit/Pest, PHP lint/Pint, TypeScript check, frontend build, browser test, concurrency test or security test has been run in this GitHub-only environment. The requested consolidated final test stage remains deferred.
 - Final regression coverage must include: new ledger FX snapshots and reversal parity; old foreign-ledger missing-rate handling; multi-base-currency P&L aggregation and CSV safety; AP/AR original-rate carrying value; finance-only export field visibility; sales discount plus post-discount margin threshold; weighted-average inventory currency mismatch; posting-time margin recheck; reservation-vs-sale stock race; product/warehouse deactivation race; tenant/workspace/branch isolation; and migration rollback protections.
 - Financial import policy remains intentionally conservative: do not import standalone AP/AR documents, payments or posted journal transactions from flat files. The safe current path is source-referenced unposted sales/purchase drafts and bank statement reconciliation under its dedicated guarded workflow. Additional financial import requires a source-linked document contract and duplicate/reversal/approval policy first.
-- Latest feature HEAD before this checkpoint update: `b0b725a099a726c9129d065b566c53e159a61d9a`.
-- Current observed `development`: `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest feature HEAD before this checkpoint update: `847ec70be0b2d1b87cc525e6ac0e49eca9d4e82c`.
+- Current observed `development`: `aaff93a0211c7f8b194315702d70cfc986d43121`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: 160 commits ahead / 319 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The mission branch remains intentionally divergent; no merge, rebase, cherry-pick or PR was performed.
 - Next implementation: audit cross-workspace and branch authorization for margin snapshots and ledger exports; continue provider-neutral integration recovery/health gaps and platform archive lifecycle policy; run the consolidated test stage only after all four mission domains are implemented.
 
@@ -532,8 +532,55 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Source review confirmed the Growth cleanup Scheduler entry at 03:25. Runtime execution cannot be verified from GitHub source; no live Scheduler/Worker status is claimed.
 - No tests or local runtime checks were run for this privacy hardening. Final regression coverage must include rejected unknown keys, rejected free-form/URL/contact-like metadata, accepted allowlisted tokens, relative-only page paths, HMAC identifiers and retention cutoff boundaries.
 - No telemetry client implementation was found in the current repository tree. Any external client sending properties outside this now-explicit allowlist must be versioned to the token-only contract before production rollout.
-- Latest feature HEAD before this checkpoint update: `b0b725a099a726c9129d065b566c53e159a61d9a`.
+- Latest feature HEAD before this checkpoint update: `847ec70be0b2d1b87cc525e6ac0e49eca9d4e82c`.
 - Current observed refs: `development` `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`; `main` `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 160 ahead / 319 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Feature comparison: 172 ahead / 326 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue financial/commercial authorization and integration health/reporting review; implement platform archive read-only lifecycle only where schema and ownership rules support it. Keep the consolidated test matrix deferred until implementation across all four domains is complete.
 
+
+
+## Workspace archive enforcement, SMS failure classification and rollback safety — 2026-12-22
+
+### Workspace archive authorization
+
+- `EntitlementService::assertCanWriteBusinessWorkspace` now denies writes to archived business Workspaces centrally, in addition to plan-quota read-only enforcement.
+- It checks the persisted `workspaces.archived_at` value scoped by both Tenant and Workspace ID rather than trusting only the caller's in-memory model; this prevents a stale route-bound/cached Workspace model from writing after a concurrent archive.
+- Existing archive/restore lifecycle remains owner-only, preserves business/financial data, revokes pending invitations and cancels pending ownership transfers, and restore checks the current plan's writable Workspace selection. Archived Workspaces continue to count against plan quota.
+- Read visibility remains subject to existing Workspace authorization routes; the new central entitlement guard specifically blocks writes. Direct regression tests for service-level writes using a stale model remain pending.
+
+### SMS Provider failure classification
+
+- Added `SmsProviderException` with explicit `retryable`, `errorCode` and optional `httpStatus`.
+- Added `UnconfiguredSmsProvider` so unknown/unregistered SMS drivers resolve to a provider object that fails as a permanent delivery error. This avoids a container-resolution exception that would otherwise prevent the message row from being claimed and could cause repeated recovery attempts.
+- `HttpSmsProvider` now reports configuration/URL allowlist/DNS pinning failures as permanent, network `ConnectionException` as transient, and HTTP 408/425/429/5xx as retryable. Other non-success HTTP responses are permanent. Provider body/credentials are not included in error messages.
+- `SmsService::deliver` now moves permanent errors directly to `failed`, records an audit event with error code/status/retryability and returns without queueing another retry. Transient errors continue through the existing four-attempt queue/backoff path; the final attempt is marked failed. Existing attempt-token fencing still prevents stale workers from changing a newer attempt.
+- The SMS health dashboard continues to distinguish Environment configuration from actual delivery verification; no live Provider connection is claimed.
+
+### Migration rollback protection
+
+- `2026_12_21_142000_add_ledger_entry_fx_snapshots.php` now checks whether any ledger rows contain `base_currency`, `exchange_rate` or `base_amount`; if so, `down()` throws instead of deleting retained accounting valuation snapshots.
+- `2026_12_21_141000_add_cash_shift_reconciliation_snapshots.php` now checks whether any cash shift contains closing currency, expected balance, difference or discrepancy reason; if so, `down()` throws instead of deleting operational reconciliation history.
+- The sales margin migration already blocks rollback where policies/order/line margin snapshots are retained.
+
+### Files and commits in this continuation
+
+- Updated `app/Services/Subscriptions/EntitlementService.php` — `0cab339efeb8043a91ecfb406d742a15661c9dc4`; persisted archive state check — `57d216c0fe2d81d9f139360134a8bb0299e202d6`; docblock — `f0e1cdf0035aa50179fcc826aba254a8a89eaabe`.
+- Created `app/Services/Integrations/SmsProviderException.php` — `fcb1adfec26ef8652f786303647f0b4ae0414cf5`.
+- Created `app/Services/Integrations/UnconfiguredSmsProvider.php` — `64290bd2929bb441c86445dce6208d29463ede6f`; safe driver message — `cb80c6bd51ca59c6c5baefd5866ce74b060d975a`.
+- Updated `app/Services/Integrations/HttpSmsProvider.php` — `6726340edfd1ae08abd7126b8b3ef06af07917b2`.
+- Updated `app/Providers/AppServiceProvider.php` — `432c2c2d778f156e3df620c24588ac3156360f24`.
+- Updated `app/Services/Integrations/SmsService.php` — `36968776e530a379addde4e3a645bacc5d3c6b53`.
+- Updated `database/migrations/2026_12_21_142000_add_ledger_entry_fx_snapshots.php` — `fb91615cc8aeae7c39faad47374927ff69545a1f`.
+- Updated `database/migrations/2026_12_21_141000_add_cash_shift_reconciliation_snapshots.php` — `847ec70be0b2d1b87cc525e6ac0e49eca9d4e82c`.
+
+### Validation status
+
+- Source review was performed on the SMS exception, fallback adapter, HTTP adapter, service catch/attempt logic, queue Job and AppServiceProvider binding.
+- No PHP lint/Pint, migrations, PHPUnit/Pest, TypeScript/build, browser, queue worker, DNS/HTTP Provider or concurrency tests were run. The complete test matrix remains deferred to the final phase.
+- Final SMS tests must cover permanent 4xx/configuration/unknown driver (no retry), transient timeout/408/425/429/5xx (retry), repeated idempotency key, exhausted four attempts, stale worker fencing and delivery report reconciliation.
+- Final archive tests must cover direct service writes with a stale model after archive, archived quota counting, explicit owner restore, non-owner denial and invitation/ownership-transfer behavior.
+- Final migration tests must prove rollback is refused after ledger FX/cash shift snapshots exist, and remains possible on a clean empty schema.
+- Current feature HEAD before this checkpoint update: `847ec70be0b2d1b87cc525e6ac0e49eca9d4e82c`.
+- Current observed `development`: `aaff93a0211c7f8b194315702d70cfc986d43121`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 172 ahead / 326 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed. No merge, rebase, cherry-pick or PR was made.
+- Next implementation: continue auditing provider-neutral Webhook delivery classification and financial/branch authorization paths; then complete remaining platform archival/read-only behavior. Do not begin the consolidated test phase until the four domains' remaining implementations are complete.
