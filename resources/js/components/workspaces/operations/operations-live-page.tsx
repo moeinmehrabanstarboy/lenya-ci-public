@@ -4127,36 +4127,71 @@ export default function OperationsLivePage({
                         editingWarehouseId ? 'ویرایش انبار' : 'ایجاد انبار',
                         'انبار می‌تواند به یک شعبه فعال همین Workspace متصل شود. محل انبار پس از ثبت سابقه عملیاتی ثابت می‌ماند.',
                         <form
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                const data = {
+                            id="operations-inventory-warehouse-form"
+                            noValidate
+                            onSubmit={submitOperationsValidated(
+                                'operations-inventory-warehouse-form',
+                                [
+                                    'inventory.warehouse.name',
+                                    'inventory.warehouse.branch_id',
+                                ],
+                                editingWarehouseId
+                                    ? '/inventory/warehouses/' + editingWarehouseId
+                                    : '/inventory/warehouses',
+                                () => ({
                                     name: val('warehouse_name'),
                                     branch_id: val('warehouse_branch_id')
                                         ? Number(val('warehouse_branch_id'))
                                         : null,
-                                };
-                                send(
-                                    editingWarehouseId
-                                        ? '/inventory/warehouses/' +
-                                              editingWarehouseId
-                                        : '/inventory/warehouses',
-                                    data,
-                                    editingWarehouseId ? 'patch' : 'post',
-                                    true,
-                                );
-                            }}
+                                }),
+                                editingWarehouseId ? 'patch' : 'post',
+                                true,
+                                () => setEditingWarehouseId(null),
+                            )}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <Field
+                                id="inventory-warehouse-name"
                                 label="نام انبار"
                                 value={val('warehouse_name')}
-                                onChange={(v) => set('warehouse_name', v)}
+                                onChange={(value) => {
+                                    set('warehouse_name', value);
+                                    clearOperationFieldError(
+                                        'inventory.warehouse.name',
+                                        'name',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.warehouse.name',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.warehouse.name',
+                                    'name',
+                                )}
                                 required
                             />
                             <SelectField
+                                id="inventory-warehouse-branch"
                                 label="شعبه"
                                 value={val('warehouse_branch_id')}
-                                onChange={(v) => set('warehouse_branch_id', v)}
+                                onChange={(value) => {
+                                    set('warehouse_branch_id', value);
+                                    clearOperationFieldError(
+                                        'inventory.warehouse.branch_id',
+                                        'branch_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.warehouse.branch_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.warehouse.branch_id',
+                                    'branch_id',
+                                )}
                                 options={optionRows(inventoryWriteBranches)}
                                 required={!canManage}
                                 onEmptyClick={
@@ -4170,6 +4205,7 @@ export default function OperationsLivePage({
                             />
                             <div className="flex items-end gap-2">
                                 <Button
+                                    type="submit"
                                     disabled={!canManageInventory || processing}
                                 >
                                     {editingWarehouseId
@@ -4183,6 +4219,8 @@ export default function OperationsLivePage({
                                         onClick={() => {
                                             setEditingWarehouseId(null);
                                             setValues({});
+                                            operationsValidation.clearErrors();
+                                            setOperationServerErrors({});
                                         }}
                                     >
                                         انصراف
