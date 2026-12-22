@@ -7,9 +7,9 @@ use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -93,8 +93,8 @@ final class SendFinancialDueReminders extends Command
                     ];
 
                     if ($this->queueReminderEvent(
-                        (int) $tenant->getKey(),
-                        (int) $workspace->getKey(),
+                        $tenant,
+                        $workspace,
                         (int) $invoice->customer_party_id,
                         'financial.receivable.due_reminder',
                         (int) $invoice->id,
@@ -127,8 +127,8 @@ final class SendFinancialDueReminders extends Command
                     ];
 
                     if ($this->queueReminderEvent(
-                        (int) $tenant->getKey(),
-                        (int) $workspace->getKey(),
+                        $tenant,
+                        $workspace,
                         (int) $payable->supplier_party_id,
                         'financial.payable.due_reminder',
                         (int) $payable->id,
@@ -148,10 +148,7 @@ final class SendFinancialDueReminders extends Command
     }
 
     /**
-     * Queue reminder outbox entries only while the selected actor and scope
-     * remain active. The locks are held across both queue operations so account
-     * disablement or membership suspension cannot race the system task's actor
-     * validation.
+     * Queue consent-aware system reminders while the Workspace remains writable.
      *
      * @param  array<string,mixed>  $payload
      */
@@ -215,5 +212,3 @@ final class SendFinancialDueReminders extends Command
             return true;
         }, 3);
     }
-}
-}
