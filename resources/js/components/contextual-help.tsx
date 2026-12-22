@@ -153,7 +153,12 @@ export default function ContextualHelp() {
     }, [open, guideId]);
 
     const saveDismissal = async (): Promise<void> => {
-        if (dismissalInFlight.current || dismissed) {
+        if (dismissalInFlight.current) {
+            return;
+        }
+
+        if (dismissed) {
+            setOpen(false);
             return;
         }
 
