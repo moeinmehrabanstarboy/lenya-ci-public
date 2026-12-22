@@ -1114,19 +1114,6 @@ final class WorkspaceRentalService
     {
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
-        $workspaceQuery = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspace->getKey());
-        if ($shouldLock) {
-            $workspaceQuery->lockForUpdate();
-        }
-        $lockedWorkspace = $workspaceQuery->firstOrFail();
-
-        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
-            throw new AuthorizationException('عملیات اجاره فقط در فضای کاری تجاری فعال مجاز است.');
-        }
-        $this->profileAccess->assertSupportsModule($lockedWorkspace, 'rental');
-
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
@@ -1143,6 +1130,19 @@ final class WorkspaceRentalService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey());
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $lockedWorkspace = $workspaceQuery->firstOrFail();
+
+        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+            throw new AuthorizationException('عملیات اجاره فقط در فضای کاری تجاری فعال مجاز است.');
+        }
+        $this->profileAccess->assertSupportsModule($lockedWorkspace, 'rental');
+
         $tenantMembership = $tenantMembershipQuery->first(['user_id']) !== null;
 
         $membershipQuery = DB::table('workspace_user')
