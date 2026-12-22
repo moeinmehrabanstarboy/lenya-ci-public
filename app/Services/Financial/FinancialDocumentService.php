@@ -832,6 +832,176 @@ class FinancialDocumentService
         ];
     }
 
+    /**
+     * Build a full-scope receivable/payable aging summary without loading every
+     * document into PHP. Local balances remain grouped by document currency;
+     * base balances use immutable posted document/payment conversion snapshots.
+     *
+     * @param  'financial_payables'|'financial_receivables'  $documentTable
+     * @param  'financial_payable_payments'|'financial_receivable_payments'  $paymentTable
+     * @param  'payable_id'|'receivable_id'  $documentForeignKey
+     * @param  'paid_amount'|'received_amount'  $settledColumn
+     * @return array<string, mixed>
+     */
+    private function outstandingDocumentAgingSummary(
+        int $tenantId,
+        int $workspaceId,
+        string $documentTable,
+        string $paymentTable,
+        string $documentForeignKey,
+        string $settledColumn,
+        ?array $branchScope,
+        ?array $payrollBranchScope,
+        bool $payrollDocuments,
+        string $baseCurrency,
+        string $asOfDate,
+    ): array {
+        $paymentTotals = DB::table($paymentTable)
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereNull('reversed_at')
+            ->select(['tenant_id', 'workspace_id', $documentForeignKey])
+            ->selectRaw('SUM(base_amount) AS base_settled')
+            ->groupBy('tenant_id', 'workspace_id', $documentForeignKey);
+
+        $query = DB::table($documentTable.' as documents')
+            ->leftJoinSub($paymentTotals, 'payment_totals', function ($join) use ($documentForeignKey): void {
+                $join->on('payment_totals.tenant_id', '=', 'documents.tenant_id')
+                    ->on('payment_totals.workspace_id', '=', 'documents.workspace_id')
+                    ->on('payment_totals.'.$documentForeignKey, '=', 'documents.id');
+            })
+            ->where('documents.tenant_id', $tenantId)
+            ->where('documents.workspace_id', $workspaceId)
+            ->whereIn('documents.status', ['open', 'partially_paid'])
+            ->whereRaw('(documents.total_amount - documents.'.$settledColumn.') > 0');
+
+        if ($branchScope !== null) {
+            $query->whereIn('documents.branch_id', $branchScope);
+        }
+
+        if ($payrollDocuments) {
+            $query->where(function ($nested) use ($payrollBranchScope): void {
+                $nested->whereNull('documents.payroll_slip_id');
+
+                if ($payrollBranchScope === null) {
+                    $nested->orWhereNotNull('documents.payroll_slip_id');
+                } elseif ($payrollBranchScope !== []) {
+                    $nested->orWhere(function ($payroll) use ($payrollBranchScope): void {
+                        $payroll->whereNotNull('documents.payroll_slip_id')
+                            ->whereIn('documents.branch_id', $payrollBranchScope);
+                    });
+                }
+            });
+        }
+
+        $cutoff30 = CarbonImmutable::parse($asOfDate)->subDays(30)->toDateString();
+        $cutoff60 = CarbonImmutable::parse($asOfDate)->subDays(60)->toDateString();
+        $cutoff90 = CarbonImmutable::parse($asOfDate)->subDays(90)->toDateString();
+
+        $buckets = [
+            'notDue' => [
+                'condition' => 'documents.due_date >= ?',
+                'bindings' => [$asOfDate],
+            ],
+            'days1To30' => [
+                'condition' => 'documents.due_date < ? AND documents.due_date >= ?',
+                'bindings' => [$asOfDate, $cutoff30],
+            ],
+            'days31To60' => [
+                'condition' => 'documents.due_date < ? AND documents.due_date >= ?',
+                'bindings' => [$cutoff30, $cutoff60],
+            ],
+            'days61To90' => [
+                'condition' => 'documents.due_date < ? AND documents.due_date >= ?',
+                'bindings' => [$cutoff60, $cutoff90],
+            ],
+            'over90' => [
+                'condition' => 'documents.due_date < ?',
+                'bindings' => [$cutoff90],
+            ],
+        ];
+
+        $baseRemaining = 'CASE '
+            .'WHEN documents.base_total > COALESCE(payment_totals.base_settled, 0) '
+            .'THEN documents.base_total - COALESCE(payment_totals.base_settled, 0) '
+            .'WHEN documents.currency = ? '
+            .'THEN (documents.total_amount - documents.'.$settledColumn.') '
+            .'ELSE 0 END';
+
+        $query->select('documents.currency');
+
+        foreach ($buckets as $key => $bucket) {
+            $condition = $bucket['condition'];
+            $bindings = $bucket['bindings'];
+
+            $query->selectRaw(
+                "SUM(CASE WHEN {$condition} THEN (documents.total_amount - documents.{$settledColumn}) ELSE 0 END) AS local_{$key}",
+                $bindings,
+            );
+            $query->selectRaw(
+                "SUM(CASE WHEN {$condition} THEN ({$baseRemaining}) ELSE 0 END) AS base_{$key}",
+                [...$bindings, strtoupper($baseCurrency)],
+            );
+        }
+
+        $rows = $query
+            ->selectRaw(
+                'SUM(CASE WHEN documents.currency <> ? AND COALESCE(documents.base_total, 0) <= 0 THEN 1 ELSE 0 END) AS missing_base_count',
+                [strtoupper($baseCurrency)],
+            )
+            ->groupBy('documents.currency')
+            ->orderBy('documents.currency')
+            ->get();
+
+        $bucketKeys = array_keys($buckets);
+        $sumBuckets = static function (array $values) use ($bucketKeys): string {
+            $total = '0.0000';
+
+            foreach ($bucketKeys as $key) {
+                $total = Decimal::add($total, (string) ($values[$key] ?? '0.0000'));
+            }
+
+            return $total;
+        };
+
+        $baseTotals = array_fill_keys($bucketKeys, '0.0000');
+        $baseTotals['outstanding'] = '0.0000';
+        $byCurrency = [];
+        $missingBaseCount = 0;
+
+        foreach ($rows as $row) {
+            $local = [];
+            $base = [];
+
+            foreach ($bucketKeys as $key) {
+                $local[$key] = Decimal::add('0.0000', (string) ($row->{'local_'.$key} ?? '0'));
+                $base[$key] = Decimal::add('0.0000', (string) ($row->{'base_'.$key} ?? '0'));
+                $baseTotals[$key] = Decimal::add($baseTotals[$key], $base[$key]);
+            }
+
+            $local['outstanding'] = $sumBuckets($local);
+            $base['outstanding'] = $sumBuckets($base);
+            $missingForCurrency = (int) ($row->missing_base_count ?? 0);
+            $missingBaseCount += $missingForCurrency;
+            $baseTotals['outstanding'] = $sumBuckets($baseTotals);
+
+            $byCurrency[] = [
+                'currency' => strtoupper((string) $row->currency),
+                'local' => $local,
+                'base' => $base,
+                'missingBaseCount' => $missingForCurrency,
+            ];
+        }
+
+        return [
+            'asOf' => $asOfDate,
+            'baseCurrency' => strtoupper($baseCurrency),
+            'totalsBase' => $baseTotals,
+            'missingBaseCount' => $missingBaseCount,
+            'byCurrency' => $byCurrency,
+        ];
+    }
+
     public function payablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -846,6 +1016,7 @@ class FinancialDocumentService
             $actor,
         );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+        $asOfDate = CarbonImmutable::now($organization->timezone)->toDateString();
         $this->chart->ensure($workspace, $actor);
 
         $payables = DB::table('financial_payables as payables')
@@ -921,6 +1092,20 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
+        $agingSummary = $this->outstandingDocumentAgingSummary(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            'financial_payables',
+            'financial_payable_payments',
+            'payable_id',
+            'paid_amount',
+            $branchScope,
+            $payrollBranchScope,
+            true,
+            (string) $organization->currency,
+            $asOfDate,
+        );
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
@@ -930,6 +1115,7 @@ class FinancialDocumentService
                 'currencyPrecision' => (int) $organization->currency_precision,
                 'roundingMode' => $organization->rounding_mode,
             ],
+            'agingSummary' => $agingSummary,
             'payables' => $payables->map(fn ($payable): array => [
                 'id' => (int) $payable->id,
                 'number' => $payable->document_number,
@@ -1841,6 +2027,7 @@ class FinancialDocumentService
             $actor,
         );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+        $asOfDate = CarbonImmutable::now($organization->timezone)->toDateString();
         $this->chart->ensure($workspace, $actor);
 
         $receivables = DB::table('financial_receivables as receivables')
@@ -1880,6 +2067,20 @@ class FinancialDocumentService
             ->get()
             ->groupBy('receivable_id');
 
+        $agingSummary = $this->outstandingDocumentAgingSummary(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            'financial_receivables',
+            'financial_receivable_payments',
+            'receivable_id',
+            'received_amount',
+            $branchScope,
+            null,
+            false,
+            (string) $organization->currency,
+            $asOfDate,
+        );
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
@@ -1889,6 +2090,7 @@ class FinancialDocumentService
                 'currencyPrecision' => (int) $organization->currency_precision,
                 'roundingMode' => $organization->rounding_mode,
             ],
+            'agingSummary' => $agingSummary,
             'receivables' => $receivables->map(fn ($invoice): array => [
                 'id' => (int) $invoice->id,
                 'number' => $invoice->document_number,
