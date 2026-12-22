@@ -6425,3 +6425,15 @@ Six tests were added for:
 - Latest Composer security audit still fails because the lockfile contains Fortify v1.44.0 and CommonMark v2.10.11 with reported advisories. Composer is unavailable locally, so no hand-edited lockfile update was attempted.
 - Latest SQLite and MySQL jobs were still running at checkpoint time; previous attempts failed during PHPUnit discovery, not assertion execution. No test/build/security pass is claimed.
 - Next: resolve the dependency lock through Composer, check completed CI logs, then continue route/service audit and consolidated final validation. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Procurement permission dependencies — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD before update: `75adf3c28a568505bd687ffaba2f010336e18995`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; comparison 367 ahead / 151 behind; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Custom procurement action permissions now imply `procurement.view`; Unit regression covers request, approve and evaluate.
+- Source review confirmed the built-in admin grant set includes the procurement catalog and stays compatible with the custom-role delegation ceiling.
+- Composer security audit remains failing on Fortify v1.44.0 and CommonMark v2.10.11 advisories. The latest SQLite/MySQL tests were in progress when this section was recorded; no pass is claimed. Two previously identified PHPUnit parse errors are corrected in the current source.
+- Continue route/service audit and check the current CI results; final local route-list, test, static/build, concurrency and security verification remain open. No merge/rebase/cherry-pick or protected-branch write.
