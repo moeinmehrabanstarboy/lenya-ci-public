@@ -1282,13 +1282,35 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
-        $this->createDistributionSalesOrder(
+        $postedOrderId = $this->createDistributionSalesOrder(
             $tenant,
             $workspace,
             $branch,
             $owner,
             'ORDER-STORE-PERMISSION-001',
         );
+        DB::table('financial_receivables')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'customer_party_id' => null,
+            'sale_order_id' => $postedOrderId,
+            'journal_entry_id' => null,
+            'document_number' => 'AR-DIST-COLLECTION-001',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(30)->toDateString(),
+            'currency' => 'EUR',
+            'exchange_rate' => '1.0000',
+            'total_amount' => '1000.0000',
+            'base_total' => '1000.0000',
+            'received_amount' => '250.0000',
+            'status' => 'partially_paid',
+            'idempotency_key' => 'distribution-collection-receivable-0001',
+            'payload_hash' => hash('sha256', 'distribution-collection-fixture'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
         $run = $service->create($workspace, $branch, $owner, [
@@ -1375,6 +1397,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'order_reference' => 'ORDER-STORE-PERMISSION-001',
             ],
         ]);
+        $authorizedPage = $service->pageData($workspace, $branch, $owner);
+        $authorizedStopRow = collect($authorizedPage['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertSame('1000.0000', $authorizedStopRow['collectionSummary']['totalAmount']);
+        $this->assertSame('250.0000', $authorizedStopRow['collectionSummary']['receivedAmount']);
+        $this->assertSame('750.0000', $authorizedStopRow['collectionSummary']['remainingAmount']);
+        $this->assertSame('EUR', $authorizedStopRow['collectionSummary']['currency']);
+        $this->assertSame('partially_paid', $authorizedStopRow['collectionSummary']['status']);
+
         $planned = $service->transition(
             $workspace,
             $branch,
@@ -1521,6 +1551,34 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     ->value('id'),
             ]);
         }
+
+        $storeOnlyRole = 'distribution.store.view.only';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $storeOnlyRole,
+            'name' => 'مشاهده سفارش بدون مجوز مالی',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'store.view',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $storeOnlyRole, 'updated_at' => now()]);
+
+        $storeOnlyPage = $service->pageData($workspace, $branch, $owner);
+        $storeOnlyStopRow = collect($storeOnlyPage['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNotNull($storeOnlyStopRow);
+        $this->assertNotNull($storeOnlyStopRow['deliveryLines']);
+        $this->assertNull($storeOnlyStopRow['collectionSummary']);
     }
 
     public function test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch(): void
