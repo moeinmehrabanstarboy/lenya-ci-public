@@ -526,3 +526,15 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The field, detail values, canonical product card and audit-field label are permission-gated by `operations.view`; workflow-only users retain hidden links on unrelated edits and cannot clear them. The generic report export excludes the raw SKU.
 - Regression source extends the Recycling supplier-link test with an active product, unit validation path, selected-branch stock balance despite a larger other-branch balance, CSV projection exclusion and restricted-role preservation/denied unlink. No Inventory movement or financial posting is added.
 - Trusted Industry Pack version advanced from `1.26.14` to `1.26.15`; tests remain deferred to the final validation stage.
+
+
+## Delivered increment — Recycling Store lot-traceability read model — 2026-12-22
+
+- Added optional `store_lot_number` for `industrial.recycling` `material_lot`. It can only be recorded alongside an active canonical Store product using `tracking_mode=lot`; the product weight unit must still equal the material weight unit.
+- The read-only traceability projection matches product + lot number case-insensitively against generic Inventory traceability units, joined through warehouses in the currently selected branch. It reports only matching unit count and physical remaining quantity; no expiry semantics are inferred for non-food materials.
+- The UI labels this as physical traceability, not free/available stock. It excludes other branches and does not create receipts, reservations, movements, settlement or ledger entries.
+- `operations.view` gates the lot-reference field, detail/audit projections and summary. Workflow-only edits preserve the hidden value, while changing or clearing the reference is denied. A lot reference without a Store product, or on a non-lot-tracked product, is rejected. Generic exports continue to exclude the raw field.
+- Extended the existing Recycling Feature regression source with two same-branch lot units and a larger same-lot balance in another branch, branch-only aggregation, orphan-reference rejection, export/privacy and permission-preservation coverage. Tests remain deferred to the final validation stage.
+- Trusted Industry Pack version advanced from `1.26.15` to `1.26.16`.
+- MySQL 8.4 CI for parent `0e7130d0499a6f61efba3514dc007461e3392476` now passes the original duplicate-index stage but fails on a second migration defect: `ops_trace_events_reversal_fk` references `(tenant_id, workspace_id, id)` on its own table without a matching composite unique key. The rerun also encounters the already-created traceability-units table left by MySQL's non-transactional failed DDL. This increment adds the missing scoped key to the events table, guards creation of both traceability tables on re-entry, and makes product-column rollback conditional. No successful MySQL migration run has yet confirmed these changes.
+- The same parent CI SQLite job stops at the unrelated integrated AI extension registry test after 11 Node subtests; Industry Workflow tests have not executed. Security audit passed. Do not treat authored test code as a test pass.

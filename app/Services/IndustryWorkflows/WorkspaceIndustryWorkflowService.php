@@ -88,6 +88,7 @@ final class WorkspaceIndustryWorkflowService
             if (! $canViewOperations && $definition['key'] === 'recycling') {
                 unset(
                     $definition['record_types']['material_lot']['fields']['store_sku'],
+                    $definition['record_types']['material_lot']['fields']['store_lot_number'],
                     $definition['record_types']['material_lot']['fields']['supplier_code'],
                 );
             }
@@ -133,6 +134,7 @@ final class WorkspaceIndustryWorkflowService
         if ($definition['key'] === 'recycling' && ! $canViewOperations) {
             unset(
                 $definition['record_types']['material_lot']['fields']['store_sku'],
+                $definition['record_types']['material_lot']['fields']['store_lot_number'],
                 $definition['record_types']['material_lot']['fields']['supplier_code'],
             );
         }
@@ -245,12 +247,17 @@ final class WorkspaceIndustryWorkflowService
         }
 
         $linkedInventoryLotsByItemId = [];
-        if ($definition['key'] === 'food_retail' && $canViewOperations) {
+        if (in_array($definition['key'], ['food_retail', 'recycling'], true) && $canViewOperations) {
             $lotCandidatesByItem = [];
             $lotPairs = [];
             foreach ($items as $workflowItem) {
+                $isFoodLot = $definition['key'] === 'food_retail'
+                    && in_array($workflowItem->record_type, ['food_lot', 'food_batch'], true);
+                $isRecyclingLot = $definition['key'] === 'recycling'
+                    && $workflowItem->record_type === 'material_lot';
+
                 if (
-                    ! in_array($workflowItem->record_type, ['food_lot', 'food_batch'], true)
+                    (! $isFoodLot && ! $isRecyclingLot)
                     || $workflowItem->linked_product_id === null
                 ) {
                     continue;
@@ -259,12 +266,12 @@ final class WorkspaceIndustryWorkflowService
                 $productId = (int) $workflowItem->linked_product_id;
                 $product = $linkedProductsById[$productId] ?? null;
                 $details = is_array($workflowItem->details) ? $workflowItem->details : [];
-                $referenceKey = $workflowItem->record_type === 'food_batch'
-                    ? 'batch_reference'
-                    : 'lot_reference';
-                $expiryKey = $workflowItem->record_type === 'food_batch'
-                    ? 'best_before'
-                    : 'expires_on';
+                $referenceKey = $isRecyclingLot
+                    ? 'store_lot_number'
+                    : ($workflowItem->record_type === 'food_batch' ? 'batch_reference' : 'lot_reference');
+                $expiryKey = $isRecyclingLot
+                    ? null
+                    : ($workflowItem->record_type === 'food_batch' ? 'best_before' : 'expires_on');
                 $lotNumber = trim((string) ($details[$referenceKey] ?? ''));
 
                 if (! $product || $product['trackingMode'] !== 'lot' || $lotNumber === '') {
@@ -274,7 +281,7 @@ final class WorkspaceIndustryWorkflowService
                 $normalizedLot = Str::lower($lotNumber);
                 $pairKey = $productId.'|'.$normalizedLot;
                 $expectedExpiry = null;
-                if (isset($details[$expiryKey])) {
+                if ($expiryKey !== null && isset($details[$expiryKey])) {
                     try {
                         $expectedExpiry = CarbonImmutable::parse((string) $details[$expiryKey])->toDateString();
                     } catch (\Throwable) {
@@ -726,7 +733,7 @@ final class WorkspaceIndustryWorkflowService
             foreach ($details as $key => $value) {
                 if (
                     (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true))
-                    || (! $canViewOperations && in_array($key, ['store_sku', 'supplier_code'], true))
+                    || (! $canViewOperations && in_array($key, ['store_sku', 'store_lot_number', 'supplier_code'], true))
                 ) {
                     continue;
                 }
@@ -751,7 +758,7 @@ final class WorkspaceIndustryWorkflowService
                 }
             }
             if (! $canViewOperations) {
-                unset($editableDetails['store_sku'], $editableDetails['supplier_code']);
+                unset($editableDetails['store_sku'], $editableDetails['store_lot_number'], $editableDetails['supplier_code']);
             }
 
             return [
@@ -779,7 +786,10 @@ final class WorkspaceIndustryWorkflowService
                     ? ($linkedSuppliersById[(int) $item->linked_supplier_party_id] ?? null)
                     : null,
                 'linkedInventoryLot' => $canViewOperations
-                    && in_array($item->record_type, ['food_lot', 'food_batch'], true)
+                    && (
+                        in_array($item->record_type, ['food_lot', 'food_batch'], true)
+                        || ($definition['key'] === 'recycling' && $item->record_type === 'material_lot')
+                    )
                     ? ($linkedInventoryLotsByItemId[(int) $item->getKey()] ?? null)
                     : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
@@ -877,7 +887,7 @@ final class WorkspaceIndustryWorkflowService
                                     && $fieldKey === 'order_references') {
                                     return null;
                                 }
-                                if (! $canViewOperations && in_array($fieldKey, ['store_sku', 'supplier_code'], true)) {
+                                if (! $canViewOperations && in_array($fieldKey, ['store_sku', 'store_lot_number', 'supplier_code'], true)) {
                                     return null;
                                 }
 
@@ -2597,6 +2607,7 @@ final class WorkspaceIndustryWorkflowService
                 $lockedItem->record_type,
                 $normalizedDetails,
                 $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
+                is_array($lockedItem->details) ? $lockedItem->details : [],
             );
             $linkedSupplierPartyId = $this->resolveLinkedSupplierPartyId(
                 $tenant,
@@ -3633,6 +3644,7 @@ final class WorkspaceIndustryWorkflowService
         string $recordType,
         array $details,
         ?int $existingLinkedProductId = null,
+        ?array $existingDetails = null,
     ): ?int {
         $skuField = match (true) {
             $domain === 'food_retail' && in_array($recordType, ['food_lot', 'food_batch'], true) => 'store_sku',
@@ -3647,6 +3659,14 @@ final class WorkspaceIndustryWorkflowService
 
         $skuWasSubmitted = array_key_exists($skuField, $details);
         $sku = trim((string) ($details[$skuField] ?? ''));
+        $storeLotNumber = $domain === 'recycling' && $recordType === 'material_lot'
+            ? trim((string) ($details['store_lot_number'] ?? ''))
+            : '';
+        $previousStoreLotNumber = trim((string) ($existingDetails['store_lot_number'] ?? ''));
+
+        if ($existingDetails !== null && $storeLotNumber !== $previousStoreLotNumber) {
+            $this->assertOperationsReadPermission($tenant, $workspace, $actor);
+        }
 
         if ($existingLinkedProductId !== null) {
             $existingProduct = DB::table('operations_products')
@@ -3655,7 +3675,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('id', $existingLinkedProductId)
                 ->where('type', 'product')
                 ->lockForUpdate()
-                ->first(['id', 'sku', 'unit']);
+                ->first(['id', 'sku', 'unit', 'tracking_mode']);
 
             $skuUnchanged = $existingProduct
                 && (
@@ -3684,6 +3704,12 @@ final class WorkspaceIndustryWorkflowService
                     ]);
                 }
 
+                if ($storeLotNumber !== '' && $existingProduct->tracking_mode !== 'lot') {
+                    throw ValidationException::withMessages([
+                        'details.store_lot_number' => 'شماره بچ فقط برای کالای دارای رهگیری بچ در Store مجاز است.',
+                    ]);
+                }
+
                 // An omitted sensitive field means the actor could not see
                 // it. Preserve the canonical link for unrelated edits; an
                 // explicit blank still clears it through the permission gate.
@@ -3692,6 +3718,12 @@ final class WorkspaceIndustryWorkflowService
         }
 
         if ($sku === '' && $existingLinkedProductId === null) {
+            if ($storeLotNumber !== '') {
+                throw ValidationException::withMessages([
+                    'details.store_lot_number' => 'برای اتصال شماره بچ، ابتدا کالای Store را انتخاب کنید.',
+                ]);
+            }
+
             return null;
         }
 
@@ -3700,6 +3732,12 @@ final class WorkspaceIndustryWorkflowService
         $this->assertOperationsReadPermission($tenant, $workspace, $actor);
 
         if ($sku === '') {
+            if ($storeLotNumber !== '') {
+                throw ValidationException::withMessages([
+                    'details.store_lot_number' => 'برای حفظ سازگاری مرجع بچ، ابتدا شماره بچ را پاک کنید.',
+                ]);
+            }
+
             return null;
         }
 
@@ -3709,7 +3747,7 @@ final class WorkspaceIndustryWorkflowService
             ->whereRaw('LOWER(sku) = ?', [Str::lower($sku)])
             ->where('type', 'product')
             ->lockForUpdate()
-            ->first(['id', 'sku', 'status', 'unit']);
+            ->first(['id', 'sku', 'status', 'unit', 'tracking_mode']);
 
         if (! $product) {
             throw ValidationException::withMessages([
@@ -3740,6 +3778,12 @@ final class WorkspaceIndustryWorkflowService
         ) {
             throw ValidationException::withMessages([
                 'details.weight_unit' => 'واحد وزن محموله باید با واحد پایه کالای انتخاب‌شده در Store یکسان باشد.',
+            ]);
+        }
+
+        if ($storeLotNumber !== '' && $product->tracking_mode !== 'lot') {
+            throw ValidationException::withMessages([
+                'details.store_lot_number' => 'شماره بچ فقط برای کالای دارای رهگیری بچ در Store مجاز است.',
             ]);
         }
 

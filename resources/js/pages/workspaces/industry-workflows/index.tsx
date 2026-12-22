@@ -430,7 +430,11 @@ function ItemCard({
                 <section className="mt-3 space-y-2 rounded-xl border border-dashed p-3" aria-label="تطبیق بچ با رهگیری انبار">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <p className="text-xs text-muted-foreground">تطبیق شناسه محموله با رهگیری انبار همین شعبه</p>
+                            <p className="text-xs text-muted-foreground">
+                                {item.recordType === 'material_lot'
+                                    ? 'تطبیق شماره بچ با رهگیری انبار همین شعبه'
+                                    : 'تطبیق شناسه محموله با رهگیری انبار همین شعبه'}
+                            </p>
                             <p className="mt-1 text-sm font-medium" dir="ltr">{item.linkedInventoryLot.lotNumber}</p>
                         </div>
                         <Badge variant={item.linkedInventoryLot.matched ? 'secondary' : 'outline'}>
@@ -439,45 +443,69 @@ function ItemCard({
                     </div>
                     {item.linkedInventoryLot.matched ? (
                         <>
-                            <div className="grid gap-3 sm:grid-cols-3">
-                                <div>
-                                    <p className="text-xs text-muted-foreground">مانده فیزیکی بچ</p>
-                                    <p className="mt-1 text-sm font-semibold tabular-nums">
-                                        {item.linkedInventoryLot.physicalRemaining} {item.linkedProduct?.unit ?? ''}
+                            {item.recordType === 'material_lot' ? (
+                                <>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">مانده فیزیکی بچ</p>
+                                            <p className="mt-1 text-sm font-semibold tabular-nums">
+                                                {item.linkedInventoryLot.physicalRemaining} {item.linkedProduct?.unit ?? ''}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">واحدهای رهگیری</p>
+                                            <p className="mt-1 text-sm font-semibold tabular-nums">
+                                                {item.linkedInventoryLot.traceUnitCount}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        این تطبیق فقط سابقه رهگیری همان بچ در همین شعبه را می‌خواند؛ مانده فیزیکی است، نه موجودی آزاد، و هیچ دریافت یا حرکت موجودی ایجاد نمی‌کند.
                                     </p>
-                                </div>
-                                <div>
-                                    <p className="text-xs text-muted-foreground">واحدهای رهگیری</p>
-                                    <p className="mt-1 text-sm font-semibold tabular-nums">
-                                        {item.linkedInventoryLot.traceUnitCount}
+                                </>
+                            ) : (
+                                <>
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">مانده فیزیکی بچ</p>
+                                            <p className="mt-1 text-sm font-semibold tabular-nums">
+                                                {item.linkedInventoryLot.physicalRemaining} {item.linkedProduct?.unit ?? ''}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">واحدهای رهگیری</p>
+                                            <p className="mt-1 text-sm font-semibold tabular-nums">
+                                                {item.linkedInventoryLot.traceUnitCount}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">باقی‌مانده منقضی</p>
+                                            <p className="mt-1 text-sm font-semibold tabular-nums">
+                                                {item.linkedInventoryLot.expiredRemaining} {item.linkedProduct?.unit ?? ''}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        تاریخ انقضای سوابق رهگیری: {item.linkedInventoryLot.earliestExpiry ?? '—'}
+                                        {item.linkedInventoryLot.latestExpiry !== item.linkedInventoryLot.earliestExpiry
+                                            ? ' تا ' + (item.linkedInventoryLot.latestExpiry ?? '—')
+                                            : ''}
                                     </p>
-                                </div>
-                                <div>
-                                    <p className="text-xs text-muted-foreground">باقی‌مانده منقضی</p>
-                                    <p className="mt-1 text-sm font-semibold tabular-nums">
-                                        {item.linkedInventoryLot.expiredRemaining} {item.linkedProduct?.unit ?? ''}
+                                    {item.linkedInventoryLot.expiredUnitCount > 0 && (
+                                        <p className="text-xs text-destructive" role="status">
+                                            {item.linkedInventoryLot.expiredUnitCount} واحد رهگیری دارای تاریخ انقضای گذشته است.
+                                        </p>
+                                    )}
+                                    {item.linkedInventoryLot.expiryMismatch && (
+                                        <p className="text-xs text-destructive" role="status">
+                                            تاریخ انقضای سوابق انبار با تاریخ ثبت‌شده در محموله یکسان نیست؛ پیش از عرضه مغایرت را بررسی کنید.
+                                        </p>
+                                    )}
+                                    <p className="text-xs text-muted-foreground">
+                                        این عدد مانده فیزیکی رهگیری است، نه موجودی آزاد؛ رزروها در این خلاصه کسر نشده‌اند و این تطبیق هیچ حرکت انبار ایجاد نمی‌کند.
                                     </p>
-                                </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                تاریخ انقضای سوابق رهگیری: {item.linkedInventoryLot.earliestExpiry ?? '—'}
-                                {item.linkedInventoryLot.latestExpiry !== item.linkedInventoryLot.earliestExpiry
-                                    ? ' تا ' + (item.linkedInventoryLot.latestExpiry ?? '—')
-                                    : ''}
-                            </p>
-                            {item.linkedInventoryLot.expiredUnitCount > 0 && (
-                                <p className="text-xs text-destructive" role="status">
-                                    {item.linkedInventoryLot.expiredUnitCount} واحد رهگیری دارای تاریخ انقضای گذشته است.
-                                </p>
+                                </>
                             )}
-                            {item.linkedInventoryLot.expiryMismatch && (
-                                <p className="text-xs text-destructive" role="status">
-                                    تاریخ انقضای سوابق انبار با تاریخ ثبت‌شده در محموله یکسان نیست؛ پیش از عرضه مغایرت را بررسی کنید.
-                                </p>
-                            )}
-                            <p className="text-xs text-muted-foreground">
-                                این عدد مانده فیزیکی رهگیری است، نه موجودی آزاد؛ رزروها در این خلاصه کسر نشده‌اند و این تطبیق هیچ حرکت انبار ایجاد نمی‌کند.
-                            </p>
                         </>
                     ) : (
                         <p className="text-xs text-muted-foreground">

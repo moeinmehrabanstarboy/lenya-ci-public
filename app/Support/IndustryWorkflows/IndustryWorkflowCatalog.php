@@ -456,6 +456,7 @@ final class IndustryWorkflowCatalog
                             'weigh_ticket_reference' => ['label' => 'شماره قبض باسکول', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'supplier_reference' => ['label' => 'شناسه تأمین‌کننده مجاز', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'store_sku' => ['label' => 'SKU کالای بازیافتی در Store', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'store_lot_number' => ['label' => 'شماره بچ در رهگیری انبار Store', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'supplier_code' => ['label' => 'کد تأمین‌کننده در Operations', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'settlement_reference' => ['label' => 'مرجع تسویه ثبت‌شده بیرونی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
                             'settled_on' => ['label' => 'تاریخ ثبت تسویه بیرونی', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
