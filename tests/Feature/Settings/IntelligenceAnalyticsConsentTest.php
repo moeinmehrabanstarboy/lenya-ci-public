@@ -157,6 +157,8 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             'name' => 'Export subject',
             'email' => 'export.subject@example.test',
         ]);
+        $personalTenant = app(ProvisionPersonalTenant::class)->execute($user);
+
         $tenant->users()->attach($user->getKey(), [
             'role' => 'member',
             'status' => 'inactive',
@@ -235,7 +237,7 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame(1, count($payload['tenant_memberships']));
         $this->assertSame('inactive', $payload['tenant_memberships'][0]['status']);
         $this->assertSame(1, count($payload['personal_tenant_ownerships']));
-        $this->assertSame($tenant->getKey(), $payload['personal_tenant_ownerships'][0]['id']);
+        $this->assertSame($personalTenant->getKey(), $payload['personal_tenant_ownerships'][0]['id']);
         $this->assertSame(1, count($payload['workspace_memberships']));
         $this->assertSame('active', $payload['workspace_memberships'][0]['status']);
         $this->assertSame(1, count($payload['branch_memberships']));
