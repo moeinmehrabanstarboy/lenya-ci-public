@@ -14,6 +14,7 @@ use App\Services\DataExchange\FinancialReceivablesExportAdapter;
 use App\Services\DataExchange\FinancialExchangeRatesExportAdapter;
 use App\Services\DataExchange\FinancialChequesExportAdapter;
 use App\Services\DataExchange\FinancialBankTransactionsExportAdapter;
+use App\Services\DataExchange\FinancialBankReconciliationRunsExportAdapter;
 use App\Services\DataExchange\FinancialExchangeRateImportAdapter;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
@@ -124,6 +125,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(FinancialExchangeRatesExportAdapter::class),
                 $app->make(FinancialChequesExportAdapter::class),
                 $app->make(FinancialBankTransactionsExportAdapter::class),
+                $app->make(FinancialBankReconciliationRunsExportAdapter::class),
                 $app->make(CostCentersExportAdapter::class),
                 $app->make(PartyExportAdapter::class),
                 $app->make(ProductExportAdapter::class),
