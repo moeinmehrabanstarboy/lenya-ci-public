@@ -1315,8 +1315,7 @@ export default function OperationsLivePage({
             'inventory.transfer.unit_id': values.transfer_unit_id ?? '',
             'inventory.transfer.from_warehouse_id':
                 values.from_warehouse_id ?? '',
-            'inventory.transfer.to_warehouse_id':
-                values.to_warehouse_id ?? '',
+            'inventory.transfer.to_warehouse_id': values.to_warehouse_id ?? '',
             'inventory.transfer.quantity': values.transfer_quantity ?? '',
             'inventory.transfer.reason': values.transfer_reason ?? '',
             'inventory.stocktake.warehouse_id':
@@ -1333,10 +1332,7 @@ export default function OperationsLivePage({
                         `inventory.stocktake.items.${index}.counted_quantity`,
                         line.counted_quantity,
                     ],
-                    [
-                        `inventory.stocktake.items.${index}.note`,
-                        line.note,
-                    ],
+                    [`inventory.stocktake.items.${index}.note`, line.note],
                 ]),
             ),
         }),
@@ -1663,7 +1659,13 @@ export default function OperationsLivePage({
         });
 
         return schema;
-    }, [editingProductId, values.opening_valuation, values.opening_unit_cost, canManage, stocktakeLines.length]);
+    }, [
+        editingProductId,
+        values.opening_valuation,
+        values.opening_unit_cost,
+        canManage,
+        stocktakeLines.length,
+    ]);
 
     const operationsValidation = useSmartFormValidation(
         operationsValidationValues,
