@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
 import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
     formatLocaleDateTime,
     localeDirection,
@@ -108,7 +109,13 @@ export default function AnnouncementsIndex({
             { announcement_ids: announcementIds },
             {
                 preserveScroll: true,
-                onSuccess: () => clear(),
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.announcement.bulk_mark_read',
+                    );
+                    clear();
+                },
                 onFinish: () => setBulkProcessing(false),
             },
         );
