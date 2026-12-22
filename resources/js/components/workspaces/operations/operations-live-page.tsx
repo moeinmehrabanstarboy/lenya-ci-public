@@ -1634,6 +1634,7 @@ export default function OperationsLivePage({
                 required: true,
                 minItems: 1,
                 maxItems: 100,
+                uniqueBy: 'product_id',
             },
         };
 
