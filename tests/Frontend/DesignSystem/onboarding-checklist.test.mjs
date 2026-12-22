@@ -49,6 +49,12 @@ void test('checklist progress is accessible, reversible and account-persisted', 
     assert.match(checklist, /translate\(locale, step\.titleKey\)/);
     assert.match(checklist, /aria-valuenow=\{progress\}/);
     assert.match(checklist, /aria-live="polite"/);
+    assert.match(
+        checklist,
+        /lastServerStatusesSignature\.current === serverStatusesSignature/,
+    );
+    assert.match(checklist, /pendingStep !== null/);
+    assert.match(checklist, /EMPTY_STEP_STATUS/);
     assert.match(checklist, /X-CSRF-TOKEN/);
     assert.match(checklist, /fetch\(\s*'\/settings\/preferences\/onboarding'/);
     assert.match(checklist, /updateStep\(step\.id, 'skipped'\)/);
