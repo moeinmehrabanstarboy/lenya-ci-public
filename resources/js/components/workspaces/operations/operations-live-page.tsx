@@ -1281,8 +1281,7 @@ export default function OperationsLivePage({
             'catalog.unit.ucum_code': values.unit_ucum_code ?? '',
             'catalog.unit.description': values.unit_description ?? '',
             'catalog.unit.factor_to_base': values.unit_factor_to_base ?? '',
-            'catalog.conversion.product_id':
-                values.conversion_product_id ?? '',
+            'catalog.conversion.product_id': values.conversion_product_id ?? '',
             'catalog.conversion.from_unit_id':
                 values.conversion_from_unit_id ?? '',
             'catalog.conversion.purpose':
@@ -1298,10 +1297,8 @@ export default function OperationsLivePage({
             'catalog.product.type': values.type ?? 'product',
             'catalog.product.unit_id': values.unit_id ?? '',
             'catalog.product.category_id': values.category_id ?? '',
-            'catalog.product.track_inventory':
-                values.track_inventory ?? '1',
-            'catalog.product.expected_revision':
-                values.expected_revision ?? '',
+            'catalog.product.track_inventory': values.track_inventory ?? '1',
+            'catalog.product.expected_revision': values.expected_revision ?? '',
         }),
         [values, defaultPartyType],
     );
@@ -1482,9 +1479,11 @@ export default function OperationsLivePage({
         locale,
     );
 
-    const operationFieldError = (key: string, serverKey: string): string | undefined =>
-        operationServerErrors[serverKey] ??
-        operationsValidation.errors[key];
+    const operationFieldError = (
+        key: string,
+        serverKey: string,
+    ): string | undefined =>
+        operationServerErrors[serverKey] ?? operationsValidation.errors[key];
 
     const clearOperationFieldError = (key: string, serverKey: string): void => {
         operationsValidation.clearFieldError(key);
