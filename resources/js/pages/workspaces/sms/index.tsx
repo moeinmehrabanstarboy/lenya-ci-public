@@ -41,6 +41,7 @@ type DeliveryCategoryAnalytics = {
     total: number;
     delivered: number;
     failed: number;
+    unknown: number;
     pending: number;
 };
 type Props = {
@@ -56,7 +57,7 @@ type Props = {
     messages: Message[];
     consentParties: Party[];
     consents: Consent[];
-    summary: { queued: number; sent: number; failed: number };
+    summary: { queued: number; sent: number; failed: number; unknown: number };
     analytics: { deliveryByCategory: DeliveryCategoryAnalytics[] };
     environmentProviderConfigured: boolean;
     flash?: { success?: string };
@@ -69,6 +70,7 @@ const statusLabel: Record<string, string> = {
     sent: 'ارسال‌شده',
     delivered: 'تحویل‌شده',
     failed: 'ناموفق',
+    unknown: 'نتیجه نامشخص؛ بررسی وضعیت در Provider لازم است',
 };
 
 function SmsTemplateCard({
@@ -348,7 +350,7 @@ export default function SmsIndex({
                         تکمیل Secretها غیرفعال است.
                     </p>
                 ) : null}
-                <section className="grid gap-3 sm:grid-cols-3">
+                <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <article className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">در صف</p>
                         <p className="mt-2 text-2xl font-semibold">
@@ -367,6 +369,15 @@ export default function SmsIndex({
                         <p className="text-sm text-muted-foreground">ناموفق</p>
                         <p className="mt-2 text-2xl font-semibold">
                             {summary.failed}
+                        </p>
+                    </article>
+                    <article className="rounded-xl border border-amber-500/40 p-4">
+                        <p className="text-sm text-muted-foreground">نتیجه نامشخص</p>
+                        <p className="mt-2 text-2xl font-semibold tabular-nums">
+                            {summary.unknown}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            پیش از ارسال دوباره، وضعیت را در پنل Provider بررسی کنید.
                         </p>
                     </article>
                 </section>
@@ -396,6 +407,9 @@ export default function SmsIndex({
                                             ناموفق
                                         </th>
                                         <th className="px-3 py-2 font-medium">
+                                            نتیجه نامشخص
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
                                             در انتظار
                                         </th>
                                     </tr>
@@ -421,6 +435,11 @@ export default function SmsIndex({
                                             <td className="px-3 py-2 tabular-nums">
                                                 {Number(
                                                     row.failed,
+                                                ).toLocaleString('fa-IR')}
+                                            </td>
+                                            <td className="px-3 py-2 tabular-nums">
+                                                {Number(
+                                                    row.unknown,
                                                 ).toLocaleString('fa-IR')}
                                             </td>
                                             <td className="px-3 py-2 tabular-nums">
