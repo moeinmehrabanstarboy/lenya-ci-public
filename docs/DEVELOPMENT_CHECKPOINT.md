@@ -6549,3 +6549,30 @@ Six tests were added for:
 - Account retention policy intentionally makes no jurisdiction-specific legal claim and implements no automatic purge/anonymization. Shared Tenant/Workspace/branch history remains protected; blockers are rechecked before any user-confirmed account deletion.
 - No changes, commits, rebases or merges were made to `main`, `development`, or other feature branches. All code and documents above are committed only to this isolated feature branch.
 - Continue from `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`; finish the remaining API/controller/Policy and Workspace lifecycle audit, then run consolidated tests and CI at the final stage. Do not merge without separate explicit authorization.
+
+
+---
+
+## Identity Governance continuation — 2026-12-22
+
+Active work remains isolated to `feature/lenya-identity-access-governance-v3`. Latest implementation head observed before this checkpoint append: `89ed053883f6783aed45238e250f2d134b2282d3`. Branch comparison at that point: 60 ahead / 33 behind latest `development`, common ancestor `a50956cdab1f863565b49ed3437b8df97d8f3d15`. Do not rebase or merge to catch up.
+
+Additional work on the feature branch after the earlier Identity Governance entry:
+- Hardened API token authentication against disabled owners and suspended Tenant memberships.
+- Hardened invitation creation/acceptance against disabled accounts, suspended Tenant membership, and silent reactivation through invitation acceptance.
+- Enforced delegated permission ceilings for member addition, role promotion/reactivation, invitation issuance, custom-role creation/edit/copy.
+- Hardened AI workflow, action, and tool authorization for enabled accounts, active Tenant/Workspace memberships and archived Workspaces.
+- Required active personal Tenant ownership for Personal Finance entitlement and active Tenant membership for shared business Financial Account authorization.
+- Hardened Workspace restoration to require an enabled account and active Tenant-owner membership.
+- Added 24 focused Feature tests across Workspace roles, ownership transfer, account deletion review, public API tokens, invitations, Workspace restore, AI workflow authorization, subscription entitlements and financial-account authorization.
+- Expanded `docs/security/identity-route-permission-matrix.md` to cover Tenant membership, invitations, Workspace lifecycle, API tokens, AI actions/workflows, and integration authorization boundaries.
+- Added a continuation entry to `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
+
+Verification at this checkpoint:
+- The 24 added tests have not been run locally.
+- For feature commit `89ed053883f6783aed45238e250f2d134b2282d3`, GitHub Actions `security-audit` completed successfully; `tests` remained pending with no jobs yet; `operations-mysql` had a MySQL job in progress. No passing test/MySQL result is claimed.
+- Route registry generation, full Route/Policy coverage, static analysis, frontend typecheck/build, migration verification, browser/accessibility checks and final full regression suite remain pending.
+- Data retention is conservative: no automated anonymization, shared-data purge or irreversible cleanup has been implemented.
+- `main`, `development`, and all other feature branches remain untouched by this mission. No merge, rebase, cherry-pick, PR merge or force push was performed.
+
+Next action: finish review of Data Import/Export/Webhook background-job authorization and revalidation, then consolidate implementation. Run the full verification suite only at the final stage and update the identity checkpoint with exact results. This feature branch must remain independent until Moein explicitly authorizes integration.
