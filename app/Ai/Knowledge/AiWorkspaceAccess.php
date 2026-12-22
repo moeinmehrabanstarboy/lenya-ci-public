@@ -27,47 +27,62 @@ final class AiWorkspaceAccess
             throw new AuthorizationException('An active Tenant and Workspace are required.');
         }
 
+        $inTransaction = DB::transactionLevel() > 0;
+
+        // Workspace lifecycle mutations lock the Workspace before actor and
+        // membership rows. Use the same order so access checks cannot deadlock
+        // with archive/restore and can hold authority stable through a write.
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenantId)
+            ->whereKey($workspaceId);
+
+        if ($inTransaction) {
+            $workspaceQuery->lockForUpdate();
+        }
+
+        $workspace = $workspaceQuery->first();
+
+        if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw new AuthorizationException('The active Workspace is unavailable.');
+        }
+
         $accountQuery = DB::table('users')
             ->where('id', $user->getKey());
 
-        // Keep the account row stable during knowledge writes so a concurrent
-        // account suspension cannot race a document or memory mutation.
-        if (DB::transactionLevel() > 0) {
+        if ($inTransaction) {
             $accountQuery->lockForUpdate();
         }
 
         $account = $accountQuery->first(['disabled_at']);
-        $accountIsEnabled = $account !== null && $account->disabled_at === null;
 
-        if (! $accountIsEnabled) {
+        if ($account === null || $account->disabled_at !== null) {
             throw new AuthorizationException('Disabled accounts cannot access AI Workspace knowledge.');
         }
 
-        $workspace = Workspace::query()
-            ->where('tenant_id', $tenantId)
-            ->whereKey($workspaceId)
-            ->first();
-
-        if (! $workspace || $workspace->isArchived()) {
-            throw new AuthorizationException('The active Workspace is unavailable.');
-        }
-
-        $tenantMember = DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
 
-        if (! $tenantMember) {
+        if ($inTransaction) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+
+        if (! $tenantMembershipQuery->first(['user_id'])) {
             throw new AuthorizationException('An active Tenant membership is required.');
         }
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+
+        if ($inTransaction) {
+            $membershipQuery->lockForUpdate();
+        }
+
+        $membership = $membershipQuery->first(['role']);
 
         if (
             ! $membership
@@ -107,12 +122,17 @@ final class AiWorkspaceAccess
             return null;
         }
 
-        $role = DB::table('workspace_user')
+        $roleQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->value('role');
+            ->where('status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $roleQuery->lockForUpdate();
+        }
+
+        $role = $roleQuery->value('role');
 
         return is_string($role) ? $role : null;
     }
