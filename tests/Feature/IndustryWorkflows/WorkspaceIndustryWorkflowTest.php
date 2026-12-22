@@ -1633,6 +1633,37 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotNull($storeOnlyStopRow);
         $this->assertNotNull($storeOnlyStopRow['deliveryLines']);
         $this->assertNull($storeOnlyStopRow['collectionSummary']);
+
+        $financeOnlyRole = 'distribution.finance.view.only';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $financeOnlyRole,
+            'name' => 'مشاهده مالی بدون دسترسی سفارش',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'finance.view',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $financeOnlyRole, 'updated_at' => now()]);
+
+        $financeOnlyPage = $service->pageData($workspace, $branch, $owner);
+        $financeOnlyStopRow = collect($financeOnlyPage['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNotNull($financeOnlyStopRow);
+        $this->assertNull($financeOnlyStopRow['deliveryLines']);
+        $this->assertNull($financeOnlyStopRow['collectionSummary']);
+        $this->assertFalse(collect($financeOnlyStopRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'order_reference',
+        ));
     }
 
     public function test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch(): void
