@@ -3240,3 +3240,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Implementation `1b06e1aa535bd8690a8d45cba7d4f2edb286d328`; test commits `2f1a96a9cdb70f52b585e4ad4d0b6d912edfb479`, `23941cd03aaac2e097c41f41193b71a7383e6877`, `b8ab18de6f76422c006c29fdcf8dcce97eb75870`; acceptance/roadmap/gap docs `cf95a6a287fa9be3fe370aa5df437feeff16e661`, `40d5c0e46928aa5eeb18e8346ad5e45ef4477a9c`, `1342d6e94d6bc832f96eeba32d9d3b0cfb705cd5`.
 - No PHPUnit/Pint/static/frontend/MySQL/security/browser/WAMP validation was run; consolidated validation remains pending until implementation closure.
 - `development` and `main` untouched. PR #174 remains Draft/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack continuation — Distribution line fulfilment CSV — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`; source HEAD before checkpoint append: \`510a15baf5537ac828d0a67c1e14519d7aff3166\`.
+- Protected refs: \`development\` = \`86aa3762671f5a6b6a9c64f0f5db4cb92c188773\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither changed. Comparison: 1,329 ahead / 2,554 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains Draft/open/unmerged.
+- Added branch-scoped per-order-line fulfilment CSV for Distribution, protected by \`store.view\`, 5,000-row cap, formula-safe output, private/no-store/nosniff headers. It exports base-unit ordered, per-stop and cumulative delivered, Sales returned and remaining quantities, but no customer/driver or financial details.
+- Tightened delivery line schema so composite foreign key requires matching Tenant/Workspace/Branch and parent stop. UI link appears only for Store-visible Distribution reports.
+- Regression coverage authored for the CSV, branch isolation, and Store permission denial; tests were not run. No formatter/static/frontend/DB/security/browser/WAMP checks were executed; final validation remains deferred.
+- Updated Industry Workflow domain spec, feature-gap, roadmap and acceptance docs. Detailed changed files are in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- A concurrent sports attendance increment is also at the latest branch HEAD and must be reviewed before further edits. Next: continue safe remaining Industry Pack/reporting work; keep actual payment collection separate until receipt/cash-shift contracts are verified.
+- \`development\` and \`main\` untouched; PR #174 not merged.
