@@ -15,7 +15,8 @@ class EnsureGrowthPlatformAdmin
         private readonly PlatformAdminAuthorization $platformAdmins,
     ) {}
 
-    public function handle(Request $request, Closure $next): Response {
+    public function handle(Request $request, Closure $next): Response
+    {
         $user = $request->user();
 
         try {
