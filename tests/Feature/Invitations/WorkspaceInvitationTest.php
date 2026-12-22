@@ -176,6 +176,8 @@ class WorkspaceInvitationTest extends TestCase
         // ceiling, even though today's curated catalog no longer offers it.
         $realPermissions = new WorkspacePermission;
         $permissionResolver = \Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver->shouldReceive('permissionsFromLockedCustomRole')
+            ->andReturn(['workspace.view', 'members.manage', 'subscription.manage']);
         $permissionResolver->shouldReceive('permissionsFor')
             ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
                 $roleKey,
