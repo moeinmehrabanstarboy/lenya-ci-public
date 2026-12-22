@@ -572,7 +572,10 @@ class SharedOperationsController extends Controller
 
     public function closeShift(Request $request, int $workspace, int $shift): RedirectResponse
     {
-        $data = $request->validate(['closing_amount' => ['required', 'numeric', 'gte:0', 'decimal:0,4']]);
+        $data = $request->validate([
+            'closing_amount' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'discrepancy_reason' => ['nullable', 'string', 'max:500'],
+        ]);
         $this->operations->closeShift($workspace, $shift, $request->user(), $data);
 
         return back()->with('success', 'شیفت صندوق بسته شد.');
