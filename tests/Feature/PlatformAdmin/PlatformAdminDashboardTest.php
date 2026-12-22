@@ -27,6 +27,9 @@ class PlatformAdminDashboardTest extends TestCase
                 ->where('overview.users.total', 2)
                 ->where('overview.users.new_this_week', 2)
                 ->where('overview.platform_admins', 1)
+                ->has('overview.payments')
+                ->where('overview.payments.pending_older_than_30m', 0)
+                ->where('overview.payments.refund_review', 0)
                 ->has('recentUsers', 2)
                 ->has('recentWorkspaces'));
     }
