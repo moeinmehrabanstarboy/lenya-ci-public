@@ -403,7 +403,7 @@ export default function FinancialPayablesPage() {
                     <CardHeader>
                         <CardTitle>گزارش سنی بدهی‌ها</CardTitle>
                         <CardDescription>
-                            مانده‌های باز به تاریخ {formatPersianDate(props.agingSummary.asOf)}؛ جمع مبالغ تبدیل‌شده فقط بر اساس نرخ ثبت‌شده در اسناد و پرداخت‌هاست.
+                            مانده‌های باز به تاریخ {formatPersianDate(props.agingSummary.asOf)}؛ ارزش مبنای هر مانده با نرخ تاریخی همان سند محاسبه می‌شود و اختلاف نرخ پرداخت از اصل بدهی جداست.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
