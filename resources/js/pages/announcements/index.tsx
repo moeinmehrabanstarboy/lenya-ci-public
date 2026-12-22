@@ -57,7 +57,8 @@ export default function AnnouncementsIndex({
     setupRequired = false,
     bulkResult,
 }: Props) {
-    const localePreference = usePage<Props & { locale?: string }>().props.locale;
+    const localePreference = usePage<Props & { locale?: string }>().props
+        .locale;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const numberFormatter = new Intl.NumberFormat(
@@ -80,11 +81,7 @@ export default function AnnouncementsIndex({
         number | null
     >(null);
     const [readActionStatus, setReadActionStatus] = useState<
-        | 'single-success'
-        | 'single-error'
-        | 'all-success'
-        | 'all-error'
-        | null
+        'single-success' | 'single-error' | 'all-success' | 'all-error' | null
     >(null);
     const unreadAnnouncementIds = inbox.data
         .filter((item) => item.read_at === null)
@@ -307,7 +304,6 @@ export default function AnnouncementsIndex({
                     </div>
                 </section>
 
-
                 {!setupRequired && unreadAnnouncementIds.length > 0 ? (
                     <BulkActionToolbar
                         selectedCount={selectedCount}
@@ -479,15 +475,22 @@ export default function AnnouncementsIndex({
                                 >
                                     <div className="flex items-start gap-3">
                                         <Checkbox
-                                            checked={selectedIds.includes(item.id)}
+                                            checked={selectedIds.includes(
+                                                item.id,
+                                            )}
                                             disabled={
                                                 !unread ||
                                                 (selectionLimitReached &&
-                                                    !selectedIds.includes(item.id)) ||
+                                                    !selectedIds.includes(
+                                                        item.id,
+                                                    )) ||
                                                 bulkProcessing
                                             }
                                             onCheckedChange={(checked) =>
-                                                toggle(item.id, checked === true)
+                                                toggle(
+                                                    item.id,
+                                                    checked === true,
+                                                )
                                             }
                                             aria-label={translate(
                                                 locale,
@@ -545,13 +548,17 @@ export default function AnnouncementsIndex({
                                                 className="shrink-0 gap-1.5"
                                                 disabled={
                                                     markingAllRead ||
-                                                    markingAnnouncementId !== null ||
+                                                    markingAnnouncementId !==
+                                                        null ||
                                                     bulkProcessing
                                                 }
                                                 aria-busy={
-                                                    markingAnnouncementId === item.id
+                                                    markingAnnouncementId ===
+                                                    item.id
                                                 }
-                                                onClick={() => markAnnouncementRead(item)}
+                                                onClick={() =>
+                                                    markAnnouncementRead(item)
+                                                }
                                             >
                                                 <CheckCheck className="size-4" />
                                                 <span className="hidden sm:inline">
