@@ -1118,6 +1118,9 @@ export default function OperationsLivePage({
     const [cashServerErrors, setCashServerErrors] = useState<
         Record<string, string>
     >({});
+    const [operationServerErrors, setOperationServerErrors] = useState<
+        Record<string, string>
+    >({});
     const [guideTarget, setGuideTarget] =
         useState<OperationsGuideTarget | null>(null);
     const [guideOpen, setGuideOpen] = useState(false);
@@ -1258,6 +1261,279 @@ export default function OperationsLivePage({
         cashValidationSchema,
         locale,
     );
+
+    const operationsValidationValues = useMemo(
+        () => ({
+            'party.create.name': values.name ?? '',
+            'party.create.type': values.type ?? defaultPartyType,
+            'party.create.phone': values.phone ?? '',
+            'party.create.email': values.email ?? '',
+            'party.edit.name': values.edit_party_name ?? '',
+            'party.edit.type': values.edit_party_type ?? defaultPartyType,
+            'party.edit.phone': values.edit_party_phone ?? '',
+            'party.edit.email': values.edit_party_email ?? '',
+            'party.edit.expected_revision': values.edit_party_revision ?? '',
+            'party.edit.idempotency_key':
+                values.edit_party_idempotency_key ?? '',
+            'catalog.unit.name': values.unit_name ?? '',
+            'catalog.unit.symbol': values.unit_symbol ?? '',
+            'catalog.unit.category': values.unit_category ?? 'custom',
+            'catalog.unit.ucum_code': values.unit_ucum_code ?? '',
+            'catalog.unit.description': values.unit_description ?? '',
+            'catalog.unit.factor_to_base': values.unit_factor_to_base ?? '',
+            'catalog.conversion.product_id':
+                values.conversion_product_id ?? '',
+            'catalog.conversion.from_unit_id':
+                values.conversion_from_unit_id ?? '',
+            'catalog.conversion.purpose':
+                values.conversion_purpose ?? 'purchase',
+            'catalog.conversion.factor': values.conversion_factor ?? '',
+            'catalog.category.name': values.category_name ?? '',
+            'catalog.product.barcode': values.barcode ?? '',
+            'catalog.product.name': values.name ?? '',
+            'catalog.product.description': values.description ?? '',
+            'catalog.product.attributes': Object.values(
+                parseAttributes(values.attributes_text ?? ''),
+            ),
+            'catalog.product.type': values.type ?? 'product',
+            'catalog.product.unit_id': values.unit_id ?? '',
+            'catalog.product.category_id': values.category_id ?? '',
+            'catalog.product.track_inventory':
+                values.track_inventory ?? '1',
+            'catalog.product.expected_revision':
+                values.expected_revision ?? '',
+        }),
+        [values, defaultPartyType],
+    );
+
+    const operationsValidationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, unknown>> = {
+            'party.create.name': {
+                label: 'نام طرف تجاری',
+                required: true,
+                maxLength: 180,
+            },
+            'party.create.type': {
+                label: 'نوع طرف تجاری',
+                required: true,
+                minLength: 2,
+                maxLength: 8,
+            },
+            'party.create.phone': {
+                label: 'تلفن',
+                maxLength: 40,
+            },
+            'party.create.email': {
+                label: 'ایمیل',
+                type: 'email',
+                maxLength: 190,
+            },
+            'party.edit.name': {
+                label: 'نام طرف تجاری',
+                required: true,
+                maxLength: 180,
+            },
+            'party.edit.type': {
+                label: 'نوع طرف تجاری',
+                required: true,
+                minLength: 2,
+                maxLength: 8,
+            },
+            'party.edit.phone': {
+                label: 'تلفن',
+                maxLength: 40,
+            },
+            'party.edit.email': {
+                label: 'ایمیل',
+                type: 'email',
+                maxLength: 190,
+            },
+            'party.edit.expected_revision': {
+                label: 'نسخه رکورد',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'party.edit.idempotency_key': {
+                label: 'شناسه جلوگیری از ثبت تکراری',
+                required: true,
+                minLength: 16,
+                maxLength: 100,
+            },
+            'catalog.unit.name': {
+                label: 'عنوان واحد',
+                required: true,
+                maxLength: 32,
+            },
+            'catalog.unit.symbol': {
+                label: 'نماد واحد',
+                maxLength: 24,
+            },
+            'catalog.unit.category': {
+                label: 'بُعد واحد',
+                required: true,
+                minLength: 4,
+                maxLength: 9,
+            },
+            'catalog.unit.ucum_code': {
+                label: 'کد UCUM',
+                maxLength: 32,
+            },
+            'catalog.unit.description': {
+                label: 'توضیحات واحد',
+                maxLength: 1000,
+            },
+            'catalog.unit.factor_to_base': {
+                label: 'ضریب تبدیل به واحد پایه',
+                type: 'number',
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            'catalog.conversion.product_id': {
+                label: 'کالا',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'catalog.conversion.from_unit_id': {
+                label: 'واحد مبدأ',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'catalog.conversion.purpose': {
+                label: 'کاربرد ضریب تبدیل',
+                required: true,
+                minLength: 3,
+                maxLength: 10,
+            },
+            'catalog.conversion.factor': {
+                label: 'ضریب تبدیل',
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            'catalog.category.name': {
+                label: 'نام دسته‌بندی',
+                required: true,
+                maxLength: 120,
+            },
+            'catalog.product.barcode': {
+                label: 'بارکد',
+                maxLength: 100,
+            },
+            'catalog.product.name': {
+                label: 'نام کالا یا خدمت',
+                required: true,
+                maxLength: 180,
+            },
+            'catalog.product.description': {
+                label: 'توضیحات کالا یا خدمت',
+                maxLength: 5000,
+            },
+            'catalog.product.attributes': {
+                label: 'ویژگی‌های کالا',
+                maxItems: 20,
+            },
+            'catalog.product.type': {
+                label: 'نوع قلم',
+                required: true,
+                minLength: 7,
+                maxLength: 7,
+            },
+            'catalog.product.unit_id': {
+                label: 'واحد پایه موجودی',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'catalog.product.category_id': {
+                label: 'دسته‌بندی',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            'catalog.product.track_inventory': {
+                label: 'کنترل موجودی',
+                required: true,
+                minLength: 1,
+                maxLength: 1,
+            },
+            'catalog.product.expected_revision': {
+                label: 'نسخه رکورد کالا',
+                type: 'number',
+                integer: true,
+                required: Boolean(editingProductId),
+                min: 1,
+            },
+        };
+
+        return schema;
+    }, [editingProductId]);
+
+    const operationsValidation = useSmartFormValidation(
+        operationsValidationValues,
+        operationsValidationSchema,
+        locale,
+    );
+
+    const operationFieldError = (key: string, serverKey: string): string | undefined =>
+        operationServerErrors[serverKey] ??
+        operationsValidation.errors[key];
+
+    const clearOperationFieldError = (key: string, serverKey: string): void => {
+        operationsValidation.clearFieldError(key);
+        setOperationServerErrors((current) => {
+            if (!(serverKey in current)) return current;
+            const next = { ...current };
+            delete next[serverKey];
+            return next;
+        });
+    };
+
+    const focusOperationFormError = (formId: string): void => {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    `#${formId} [aria-invalid="true"]:not([disabled])`,
+                )
+                ?.focus();
+        });
+    };
+
+    const submitOperationsValidated =
+        (
+            formId: string,
+            fieldKeys: string[],
+            path: string,
+            build: () => OperationPayload,
+            method: 'post' | 'patch' = 'post',
+            clearDrafts = true,
+            afterSuccess?: () => void,
+        ) =>
+        (event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            if (processingRef.current) return;
+
+            const valid = fieldKeys
+                .map((field) => operationsValidation.validateField(field))
+                .every(Boolean);
+
+            if (!valid) {
+                setFeedbackType('alert');
+                setFeedback(translate(locale, 'forms.validation.summary'));
+                focusOperationFormError(formId);
+                return;
+            }
+
+            setOperationServerErrors({});
+            send(path, build(), method, clearDrafts, afterSuccess);
+        };
 
     const cashFieldError = (
         key: string,
@@ -1428,6 +1704,7 @@ export default function OperationsLivePage({
             onSuccess: () => {
                 setFeedbackType('status');
                 setFeedback('عملیات با موفقیت ثبت شد.');
+                setOperationServerErrors({});
                 if (section === 'cash-register') setCashServerErrors({});
                 if (clearDrafts) {
                     setValues({});
@@ -1446,6 +1723,7 @@ export default function OperationsLivePage({
                 afterSuccess?.();
             },
             onError: (errors: Record<string, string>) => {
+                setOperationServerErrors(errors);
                 if (section === 'cash-register') {
                     setCashServerErrors(errors);
                 }
