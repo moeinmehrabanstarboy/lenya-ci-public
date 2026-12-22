@@ -85,13 +85,14 @@ class TransferWorkspaceOwnership
                 ]);
             }
 
-            $targetBelongsToTenant = DB::table('tenant_user')
+            $targetTenantMembership = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $newOwner->getKey())
                 ->where('status', 'active')
-                ->exists();
+                ->lockForUpdate()
+                ->first(['user_id']);
 
-            if (! $targetBelongsToTenant) {
+            if (! $targetTenantMembership) {
                 throw ValidationException::withMessages([
                     'owner' => 'مالک جدید باید عضو فعال همین حساب باشد.',
                 ]);
