@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `9b98f12a2d5e888f8736f2f942d9474616d8b3eb`
-- Current observed `development` HEAD: `c1f53e1fc1af25ea70e70797c07748381360e1bd
+- Latest implementation commit before this checkpoint update: `8cbd00ce2a8d4aecc22024ef306da45fa21799f5`
+- Current observed `development` HEAD: `28963ffd8bde9b7f43364c3dcbbdc990180eed5b`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 527 / behind 491; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 540 / behind 494; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 60% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting, fixed-asset register import/export and opening balance import/export implemented; opening balances create balanced audited journals with stable reference idempotency; full reconciliation, legacy conversion and statutory reporting remain |
+| Financial platform | 61% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting, fixed-asset register import/export, opening balance import/export and privacy-safe financial account directory import/export implemented; opening balances create balanced audited journals with stable reference idempotency; full reconciliation, legacy conversion and statutory reporting remain |
 | Commercial operations | 36% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; remaining sales/purchase reconciliation and concurrency coverage remain |
-| External integrations | 59% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque/bank/reconciliation/fixed-asset imports/exports and opening-balance exchange implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace/provider delivery verification is claimed |
+| External integrations | 60% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque/bank/reconciliation/fixed-asset/financial-account imports/exports and opening-balance exchange implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace/provider delivery verification is claimed |
 | Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1451,3 +1451,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before the checkpoint update was `c8de984e68cd9131b0f120d1542d994de234d383`; latest implementation/test commit was `9b98f12a2d5e888f8736f2f942d9474616d8b3eb`. Current observed `development` HEAD was `c1f53e1fc1af25ea70e70797c07748381360e1bd`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 527 ahead / 491 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue cheque/bank reconciliation completeness, procurement/operations lifecycle edges, integration recovery and platform subscription/backup/retention gaps before final consolidated tests and explicit merge-readiness decision.
+
+
+## Financial account directory Data Exchange import and export — 2026-12-22
+
+- Added `FinancialAccountImportAdapter` and `FinancialAccountsExportAdapter` under resource key `financial_accounts`, registered through the shared ImportAdapterRegistry and ExportAdapterRegistry.
+- Import requires `finance.manage` in addition to the generic Data Exchange `operations.manage` permission. It accepts only account display name, account type (`cash`, `bank`, `wallet`, `other`), three-letter currency and optional active branch code. Account creation reuses `CreateFinancialAccount`, preserving Workspace/branch authorization, Chart of Accounts mapping and audit evidence.
+- Duplicate identity is case-insensitive name + type + currency + branch scope, rechecked after locking the Workspace at apply time. `skip` preserves the existing record; `update`/`reject` do not overwrite an existing account. A branch deactivated after Dry Run is rejected.
+- Import intentionally excludes account numbers, bank reference hints, institution names, personal-workspace account IDs and `shared_account_id`; it never auto-links a business account to a personal account. Shared-account identity remains an explicit finance workflow.
+- Export requires `finance.view`, is tenant/workspace/branch scoped, and includes only account display name, type, currency, branch labels, active status, boolean shared-identity marker and creation time. Internal account IDs, shared_account_id, institution name, reference hint and account-number data are not selected or exported. Filters include currency, active/inactive status, creation date, branch and server-side search.
+- Added `tests/Feature/DataExchange/FinancialAccountsDataExchangeTest.php` for chart mapping and audit, duplicate recheck, update/reject semantics, invalid values, deactivated-branch protection, branch-scoped export, private bank-reference omission, persisted filters and invalid status/currency rejection. Added `docs/integrations/financial-account-import-export.md`.
+- Files changed: `app/Services/DataExchange/FinancialAccountImportAdapter.php`, `app/Services/DataExchange/FinancialAccountsExportAdapter.php`, `app/Providers/AppServiceProvider.php`, `app/Services/DataExchange/ImportAdapterRegistry.php`, `app/Services/DataExchange/DataExportService.php`, `resources/js/pages/workspaces/data-exchange/index.tsx`, `tests/Feature/DataExchange/FinancialAccountsDataExchangeTest.php`, and `docs/integrations/financial-account-import-export.md`.
+- Source-level verification confirmed adapter registration, exactly one Import catalog label, finance.manage filtering via PermissionAwareImportAdapter and DataImportService, finance.view export gate, tenant/workspace/branch predicates, date/currency/status handling, exclusion of internal/bank reference fields and regression definitions. PHPUnit/Pest, PHP lint, migrations, frontend TypeScript/build, browser validation and CI were not run; they remain deferred to the final consolidated validation phase.
+- At this checkpoint, feature HEAD before the checkpoint update was `8cbd00ce2a8d4aecc22024ef306da45fa21799f5`; latest implementation/test commit was `8cbd00ce2a8d4aecc22024ef306da45fa21799f5`. Current observed `development` HEAD was `28963ffd8bde9b7f43364c3dcbbdc990180eed5b`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 540 ahead / 494 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue cheque/bank reconciliation completeness, financial lifecycle/reporting edge cases, remaining commercial approvals/returns, integration recovery and platform subscription/backup/retention gaps before final validation and explicit merge-readiness decision.
