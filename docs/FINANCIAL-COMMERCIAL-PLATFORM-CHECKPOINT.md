@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `d8a0fe63d7c8448fe8a4bb3fe0ce64645fc46a8a`
-- Current observed `development` HEAD: `59b61fcf7a35dbc86ad57e7b36f9bbbfa68faae8`
+- Latest implementation commit before this checkpoint update: `6c6fb7ed2d54cf92d7d24cf440fab69529deb732`
+- Current observed `development` HEAD: `068f4232bb70515b52580d3080e217dbf28adb80`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 98 / behind 257; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 103 / behind 262; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 32% | Effective-dated Workspace FX policy, AP/AR export adapters, immutable bank period-close snapshots, ledger-based cash-shift reconciliation, and AP/AR ageing valued at each document's original FX snapshot implemented; cheque regression coverage, expanded reporting and additional reconciliation workflows remain |
-| Commercial operations | 15% | Existing purchase/sales draft, price-list and inventory-reservation flows plus revisioned discount ceilings and two-level approval workflow reviewed; cash-shift closing now snapshots ledger-derived expected cash, counted cash, variance and reason; pricing/margin audit and concurrency coverage remain |
+| Commercial operations | 16% | Existing purchase/sales draft, price-list and inventory-reservation flows plus revisioned discount ceilings and two-level approval workflow reviewed; reservations now lock active products, discount creators cannot self-approve, and cash movements enforce base-currency cash account, precision, direction and reason in the service; pricing/margin audit and concurrency coverage remain |
 | External integrations | 22% | Workspace integration health dashboard, source-referenced purchase/sales draft imports and warehouse mapping exports implemented; additional import/export resources and provider-backed delivery verification remain |
 | Platform management | 15% | Existing subscription/entitlement/storage systems inspected; platform-admin capacity metrics for subscriptions, Workspace memberships and tenant storage added; subscription lifecycle, account management and retention/archival reporting remain |
 
@@ -266,8 +266,33 @@ Progress percentages are conservative implementation estimates, not test coverag
 ### Validation and current refs
 
 - No automated tests or local runtime validation were performed. The entire requested test matrix remains deferred until the four domains are developed.
-- Latest feature implementation HEAD before this checkpoint update: `d8a0fe63d7c8448fe8a4bb3fe0ce64645fc46a8a`.
-- Observed `development`: `59b61fcf7a35dbc86ad57e7b36f9bbbfa68faae8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature is 98 commits ahead / 257 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch has been changed; no rebase, merge, cherry-pick, or PR has been made.
+- Latest feature implementation HEAD before this checkpoint update: `6c6fb7ed2d54cf92d7d24cf440fab69529deb732`.
+- Observed `development`: `068f4232bb70515b52580d3080e217dbf28adb80`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature is 103 commits ahead / 262 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch has been changed; no rebase, merge, cherry-pick, or PR has been made.
 - Next: complete financial report and cheque reconciliation gaps, then continue commercial concurrency/pricing, integration adapters/recovery and platform subscription/retention lifecycle.
+
+
+
+## Commercial guard and concurrent reservation hardening — 2026-12-21
+
+- `SharedOperationsService::cashMovement` now validates `direction` and `reason` at the service boundary (not only in the HTTP controller), canonicalizes the reason, and rejects unsupported directions or oversized/non-text descriptions before posting.
+- The same service flow already added in the preceding commit locks the active cash account, verifies the linked cash account is base-currency and branch-compatible with the shift, and normalizes/rejects cash movement amounts outside organization currency precision.
+- `StoreCatalogExtensionService::reserveSaleOrder` now requires the linked warehouse to be active and locks product rows while validating that the requested order contains no inventory-tracked service items. This serializes reservation checks against concurrent product deactivation and catalog updates.
+- `SharedOperationsService::approveSaleOrderDiscount` now prevents the order creator from approving their own discounted order at either approval level. Level two additionally remains finance-manage-only and requires a different approver from level one. Approval rows remain immutable and unique per order/level.
+- Relevant routes already existed under `routes/store-catalog.php`; controller validation, branch membership context, tenant/workspace filters and reservation idempotency/event records were reviewed. No duplicate routes or service rewrite was added.
+
+### Additional files and commits
+
+- Updated `app/Services/Operations/SharedOperationsService.php` — `eb7fbcfce8dd2449fb2972da959474d00c13acf8`.
+- Updated `app/Services/Operations/StoreCatalogExtensionService.php` — `f12412707ec3cf4db3f3afacd03b039a2a7dcd10`.
+- Updated `app/Services/Operations/SharedOperationsService.php` — `6c6fb7ed2d54cf92d7d24cf440fab69529deb732`.
+
+### Validation status
+
+- Static source review only. Automated tests, migrations, PHP lint, frontend typecheck/build, race-condition tests and end-to-end flows have not been executed. Keep them in the final consolidated test stage.
+- Required regression coverage includes product deactivation racing reservation, reservation replay with changed payload, simultaneous reservations against one stock balance, creator self-approval rejection, distinct level-two approval, service-level invalid cash direction/reason, currency/precision mismatch, and cash movement vs shift closing.
+- Latest implementation HEAD before this checkpoint update: `6c6fb7ed2d54cf92d7d24cf440fab69529deb732`.
+- Current observed refs at checkpoint: feature `6c6fb7ed2d54cf92d7d24cf440fab69529deb732`, development `068f4232bb70515b52580d3080e217dbf28adb80`, main `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: 103 commits ahead / 262 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Next: inspect and close any remaining financial reporting/reconciliation gaps, then expand integration recovery/import/export adapters and subscription/retention lifecycle.
 
