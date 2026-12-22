@@ -265,11 +265,14 @@ final class WorkspaceIndustryWorkflowService
                     $elsewhere = Decimal::compare($total, $current) >= 0
                         ? Decimal::subtract($total, $current)
                         : '0.0000';
-                    $remaining = Decimal::compare($ordered, $total) >= 0
-                        ? Decimal::subtract($ordered, $total)
+                    $returned = Decimal::add((string) $lineRow->returned_quantity, '0');
+                    $resolvedTotal = Decimal::add($total, $returned);
+                    $resolvedElsewhere = Decimal::add($elsewhere, $returned);
+                    $remaining = Decimal::compare($ordered, $resolvedTotal) >= 0
+                        ? Decimal::subtract($ordered, $resolvedTotal)
                         : '0.0000';
-                    $maximumThisStop = Decimal::compare($ordered, $elsewhere) >= 0
-                        ? Decimal::subtract($ordered, $elsewhere)
+                    $maximumThisStop = Decimal::compare($ordered, $resolvedElsewhere) >= 0
+                        ? Decimal::subtract($ordered, $resolvedElsewhere)
                         : '0.0000';
 
                     $deliveryLinesByStop[$stopId][] = [
@@ -277,7 +280,7 @@ final class WorkspaceIndustryWorkflowService
                         'sku' => (string) $lineRow->sku,
                         'productName' => (string) $lineRow->product_name,
                         'orderedQuantity' => $ordered,
-                        'returnedQuantity' => Decimal::add((string) $lineRow->returned_quantity, '0'),
+                        'returnedQuantity' => $returned,
                         'deliveredQuantity' => $current,
                         'deliveredElsewhereQuantity' => $elsewhere,
                         'totalDeliveredQuantity' => $total,
@@ -624,6 +627,7 @@ final class WorkspaceIndustryWorkflowService
                 ->get([
                     'order_lines.id',
                     'order_lines.quantity',
+                    'order_lines.returned_quantity',
                     'products.unit as legacy_unit_name',
                     'units.name as base_unit_name',
                     'units.symbol as base_unit_symbol',
@@ -690,19 +694,35 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 $quantity = $line['quantity_delivered'];
+                $orderedQuantity = Decimal::add((string) $orderLine->quantity, '0');
+                $returnedQuantity = Decimal::add((string) ($orderLine->returned_quantity ?? '0'), '0');
                 $deliveredElsewhereQuantity = Decimal::add(
                     (string) ($deliveredElsewhere[(int) $orderLine->id] ?? '0.0000'),
                     '0',
                 );
-                if (Decimal::compare($deliveredElsewhereQuantity, (string) $orderLine->quantity) > 0) {
+
+                if (
+                    Decimal::compare($returnedQuantity, '0') < 0
+                    || Decimal::compare($returnedQuantity, $orderedQuantity) > 0
+                ) {
                     throw ValidationException::withMessages([
-                        'items' => 'سوابق تحویل سایر توقف‌ها از مقدار سفارش بیشتر است؛ ثبت جدید تا رفع مغایرت متوقف شد.',
+                        'items' => 'مقدار مرجوعی ثبت‌شده برای یکی از اقلام خارج از محدوده سفارش است؛ اصلاح آن باید در فروش انجام شود.',
+                    ]);
+                }
+
+                $resolvedElsewhereQuantity = Decimal::add(
+                    $deliveredElsewhereQuantity,
+                    $returnedQuantity,
+                );
+                if (Decimal::compare($resolvedElsewhereQuantity, $orderedQuantity) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'سوابق تحویل و مرجوعی سایر توقف‌ها از مقدار سفارش بیشتر است؛ ثبت جدید تا رفع مغایرت متوقف شد.',
                     ]);
                 }
 
                 $maximum = Decimal::subtract(
-                    (string) $orderLine->quantity,
-                    $deliveredElsewhereQuantity,
+                    $orderedQuantity,
+                    $resolvedElsewhereQuantity,
                 );
 
                 if (Decimal::compare($quantity, $maximum) > 0) {
@@ -2852,11 +2872,16 @@ final class WorkspaceIndustryWorkflowService
             $currentStopDelivered = (string) ($currentStopDeliveredByLine[(int) $orderLine->id] ?? '0.0000');
             $returned = Decimal::add((string) $orderLine->returned_quantity, '0');
             $resolved = Decimal::add($delivered, $returned);
-            $ordered = (string) $orderLine->quantity;
+            $ordered = Decimal::add((string) $orderLine->quantity, '0');
 
-            if (Decimal::compare($delivered, $ordered) > 0) {
+            if (
+                Decimal::compare($returned, '0') < 0
+                || Decimal::compare($returned, $ordered) > 0
+                || Decimal::compare($delivered, $ordered) > 0
+                || Decimal::compare($resolved, $ordered) > 0
+            ) {
                 throw ValidationException::withMessages([
-                    'status' => 'مجموع تحویل ثبت‌شده برای یکی از اقلام از مقدار سفارش بیشتر است؛ ابتدا مغایرت سوابق تحویل را رفع کنید.',
+                    'status' => 'مجموع تحویل و مرجوعی ثبت‌شده برای یکی از اقلام از مقدار سفارش بیشتر است؛ ابتدا مغایرت سوابق فروش و تحویل را رفع کنید.',
                 ]);
             }
 
