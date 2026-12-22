@@ -1406,6 +1406,46 @@ final class WorkspaceIndustryWorkflowService
     }
 
     
+    private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
+    {
+        $shouldLock = DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('حساب فعال برای مشاهده گردش‌کار تخصصی لازم است.');
+        }
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        if (! $tenantMembershipQuery->first(['user_id'])) {
+            throw new AuthorizationException('عضویت فعال در Tenant برای مشاهده گردش‌کار تخصصی لازم است.');
+        }
+
+        $workspaceMembershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $workspaceMembershipQuery->lockForUpdate();
+        }
+        $membership = $workspaceMembershipQuery->first(['role']);
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
+        return $membership;
+    }
+
     private function normalizeDetails(string $domain, string $recordType, array $details): array
     {
         try {
