@@ -1186,19 +1186,7 @@ final class WorkspaceProcurementService
                 throw ValidationException::withMessages(['quote' => 'پیشنهاد معتبر و ثبت‌شده برای این درخواست پیدا نشد.']);
             }
 
-            $itemCount = DB::table('procurement_supplier_quote_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('quote_id', $quoteId)
-                ->count();
-            $requestItemCount = DB::table('procurement_request_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('procurement_request_id', $requestId)
-                ->count();
-            if ($itemCount !== $requestItemCount || $itemCount === 0) {
-                throw ValidationException::withMessages(['quote' => 'پیشنهاد تمام اقلام درخواست را پوشش نمی‌دهد.']);
-            }
+            $this->assertQuoteStillMatchesRequest($tenant, $workspace, $request, $quote);
 
             if ($request->budget_id) {
                 $this->holdBudgetCommitment($tenant, $workspace, $request, $actor, (string) $quote->total_amount, true);
@@ -1271,20 +1259,13 @@ final class WorkspaceProcurementService
                 ->where('procurement_request_id', $requestId)
                 ->where('id', (int) $request->selected_quote_id)
                 ->where('status', 'awarded')
+                ->lockForUpdate()
                 ->first();
-            if (! $quote || $quote->valid_until < now()->toDateString()) {
+            if (! $quote) {
                 throw ValidationException::withMessages(['quote' => 'پیشنهاد منتخب منقضی شده یا معتبر نیست.']);
             }
 
-            $lines = DB::table('procurement_supplier_quote_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('quote_id', $quote->id)
-                ->orderBy('id')
-                ->get();
-            if ($lines->isEmpty()) {
-                throw ValidationException::withMessages(['quote' => 'پیشنهاد منتخب فاقد اقلام معتبر است.']);
-            }
+            $lines = $this->assertQuoteStillMatchesRequest($tenant, $workspace, $request, $quote);
 
             $orderId = $this->operations->createPurchase((int) $workspace->getKey(), $actor, [
                 'party_id' => (int) $quote->supplier_party_id,
@@ -1959,6 +1940,137 @@ final class WorkspaceProcurementService
                 'reason' => mb_substr($reason, 0, 500),
             ]);
         }
+    }
+
+    /**
+     * Revalidate the supplier and the complete commercial snapshot immediately
+     * before award and again before purchase-order conversion. A quote is not
+     * trusted merely because it was valid when it was first submitted.
+     *
+     * @return list<object>
+     */
+    private function assertQuoteStillMatchesRequest(
+        Tenant $tenant,
+        Workspace $workspace,
+        object $request,
+        object $quote,
+    ): array {
+        if ((string) $quote->valid_until < now()->toDateString()) {
+            throw ValidationException::withMessages([
+                'quote' => 'اعتبار پیشنهاد تأمین‌کننده پایان یافته است.',
+            ]);
+        }
+
+        if (strtoupper((string) $quote->currency) !== strtoupper((string) $request->currency)) {
+            throw ValidationException::withMessages([
+                'currency' => 'ارز پیشنهاد منتخب با ارز درخواست مصوب یکسان نیست.',
+            ]);
+        }
+
+        $supplier = DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', (int) $quote->supplier_party_id)
+            ->where('status', 'active')
+            ->whereIn('type', ['supplier', 'both'])
+            ->lockForUpdate()
+            ->first(['id']);
+
+        if (! $supplier) {
+            throw ValidationException::withMessages([
+                'supplier_party_id' => 'تأمین‌کننده پیشنهاد دیگر فعال یا مجاز به تأمین نیست.',
+            ]);
+        }
+
+        $requestItems = DB::table('procurement_request_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', (int) $request->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['product_id', 'unit_id', 'quantity'])
+            ->keyBy('product_id');
+
+        $quoteItems = DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', (int) $quote->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($requestItems->isEmpty() || $quoteItems->count() !== $requestItems->count()) {
+            throw ValidationException::withMessages([
+                'items' => 'پیشنهاد منتخب دیگر تمام اقلام درخواست مصوب را پوشش نمی‌دهد.',
+            ]);
+        }
+
+        $productIds = $requestItems->keys()
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+        $products = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', $productIds)
+            ->where('status', 'active')
+            ->where('track_inventory', true)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        if ($products->count() !== count($productIds)) {
+            throw ValidationException::withMessages([
+                'items' => 'یکی از کالاهای درخواست غیرفعال یا از چرخه موجودی خارج شده است.',
+            ]);
+        }
+
+        $seen = [];
+        $calculatedTotal = '0.0000';
+        foreach ($quoteItems as $line) {
+            $productId = (int) $line->product_id;
+            $requested = $requestItems->get($productId);
+            if (! $requested || in_array($productId, $seen, true)) {
+                throw ValidationException::withMessages([
+                    'items' => 'پیشنهاد شامل قلم اضافی یا تکراری است.',
+                ]);
+            }
+            $seen[] = $productId;
+
+            $quantity = Decimal::add((string) $line->quantity, '0');
+            $unitPrice = Decimal::add((string) $line->unit_price, '0');
+            $lineTotal = Decimal::multiply($quantity, $unitPrice);
+
+            if ((int) $line->unit_id !== (int) $requested->unit_id
+                || Decimal::compare($quantity, (string) $requested->quantity) !== 0
+                || Decimal::compare($unitPrice, '0') < 0
+                || Decimal::compare($lineTotal, (string) $line->line_total) !== 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'تعداد، واحد یا مبلغ یکی از اقلام پیشنهاد با درخواست مصوب مطابقت ندارد.',
+                ]);
+            }
+
+            $this->unitConversions->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $products->get($productId),
+                (string) $quantity,
+                (int) $line->unit_id,
+                'purchase',
+            );
+
+            $calculatedTotal = Decimal::add($calculatedTotal, $lineTotal);
+        }
+
+        if (Decimal::compare($calculatedTotal, (string) $quote->total_amount) !== 0) {
+            throw ValidationException::withMessages([
+                'quote' => 'جمع پیشنهاد منتخب با مجموع اقلام آن یکسان نیست.',
+            ]);
+        }
+
+        return $quoteItems->all();
     }
 
     private function lockRequest(
