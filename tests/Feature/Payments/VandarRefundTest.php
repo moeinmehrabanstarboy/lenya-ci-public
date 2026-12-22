@@ -459,6 +459,7 @@ class VandarRefundTest extends TestCase
             $pending = $payment->fresh();
             $this->assertSame('refund_failed', $pending->status);
             $this->assertSame('manual_review_required', $pending->tax_snapshot['refund_provider_status']);
+            $this->assertSame('provider_refund_total_mismatch', $pending->tax_snapshot['refund_provider_manual_review_reason']);
             $this->assertSame(1100000, $pending->tax_snapshot['refund_provider_total']);
             $this->assertSame(1200000, $pending->tax_snapshot['refund_expected_total']);
         }
