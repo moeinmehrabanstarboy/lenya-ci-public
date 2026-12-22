@@ -120,6 +120,26 @@ class ManageWorkspaceRoles
 
             abort_unless($role, 404);
 
+            // The schema deliberately makes a role immutable once it has ever
+            // been used by a membership or invitation. Preserve that historical
+            // contract here instead of leaking a database-trigger exception.
+            $hasMembershipHistory = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('role', $roleKey)
+                ->exists();
+            $hasInvitationHistory = DB::table('workspace_invitations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('role', $roleKey)
+                ->exists();
+
+            if ($hasMembershipHistory || $hasInvitationHistory) {
+                throw ValidationException::withMessages([
+                    'role' => 'این نقش سابقه استفاده دارد و برای حفظ سوابق دسترسی قابل ویرایش نیست؛ از قابلیت کپی نقش استفاده کنید.',
+                ]);
+            }
+
             $duplicate = DB::table('workspace_roles')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -255,7 +275,7 @@ class ManageWorkspaceRoles
     ): void {
         DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
 
             $role = DB::table('workspace_roles')
