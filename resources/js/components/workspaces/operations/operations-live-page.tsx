@@ -1318,7 +1318,6 @@ export default function OperationsLivePage({
     const closeCashShift = (shiftId: number): void => {
         if (!canManageFinancials || processingRef.current) return;
         const field = `cash.close.${shiftId}.closing_amount`;
-        const serverField = 'closing_amount';
 
         if (!cashValidation.validateField(field)) {
             setFeedbackType('alert');
