@@ -2245,7 +2245,7 @@ class StoreCatalogExtensionService
             $key = (string) $data['idempotency_key'];
             $this->key($key);
             $name = trim((string) $data['name']);
-            $currency = strtoupper(trim((string) $data['currency']));
+            $currency = app(CurrencyPolicy::class)->assertCurrency((string) $data['currency']);
             $validFrom = isset($data['valid_from']) ? (string) $data['valid_from'] : null;
             $validUntil = isset($data['valid_until']) ? (string) $data['valid_until'] : null;
             $sourceReference = isset($data['source_reference'])
