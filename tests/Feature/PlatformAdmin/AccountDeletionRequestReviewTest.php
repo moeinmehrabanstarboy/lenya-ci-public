@@ -55,6 +55,12 @@ class AccountDeletionRequestReviewTest extends TestCase
             'id' => $subject->getKey(),
             'disabled_at' => null,
         ]);
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'actor_id' => $admin->getKey(),
+            'action' => 'identity.account_deletion_request_reviewed',
+            'subject_type' => AccountDeletionRequest::class,
+            'subject_id' => $deletionRequest->getKey(),
+        ]);
     }
 
     public function test_admin_cannot_approve_deletion_while_workspace_relationship_history_remains(): void
