@@ -1821,7 +1821,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, count($firstStopPayload['deliveryLines']));
         $this->assertSame('5.0000', $firstStopPayload['deliveryLines'][0]['orderedQuantity']);
         $this->assertSame('2.5000', $firstStopPayload['deliveryLines'][0]['deliveredQuantity']);
-        $this->assertSame('2.5000', $firstStopPayload['deliveryLines'][0]['maximumQuantity']);
+        $this->assertSame('5.0000', $firstStopPayload['deliveryLines'][0]['maximumQuantity']);
 
         try {
             $service->updateDetails(
@@ -1871,6 +1871,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame(3, (int) $savedSecondStop->revision);
         $this->assertSame('2.5000', $savedSecondStop->details['quantity_delivered']);
+
+        $updatedPageData = $service->pageData($workspace, $branch, $owner);
+        $updatedFirstStopPayload = collect($updatedPageData['items'])->firstWhere('id', (int) $firstStop->getKey());
+        $this->assertSame('2.5000', $updatedFirstStopPayload['deliveryLines'][0]['deliveredElsewhereQuantity']);
+        $this->assertSame('2.5000', $updatedFirstStopPayload['deliveryLines'][0]['maximumQuantity']);
 
         $partiallyDelivered = $service->transition(
             $workspace,
