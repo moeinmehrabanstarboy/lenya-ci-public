@@ -112,12 +112,17 @@ final class DataImportService
             return;
         }
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership || ! $this->canUseAdapter(
             $adapter,
