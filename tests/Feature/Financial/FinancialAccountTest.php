@@ -959,6 +959,44 @@ class FinancialAccountTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_suspended_tenant_member_cannot_read_or_manage_business_financial_data(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای مالی با عضویت تعلیق‌شده');
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(\App\Support\Financial\FinancialAccountAuthorization::class)
+                ->assertCanView($workspace, $tenant, $owner);
+            $this->fail('A suspended Tenant member must not read business financial information.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'status' => 'inactive',
+            ]);
+        }
+
+        try {
+            app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+                'name' => 'حساب نباید ساخته شود',
+                'type' => 'bank',
+                'currency' => 'IRR',
+            ]);
+            $this->fail('A suspended Tenant member must not create financial accounts.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('financial_accounts', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'حساب نباید ساخته شود',
+            ]);
+        }
+    }
+
     private function createBusinessWorkspace(string $name): array
     {
         $owner = User::factory()->create();
