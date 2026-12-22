@@ -204,6 +204,86 @@ class VandarRefundTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_failed_vandar_refund_item_requires_manual_review_even_when_other_items_complete(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $paymentNumber = 'LENYA-REFUND-FAILED-ITEM-TEST-001';
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-refund-failed-item',
+            'status' => 'refund_pending',
+            'amount' => 300000000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'ipg',
+                'vandar_refund_payment_number' => $paymentNumber,
+                'refund_provider_status' => 'accepted_pending_bank',
+                'vandar_refund_requests' => [
+                    [
+                        'id' => 'refund-failed-item-1',
+                        'gateway_transaction_id' => '182203075681',
+                        'amount' => 150000000,
+                        'status' => 'PENDING',
+                    ],
+                    [
+                        'id' => 'refund-failed-item-2',
+                        'gateway_transaction_id' => '182203075682',
+                        'amount' => 150000000,
+                        'status' => 'PENDING',
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->post(route('payments.vandar.refund.notify'), [
+            'id' => 'vandar-refund-failed-callback',
+            'transaction_id' => '182203075681',
+            'amount' => '150000000',
+            'payment_number' => $paymentNumber,
+            'status' => 'FAILED',
+        ])->assertOk()->assertJson([
+            'received' => true,
+            'payment_status' => 'refund_failed',
+        ]);
+
+        $this->post(route('payments.vandar.refund.notify'), [
+            'id' => 'vandar-refund-success-callback',
+            'transaction_id' => '182203075682',
+            'amount' => '150000000',
+            'payment_number' => $paymentNumber,
+            'status' => 'DONE',
+        ])->assertOk()->assertJson([
+            'received' => true,
+            'payment_status' => 'refund_failed',
+        ]);
+
+        $updated = $payment->fresh();
+        $this->assertSame('refund_failed', $updated->status);
+        $this->assertNull($updated->refunded_at);
+        $this->assertSame('manual_review_required', $updated->tax_snapshot['refund_provider_status']);
+        $this->assertSame(150000000, $updated->tax_snapshot['refund_provider_completed_total']);
+        $this->assertSame(150000000, $updated->tax_snapshot['refund_provider_failed_total']);
+        $this->assertSame('FAILED', $updated->tax_snapshot['vandar_refund_requests'][0]['status']);
+        $this->assertSame('DONE', $updated->tax_snapshot['vandar_refund_requests'][1]['status']);
+        $this->assertSame(2, PaymentEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->where('event_type', 'payment.vandar_refund_item_updated')
+            ->count());
+        $this->assertDatabaseMissing('payment_events', [
+            'tenant_id' => $tenant->getKey(),
+            'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.status_changed',
+            'to_status' => 'refunded',
+        ]);
+    }
+
     public function test_vandar_refund_notifications_reject_unmatched_transaction_amount_without_changing_payment(): void
     {
         config([
