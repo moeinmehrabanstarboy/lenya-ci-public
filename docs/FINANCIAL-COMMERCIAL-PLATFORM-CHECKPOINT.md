@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `9755ef024b28cb362b6caa76556e3ea8a99da2fa`
-- Current observed `development` HEAD: `b6f367eb334d606a029fa108dac18cc1d3c3471a`
+- Latest implementation commit before this checkpoint update: `c9ae6f03c3a357ee11cb8550081671e8c29e29c6`
+- Current observed `development` HEAD: `dfc7c38a6d0f32ad0e981514fd74ef14851af5c2`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 277 / behind 378; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 279 / behind 380; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -957,3 +957,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At the time of this update, feature HEAD was `9755ef024b28cb362b6caa76556e3ea8a99da2fa`, `development` HEAD was `b6f367eb334d606a029fa108dac18cc1d3c3471a`, and `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. The branch compare before this checkpoint commit was 277 ahead / 378 behind with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue financial reconciliation and commercial audit/concurrency gaps; proceed through integration and platform lifecycle work before the consolidated test matrix.
+
+
+## Minimum sales gross-margin regression coverage — 2026-12-22
+
+- Source review confirmed that the Workspace minimum gross-margin policy is enforced when a sale draft is created and revalidated at posting against the then-current weighted-average inventory cost. Existing operation feature tests had no direct regression coverage for either branch.
+- Added shared test helpers to configure a 20% minimum gross-margin policy and receive valued USD stock using purchase/receipt workflows.
+- Added `test_minimum_sales_margin_rejects_below_margin_draft_without_changing_inventory`: a sale priced below the required gross margin is rejected before a sales order is persisted; the valued stock quantity and average cost remain unchanged.
+- Added `test_posting_revalidates_minimum_sales_margin_against_latest_weighted_average_cost`: a draft is valid at the original weighted-average cost; a later purchase receipt raises the current average cost and reduces the current margin below policy; posting is rejected and the order remains draft, with no receivable created and stock untouched by the failed post.
+- File changed: `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+- Commit: `c9ae6f03c3a357ee11cb8550081671e8c29e29c6`.
+- These are test additions only; PHPUnit/Pest, PHP lint, migration execution and the broader suite remain deferred and have not been run. No pass result is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `c9ae6f03c3a357ee11cb8550081671e8c29e29c6`; `development` HEAD was `dfc7c38a6d0f32ad0e981514fd74ef14851af5c2`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 279 ahead / 380 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: extend the financial reconciliation coverage and close remaining commercial return/audit edge cases; keep full validation for the final consolidated test phase.
