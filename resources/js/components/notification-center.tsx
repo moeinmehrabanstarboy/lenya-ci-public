@@ -42,22 +42,29 @@ export function NotificationCenter() {
     );
     const unreadCount = announcements.unreadCount;
     const [markingAllRead, setMarkingAllRead] = useState(false);
+    const [markAllReadStatus, setMarkAllReadStatus] = useState<
+        'success' | 'error' | null
+    >(null);
     const unreadCountLabel = numberFormatter.format(unreadCount);
 
     function markAllRead(): void {
         if (markingAllRead || unreadCount === 0) return;
 
+        setMarkAllReadStatus(null);
         setMarkingAllRead(true);
         router.patch(
             '/announcements/read-all',
             {},
             {
                 preserveScroll: true,
-                onSuccess: () =>
+                onSuccess: () => {
                     recordPlatformFeatureUse(
                         'workspace',
                         'workspace.announcement.bulk_mark_read',
-                    ),
+                    );
+                    setMarkAllReadStatus('success');
+                },
+                onError: () => setMarkAllReadStatus('error'),
                 onFinish: () => setMarkingAllRead(false),
             },
         );
@@ -148,6 +155,29 @@ export function NotificationCenter() {
                             </Button>
                         )}
                     </div>
+                    {markAllReadStatus ? (
+                        <p
+                            role={
+                                markAllReadStatus === 'error'
+                                    ? 'alert'
+                                    : 'status'
+                            }
+                            aria-live="polite"
+                            className={
+                                'mx-4 mb-2 rounded-md border px-3 py-2 text-xs ' +
+                                (markAllReadStatus === 'error'
+                                    ? 'border-destructive/40 text-destructive'
+                                    : 'text-muted-foreground')
+                            }
+                        >
+                            {translate(
+                                locale,
+                                markAllReadStatus === 'error'
+                                    ? 'notifications.markAllRead.error'
+                                    : 'notifications.markAllRead.success',
+                            )}
+                        </p>
+                    ) : null}
                     <DropdownMenuSeparator />
                     {announcements.recent.length > 0 ? (
                         <div className="max-h-[min(65vh,440px)] overflow-y-auto p-2">
