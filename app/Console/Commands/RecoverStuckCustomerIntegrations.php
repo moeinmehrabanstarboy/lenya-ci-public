@@ -94,7 +94,7 @@ final class RecoverStuckCustomerIntegrations extends Command
         $recovered = 0;
         $unknown = 0;
         foreach ($ids as $id) {
-            $recoveredId = DB::transaction(function () use ($id, $staleBefore, $retryStaleBefore): ?int {
+            $recoveredId = DB::transaction(function () use ($id, $staleBefore, $retryStaleBefore): ?array {
                 $message = DB::table('sms_messages')
                     ->where('id', $id)
                     ->lockForUpdate()
