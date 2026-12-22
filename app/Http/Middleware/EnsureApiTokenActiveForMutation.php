@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\Integrations\ApiTokenService;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +24,7 @@ final class EnsureApiTokenActiveForMutation
         if (
             ! is_object($token)
             || ! isset($token->id)
-            || ! $actor instanceof User
+            || ! ($actor instanceof User)
             || $workspaceId < 1
         ) {
             return $this->unauthenticated();
