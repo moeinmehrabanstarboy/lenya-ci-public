@@ -121,14 +121,29 @@ final class ManageTenantMembers
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
 
-            $candidateOwnerIds = $workspaceIds === []
+            $ownedWorkspaceIds = $status === 'inactive' && $workspaceIds !== []
+                ? DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->whereIn('workspace_id', $workspaceIds)
+                    ->where('user_id', $member->getKey())
+                    ->where('role', 'owner')
+                    ->where('status', 'active')
+                    ->orderBy('workspace_id')
+                    ->pluck('workspace_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                : collect();
+
+            $candidateOwnerIds = $ownedWorkspaceIds->isEmpty()
                 ? collect()
                 : DB::table('workspace_user')
                     ->where('tenant_id', $tenant->getKey())
-                    ->whereIn('workspace_id', $workspaceIds)
+                    ->whereIn('workspace_id', $ownedWorkspaceIds->all())
                     ->where('role', 'owner')
                     ->where('status', 'active')
                     ->orderBy('user_id')
+                    ->distinct()
                     ->pluck('user_id');
 
             $lockedUserIds = collect([$actor->getKey(), $member->getKey()])
@@ -196,11 +211,11 @@ final class ManageTenantMembers
                 return false;
             }
 
-            $activeWorkspaceOwners = $workspaceIds === []
+            $activeWorkspaceOwners = $ownedWorkspaceIds->isEmpty()
                 ? collect()
                 : DB::table('workspace_user')
                     ->where('tenant_id', $tenant->getKey())
-                    ->whereIn('workspace_id', $workspaceIds)
+                    ->whereIn('workspace_id', $ownedWorkspaceIds->all())
                     ->where('role', 'owner')
                     ->where('status', 'active')
                     ->orderBy('workspace_id')
@@ -209,12 +224,6 @@ final class ManageTenantMembers
                     ->get(['workspace_id', 'user_id']);
 
             if ($status === 'inactive') {
-                $ownedWorkspaceIds = $activeWorkspaceOwners
-                    ->where('user_id', $lockedMember->getKey())
-                    ->pluck('workspace_id')
-                    ->unique()
-                    ->all();
-
                 foreach ($ownedWorkspaceIds as $workspaceId) {
                     $hasAnotherEligibleOwner = $activeWorkspaceOwners
                         ->where('workspace_id', $workspaceId)
