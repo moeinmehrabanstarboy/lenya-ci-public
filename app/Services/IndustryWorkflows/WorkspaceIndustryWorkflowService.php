@@ -2655,10 +2655,10 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['id', 'details'])
-                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
-                    Str::lower(trim((string) ($existing->details[$referenceField] ?? '')))
-                    === Str::lower($reference)
-                );
+                ->contains(static function (IndustryWorkflowItem $existing) use ($referenceField, $reference): bool {
+                    return Str::lower(trim((string) ($existing->details[$referenceField] ?? '')))
+                        === Str::lower($reference);
+                });
 
             if ($duplicateReference) {
                 throw ValidationException::withMessages([
