@@ -373,7 +373,7 @@ final class WorkspaceIndustryWorkflowService
                         : ($record['statuses'][$event->from_status] ?? $event->from_status),
                     'toStatus' => $event->to_status,
                     'toStatusLabel' => $record['statuses'][$event->to_status] ?? $event->to_status,
-                    'changedFields' => $event->event_type === 'details_updated'
+                    'changedFields' => in_array($event->event_type, ['details_updated', 'delivery_lines_updated'], true)
                         ? array_values(array_filter(array_map(
                             static function (string $fieldKey) use ($record, $event, $canViewStoreOrders): ?string {
                                 if (! $canViewStoreOrders
@@ -385,6 +385,10 @@ final class WorkspaceIndustryWorkflowService
                                     && $event->item?->record_type === 'delivery_run'
                                     && $fieldKey === 'order_references') {
                                     return null;
+                                }
+
+                                if ($fieldKey === 'delivery_lines') {
+                                    return $canViewStoreOrders ? 'اقلام تحویل' : null;
                                 }
 
                                 return $record['fields'][$fieldKey]['label'] ?? null;
@@ -1430,6 +1434,39 @@ final class WorkspaceIndustryWorkflowService
                 $lockedItem->record_type,
                 $validated['details'] ?? [],
             );
+            if ($definition['key'] === 'distribution' && $lockedItem->record_type === 'delivery_stop') {
+                $savedDeliveryLines = DB::table('industry_delivery_stop_lines')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('delivery_stop_id', $lockedItem->getKey())
+                    ->get(['quantity_delivered']);
+
+                if ($savedDeliveryLines->isNotEmpty()) {
+                    $savedDeliveredTotal = '0.0000';
+                    foreach ($savedDeliveryLines as $savedLine) {
+                        $savedDeliveredTotal = Decimal::add(
+                            $savedDeliveredTotal,
+                            (string) $savedLine->quantity_delivered,
+                        );
+                    }
+
+                    if (
+                        array_key_exists('quantity_delivered', $details)
+                        && isset($normalizedDetails['quantity_delivered'])
+                        && Decimal::compare(
+                            (string) $normalizedDetails['quantity_delivered'],
+                            $savedDeliveredTotal,
+                        ) !== 0
+                    ) {
+                        throw ValidationException::withMessages([
+                            'details.quantity_delivered' => 'مقدار تحویل از جمع اقلام سفارش محاسبه می‌شود؛ آن را در بخش اقلام تحویل ویرایش کنید.',
+                        ]);
+                    }
+
+                    $normalizedDetails['quantity_delivered'] = $savedDeliveredTotal;
+                }
+            }
+
             $this->assertDistributionStopQuantities(
                 $definition['key'],
                 $lockedItem->record_type,
