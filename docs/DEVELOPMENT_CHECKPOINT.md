@@ -3203,3 +3203,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Commits: implementation `008da1b09eb206ee4b3cfb16e46472f92275a93e`, `3df1ccbd8922486cf72294a0aca7441f9202c071`, `64301bb8c64afdd21c06c86989d302347368089f`, `6856c3c45d4e3b7edd204b8f0bb3ef38519d3daf`, `cf31996e5ccb076c75f324d94d1b025768e0a86c`; test `ff354a6933061f7ac8a2f140f22dabaef125edaf`.
 - Authored source inventory: 37 Registry Unit, 18 Workflow Catalog Unit, 65 Workflow Feature test methods. No tests were run; exact-head comprehensive validation is deferred as requested.
 - `development` and `main` were not modified; PR #174 remains Draft/unmerged. No merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — return-aware Distribution line delivery — 2026-12-22
+
+- Only `feature/lenya-industry-pack-platform` was changed. The per-line delivery editor now subtracts canonical Sales-return quantities as well as other stop deliveries when calculating each line's remaining and maximum deliverable quantity.
+- Negative/over-ordered return values and combined delivery-plus-return totals above the Sales order quantity fail closed in allocation updates and delivery transitions. UI report projections use the same return-aware remaining-quantity calculation.
+- Extended the multi-stop Feature regression to verify a Sales return reduces the maximum available for a new stop, and that corrupt Sales returns above the ordered amount block both allocation and final delivery transitions.
+- Implementation: `8823cc516ffdbb485c09250f13b68856c27a1e2f`; regression: `a60b5d44e38359b79e8f500a57252c1608a081cf`, `ca29c2b1c4965efabc2e7d96258d7e48662c41c1`.
+- Related docs updated: `INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md`, `ACCEPTANCE-MATRIX.md`, `FEATURE-GAP-MATRIX.md`, and `IMPLEMENTATION-ROADMAP.md`.
+- Authored tests: 37 Industry Pack registry Unit, 18 Industry Workflow Catalog Unit, 65 Industry Workflow Feature methods. Source counts only; no tests were run.
+- No PHP/JS tests, formatting/static, MySQL migration checks, dependency audit, browser or WAMP validation was run. All checks remain deferred to the final stage.
+- `development` and `main` unchanged. PR #174 remains Draft/unmerged; no merge/rebase/cherry-pick/force update.
