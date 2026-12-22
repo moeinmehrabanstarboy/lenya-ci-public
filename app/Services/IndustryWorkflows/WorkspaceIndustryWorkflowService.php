@@ -1331,6 +1331,126 @@ final class WorkspaceIndustryWorkflowService
      *
      * @return array{count:int,query:mixed}
      */
+    /**
+     * Branch-scoped line-level fulfilment export for Distribution.
+     *
+     * It reads Delivery allocations together with the canonical Sales order
+     * lines and posted Sales returns. It never reads or exports financial
+     * amounts and never creates stock, return, cash or ledger entries.
+     *
+     * @return array{count:int,query:mixed}
+     */
+    public function distributionDeliveryLinesExportData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context(
+            $workspace,
+            $branch,
+            $actor,
+            false,
+        );
+
+        if (($profile['workflow_domain'] ?? null) !== 'distribution') {
+            abort(404);
+        }
+
+        $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
+
+        $deliveredTotals = DB::table('industry_delivery_stop_lines as total_lines')
+            ->join('industry_workflow_items as total_stops', function ($join): void {
+                $join->on('total_stops.id', '=', 'total_lines.delivery_stop_id')
+                    ->on('total_stops.tenant_id', '=', 'total_lines.tenant_id')
+                    ->on('total_stops.workspace_id', '=', 'total_lines.workspace_id')
+                    ->on('total_stops.branch_id', '=', 'total_lines.branch_id');
+            })
+            ->where('total_lines.tenant_id', $tenant->getKey())
+            ->where('total_lines.workspace_id', $lockedWorkspace->getKey())
+            ->where('total_lines.branch_id', $lockedBranch->getKey())
+            ->where('total_stops.domain_key', 'distribution')
+            ->where('total_stops.record_type', 'delivery_stop')
+            ->whereColumn('total_stops.linked_sales_order_id', 'total_lines.sales_order_id')
+            ->whereNotIn('total_stops.status', ['failed', 'cancelled'])
+            ->select([
+                'total_lines.sales_order_id',
+                'total_lines.sales_order_item_id',
+            ])
+            ->selectRaw('SUM(total_lines.quantity_delivered) AS total_delivered_quantity')
+            ->groupBy('total_lines.sales_order_id', 'total_lines.sales_order_item_id');
+
+        $query = DB::table('industry_delivery_stop_lines as lines')
+            ->join('industry_workflow_items as stops', function ($join): void {
+                $join->on('stops.id', '=', 'lines.delivery_stop_id')
+                    ->on('stops.tenant_id', '=', 'lines.tenant_id')
+                    ->on('stops.workspace_id', '=', 'lines.workspace_id')
+                    ->on('stops.branch_id', '=', 'lines.branch_id');
+            })
+            ->join('operations_sales_orders as sales_orders', function ($join): void {
+                $join->on('sales_orders.id', '=', 'lines.sales_order_id')
+                    ->on('sales_orders.tenant_id', '=', 'lines.tenant_id')
+                    ->on('sales_orders.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'sales_orders.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+            })
+            ->join('operations_sales_order_items as order_lines', function ($join): void {
+                $join->on('order_lines.id', '=', 'lines.sales_order_item_id')
+                    ->on('order_lines.tenant_id', '=', 'lines.tenant_id')
+                    ->on('order_lines.workspace_id', '=', 'lines.workspace_id')
+                    ->on('order_lines.sale_order_id', '=', 'lines.sales_order_id');
+            })
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'order_lines.product_id')
+                    ->on('products.tenant_id', '=', 'order_lines.tenant_id')
+                    ->on('products.workspace_id', '=', 'order_lines.workspace_id');
+            })
+            ->leftJoinSub(
+                $deliveredTotals,
+                'delivery_totals',
+                function ($join): void {
+                    $join->on('delivery_totals.sales_order_id', '=', 'lines.sales_order_id')
+                        ->on('delivery_totals.sales_order_item_id', '=', 'lines.sales_order_item_id');
+                },
+            )
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $lockedWorkspace->getKey())
+            ->where('lines.branch_id', $lockedBranch->getKey())
+            ->where('stops.domain_key', 'distribution')
+            ->where('stops.record_type', 'delivery_stop')
+            ->whereColumn('stops.linked_sales_order_id', 'lines.sales_order_id')
+            ->whereNotIn('stops.status', ['failed', 'cancelled'])
+            ->where('sales_orders.status', 'posted')
+            ->whereNotNull('sales_orders.posted_at')
+            ->where('warehouses.branch_id', $lockedBranch->getKey())
+            ->orderBy('stops.id')
+            ->orderBy('order_lines.id')
+            ->select([
+                'stops.reference as stop_reference',
+                'stops.status as stop_status',
+                'sales_orders.number as order_number',
+                'order_lines.quantity as ordered_quantity',
+                'order_lines.returned_quantity',
+                'products.sku',
+                'products.name as product_name',
+                'lines.base_unit_name',
+                'lines.base_unit_symbol',
+                'lines.quantity_delivered as stop_delivered_quantity',
+            ])
+            ->selectRaw(
+                "COALESCE(delivery_totals.total_delivered_quantity, '0.0000') AS total_delivered_quantity",
+            )
+            ->selectRaw("COALESCE(stops.details->>'$.run_reference', '') AS run_reference")
+            ->selectRaw("COALESCE(stops.details->>'$.stop_sequence', '') AS stop_sequence");
+
+        return [
+            'count' => (clone $query)->count('lines.id'),
+            'query' => $query,
+        ];
+    }
+
     public function reportExportData(Workspace $workspace, Branch $branch, User $actor): array
     {
         [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, false);
