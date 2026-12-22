@@ -5459,6 +5459,65 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $makeBatch('KG-02', 'kg', '20.0000', '17.0000', '3.0000');
         $makeBatch('PCS-01', 'عدد', '5.0000', '4.0000', '1.0000');
 
+        // Legacy/corrupt rows must be isolated from the summary rather than
+        // causing every Food Retail report request to fail.
+        DB::table('industry_workflow_items')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'linked_sales_order_id' => null,
+                'linked_product_id' => null,
+                'domain_key' => 'food_retail',
+                'record_type' => 'food_lot',
+                'reference' => 'FOOD-ANALYTICS-INVALID-EXPIRY',
+                'title' => 'محموله با تاریخ قدیمی نامعتبر',
+                'status' => 'received',
+                'details' => json_encode([
+                    'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                    'lot_reference' => 'FOOD-ANALYTICS-INVALID-EXPIRY',
+                    'received_on' => $today->copy()->subDays(30)->toDateString(),
+                    'expires_on' => 'not-a-date',
+                    'quantity_received' => 3,
+                    'unit' => 'kg',
+                ], JSON_THROW_ON_ERROR),
+                'revision' => 1,
+                'created_by' => $owner->getKey(),
+                'updated_by' => $owner->getKey(),
+                'idempotency_key' => 'industry-workflow.food-analytics-invalid-expiry.0001',
+                'payload_hash' => hash('sha256', 'food-analytics-invalid-expiry'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'linked_sales_order_id' => null,
+                'linked_product_id' => null,
+                'domain_key' => 'food_retail',
+                'record_type' => 'food_batch',
+                'reference' => 'FOOD-ANALYTICS-INVALID-BATCH',
+                'title' => 'بچ با مقدار قدیمی نامعتبر',
+                'status' => 'planned',
+                'details' => json_encode([
+                    'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                    'batch_reference' => 'FOOD-ANALYTICS-INVALID-BATCH',
+                    'planned_quantity' => '5.0000',
+                    'actual_quantity' => 'not-a-number',
+                    'waste_quantity' => '1.0000',
+                    'unit' => 'جعبه',
+                ], JSON_THROW_ON_ERROR),
+                'revision' => 1,
+                'created_by' => $owner->getKey(),
+                'updated_by' => $owner->getKey(),
+                'idempotency_key' => 'industry-workflow.food-analytics-invalid-batch.0001',
+                'payload_hash' => hash('sha256', 'food-analytics-invalid-batch'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر مواد غذایی',
             'code' => 'FOODREPORT02',
@@ -5482,14 +5541,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $analytics = $report['foodRetailAnalytics'];
 
         $this->assertNotNull($analytics);
-        $this->assertSame(4, $analytics['lotExpiry']['totalLots']);
+        $this->assertSame(5, $analytics['lotExpiry']['totalLots']);
         $this->assertSame(1, $analytics['lotExpiry']['expired']);
         $this->assertSame(1, $analytics['lotExpiry']['expiresWithin7Days']);
         $this->assertSame(1, $analytics['lotExpiry']['expiresWithin8To30Days']);
         $this->assertSame(1, $analytics['lotExpiry']['missingExpiry']);
         $this->assertSame(1, $analytics['lotExpiry']['qualityHold']);
-        $this->assertSame(0, $analytics['lotExpiry']['invalidExpiry']);
-        $this->assertSame(0, $analytics['invalidBatchCount']);
+        $this->assertSame(1, $analytics['lotExpiry']['invalidExpiry']);
+        $this->assertSame(1, $analytics['invalidBatchCount']);
+        $this->assertFalse(collect($analytics['batchTotals'])->contains(
+            static fn (array $row): bool => $row['unit'] === 'جعبه',
+        ));
 
         $kgTotals = collect($analytics['batchTotals'])->firstWhere('unit', 'kg');
         $this->assertNotNull($kgTotals);
