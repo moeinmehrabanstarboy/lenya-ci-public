@@ -502,6 +502,12 @@ final class ChequeManagementService
             ],
             'canManage' => $canManage,
             'canManagePrintLayout' => $canManagePrintLayout,
+            'workingCalendar' => $this->workingCalendarPayload(
+                $tenant,
+                $workspace,
+                $branchScope,
+                $canManage,
+            ),
             'printLayout' => $printLayout,
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
