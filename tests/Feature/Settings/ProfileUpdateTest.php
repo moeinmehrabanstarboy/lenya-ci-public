@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\AccountDeletionRequest;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -451,4 +453,48 @@ class ProfileUpdateTest extends TestCase
     }
 
 
+    public function test_approved_account_deletion_request_allows_only_self_service_deletion_when_eligible(): void
+    {
+        $user = User::factory()->create();
+        $request = AccountDeletionRequest::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $user->getKey(),
+            'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+            'reviewed_at' => now(),
+            'decision_code' => 'ready_for_self_service_deletion',
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect('/');
+
+        $this->assertDatabaseMissing('users', ['id' => $user->getKey()]);
+        $this->assertDatabaseMissing('account_deletion_requests', ['id' => $request->getKey()]);
+    }
+
+
+    public function 
+    public function test_pending_account_deletion_request_requires_admin_approval_before_physical_deletion(): void
+    {
+        $user = User::factory()->create();
+        $request = AccountDeletionRequest::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $user->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasErrors('account');
+
+        $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $request->getKey(),
+            'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+        ]);
+    }
 }
