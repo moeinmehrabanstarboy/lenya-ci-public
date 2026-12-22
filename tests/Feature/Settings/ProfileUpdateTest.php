@@ -452,12 +452,11 @@ class ProfileUpdateTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
     }
 
-
     public function test_approved_account_deletion_request_allows_only_self_service_deletion_when_eligible(): void
     {
         $user = User::factory()->create();
         $request = AccountDeletionRequest::query()->create([
-            'public_id' => (string) (string) Str::uuid(),
+            'public_id' => (string) Str::uuid(),
             'user_id' => $user->getKey(),
             'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
             'reason_code' => 'workspace_data_preservation',
@@ -481,12 +480,11 @@ class ProfileUpdateTest extends TestCase
             ->value('completed_at'));
     }
 
-
     public function test_pending_account_deletion_request_requires_admin_approval_before_physical_deletion(): void
     {
         $user = User::factory()->create();
         $request = AccountDeletionRequest::query()->create([
-            'public_id' => (string) (string) Str::uuid(),
+            'public_id' => (string) Str::uuid(),
             'user_id' => $user->getKey(),
             'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
             'reason_code' => 'workspace_data_preservation',
