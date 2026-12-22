@@ -7533,14 +7533,13 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onValueChange={(
-                                                                            value,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_refund_amount_${row.id}`,
-                                                                                value,
-                                                                            )
-                                                                        }
+                                                                        onValueChange={(value) => {
+                                                                            set(`purchase_return_refund_amount_${row.id}`, value);
+                                                                            clearOperationFieldError(
+                                                                                'operations.purchase-return.' + row.id + '.refund_amount',
+                                                                                'refund_amount',
+                                                                            );
+                                                                        }}
                                                                         currency={scalarString(
                                                                             row.currency,
                                                                             props
@@ -7603,16 +7602,13 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_account_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_account_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
+                                                                        onChange={(event) => {
+                                                                            set(`purchase_return_account_${row.id}`, event.target.value);
+                                                                            clearOperationFieldError(
+                                                                                'operations.purchase-return.' + row.id + '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            );
+                                                                        }}
                                                                         className="h-9 rounded-md border bg-background px-2 text-sm"
                                                                     >
                                                                         <option value="">
@@ -7705,16 +7701,13 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_category_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_category_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
+                                                                        onChange={(event) => {
+                                                                            set(`purchase_return_category_${row.id}`, event.target.value);
+                                                                            clearOperationFieldError(
+                                                                                'operations.purchase-return.' + row.id + '.category_id',
+                                                                                'category_id',
+                                                                            );
+                                                                        }}
                                                                         className="h-9 rounded-md border bg-background px-2 text-sm"
                                                                     >
                                                                         <option value="">
@@ -8264,14 +8257,13 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `sale_return_refund_amount_${row.id}`,
                                                                         )}
-                                                                        onValueChange={(
-                                                                            value,
-                                                                        ) =>
-                                                                            set(
-                                                                                `sale_return_refund_amount_${row.id}`,
-                                                                                value,
-                                                                            )
-                                                                        }
+                                                                        onValueChange={(value) => {
+                                                                            set(`sale_return_refund_amount_${row.id}`, value);
+                                                                            clearOperationFieldError(
+                                                                                'operations.sale-return.' + row.id + '.refund_amount',
+                                                                                'refund_amount',
+                                                                            );
+                                                                        }}
                                                                         currency={scalarString(
                                                                             row.currency,
                                                                             props
@@ -8334,16 +8326,13 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `sale_return_account_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `sale_return_account_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
+                                                                        onChange={(event) => {
+                                                                            set(`sale_return_account_${row.id}`, event.target.value);
+                                                                            clearOperationFieldError(
+                                                                                'operations.sale-return.' + row.id + '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            );
+                                                                        }}
                                                                         className="h-9 rounded-md border bg-background px-2 text-sm"
                                                                     >
                                                                         <option value="">
@@ -8436,16 +8425,13 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `sale_return_category_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `sale_return_category_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
+                                                                        onChange={(event) => {
+                                                                            set(`sale_return_category_${row.id}`, event.target.value);
+                                                                            clearOperationFieldError(
+                                                                                'operations.sale-return.' + row.id + '.category_id',
+                                                                                'category_id',
+                                                                            );
+                                                                        }}
                                                                         className="h-9 rounded-md border bg-background px-2 text-sm"
                                                                     >
                                                                         <option value="">
