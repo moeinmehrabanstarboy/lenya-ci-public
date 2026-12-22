@@ -4211,6 +4211,12 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $bank->financial_account_id,
+                (string) $bank->transaction_date,
+            );
 
             if ($bank->status !== 'unmatched'
                 || $bank->matched_ledger_entry_id !== null
