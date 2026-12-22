@@ -1430,6 +1430,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $export['recordTypes']['delivery_run']['fields'],
         );
 
+        $restrictedWorkflowCsvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $restrictedWorkflowCsvResponse->assertOk();
+        $restrictedWorkflowCsvResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+        $restrictedWorkflowCsv = $restrictedWorkflowCsvResponse->streamedContent();
+        $this->assertStringNotContainsString('ORDER-STORE-PERMISSION-001', $restrictedWorkflowCsv);
+
         $restrictedCsvResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.distribution-fulfilment.export', [
