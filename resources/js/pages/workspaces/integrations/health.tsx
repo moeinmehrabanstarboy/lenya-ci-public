@@ -81,7 +81,9 @@ const statusLabels: Record<string, string> = {
     queued: 'در صف',
     processing: 'در حال پردازش',
     pruning: 'در حال پاک‌سازی',
+    completed: 'تکمیل‌شده',
     completed_errors: 'تکمیل با خطا',
+    rejected: 'ردشده',
     expired: 'منقضی‌شده',
     sending: 'در حال ارسال',
     retrying: 'در انتظار تلاش مجدد',
@@ -357,7 +359,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                             <h3 className="font-medium">ورودی‌ها (Import)</h3>
                             <StatusRows rows={data_exchange.imports.by_status} />
                             <Metric
-                                label="پردازش متوقف‌شده بیش از ۱۵ دقیقه"
+                                label="پردازش متوقف‌شده بیش از ۱ ساعت"
                                 value={data_exchange.imports.stale_processing.toLocaleString('fa-IR')}
                                 note={data_exchange.imports.stale_processing > 0
                                     ? 'نیازمند بررسی Queue Worker یا فرمان بازیابی'
@@ -369,7 +371,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                             <StatusRows rows={data_exchange.exports.by_status} />
                             <div className="grid gap-2 sm:grid-cols-2">
                                 <Metric
-                                    label="صف قدیمی‌تر از ۱۵ دقیقه"
+                                    label="صف قدیمی‌تر از ۱ ساعت"
                                     value={data_exchange.exports.stale_queued.toLocaleString('fa-IR')}
                                     note={data_exchange.exports.stale_queued > 0
                                         ? 'نیازمند بررسی Queue Worker'
@@ -392,7 +394,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                         <RefreshCw className="size-5" />
                         بازیابی خودکار تحویل‌ها
                     </div>
-                    <div className="mt-3 grid gap-3 md:grid-cols-3">
+                    <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                         <Metric
                             label="فرمان بازیابی"
                             value={recovery.command}
@@ -407,7 +409,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                             label="فرمان بازیابی Export"
                             value={recovery.data_exchange_command}
                             note={recovery.data_exchange_scheduler_declared
-                                ? 'بازه: هر ۱۵ دقیقه؛ در Scheduler ثبت شده است.'
+                                ? 'بازه طبق Scheduler: ' + (recovery.data_exchange_declared_cadence === 'everyFifteenMinutes' ? 'هر ۱۵ دقیقه' : recovery.data_exchange_declared_cadence) + '؛ اجرای زنده تأیید نشده است.'
                                 : 'زمان‌بندی بازیابی خروجی‌ها ثبت نشده است.'}
                         />
                         <Metric
