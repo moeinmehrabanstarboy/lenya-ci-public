@@ -58,7 +58,10 @@ class GrowthIndustryController extends Controller
             'status' => ['required', Rule::in(['draft', 'active', 'archived'])],
         ]);
 
-        DB::transaction(function () use ($request, $industry, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $industry, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $before = $industry->only(['name_fa', 'status']);
             $industry->update($validated);
 
