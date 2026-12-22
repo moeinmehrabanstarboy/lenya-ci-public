@@ -15,6 +15,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,6 +88,95 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             'import-downgrade-block-0001',
         );
+    }
+
+    public function test_financial_import_worker_stops_when_finance_permission_is_revoked_after_confirmation(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Financial import permission revocation');
+        $workspaceId = (int) $workspace->getKey();
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر موقت ورود مالی',
+            ['operations.view', 'operations.manage', 'finance.view', 'finance.manage'],
+        );
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('name', 'مدیر موقت ورود مالی')
+            ->firstOrFail();
+
+        $importer = User::factory()->create();
+        $tenant->users()->attach($importer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($importer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+
+        $file = UploadedFile::fake()->createWithContent(
+            'financial-categories.csv',
+            "type,name\nincome,درآمد صف مالی\n",
+        );
+        $imports = app(DataImportService::class);
+        $importId = $imports->upload(
+            $workspaceId,
+            $importer,
+            $file,
+            'financial_categories',
+            'financial-import-worker-revoke-0001',
+        );
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $importer,
+            ['type' => 'type', 'name' => 'name'],
+            'reject',
+        );
+        $imports->prepare($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'validated',
+            'rows_valid' => 1,
+        ]);
+
+        $imports->confirm($workspaceId, $importId, $importer);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'processing',
+        ]);
+
+        // The confirmation was valid, but the actor loses the finance grant
+        // before the queued worker starts its side effects.
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $importer->getKey())
+            ->update(['role' => 'member']);
+
+        $imports->process($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+            'rows_imported' => 0,
+        ]);
+        $this->assertDatabaseMissing('financial_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'درآمد صف مالی',
+        ]);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'event_key' => 'financial.category.created',
+        ]);
     }
 
     public function test_party_import_dry_run_requires_explicit_confirmation_and_reports_invalid_rows(): void
