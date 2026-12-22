@@ -6664,3 +6664,43 @@ Six tests were added for:
   - Continue WCAG 2.2 AA, five-locale page coverage, date/timezone review, shared drag-and-drop/layout builder, offline/performance work and privacy UX.
   - Revisit bank reconciliation and cheque settlement UI after the consolidated CI pass.
 - Next action: continue auditing existing workspace collaboration and accessibility flows, then perform the consolidated final regression. Keep work on `development`; never merge.
+
+
+---
+
+## UX continuation checkpoint — Cheque workflow and status transitions — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation and formatter commit: `d96388e581469e80f10ac4b1c6a25b2f62a4d1f8`.
+- Previous checkpoint content blob inspected: `8cd2d81f221749b4668d633f6c5aa531876d8b0e`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion occurred.
+- Other concurrent `development` commits were preserved. Recent concurrent work covered dashboard undo/redo keyboard scope, 24px checkbox hit targets, visible focus, and associated accessibility contracts.
+- Cheque workflow coverage verified on current branch:
+  - Single cheque settlement has localized confirmation, success/error feedback and success-only telemetry.
+  - Multi-document cheque settlement validates 2–20 unique document IDs, positive amounts, currency precision and exact sum equal to cheque amount; it confirms before posting and records success-only telemetry.
+  - Settlement reversal requires a 5–500 character reason, confirms the accounting reversal before posting, reports server field errors and records success-only telemetry.
+  - Simple settlement, multi-allocation and reversal feature keys already exist in the platform feature catalog.
+- Additional cheque status transition implementation in this slice:
+  - Added structured feature key `workspace.cheque.status.transition` to the catalog.
+  - Status transitions now require a localized confirmation showing cheque number, current status and target status.
+  - Current and target cheque status labels are translated in all five supported locales; the previous hard-coded Persian-only status label map was removed.
+  - Success and failure feedback is shown after the server response; successful transitions alone emit the consent-gated feature event.
+  - Existing allowed-transition validation, workspace/branch scope, audit log and event history in the server service were not changed.
+- Files changed directly in this slice:
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Current catalog count observed: 54 structured features, including parallel development work; do not treat this as a complete product capability inventory.
+- Verification:
+  - Re-read current branch, cheque page, locale dictionaries, catalog and checkpoint.
+  - Verified all five locale dictionaries contain cheque status labels, transition confirmation and success/error messages.
+  - Verified the cheque page uses translated status labels, asks for confirmation, calls consent-gated tracking only in the success handler, and exposes success/error feedback.
+  - CI for current HEAD `d96388e581469e80f10ac4b1c6a25b2f62a4d1f8` at checkpoint time: security audit and Operations MySQL in progress; full tests pending. No current-HEAD CI pass is claimed.
+  - No local unit, integration, MySQL, TypeScript, browser, a11y or production build was run in this slice; consolidated testing remains deferred to the final stage.
+- Remaining:
+  - Continue auditing other cheque actions (holder transfer, calendar changes, reminders) for confirmation, inline validation, duplicate-submit protection, translated status and consent-safe analytics.
+  - Continue the remaining financial workflow audit (sales payments, remaining receivable/payable flows and bank reconciliation edge cases).
+  - Complete contextual onboarding, full product adoption coverage, safe bulk action coverage, responsive/performance/offline improvements, date/timezone handling, privacy dashboard, five-locale coverage and WCAG 2.2 AA.
+- Next action: inspect cheque holder transfer, working calendar changes and reminder mutations; continue only on `development` and do not merge.
