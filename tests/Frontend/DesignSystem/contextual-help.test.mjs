@@ -8,6 +8,10 @@ const guide = readFileSync(
     fromRoot('../../../resources/js/components/contextual-help.tsx'),
     'utf8',
 );
+const localeMessages = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 const shell = readFileSync(
     fromRoot('../../../resources/js/components/app-shell.tsx'),
     'utf8',
@@ -21,38 +25,101 @@ const preferenceRoute = readFileSync(
     'utf8',
 );
 
+const supportedLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
+const guideIds = [
+    'dashboard',
+    'appearance',
+    'assistant',
+    'finance',
+    'workspace',
+    'admin',
+    'general',
+];
+
 void test('contextual guides cover the main Lenya workspace contexts', () => {
-    for (const id of [
-        'dashboard',
-        'appearance',
-        'assistant',
-        'finance',
-        'workspace',
-        'admin',
-        'general',
-    ]) {
-        assert.match(guide, new RegExp(`id: '${id}'`));
-        assert.ok(preferenceService.includes(`'${id}'`));
+    for (const id of guideIds) {
+        assert.ok(guide.includes("return '" + id + "'"));
+        assert.ok(preferenceService.includes("'" + id + "'"));
     }
 
     assert.match(guide, /function resolveGuide\(url: string\)/);
     assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
 });
 
+void test('every contextual guide and control is translated in all supported locales', () => {
+    const requiredCommonKeys = [
+        'button',
+        'openAria',
+        'tipsHeading',
+        'tourHeading',
+        'progressAria',
+        'stepCount',
+        'previous',
+        'next',
+        'finish',
+        'dismissAuto',
+        'learningCenter',
+        'saved',
+        'local',
+        'saving',
+    ];
+    const requiredGuideSuffixes = [
+        'title',
+        'description',
+        'tips',
+        'step.1.title',
+        'step.1.description',
+        'step.2.title',
+        'step.2.description',
+        'step.3.title',
+        'step.3.description',
+    ];
+
+    for (const key of requiredCommonKeys) {
+        const occurrences = localeMessages.split(
+            "'contextualHelp." + key + "':",
+        ).length - 1;
+        assert.equal(
+            occurrences,
+            supportedLocales.length,
+            "Expected contextualHelp." + key + " in every supported locale",
+        );
+    }
+
+    for (const id of guideIds) {
+        for (const suffix of requiredGuideSuffixes) {
+            const key = 'contextualHelp.' + id + '.' + suffix;
+            const occurrences = localeMessages.split("'" + key + "':").length - 1;
+            assert.equal(
+                occurrences,
+                supportedLocales.length,
+                'Expected ' + key + ' in every supported locale',
+            );
+        }
+    }
+
+    assert.match(guide, /normalizeLocale\(props\.locale\)/);
+    assert.match(guide, /localeDirection\(locale\)/);
+    assert.match(guide, /translate\(locale, guideKey/);
+    assert.match(guide, /side=\{direction === 'rtl' \? 'right' : 'left'\}/);
+    assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
+});
+
 void test('contextual guides provide an accessible short tour and remain manually discoverable', () => {
     assert.match(guide, /aria-valuenow=\{step \+ 1\}/);
     assert.match(guide, /aria-live="polite"/);
     assert.match(guide, /sessionStorage\.getItem/);
-    assert.match(
-        guide,
-        /aria-label="راهنما؛ باز کردن راهنمای هوشمند این صفحه"/,
-    );
-    assert.match(guide, /دیگر این راهنما را خودکار نمایش نده/);
+    assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
     assert.match(guide, /href="\/docs"/);
+    assert.match(guide, /direction === 'rtl' \? 'right-4' : 'left-4'/);
+    assert.match(guide, /dismissalInFlight\.current/);
 });
 
 void test('help dismissal is persisted with CSRF and account-scoped backend preferences', () => {
-    assert.match(guide, /fetch\(\s*'\/settings\/preferences\/contextual-help'/);
+    assert.match(
+        guide,
+        /fetch\(\s*'\/settings\/preferences\/contextual-help'/,
+    );
     assert.match(guide, /X-CSRF-TOKEN/);
     assert.match(preferenceService, /setContextualHelpDismissed/);
     assert.match(preferenceService, /contextual_help_dismissed\./);
