@@ -262,7 +262,15 @@ class BuildFinancialReport
                     END
                 ) AS missing_conversion_count
             ")
-            ->selectRaw('SUM(CASE WHEN entries.base_currency IS NULL THEN 1 ELSE 0 END) AS assumed_base_currency_count')
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.base_currency IS NULL
+                            AND UPPER(entries.currency) = UPPER(organizations.currency) THEN 1
+                        ELSE 0
+                    END
+                ) AS assumed_base_currency_count
+            ")
             ->groupByRaw($baseCurrencyExpression)
             ->orderByRaw($baseCurrencyExpression)
             ->get();
