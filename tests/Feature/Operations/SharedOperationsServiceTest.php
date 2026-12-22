@@ -10,6 +10,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\MeasurementUnitConversionService;
 use App\Services\Operations\SharedOperationsService;
@@ -1886,6 +1887,134 @@ class SharedOperationsServiceTest extends TestCase
             'unit' => 'عدد',
             'category_id' => $category,
         ]);
+    }
+
+    public function test_cash_shift_close_reconciles_direct_movements_and_advanced_journals(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق کامل شیفت صندوق');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق تطبیق دفترکل',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد شیفت',
+        );
+        $expense = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه شیفت',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+            'direction' => 'in',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'category_id' => $income->getKey(),
+            'reason' => 'دریافت نقدی شیفت',
+            'idempotency_key' => 'cash-shift-reconcile-in-0001',
+        ]);
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+            'direction' => 'out',
+            'amount' => '3.0000',
+            'currency' => 'USD',
+            'category_id' => $expense->getKey(),
+            'reason' => 'پرداخت نقدی شیفت',
+            'idempotency_key' => 'cash-shift-reconcile-out-0001',
+        ]);
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $income->getKey())
+            ->firstOrFail();
+        $expenseChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $expense->getKey())
+            ->firstOrFail();
+
+        $journal = app(PostFinancialJournalEntry::class);
+        $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'description' => 'افزایش موجودی از ژورنال',
+            'idempotency_key' => 'cash-shift-journal-in-0001',
+            'lines' => [
+                ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '8.0000'],
+                ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '8.0000'],
+            ],
+        ]);
+        $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'description' => 'کاهش موجودی از ژورنال',
+            'idempotency_key' => 'cash-shift-journal-out-0001',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '2.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '2.0000'],
+            ],
+        ]);
+
+        // Expected ledger cash balance is 10 - 3 + 8 - 2 = 13.
+        try {
+            $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+                'closing_amount' => '12.0000',
+            ]);
+            $this->fail('A cash discrepancy must require an explanation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('discrepancy_reason', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'open',
+            'closing_amount' => null,
+        ]);
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '12.0000',
+            'discrepancy_reason' => 'مغایرت در شمارش صندوق',
+        ]);
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'closed',
+            'opening_amount' => '0.0000',
+            'expected_closing_amount' => '13.0000',
+            'closing_amount' => '12.0000',
+            'closing_difference_amount' => '-1.0000',
+            'closing_currency' => 'USD',
+            'discrepancy_reason' => 'مغایرت در شمارش صندوق',
+        ]);
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.cash_shift.closed')
+            ->where('subject_id', $shiftId)
+            ->count());
     }
 
     public function test_cash_movement_idempotency_prevents_duplicate_ledger_entries(): void
