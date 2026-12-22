@@ -200,6 +200,92 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertFalse($health['email']['delivery_verified']);
     }
 
+    public function test_email_failover_reports_configured_delivery_and_log_fallback_without_secrets(): void
+    {
+        [$owner, , $workspace] = $this->business('Failover mailer health');
+
+        config([
+            'mail.default' => 'failover',
+            'mail.from.address' => 'noreply@example.test',
+            'mail.mailers.failover' => [
+                'transport' => 'failover',
+                'mailers' => ['smtp', 'log'],
+            ],
+            'mail.mailers.smtp' => [
+                'transport' => 'smtp',
+                'host' => 'smtp.example.test',
+                'port' => 587,
+                'username' => 'smtp-user-private',
+                'password' => 'smtp-password-private',
+            ],
+            'mail.mailers.log' => ['transport' => 'log'],
+        ]);
+
+        $health = app(WorkspaceIntegrationHealthService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $email = $health['email'];
+
+        $this->assertTrue($email['configuration_present']);
+        $this->assertSame('configured_not_verified', $email['status']);
+        $this->assertSame('failover', $email['transport']);
+        $this->assertSame(['smtp', 'log'], $email['child_transports']);
+        $this->assertSame(['log'], $email['development_fallbacks']);
+        $this->assertSame([], $email['incomplete_transports']);
+        $this->assertFalse($email['delivery_verified']);
+        $this->assertArrayNotHasKey('host', $email);
+        $this->assertArrayNotHasKey('username', $email);
+        $this->assertArrayNotHasKey('password', $email);
+        $this->assertStringNotContainsString('smtp-password-private', json_encode($email, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('smtp-user-private', json_encode($email, JSON_THROW_ON_ERROR));
+    }
+
+    public function test_log_only_failover_is_not_reported_as_a_delivery_provider_and_smtp_url_port_is_resolved(): void
+    {
+        [$owner, , $workspace] = $this->business('Log fallback mailer health');
+
+        config([
+            'mail.default' => 'failover',
+            'mail.from.address' => 'noreply@example.test',
+            'mail.mailers.failover' => [
+                'transport' => 'failover',
+                'mailers' => ['log'],
+            ],
+            'mail.mailers.log' => ['transport' => 'log'],
+        ]);
+
+        $logOnly = app(WorkspaceIntegrationHealthService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $owner,
+        )['email'];
+
+        $this->assertFalse($logOnly['configuration_present']);
+        $this->assertSame('non_delivery_transport', $logOnly['status']);
+        $this->assertSame(['log'], $logOnly['development_fallbacks']);
+        $this->assertFalse($logOnly['delivery_verified']);
+
+        config([
+            'mail.default' => 'smtp',
+            'mail.from.address' => 'noreply@example.test',
+            'mail.mailers.smtp' => [
+                'transport' => 'smtp',
+                'url' => 'smtp://smtp.example.test:587',
+                'host' => '',
+                'port' => null,
+            ],
+        ]);
+
+        $urlConfigured = app(WorkspaceIntegrationHealthService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $owner,
+        )['email'];
+
+        $this->assertTrue($urlConfigured['configuration_present']);
+        $this->assertSame('configured_not_verified', $urlConfigured['status']);
+        $this->assertFalse($urlConfigured['delivery_verified']);
+    }
+
     public function test_workspace_health_counts_do_not_include_other_workspaces_or_tenants(): void
     {
         [$owner, $tenant, $workspace] = $this->business('First health workspace');
