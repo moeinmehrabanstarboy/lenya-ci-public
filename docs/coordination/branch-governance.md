@@ -1,6 +1,6 @@
 # Lenya Branch Governance and Active Workstreams
 
-**Audit date:** 2026-12-13  
+**Audit date:** 2026-12-21  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
@@ -20,6 +20,7 @@ Only the following branches may receive new assistant development work:
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
 | Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
+| Industry Pack | Workspace industry profiles, pack lifecycle, specialist workflow domains, permission/report/settings contributions and policy-independent operational handoffs | `feature/lenya-industry-pack-platform` | Draft PR #174; merge not authorized |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -27,7 +28,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, and `feature/lenya-ai-experience-faki` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, `feature/lenya-ai-experience-faki`, and `feature/lenya-industry-pack-platform` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -243,3 +244,14 @@ The owner explicitly authorized integration of `feature/reservation-booking-wiza
 ## Monica user activity calendar integration — 2026-12-19
 
 The owner explicitly authorized integration of `feature/github-style-user-activity` into `development`. PR #169 is the integration vehicle. The reconciliation retains the latest development dashboard IntersectionObserver/reveal implementation and CoreWorkspace regression contract, while bringing forward the private audit-backed UserActivity calendar, timezone preference, migration/backfill, API, Persian UI and dedicated tests. After successful merge, the source feature branch remains preserved for audit/recovery and all future work continues only on `development`. `main` is not a target and remains untouched.
+
+
+## 20. Owner-reassigned Industry Pack platform workstream (2026-12-21)
+
+The project owner explicitly reactivated `feature/lenya-industry-pack-platform` for continued development of the Workspace Industry Pack platform. This is a narrow owner-assigned exception to the general frozen-`feature/*` rule and applies only to this exact branch and mission.
+
+Scope includes the server-owned Workspace profile catalogue, versioned pack install/upgrade/disable lifecycle, occupational workflow catalogue and engine, route/navigation/report/role/permission/settings contributions, privacy-safe specialist reporting, and policy-independent operational handoffs to existing Inventory, Procurement, Rental and Fixed Asset services.
+
+Keep all new implementation on `feature/lenya-industry-pack-platform`. PR #174 is an existing Draft review artifact, not merge authorization. Do not merge, rebase, cherry-pick into, or otherwise integrate the branch with `development` unless the owner gives separate explicit approval. Do not modify `development` or `main`. Preserve the feature branch and existing PR history. No force-push, branch rewrite, rename or deletion.
+
+Continue updating `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` and `docs/DEVELOPMENT_CHECKPOINT.md` after each logical step. Defer the consolidated test/quality run until implementation closure, then report exact-head outcomes and owner WAMP/browser acceptance separately. External vendor APIs, kit/edition parity, legal/customer-facing Rental flows, medical clinical data, insurance underwriting/settlement, currency execution, machine-control and unapproved financial posting remain gated by verified contracts and separately approved policy.
