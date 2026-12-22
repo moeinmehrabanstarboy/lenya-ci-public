@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 final class CostCenterImportAdapter implements ImportAdapter
 {
@@ -178,9 +179,9 @@ final class CostCenterImportAdapter implements ImportAdapter
         $branch = $query->first();
 
         if ($branch === null) {
-            throw new \Illuminate\Validation\ValidationException(
-                ['branch_code' => ['کد شعبه دیگر فعال یا متعلق به همین Workspace نیست.']],
-            );
+            throw ValidationException::withMessages([
+                'branch_code' => ['کد شعبه دیگر فعال یا متعلق به همین Workspace نیست.'],
+            ]);
         }
 
         return (int) $branch->getKey();
