@@ -96,8 +96,15 @@ class WebhookUrlPolicy
             ]);
         }
 
+        // Use the normalized hostname in the actual request URL as well as
+        // CURLOPT_RESOLVE. Keeping a trailing dot in the URL while pinning the
+        // dot-stripped hostname can make the resolver key differ from the
+        // hostname libcurl is asked to connect to.
+        $requestPath = (string) ($parts['path'] ?? '');
+        $canonicalUrl = 'https://'.$host.($requestPath !== '' ? $requestPath : '/');
+
         return [
-            'url' => trim($url),
+            'url' => $canonicalUrl,
             'host' => $host,
             'ip' => $public[0],
             'port' => 443,
