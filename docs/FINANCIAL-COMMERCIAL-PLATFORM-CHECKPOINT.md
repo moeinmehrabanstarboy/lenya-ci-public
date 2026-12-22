@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `351cf2becf30808dd2420ecf5b2c13e78eb0acb7`
-- Current observed `development` HEAD: `81259fed4efaf20ca2e87646f01a0de46d3828e5`
+- Latest implementation commit before this checkpoint update: `9b98f12a2d5e888f8736f2f942d9474616d8b3eb`
+- Current observed `development` HEAD: `c1f53e1fc1af25ea70e70797c07748381360e1bd
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 521 / behind 486; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 527 / behind 491; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 60% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting, fixed-asset register import/export and opening balance import/export implemented; opening balances create balanced audited journals with stable reference idempotency; full reconciliation, legacy conversion and statutory reporting remain |
-| Commercial operations | 35% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export and return idempotency/audit implemented; order lifecycle, remaining procurement/sales/purchase reconciliations and concurrency coverage remain |
+| Commercial operations | 36% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; remaining sales/purchase reconciliation and concurrency coverage remain |
 | External integrations | 59% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque/bank/reconciliation/fixed-asset imports/exports and opening-balance exchange implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace/provider delivery verification is claimed |
 | Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
@@ -1437,3 +1437,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint update was `4e3411d1a3809672b53626515415068491bb1524`; latest implementation/test commit was `351cf2becf30808dd2420ecf5b2c13e78eb0acb7`. Current observed `development` HEAD was `81259fed4efaf20ca2e87646f01a0de46d3828e5`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 521 ahead / 486 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue financial cheque/reconciliation and reporting completeness, then remaining commercial order lifecycle, provider-independent integration recovery and platform subscription/backup/retention tasks before consolidated tests and explicit merge-readiness review.
+
+
+## Procurement quote integrity revalidation at award and order conversion — 2026-12-22
+
+- `WorkspaceProcurementService::awardQuote` and `convertToPurchaseOrder` now share `assertQuoteStillMatchesRequest`; the checks run inside the same transaction that awards or creates the purchase order.
+- The helper revalidates the quote validity date, quote/request currency, current supplier active state and supplier type, full one-to-one product coverage, unique product rows, current product active/inventory status, exact requested unit and quantity, unit-to-stock conversion, each line total and the overall quote total. Supplier, request/quote items and products are locked before the final decisions.
+- Purchase-order conversion now locks the selected awarded quote and retains a Collection of validated quote lines for the existing purchase creation mapping. Failed validation leaves the request awarded and does not create a purchase order.
+- Extended the end-to-end procurement workflow regression in `tests/Feature/Procurement/ProcurementPolicyTest.php`: it now deactivates the supplier after quote submission, mutates quote currency and quantity before award, deactivates the supplier after award, and mutates an awarded line before conversion. Each case must fail without advancing status or creating a purchase order; the restored valid snapshot then converts using the existing flow.
+- Added `docs/integrations/procurement-quote-integrity.md` describing the revalidation points, fields and failure semantics.
+- Files changed: `app/Services/Procurement/WorkspaceProcurementService.php`, `tests/Feature/Procurement/ProcurementPolicyTest.php`, and `docs/integrations/procurement-quote-integrity.md`.
+- Source-level verification confirmed both award and conversion call the shared helper, conversion preserves the required collection type, supplier/currency/products/quantities/line totals/quote total are rechecked, and regression cases preserve the no-purchase-order invariant. PHPUnit/Pest, PHP lint, migrations, frontend build and CI remain unexecuted and deferred to the final validation stage.
+- At this checkpoint, feature HEAD before the checkpoint update was `c8de984e68cd9131b0f120d1542d994de234d383`; latest implementation/test commit was `9b98f12a2d5e888f8736f2f942d9474616d8b3eb`. Current observed `development` HEAD was `c1f53e1fc1af25ea70e70797c07748381360e1bd`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 527 ahead / 491 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue cheque/bank reconciliation completeness, procurement/operations lifecycle edges, integration recovery and platform subscription/backup/retention gaps before final consolidated tests and explicit merge-readiness decision.
