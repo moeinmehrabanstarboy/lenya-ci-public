@@ -47,7 +47,9 @@ The actual retention period for these records is not set by this document. It mu
 ## Current implementation status
 
 - Direct account deletion remains guarded by the existing controller checks and current-password confirmation. Accounts tied to Tenant/Workspace ownership or membership history cannot be physically deleted through that path.
-- An additive `account_deletion_requests` table and user-facing request/withdraw flow are now present. Requests are authenticated, password-confirmed, idempotent while pending, recorded in application logs, and visible on the profile page.
-- Pending requests do not change account status or existing access.
-- **Administrative review/decision UI, the approved deletion execution workflow, and record-specific anonymization are not yet implemented.** The request therefore records an intent for review; it does not promise that deletion has been approved or completed.
-- No legal retention duration is defined here. These decisions remain explicit operational prerequisites for a later, separately reviewed implementation.
+- An additive `account_deletion_requests` table and user-facing request/withdraw flow are present. Requests are password-confirmed, idempotent while open, visible on the profile page and retained after physical account removal with the former user foreign key set to null.
+- Platform administrators have a guarded review page and decision endpoint. Reviews are re-authorized in the write transaction, require an active allowlisted administrator, and write a durable Growth audit event.
+- A request can be pending, need further resolution, be rejected, or be approved for the account owner to continue. Approval never triggers a background task or automatically disables/deletes the account.
+- If a deletion request is still pending or needs resolution, the direct deletion endpoint refuses physical removal. After approval, the account owner must still re-authenticate and request deletion from their own profile. The endpoint rechecks all ownership and membership blockers under lock immediately before deletion.
+- The review record is retained after deletion; no Tenant/Workspace data is deleted with the account.
+- **Record-specific anonymization and automated purging are not implemented.** No legal retention duration is defined here. These decisions require an approved retention schedule and separate review.
