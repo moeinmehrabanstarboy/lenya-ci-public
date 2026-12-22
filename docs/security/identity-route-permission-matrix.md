@@ -318,7 +318,7 @@ The disabled-account product-feedback regression is present in `tests/Feature/Se
 | Export Worker | Build lease, heartbeats and finalization call the shared locked context. A disabled account, inactive membership, archived Workspace, lost Permission or changed branch scope prevents the file from being finalized. |
 | Import | Existing `DataImportService` write contexts, user-attributed upload, mapping and confirmation recheck account and applicable Tenant/Workspace memberships under transaction locks. Worker row writes also revalidate actor state. |
 
-Lock order for transactional Import/Export authorization is Workspace → User → Tenant membership → Workspace membership → branch scope → import/export row. This matches WorkspaceAuthorization and the member/ownership mutation services. The added create-race regression test is present but not yet executed. Runtime route-list reconciliation remains pending local execution.
+Data Exchange retains the actor-first order used by Operations, Integrations and Cheque transactions: User → Tenant membership → Workspace → Workspace membership → branch scope → import/export row. Workspace lifecycle and some authorization services lock Workspace first, so cross-family deadlock stress tests remain part of final validation. The added create-race regression test is present but not yet executed. Runtime route-list reconciliation remains pending local execution.
 
 
 ## 13. Tenant membership and active Workspace selection
