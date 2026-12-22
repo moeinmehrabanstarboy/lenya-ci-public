@@ -11,6 +11,7 @@ use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,37 @@ class WorkspaceRolesTest extends TestCase
         $this->assertTrue($permissions->allows('admin', 'members.manage'));
         $this->assertFalse($permissions->allows('admin', 'subscription.manage'));
     }
+
+    public function test_suspended_tenant_owner_cannot_manage_workspace_roles_directly(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'نقش غیرمجاز',
+                ['reports.view'],
+            );
+            $this->fail('A suspended Tenant owner must not create Workspace roles through the service.');
+        } catch (AuthorizationException) {
+            // The service boundary rechecks persisted Tenant membership.
+        }
+
+        $this->assertDatabaseMissing('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نقش غیرمجاز',
+        ]);
+    }
+
 
     public function test_admin_can_manage_regular_members_but_cannot_grant_or_manage_another_admin(): void
     {
