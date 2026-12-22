@@ -357,6 +357,9 @@ final class BankReconciliationPeriodCloseTest extends TestCase
                     ['ledger_entry_id' => 2, 'amount' => '5.0000'],
                 ],
             ),
+            fn () => $documents->matchBankTransactionToCheque(
+                (int) $workspace->getKey(), $transactionIds[1], $owner,
+            ),
         ];
 
         foreach ($operations as $operation) {
