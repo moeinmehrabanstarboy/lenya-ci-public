@@ -398,3 +398,13 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - Owners cannot withdraw `rejected` requests. The server returns not found for owner withdrawal because rejected state is excluded from `withdrawableStatuses()`.
 - Rejected requests remain in the allowlisted platform-admin review queue. An administrator may move a rejected request back to `needs_resolution` or make a new eligible decision; every decision is written to the Growth audit log in the review transaction.
 - Regression tests cover owner withdrawal denial and administrator reopening. They are present but unexecuted.
+
+
+## 20. Custom-role permission delegation ceiling
+
+- Custom-role permissions are normalized through `WorkspacePermissionCatalog`, which excludes reserved owner, member-administration, subscription-management and audit-control permissions.
+- `ManageWorkspaceRoles::create`, `update` and `copy` now additionally resolve the actor's current built-in role and reject any custom-role grant outside that actor's effective built-in permissions. A Workspace admin can delegate no more than its own `admin` grant set; only the owner can use the full custom-role catalog.
+- The guard is inside the same transaction as the role write and follows the persisted `WorkspaceAuthorization` check.
+- Unit coverage asserts the entire assignable catalog is a subset of built-in admin permissions. Feature coverage asserts that Workspace admin may manage custom role definitions but manager cannot.
+- CI audit remains blocked by vulnerable locked dependencies: Fortify v1.44.0 (patched from 1.45.0) and CommonMark v2.10.11 (patched from 2.11.1). The lockfile requires a real Composer-generated update; it has not been manually altered.
+- Two malformed test namespaces previously blocked PHPUnit suite discovery and have been corrected. Latest SQLite/MySQL runs were in progress at checkpoint time; no pass is claimed.
