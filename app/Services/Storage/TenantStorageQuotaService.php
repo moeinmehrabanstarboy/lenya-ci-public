@@ -4,6 +4,7 @@ namespace App\Services\Storage;
 
 use App\Models\Plan;
 use App\Models\Subscription;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -124,6 +125,8 @@ final class TenantStorageQuotaService
             $path,
             $sizeBytes,
         ): int {
+            $this->assertEnabledWorkspaceActor($tenantId, $workspaceId, $createdBy);
+
             $tenant = DB::table('tenants')
                 ->where('id', $tenantId)
                 ->lockForUpdate()
@@ -204,11 +207,17 @@ final class TenantStorageQuotaService
             $candidate = DB::table('tenant_storage_files')
                 ->where('id', $reservationId)
                 ->where('status', 'reserved')
-                ->first(['tenant_id', 'size_bytes']);
+                ->first(['tenant_id', 'workspace_id', 'created_by', 'size_bytes']);
 
             if ($candidate === null) {
                 throw new RuntimeException('The tenant storage reservation is no longer available.');
             }
+
+            $this->assertEnabledWorkspaceActor(
+                (int) $candidate->tenant_id,
+                (int) $candidate->workspace_id,
+                (int) $candidate->created_by,
+            );
 
             DB::table('tenants')
                 ->where('id', $candidate->tenant_id)
@@ -291,6 +300,52 @@ final class TenantStorageQuotaService
         }
 
         $query->delete();
+    }
+
+    private function assertEnabledWorkspaceActor(int $tenantId, int $workspaceId, int $userId): void
+    {
+        $account = DB::table('users')
+            ->where('id', $userId)
+            ->lockForUpdate()
+            ->first(['id', 'disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('An enabled account is required to reserve or commit workspace storage.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['id']);
+
+        if (! $tenantMembership) {
+            throw new AuthorizationException('An active Tenant membership is required to reserve or commit workspace storage.');
+        }
+
+        $workspace = DB::table('workspaces')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $workspaceId)
+            ->whereNull('archived_at')
+            ->lockForUpdate()
+            ->first(['id']);
+
+        if (! $workspace) {
+            throw new AuthorizationException('An active Workspace is required to reserve or commit workspace storage.');
+        }
+
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['id']);
+
+        if (! $workspaceMembership) {
+            throw new AuthorizationException('An active Workspace membership is required to reserve or commit workspace storage.');
+        }
     }
 
     private function effectivePlan(int $tenantId, bool $lock = false): ?Plan
