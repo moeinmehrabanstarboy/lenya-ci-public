@@ -65,6 +65,34 @@ Built-in role grants are defined centrally in WorkspacePermission. Custom role g
 | admin.identity.deletion-requests.index | GET /admin/identity/deletion-requests | auth, EnsureGrowthPlatformAdmin, growth-admin throttle | Lists a bounded page of reviewable requests, user identity and non-sensitive eligibility flags. |
 | admin.identity.deletion-requests.update | PATCH /admin/identity/deletion-requests/{publicId} | Same as above plus route throttle | Validates status/decision pairing; rechecks enabled platform-admin status under lock; locks the subject and request; refuses approval while blockers remain; writes a Growth audit record. |
 
+## API token and service-integration routes
+
+| Route surface | Route middleware | Additional server-side boundary |
+|---|---|---|
+| Versioned public API under /api/v1 | api.token, SetUserLocale, route-level throttle, then api.scope per operation | AuthenticateApiToken validates token prefix/hash, expiry/revocation, exact token Workspace, Tenant/Workspace existence, enabled token owner, active Tenant membership and active Workspace membership. RequireApiScope checks the token scope and the owner's effective Workspace permission. |
+| Workspace API token console | Dashboard auth/verified group through the shared dashboard middleware | ApiTokenService rechecks enabled account, current Tenant, exact business Workspace, active Tenant and Workspace memberships, operations.manage for issue/revoke, and operations.view for listing. WorkspaceWideAccess rejects unsupported workspace-wide operations for branch-limited users. Secrets are stored as hashes and displayed once. |
+| Workspace webhook management | Dashboard auth/verified group | Webhook service operations must be checked against exact Tenant/Workspace, enabled account and operations.manage; endpoint and delivery IDs must remain scoped to that Workspace. |
+| Data exchange UI | Dashboard auth/verified group | Import/export services must preserve exact Tenant/Workspace binding, permission checks, entitlement/quotas and ownership of imported/exported artifacts. |
+| SMS delivery callback | sms.delivery-signature and throttle; no user session | Callback authenticity is based on the configured delivery signature. It must not be treated as an interactive account or Workspace session. |
+
+The public API currently exposes party/product/sales/loyalty read-write operations, data imports/exports and webhook administration. The scope-to-permission mapping is centralized in RequireApiScope. Branch-assigned tokens are denied when an endpoint cannot enforce branch-level ownership, rather than silently falling back to Workspace-wide access.
+
+During this branch audit, API-token authentication was hardened to reject disabled token owners and inactive Tenant memberships. The corresponding tests were added but have not yet been executed.
+
+## AI session API
+
+The AI API fragments are mounted under /api/ai/v1 through a web middleware group and AiApiSessionAuth. The web middleware stack includes EnsureAccountIsActive and the current Tenant/Workspace context middleware. Conversation, request, action and workflow endpoints still require a controller/service audit for:
+- ownership of conversation/request/action/workflow IDs;
+- active Tenant/Workspace context and effective operation permission at execution time;
+- reauthorization when a prepared action is approved or executed, rather than trusting the permission state at preview time;
+- preventing a user from approving or executing another account's action or another Workspace's workflow step.
+
+The presence of session authentication alone does not certify those resource-level authorization checks. This area remains in the final audit queue.
+
+## Delegated role assignment
+
+Creating a role is not the only privilege boundary. The current branch also checks the effective permission set of the actor when a role is assigned through direct member addition, member role update, or invitation creation. A target role containing a permission outside the actor's own grants is rejected. This is relevant where a custom role was originally created by the owner with a grant that an administrator does not hold (for example manufacturing.manage).
+
 ## Role / Permission reference
 
 Built-in roles are defined in WorkspacePermission; the observed catalogue distinguishes:
