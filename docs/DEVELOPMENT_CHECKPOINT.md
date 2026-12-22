@@ -3252,3 +3252,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated Industry Workflow domain spec, feature-gap, roadmap and acceptance docs. Detailed changed files are in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
 - A concurrent sports attendance increment is also at the latest branch HEAD and must be reviewed before further edits. Next: continue safe remaining Industry Pack/reporting work; keep actual payment collection separate until receipt/cash-shift contracts are verified.
 - \`development\` and \`main\` untouched; PR #174 not merged.
+
+
+## Industry Pack continuation — sports member attendance — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`; source HEAD before checkpoint append: \`1f24551d935017e8adc81236ef66b818a09d010d\`.
+- Protected refs observed: \`development\` = \`86aa3762671f5a6b6a9c64f0f5db4cb92c188773\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified. Branch comparison: 1,352 ahead / 2,554 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains Draft/open/unmerged.
+- Added dedicated sports \`attendance_entry\` with checked-in same-branch booking, exact booking date, membership date validity, case-insensitive references, duplicate prevention and booking-capacity enforcement. Fixed title; no contact names/phones; member references excluded from CSV.
+- Lifecycle: check in booking, record actual members, then complete booking. Completion revalidates entry/membership integrity.
+- Regression tests are authored but not run, including branch/privacy/duplicate/capacity behavior and blocking completion without attendance. No PHPUnit, formatter/static/frontend, DB/MySQL, security or browser/WAMP checks were run; final validation remains deferred.
+- Updated sports domain spec, feature-gap matrix, roadmap and acceptance matrix. Detailed changed files/status are in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- Remaining: resource-conflict tests, membership billing, payroll/commission parity and official edition/manual verification. Next, continue safe source-verified Industry Pack work.
+- \`development\` and \`main\` remain untouched; PR #174 not merged.
