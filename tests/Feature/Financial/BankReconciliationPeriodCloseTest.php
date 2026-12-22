@@ -295,6 +295,106 @@ final class BankReconciliationPeriodCloseTest extends TestCase
         }
     }
 
+    public function test_closed_period_allows_exact_statement_reimport_but_rejects_new_rows_atomically(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
+        $date = now((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone'))->toDateString();
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',5.0000,USD,تراکنش صورت‌حساب تکراری,CLOSED-REIMPORT-001',
+            $date.',5.0000,USD,تراکنش صورت‌حساب تکراری,CLOSED-REIMPORT-001',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $firstImport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('closed-statement-original.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $this->assertSame(2, $firstImport['rows']);
+        $this->assertSame(2, $firstImport['imported']);
+        $this->assertSame(0, $firstImport['duplicates']);
+        $this->assertSame(2, DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->count());
+
+        $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $date,
+                'period_end' => $date,
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '10.0000',
+                'discrepancy_reason' => 'گردش صورت‌حساب با دفترکل نیازمند تطبیق مستقل است.',
+                'idempotency_key' => 'bank-closed-reimport-period-0001',
+            ],
+        );
+
+        $reimport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('closed-statement-reimport.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $this->assertSame(2, $reimport['rows']);
+        $this->assertSame(0, $reimport['imported']);
+        $this->assertSame(2, $reimport['duplicates']);
+        $this->assertSame(2, DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->count());
+        $this->assertDatabaseHas('financial_bank_imports', [
+            'id' => $reimport['importId'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'row_count' => 2,
+            'imported_count' => 0,
+            'duplicate_count' => 2,
+        ]);
+
+        $mixedCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',5.0000,USD,تراکنش صورت‌حساب تکراری,CLOSED-REIMPORT-001',
+            $date.',1.0000,USD,تراکنش تازه در دوره بسته,CLOSED-REIMPORT-NEW',
+        ]);
+
+        try {
+            $documents->importBankCsv(
+                (int) $workspace->getKey(),
+                $owner,
+                UploadedFile::fake()->createWithContent('closed-statement-new-row.csv', $mixedCsv),
+                (int) $account->getKey(),
+            );
+            $this->fail('A new transaction must not be imported into a closed statement period.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('file', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_reconciliation_runs', 1);
+        $this->assertDatabaseCount('financial_bank_imports', 2);
+        $this->assertSame(2, DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->count());
+        $this->assertDatabaseMissing('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'external_reference' => 'CLOSED-REIMPORT-NEW',
+        ]);
+    }
+
     public function test_imported_bank_rows_cannot_be_changed_after_their_reconciliation_period_is_closed(): void
     {
         [$owner, , $workspace, , $account] = $this->createBankWorkspace();
