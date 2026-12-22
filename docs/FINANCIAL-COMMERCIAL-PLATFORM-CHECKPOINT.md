@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `1c3cc46342e2b8b3346b68e6e5795f48a48bb632`
+- Latest implementation commit before this checkpoint update: `1fad5d5c1a85b56c90838b54d96cf4626b7f87cd`
 - Current observed `development` HEAD: `151d6c75194a1079f219c94f91e36967cb116197`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 293 / behind 390; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 296 / behind 390; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1037,3 +1037,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `1c3cc46342e2b8b3346b68e6e5795f48a48bb632`; `development` HEAD was `151d6c75194a1079f219c94f91e36967cb116197`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 293 ahead / 390 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue commercial refund/return audit integrity and financial bank period-close edge coverage, then proceed through external integration and platform lifecycle gaps before final validation.
+
+
+## Return audit and financial-entry linkage — 2026-12-22
+
+- Expanded both `operations.purchase.returned` and `operations.sale.returned` audit metadata with the final return amount, document currency, returned item count, whether a financial entry was created, and the linked refund/receipt ledger-entry ID (or null where no financial leg exists).
+- The audit event now gives reviewers a direct reconciliation pointer to the created financial entry while retaining item-level quantity details in the return document/return-item records.
+- Extended the purchase and sale return idempotency regressions to assert amount/currency/item-count metadata, financial-entry presence and the exact linked ledger ID; unchanged replays must still produce only one audit event.
+- Files changed: `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+- Commits: `8f6da0eb8cdd2f49a4f2815ef3b9be777a60019c`, `1fad5d5c1a85b56c90838b54d96cf4626b7f87cd`.
+- Source-level inspection only. PHPUnit/Pest and PHP lint remain deferred to final consolidated validation; no CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `1fad5d5c1a85b56c90838b54d96cf4626b7f87cd`; `development` HEAD was `151d6c75194a1079f219c94f91e36967cb116197`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 296 ahead / 390 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: inspect bank reconciliation overlapping-period and exact re-import boundaries, then continue remaining integration recovery and platform lifecycle improvements before final validation.
