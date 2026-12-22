@@ -1770,6 +1770,29 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]],
         ];
 
+        DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderItemId)
+            ->update(['returned_quantity' => '7.0000']);
+        try {
+            $service->updateDistributionDeliveryLines(
+                $workspace,
+                $branch,
+                $firstStop,
+                $owner,
+                $firstPayload,
+            );
+            $this->fail('Corrupt Sales returns above the ordered quantity must block new allocations.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+        DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderItemId)
+            ->update(['returned_quantity' => '1.0000']);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.industry-workflows.items.update-delivery-lines', [
@@ -1878,6 +1901,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $updatedFirstStopPayload = collect($updatedPageData['items'])->firstWhere('id', (int) $firstStop->getKey());
         $this->assertSame('2.5000', $updatedFirstStopPayload['deliveryLines'][0]['deliveredElsewhereQuantity']);
         $this->assertSame('2.5000', $updatedFirstStopPayload['deliveryLines'][0]['maximumQuantity']);
+
+        DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderItemId)
+            ->update(['returned_quantity' => '7.0000']);
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $savedSecondStop,
+                $owner,
+                'delivered',
+                3,
+                'distribution-delivery-line-second-delivered-0001',
+            );
+            $this->fail('A delivered transition must reject Sales returns above the ordered line quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+        DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderItemId)
+            ->update(['returned_quantity' => '1.0000']);
 
         $partiallyDelivered = $service->transition(
             $workspace,
