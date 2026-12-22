@@ -162,6 +162,34 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'billing_interval' => 'month',
         ]);
 
+        $webhookNow = now();
+        DB::table('payment_webhook_events')->insert([
+            [
+                'provider' => 'stripe',
+                'event_id' => 'evt-unprocessed-old',
+                'event_type' => 'invoice.paid',
+                'processed_at' => null,
+                'created_at' => $webhookNow->copy()->subMinutes(20),
+                'updated_at' => $webhookNow->copy()->subMinutes(20),
+            ],
+            [
+                'provider' => 'vandar',
+                'event_id' => 'evt-unprocessed-recent',
+                'event_type' => 'payment.succeeded',
+                'processed_at' => null,
+                'created_at' => $webhookNow->copy()->subMinutes(5),
+                'updated_at' => $webhookNow->copy()->subMinutes(5),
+            ],
+            [
+                'provider' => 'stripe',
+                'event_id' => 'evt-already-processed',
+                'event_type' => 'invoice.payment_failed',
+                'processed_at' => $webhookNow->copy()->subMinutes(40),
+                'created_at' => $webhookNow->copy()->subMinutes(45),
+                'updated_at' => $webhookNow->copy()->subMinutes(40),
+            ],
+        ]);
+
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
         $payments = $metrics['payments'];
 
@@ -169,6 +197,11 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame(1, $payments['failed_last_30d']);
         $this->assertSame(1, $payments['refund_review']);
         $this->assertNotNull($payments['last_paid_at']);
+        $this->assertSame(1, $payments['unprocessed_webhook_events_older_than_15m']);
+        $this->assertSame([
+            ['provider' => 'stripe', 'event_count' => 1],
+            ['provider' => 'vandar', 'event_count' => 1],
+        ], $payments['unprocessed_webhook_events_by_provider']);
 
         $groups = collect($payments['by_provider_currency_status'])
             ->keyBy(fn (array $row): string => $row['provider'].'|'.$row['currency'].'|'.$row['status']);
@@ -185,12 +218,19 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'refund_review',
             'last_paid_at',
             'by_provider_currency_status',
+            'unprocessed_webhook_events_older_than_15m',
+            'unprocessed_webhook_events_by_provider',
         ], array_keys($payments));
         foreach ($payments['by_provider_currency_status'] as $group) {
             $this->assertArrayNotHasKey('tenant_id', $group);
             $this->assertArrayNotHasKey('payment_id', $group);
             $this->assertArrayNotHasKey('provider_payment_id', $group);
             $this->assertArrayNotHasKey('invoice_number', $group);
+        }
+        foreach ($payments['unprocessed_webhook_events_by_provider'] as $group) {
+            $this->assertArrayNotHasKey('event_id', $group);
+            $this->assertArrayNotHasKey('event_type', $group);
+            $this->assertArrayNotHasKey('tenant_id', $group);
         }
     }
 
