@@ -669,9 +669,19 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 $quantity = $line['quantity_delivered'];
+                $deliveredElsewhereQuantity = Decimal::add(
+                    (string) ($deliveredElsewhere[(int) $orderLine->id] ?? '0.0000'),
+                    '0',
+                );
+                if (Decimal::compare($deliveredElsewhereQuantity, (string) $orderLine->quantity) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'سوابق تحویل سایر توقف‌ها از مقدار سفارش بیشتر است؛ ثبت جدید تا رفع مغایرت متوقف شد.',
+                    ]);
+                }
+
                 $maximum = Decimal::subtract(
                     (string) $orderLine->quantity,
-                    (string) ($deliveredElsewhere[(int) $orderLine->id] ?? '0.0000'),
+                    $deliveredElsewhereQuantity,
                 );
 
                 if (Decimal::compare($quantity, $maximum) > 0) {
