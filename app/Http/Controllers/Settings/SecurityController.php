@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -73,29 +75,33 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $userId = (int) $request->user()->getKey();
         $currentSessionId = $request->session()->getId();
 
-        Auth::logoutOtherDevices($request->validated('current_password'));
+        $revokedSessions = DB::transaction(function () use ($request, $userId, $currentSessionId): int {
+            $user = $this->lockEnabledUser(User::query()->findOrFail($userId));
 
-        $user->update([
-            'password' => $request->password,
-        ]);
+            Auth::logoutOtherDevices($request->validated('current_password'));
 
-        // Keep this session authenticated after the password hash changes.
-        $request->session()->put('password_hash_web', $user->getAuthPassword());
+            $user->forceFill([
+                'password' => $request->password,
+            ])->save();
 
-        $revokedSessions = 0;
+            // Keep this session authenticated after the password hash changes.
+            $request->session()->put('password_hash_web', $user->getAuthPassword());
 
-        if (config('session.driver') === 'database') {
-            $revokedSessions = $this->sessionQuery()
+            if (config('session.driver') !== 'database') {
+                return 0;
+            }
+
+            return $this->sessionQuery()
                 ->where('user_id', $user->getKey())
                 ->where('id', '!=', $currentSessionId)
                 ->delete();
-        }
+        }, 3);
 
         Log::notice('security.identity.password_changed', [
-            'user_id' => (string) $user->getKey(),
+            'user_id' => (string) $userId,
             'ip_address' => $request->ip(),
             'revoked_sessions' => $revokedSessions,
         ]);
@@ -116,27 +122,32 @@ class SecurityController extends Controller
 
         abort_unless(config('session.driver') === 'database', 404);
 
-        $userId = $request->user()->getKey();
-        $session = $this->sessionQuery()
-            ->where('user_id', $userId)
-            ->get(['id'])
-            ->first(fn ($item) => hash_equals(
-                $reference,
-                hash_hmac('sha256', (string) $item->id, (string) config('app.key')),
-            ));
+        $userId = (int) $request->user()->getKey();
 
-        abort_if($session === null, 404);
+        DB::transaction(function () use ($request, $reference, $userId): void {
+            $user = $this->lockEnabledUser(User::query()->findOrFail($userId));
 
-        if (hash_equals($request->session()->getId(), (string) $session->id)) {
-            throw ValidationException::withMessages([
-                'session' => 'نشست فعلی را نمی‌توان از این بخش باطل کرد.',
-            ]);
-        }
+            $session = $this->sessionQuery()
+                ->where('user_id', $user->getKey())
+                ->get(['id'])
+                ->first(fn ($item) => hash_equals(
+                    $reference,
+                    hash_hmac('sha256', (string) $item->id, (string) config('app.key')),
+                ));
 
-        $this->sessionQuery()
-            ->where('user_id', $userId)
-            ->where('id', $session->id)
-            ->delete();
+            abort_if($session === null, 404);
+
+            if (hash_equals($request->session()->getId(), (string) $session->id)) {
+                throw ValidationException::withMessages([
+                    'session' => 'نشست فعلی را نمی‌توان از این بخش باطل کرد.',
+                ]);
+            }
+
+            $this->sessionQuery()
+                ->where('user_id', $user->getKey())
+                ->where('id', $session->id)
+                ->delete();
+        }, 3);
 
         Log::notice('security.identity.session_revoked', [
             'user_id' => (string) $userId,
@@ -157,12 +168,17 @@ class SecurityController extends Controller
 
         abort_unless(config('session.driver') === 'database', 404);
 
-        $revokedSessions = $this->sessionQuery()
-            ->where('user_id', $request->user()->getKey())
-            ->delete();
+        $userId = (int) $request->user()->getKey();
+        $revokedSessions = DB::transaction(function () use ($userId): int {
+            $user = $this->lockEnabledUser(User::query()->findOrFail($userId));
+
+            return $this->sessionQuery()
+                ->where('user_id', $user->getKey())
+                ->delete();
+        }, 3);
 
         Log::notice('security.identity.all_sessions_revoked', [
-            'user_id' => (string) $request->user()->getKey(),
+            'user_id' => (string) $userId,
             'ip_address' => $request->ip(),
             'revoked_sessions' => $revokedSessions,
         ]);
@@ -210,4 +226,19 @@ class SecurityController extends Controller
         return DB::connection(config('session.connection'))
             ->table(config('session.table', 'sessions'));
     }
+    private function lockEnabledUser(User $candidate): User
+    {
+        $user = User::query()
+            ->whereKey($candidate->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($user->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot change security settings or revoke sessions.');
+        }
+
+        return $user;
+    }
+
+
 }
