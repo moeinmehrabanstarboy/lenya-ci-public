@@ -6532,3 +6532,20 @@ Six tests were added for:
   - Expand feature adoption tracking for additional product areas without collecting private user content.
   - Complete contextual assistance/onboarding, responsive and performance work, drag-and-drop/layout builder, full bulk action coverage and filtered-result selection semantics, notification/collaboration flows, WCAG 2.2 AA, five-language UI coverage, timezone/date handling, privacy dashboard and final regression.
 - Next action: verify CI for `f5202510f8d8ef376f6e23b65731ac3a05fbac54`, then continue the remaining settlement and notification UX gaps. Keep all development on `development`; do not merge.
+
+
+---
+
+## Identity and access governance branch checkpoint — 2026-12-22
+
+- This entry belongs only to `feature/lenya-identity-access-governance-v3`; it does not describe a change made on `development`.
+- Branch base at creation: `a50956cdab1f863565b49ed3437b8df97d8f3d15`.
+- Latest `development` head observed during this work: `0695ba2acd047aedb877741fb5e5adfa94d985a3`. The feature branch has not been rebased or merged; it is intentionally still based on its original commit.
+- Implemented on the feature branch: tenant/workspace-scoped custom role edit and copy; delegation ceiling enforcement; usage-history-aware UI; immutable-used-role checks; audited role update/copy events; ownership-transfer account and Tenant-membership revalidation under row locks; account deletion review request/withdrawal and guarded self-service deletion; disabled platform-admin rejection; administrator review UI; retention policy and source-level route permission matrix.
+- New migration: `2026_12_22_020001_create_identity_account_deletion_requests_table.php`.
+- New focused tests were added for role edit/copy/history/isolation, suspended or disabled ownership-transfer recipients, and account deletion request/review/withdrawal. They have **not** been run.
+- The last checked GitHub Actions runs on implementation commit `8ed8b813060ebf081c9b886c9cdc83af3b7fd546` (tests and security-audit) were both cancelled. No passing CI result is claimed for this branch.
+- The route matrix is source-level only. Runtime route-list generation, API/Policy coverage, tenant-isolation assertions, full test suite, static analysis, formatting, build and browser/accessibility verification remain pending.
+- Account retention policy intentionally makes no jurisdiction-specific legal claim and implements no automatic purge/anonymization. Shared Tenant/Workspace/branch history remains protected; blockers are rechecked before any user-confirmed account deletion.
+- No changes, commits, rebases or merges were made to `main`, `development`, or other feature branches. All code and documents above are committed only to this isolated feature branch.
+- Continue from `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`; finish the remaining API/controller/Policy and Workspace lifecycle audit, then run consolidated tests and CI at the final stage. Do not merge without separate explicit authorization.
