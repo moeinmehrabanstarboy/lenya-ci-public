@@ -6481,3 +6481,17 @@ Six tests were added for:
 - New tests run `50963817611` is in progress, MySQL run `50963817567` queued, security run `50963817561` in progress. The preceding SQLite/MySQL jobs did not reach test assertions.
 - Composer security audit remains unresolved due locked Fortify/CommonMark advisories; lockfile has not been hand-edited.
 - Next: inspect the fresh CI results, fix any subsequent runtime failures, resolve Composer audit properly, then continue consolidated validation. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Invitation ownership and locked-role permission resolution — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD: `487fc94b3cf07f8b720e1d3166751a0691114369`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 413 commits ahead / 151 behind; merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No branch integration or protected-branch write occurred.
+- Invitation issuance and acceptance now reject Workspace owner-role grants. Acceptance also revalidates the original inviter account, Tenant/Workspace membership and current role, preventing stale pending invitations from granting authority after inviter disablement/demotion.
+- Custom-role grants are read directly from the locked database row for assignment, invitation creation and acceptance. Updated the related legacy-role delegation tests and added a Unit filter regression.
+- CI at the feature HEAD: PHPUnit quality job `157338392589` in progress; MySQL job `157337846228` in progress; security audit failed on the known Fortify/CommonMark advisories and three abandoned dependencies.
+- No passing tests, migration, concurrency, syntax, static-analysis, frontend, accessibility or security result is claimed. Composer is unavailable for lockfile regeneration; no manual Composer lock edit was made.
+- Next: inspect current CI outcomes, repair runtime failures, resolve Composer audit properly, and continue final route/service validation. No merge/rebase/cherry-pick or protected-branch write.
