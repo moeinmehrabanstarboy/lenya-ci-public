@@ -8,6 +8,7 @@ use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\PlatformArticle;
 use App\Services\Storage\ServerUploadQuota;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,9 @@ use Throwable;
 
 class GrowthMediaController extends Controller
 {
+    public function __construct(
+        private readonly PlatformAdminAuthorization $platformAdmins,
+    ) {}
     public function index(ServerUploadQuota $uploadQuota): InertiaResponse
     {
         return Inertia::render('admin/growth/media/index', [
@@ -76,7 +80,8 @@ class GrowthMediaController extends Controller
         $path = null;
 
         try {
-            DB::transaction(function () use ($request, $validated, $file, $fileSize, $extension, $uploadQuota, &$path): void {
+            DB::transaction(function () use ($request, $validated, $file, $fileSize, $extension, $uploadQuota, &$path, $actorId): void {
+                $actor = $this->platformAdmins->assertEnabled($actorId, true);
                 $uploadQuota->assertCanStore($fileSize);
 
                 $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
@@ -96,11 +101,11 @@ class GrowthMediaController extends Controller
                     'alt_text' => $validated['alt_text'] ?? null,
                     'caption' => $validated['caption'] ?? null,
                     'retention_until' => now()->addDays((int) ($validated['retention_days'] ?? 365)),
-                    'created_by' => $request->user()->id,
+                    'created_by' => $actor->getKey(),
                 ]);
 
                 GrowthAuditLog::query()->create([
-                    'actor_id' => $request->user()->id,
+                    'actor_id' => $actor->getKey(),
                     'action' => 'media.asset_uploaded',
                     'subject_type' => GrowthMediaAsset::class,
                     'subject_id' => $asset->id,
@@ -133,34 +138,40 @@ class GrowthMediaController extends Controller
             'retention_days' => ['nullable', 'integer', 'min:30', 'max:730'],
         ]);
 
-        $before = [
-            'alt_text' => $asset->alt_text,
-            'caption' => $asset->caption,
-            'retention_until' => $asset->retention_until?->toIso8601String(),
-        ];
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $asset, $validated, $actorId): void {
+            $actor = $this->platformAdmins->assertEnabled($actorId, true);
+            $lockedAsset = GrowthMediaAsset::query()->lockForUpdate()->findOrFail($asset->getKey());
 
-        $asset->fill([
-            'alt_text' => $validated['alt_text'] ?? null,
-            'caption' => $validated['caption'] ?? null,
-            'retention_until' => isset($validated['retention_days'])
-                ? now()->addDays((int) $validated['retention_days'])
-                : $asset->retention_until,
-        ])->save();
+            $before = [
+                'alt_text' => $lockedAsset->alt_text,
+                'caption' => $lockedAsset->caption,
+                'retention_until' => $lockedAsset->retention_until?->toIso8601String(),
+            ];
 
-        GrowthAuditLog::query()->create([
-            'actor_id' => $request->user()->id,
-            'action' => 'media.asset_updated',
-            'subject_type' => GrowthMediaAsset::class,
-            'subject_id' => $asset->id,
-            'before' => $before,
-            'after' => [
-                'alt_text' => $asset->alt_text,
-                'caption' => $asset->caption,
-                'retention_until' => $asset->retention_until?->toIso8601String(),
-            ],
-            'ip_address' => $request->ip(),
-            'request_id' => $request->header('X-Request-Id'),
-        ]);
+            $lockedAsset->fill([
+                'alt_text' => $validated['alt_text'] ?? null,
+                'caption' => $validated['caption'] ?? null,
+                'retention_until' => isset($validated['retention_days'])
+                    ? now()->addDays((int) $validated['retention_days'])
+                    : $lockedAsset->retention_until,
+            ])->save();
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $actor->getKey(),
+                'action' => 'media.asset_updated',
+                'subject_type' => GrowthMediaAsset::class,
+                'subject_id' => $lockedAsset->id,
+                'before' => $before,
+                'after' => [
+                    'alt_text' => $lockedAsset->alt_text,
+                    'caption' => $lockedAsset->caption,
+                    'retention_until' => $lockedAsset->retention_until?->toIso8601String(),
+                ],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        }, 3);
 
         return back()->with('success', 'اطلاعات و مهلت نگهداری رسانه به‌روزرسانی شد.');
     }
@@ -176,7 +187,7 @@ class GrowthMediaController extends Controller
         abort_unless(Storage::disk('local')->exists($asset->path), 404);
 
         GrowthAuditLog::query()->create([
-            'actor_id' => $request->user()->id,
+            'actor_id' => $actor->getKey(),
             'action' => 'media.asset_previewed',
             'subject_type' => GrowthMediaAsset::class,
             'subject_id' => $asset->id,
@@ -331,8 +342,10 @@ class GrowthMediaController extends Controller
         ServerUploadQuota $uploadQuota,
     ): RedirectResponse {
         $assetId = (int) $asset->getKey();
+        $actorId = (int) $request->user()->getAuthIdentifier();
 
-        DB::transaction(function () use ($request, $assetId, $uploadQuota): void {
+        DB::transaction(function () use ($request, $assetId, $uploadQuota, $actorId): void {
+            $actor = $this->platformAdmins->assertEnabled($actorId, true);
             $uploadQuota->lockForMutation();
             $lockedAsset = GrowthMediaAsset::query()->lockForUpdate()->findOrFail($assetId);
 
