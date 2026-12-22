@@ -30,6 +30,22 @@ final class CreateSalesTaxInvoiceSnapshot
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspace, $actor, $saleOrderId, $tenant): int {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+
+            abort_unless($account && $account->disabled_at === null, 403);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+
+            abort_unless($tenantMembership, 403);
+
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -45,6 +61,7 @@ final class CreateSalesTaxInvoiceSnapshot
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('user_id', $actor->getKey())
                 ->where('status', 'active')
+                ->lockForUpdate()
                 ->first(['role']);
 
             abort_unless($membership, 403);
@@ -97,7 +114,8 @@ final class CreateSalesTaxInvoiceSnapshot
                     ->where('branch_id', $branchId)
                     ->where('user_id', $actor->getKey())
                     ->where('status', 'active')
-                    ->exists();
+                    ->lockForUpdate()
+                    ->first(['id']) !== null;
 
                 abort_unless($allowed, 403, 'برای تهیه صورتحساب باید دسترسی به شعبه فروش داشته باشید.');
             }
@@ -126,11 +144,13 @@ final class CreateSalesTaxInvoiceSnapshot
                 ]);
             }
 
-            $organizationCurrency = DB::table('organizations')
+            $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('status', 'active')
-                ->value('currency');
+                ->lockForUpdate()
+                ->first(['currency']);
+            $organizationCurrency = $organization?->currency;
 
             $ledgerEntry = DB::table('ledger_entries')
                 ->where('tenant_id', $tenant->getKey())
