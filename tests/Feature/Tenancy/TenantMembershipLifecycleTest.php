@@ -110,6 +110,35 @@ final class TenantMembershipLifecycleTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_tenant_owner_can_suspend_a_workspace_owner_when_another_eligible_owner_remains(): void
+    {
+        [$owner, $tenant, $workspaceId, $member] = $this->scenario();
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $member->getKey())
+            ->update(['role' => 'owner']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $changed = app(ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
+
+        $this->assertTrue($changed);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+    }
+
     public function test_tenant_owner_cannot_suspend_the_last_eligible_owner_of_a_workspace(): void
     {
         [$owner, $tenant, $workspaceId, $member] = $this->scenario();

@@ -110,8 +110,37 @@ final class ManageTenantMembers
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Keep the lock order aligned with Workspace ownership transfer:
+            // Workspace rows -> User rows -> Tenant memberships -> Workspace memberships.
+            // This serializes account suspension against concurrent ownership transfer.
+            $workspaceIds = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $candidateOwnerIds = $workspaceIds === []
+                ? collect()
+                : DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->whereIn('workspace_id', $workspaceIds)
+                    ->where('role', 'owner')
+                    ->where('status', 'active')
+                    ->orderBy('user_id')
+                    ->pluck('user_id');
+
+            $lockedUserIds = collect([$actor->getKey(), $member->getKey()])
+                ->merge($candidateOwnerIds)
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
             $accounts = User::query()
-                ->whereIn('id', [$actor->getKey(), $member->getKey()])
+                ->whereIn('id', $lockedUserIds)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
@@ -130,13 +159,89 @@ final class ManageTenantMembers
 
             $memberships = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
-                ->whereIn('user_id', [$lockedActor->getKey(), $lockedMember->getKey()])
+                ->whereIn('user_id', $lockedUserIds)
                 ->orderBy('user_id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('user_id');
 
             $actorMembership = $memberships->get($lockedActor->getKey());
+            $targetMembership = $memberships->get($lockedMember->getKey());
+
+            if (
+                ! $actorMembership
+                || $actorMembership->status !== 'active'
+                || $actorMembership->role !== 'owner'
+            ) {
+                throw new AuthorizationException('Only an active Tenant owner can manage Tenant memberships.');
+            }
+
+            if (! $targetMembership) {
+                abort(404);
+            }
+
+            if ($targetMembership->role === 'owner') {
+                throw ValidationException::withMessages([
+                    'member' => 'عضویت مالک حساب از این بخش قابل تعلیق یا تغییر نیست.',
+                ]);
+            }
+
+            if ($status === 'active' && $lockedMember->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'ابتدا وضعیت اصلی حساب کاربر باید از مسیر امنیت حساب بررسی و فعال شود.',
+                ]);
+            }
+
+            if ($targetMembership->status === $status) {
+                return false;
+            }
+
+            $activeWorkspaceOwners = $workspaceIds === []
+                ? collect()
+                : DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->whereIn('workspace_id', $workspaceIds)
+                    ->where('role', 'owner')
+                    ->where('status', 'active')
+                    ->orderBy('workspace_id')
+                    ->orderBy('user_id')
+                    ->lockForUpdate()
+                    ->get(['workspace_id', 'user_id']);
+
+            if ($status === 'inactive') {
+                $ownedWorkspaceIds = $activeWorkspaceOwners
+                    ->where('user_id', $lockedMember->getKey())
+                    ->pluck('workspace_id')
+                    ->unique()
+                    ->all();
+
+                foreach ($ownedWorkspaceIds as $workspaceId) {
+                    $hasAnotherEligibleOwner = $activeWorkspaceOwners
+                        ->where('workspace_id', $workspaceId)
+                        ->contains(function (object $workspaceOwner) use ($lockedMember, $accounts, $memberships): bool {
+                            $ownerId = (int) $workspaceOwner->user_id;
+
+                            if ($ownerId === (int) $lockedMember->getKey()) {
+                                return false;
+                            }
+
+                            $ownerAccount = $accounts->get($ownerId);
+                            $ownerTenantMembership = $memberships->get($ownerId);
+
+                            return $ownerAccount !== null
+                                && $ownerAccount->disabled_at === null
+                                && $ownerTenantMembership !== null
+                                && $ownerTenantMembership->status === 'active';
+                        });
+
+                    if (! $hasAnotherEligibleOwner) {
+                        throw ValidationException::withMessages([
+                            'member' => 'این کاربر آخرین مالک فعال یک فضای کاری است؛ ابتدا مالکیت را به عضو فعال دیگری منتقل کنید.',
+                        ]);
+                    }
+                }
+            }
+
             $targetMembership = $memberships->get($lockedMember->getKey());
 
             if (
