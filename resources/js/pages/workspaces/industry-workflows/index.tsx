@@ -67,6 +67,12 @@ type WorkflowItem = {
     statusLabel: string;
     details: { key: string; label: string; value: string | number | boolean | null }[];
     editableDetails: Record<string, string | number | boolean | null>;
+    linkedProduct: {
+        id: number;
+        sku: string;
+        name: string;
+        status: string;
+    } | null;
     deliveryLines: DeliveryLine[] | null;
     collectionSummary: {
         totalAmount: string;
@@ -372,6 +378,19 @@ function ItemCard({
                         </div>
                     ))}
                 </dl>
+            )}
+
+            {item.linkedProduct && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3">
+                    <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">کالای متصل از فهرست Store</p>
+                        <p className="mt-1 truncate text-sm font-medium">{item.linkedProduct.name}</p>
+                        <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{item.linkedProduct.sku}</p>
+                    </div>
+                    <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
+                        {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}
+                    </Badge>
+                </div>
             )}
 
             {item.attendanceSummary && (
