@@ -599,7 +599,11 @@ final class WorkspaceIndustryWorkflowService
             ->orderByDesc('id')
             ->limit(30)
             ->get()
-            ->map(static function (IndustryWorkflowEvent $event) use ($definition, $canViewStoreOrders): array {
+            ->map(static function (IndustryWorkflowEvent $event) use (
+                $definition,
+                $canViewStoreOrders,
+                $canViewOperations,
+            ): array {
                 $record = IndustryWorkflowCatalog::forRecordType(
                     $definition['key'],
                     (string) $event->item?->record_type,
@@ -618,7 +622,7 @@ final class WorkspaceIndustryWorkflowService
                     'toStatusLabel' => $record['statuses'][$event->to_status] ?? $event->to_status,
                     'changedFields' => in_array($event->event_type, ['details_updated', 'delivery_lines_updated'], true)
                         ? array_values(array_filter(array_map(
-                            static function (string $fieldKey) use ($record, $event, $canViewStoreOrders): ?string {
+                            static function (string $fieldKey) use ($record, $event, $canViewStoreOrders, $canViewOperations): ?string {
                                 if (! $canViewStoreOrders
                                     && $event->item?->record_type === 'delivery_stop'
                                     && $fieldKey === 'order_reference') {
@@ -627,6 +631,9 @@ final class WorkspaceIndustryWorkflowService
                                 if (! $canViewStoreOrders
                                     && $event->item?->record_type === 'delivery_run'
                                     && $fieldKey === 'order_references') {
+                                    return null;
+                                }
+                                if (! $canViewOperations && $fieldKey === 'store_sku') {
                                     return null;
                                 }
 
