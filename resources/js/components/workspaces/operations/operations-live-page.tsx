@@ -4961,11 +4961,25 @@ export default function OperationsLivePage({
                             >
                                 <div className="grid gap-3 md:grid-cols-2">
                                     <SelectField
+                                        id="stocktake-warehouse"
                                         label="انبار"
                                         value={val('stocktake_warehouse_id')}
-                                        onChange={(v) =>
-                                            set('stocktake_warehouse_id', v)
+                                        onChange={(v) => {
+                                            set('stocktake_warehouse_id', v);
+                                            clearOperationFieldError(
+                                                'inventory.stocktake.warehouse_id',
+                                                'warehouse_id',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'inventory.stocktake.warehouse_id',
+                                            )
                                         }
+                                        error={operationFieldError(
+                                            'inventory.stocktake.warehouse_id',
+                                            'warehouse_id',
+                                        )}
                                         options={optionRows(
                                             inventoryWriteWarehouses,
                                         )}
@@ -4975,11 +4989,25 @@ export default function OperationsLivePage({
                                         }
                                     />
                                     <Field
+                                        id="stocktake-reason"
                                         label="علت موجودی‌گیری"
                                         value={val('stocktake_reason')}
-                                        onChange={(v) =>
-                                            set('stocktake_reason', v)
+                                        onChange={(v) => {
+                                            set('stocktake_reason', v);
+                                            clearOperationFieldError(
+                                                'inventory.stocktake.reason',
+                                                'reason',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'inventory.stocktake.reason',
+                                            )
                                         }
+                                        error={operationFieldError(
+                                            'inventory.stocktake.reason',
+                                            'reason',
+                                        )}
                                         required
                                     />
                                 </div>
@@ -4998,12 +5026,35 @@ export default function OperationsLivePage({
                                                 String(product.id),
                                             ),
                                     );
+                                    const productFieldKey =
+                                        'inventory.stocktake.items.' +
+                                        index +
+                                        '.product_id';
+                                    const quantityFieldKey =
+                                        'inventory.stocktake.items.' +
+                                        index +
+                                        '.counted_quantity';
+                                    const noteFieldKey =
+                                        'inventory.stocktake.items.' +
+                                        index +
+                                        '.note';
+                                    const productError =
+                                        operationFieldError(
+                                            productFieldKey,
+                                            'items.' + index + '.product_id',
+                                        ) ??
+                                        (index === 0
+                                            ? operationsValidation.errors[
+                                                  'inventory.stocktake.items'
+                                              ]
+                                            : undefined);
                                     return (
                                         <div
                                             key={index}
                                             className="grid gap-2 rounded-lg border p-3 md:grid-cols-[2fr_1fr_1fr_2fr_auto]"
                                         >
                                             <SelectField
+                                                id={'stocktake-' + index + '-product'}
                                                 label="کالا"
                                                 value={line.product_id}
                                                 onChange={(value) => {
@@ -5031,7 +5082,20 @@ export default function OperationsLivePage({
                                                                     : item,
                                                         ),
                                                     );
+                                                    clearOperationFieldError(
+                                                        productFieldKey,
+                                                        'items.' + index + '.product_id',
+                                                    );
+                                                    operationsValidation.clearFieldError(
+                                                        'inventory.stocktake.items',
+                                                    );
                                                 }}
+                                                onBlur={() =>
+                                                    operationsValidation.validateField(
+                                                        productFieldKey,
+                                                    )
+                                                }
+                                                error={productError}
                                                 options={optionRows(choices)}
                                                 required
                                                 onEmptyClick={() =>
@@ -5078,12 +5142,13 @@ export default function OperationsLivePage({
                                                 required
                                             />
                                             <Field
+                                                id={'stocktake-' + index + '-quantity'}
                                                 label="مقدار شمارش‌شده"
                                                 type="number"
                                                 min={0}
                                                 step="any"
                                                 value={line.counted_quantity}
-                                                onChange={(value) =>
+                                                onChange={(value) => {
                                                     setStocktakeLines((old) =>
                                                         old.map(
                                                             (item, itemIndex) =>
@@ -5096,14 +5161,28 @@ export default function OperationsLivePage({
                                                                       }
                                                                     : item,
                                                         ),
+                                                    );
+                                                    clearOperationFieldError(
+                                                        quantityFieldKey,
+                                                        'items.' + index + '.counted_quantity',
+                                                    );
+                                                }}
+                                                onBlur={() =>
+                                                    operationsValidation.validateField(
+                                                        quantityFieldKey,
                                                     )
                                                 }
+                                                error={operationFieldError(
+                                                    quantityFieldKey,
+                                                    'items.' + index + '.counted_quantity',
+                                                )}
                                                 required
                                             />
                                             <Field
+                                                id={'stocktake-' + index + '-note'}
                                                 label="یادداشت"
                                                 value={line.note}
-                                                onChange={(value) =>
+                                                onChange={(value) => {
                                                     setStocktakeLines((old) =>
                                                         old.map(
                                                             (item, itemIndex) =>
@@ -5115,8 +5194,21 @@ export default function OperationsLivePage({
                                                                       }
                                                                     : item,
                                                         ),
+                                                    );
+                                                    clearOperationFieldError(
+                                                        noteFieldKey,
+                                                        'items.' + index + '.note',
+                                                    );
+                                                }}
+                                                onBlur={() =>
+                                                    operationsValidation.validateField(
+                                                        noteFieldKey,
                                                     )
                                                 }
+                                                error={operationFieldError(
+                                                    noteFieldKey,
+                                                    'items.' + index + '.note',
+                                                )}
                                             />
                                             <Button
                                                 type="button"
@@ -5125,15 +5217,17 @@ export default function OperationsLivePage({
                                                 disabled={
                                                     stocktakeLines.length === 1
                                                 }
-                                                onClick={() =>
+                                                onClick={() => {
+                                                    operationsValidation.clearErrors();
+                                                    setOperationServerErrors({});
                                                     setStocktakeLines((old) =>
                                                         old.filter(
                                                             (_, itemIndex) =>
                                                                 itemIndex !==
                                                                 index,
                                                         ),
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                             >
                                                 حذف
                                             </Button>
