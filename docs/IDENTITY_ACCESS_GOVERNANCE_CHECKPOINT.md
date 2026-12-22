@@ -949,3 +949,60 @@ No database migration or route declaration was added.
 ### Next exact action
 
 Continue the direct-service and controller audit, especially financial/Payroll and account data retention boundaries. Remain exclusively on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
+
+---
+
+## Non-destructive account deletion request workflow — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this documentation update: `6a153fac2454d34c6ad77618754bf6af4edd5787`.
+- Latest observed `origin/development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 297 commits ahead / 90 behind `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. Branch intentionally remains independent.
+
+### Delivered
+
+- Added `account_deletion_requests` migration and `AccountDeletionRequest` model with opaque public UUID, owner relation, request status, fixed reason code, request/withdrawal/review/completion timestamps and reviewer reference.
+- Added authenticated, current-password-confirmed `POST /settings/profile/deletion-request` with account row lock, disabled-account recheck, existing direct-deletion eligibility check, and idempotent pending-request behavior.
+- Added owner-bound `DELETE /settings/profile/deletion-request/{publicId}` with UUID route constraint, owner scoping, row lock and explicit `withdrawn` status.
+- Profile page now reports any pending request and the UI allows submitting or withdrawing it. Translations were added for Persian, English, Chinese, French and Russian.
+- Pending requests do not disable the account, revoke sessions or memberships, delete data, or trigger a background task. The existing physical deletion guard remains unchanged.
+- Added `docs/ACCOUNT_DATA_RETENTION_POLICY.md` to distinguish personal account data, shared Tenant/Workspace data and audit evidence, and to prohibit unreviewed automatic deletion/anonymization.
+
+### Regression coverage added
+
+- Profile page exposes the pending request status.
+- Linked-account owners can submit a current-password-confirmed deletion request.
+- Duplicate submissions are idempotent while a request is pending.
+- The requester can withdraw their own pending request.
+- These four feature tests have been added but remain unexecuted.
+
+### Files changed
+
+- `database/migrations/2026_12_22_020000_create_account_deletion_requests_table.php`
+- `app/Models/AccountDeletionRequest.php`
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `routes/settings.php`
+- `resources/js/pages/settings/profile.tsx`
+- `resources/js/components/delete-user.tsx`
+- `resources/js/lib/locale.ts`
+- `tests/Feature/Settings/ProfileUpdateTest.php`
+- `docs/ACCOUNT_DATA_RETENTION_POLICY.md`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Important limitation
+
+- Administrative review/decision UI, an approved deletion execution path and record-specific anonymization are not yet implemented. The current workflow safely records/withdraws intent only; it does not claim approval or completion.
+- No jurisdiction-specific retention periods are set. Shared business records must not be removed with the account, and no anonymization/purge task is enabled.
+
+### Validation
+
+- Re-fetched the migration, model, controller, routes, page, component, locale dictionary and tests from the feature branch.
+- No migration, PHP lint, PHPUnit, TypeScript check, frontend build, local route listing, browser/accessibility review or security scan was run. No passing result is claimed.
+
+### Next exact action
+
+Continue the administrative review path and account-data retention boundary work without introducing automatic deletion or anonymization. Remain on `feature/lenya-identity-access-governance-v2`; no merge, rebase, cherry-pick, PR merge or protected-branch write is authorized.
