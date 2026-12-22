@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `3c77c0abbe895ab147853c3b0448fc3059b8c050`
+- Latest implementation commit before this checkpoint update: `c981f9ae20c742d1ba62674a6fe599d9e9b2024c`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 340 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 345 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1148,3 +1148,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `3c77c0abbe895ab147853c3b0448fc3059b8c050`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 340 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue financial/payment integration hardening and the remaining commercial/platform lifecycle gaps before final consolidated validation.
+
+
+## Vandar refund replay payload validation and manual-review state consistency — 2026-12-22
+
+- A callback reusing an existing provider event ID is now accepted only when its refund transaction ID, amount and terminal status exactly match the stored PaymentEvent metadata. Reusing an event ID with a changed amount or status returns a validation error without changing the refund total or appending an event.
+- Provider event IDs remain bounded with a SHA-256 digest of the callback ID, scoped by Payment and refund transaction. The regression suite exercises the maximum callback ID length and verifies the stored event identifier remains within the database column limit.
+- A successful Vandar refund API response whose result rows are malformed, incomplete or do not sum exactly to the original Payment amount now moves the Payment from `refund_pending` to `refund_failed` while persisting the provider response and a `manual_review_required` marker under a row lock. The owner-facing payment history already maps this state to “بازپرداخت نیازمند بررسی”; it no longer misleadingly appears as an ordinary pending refund.
+- Updated the mismatch-response regression to assert the manual-review Payment state and verify that a second request is rejected without another Vandar HTTP submission.
+- Files changed: `app/Services/Payments/VandarRefundService.php`, `tests/Feature/Payments/VandarRefundTest.php`.
+- Commits: `d6c64b89520b53327887655bb4f192590615851b`, `673a725104bf572d9fbf29d5b6bdc2ae4ca7111d`, `ed657011d7cde40968c036f212155c066b4466fc`, `c981f9ae20c742d1ba62674a6fe599d9e9b2024c`.
+- Source-level inspection confirmed exact replay payload checks, bounded event IDs, the manual-review state transition and a unique set of Vandar refund test method names. PHPUnit/Pest, PHP lint, migrations and Vandar sandbox callbacks remain unexecuted and are reserved for final consolidated validation. No test or CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `c981f9ae20c742d1ba62674a6fe599d9e9b2024c`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 345 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue hardening payment reconciliation and the remaining commercial/platform lifecycle gaps before final consolidated validation.
