@@ -1264,7 +1264,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.confirm': 'حذف حساب کاربری',
         'security.delete.blocked.title': 'حذف حساب در حال حاضر امکان‌پذیر نیست',
         'security.delete.blocked.description':
-            'حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.',
+            'حساب شما به یک یا چند فضای کاری و سابقه عضویت متصل است. حذف فوری تا تعیین تکلیف مالکیت‌ها و سوابق مشترک امکان‌پذیر نیست؛ می‌توانید درخواست بررسی حذف را ثبت کنید.',
+        'security.delete.requestDescription': 'ثبت این درخواست حساب را فوراً حذف یا غیرفعال نمی‌کند. ابتدا مالکیت‌ها، عضویت‌ها و سوابقی که باید برای سایر اعضا حفظ شوند بررسی می‌شوند.',
+        'security.delete.requestAction': 'ثبت درخواست بررسی حذف',
+        'security.delete.requestPendingTitle': 'درخواست حذف حساب ثبت شده است',
+        'security.delete.requestPendingDescription': 'درخواست شما در انتظار بررسی است. تا پایان بررسی، حساب و دسترسی‌های فعلی شما تغییر نمی‌کنند. می‌توانید درخواست را لغو کنید.',
+        'security.delete.requestCancel': 'لغو درخواست',
         'security.twoFactor.title': 'تأیید دومرحله‌ای',
         'security.twoFactor.description':
             'تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید.',
@@ -3071,7 +3076,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title':
             'Account deletion is currently unavailable',
         'security.delete.blocked.description':
-            'Your account is connected to one or more workspaces. To protect their records, transfer ownership and resolve workspace memberships before requesting account deletion.',
+            'Your account is connected to workspace membership history. Immediate deletion is unavailable until ownership and shared records have been reviewed; you can submit a deletion request for review.',
+        'security.delete.requestDescription': 'Submitting this request does not immediately delete or disable your account. Ownership, memberships, and records that must be preserved for other members will be reviewed first.',
+        'security.delete.requestAction': 'Request deletion review',
+        'security.delete.requestPendingTitle': 'Account deletion request submitted',
+        'security.delete.requestPendingDescription': 'Your request is pending review. Your account and current access remain unchanged while it is reviewed. You may withdraw the request.',
+        'security.delete.requestCancel': 'Withdraw request',
         'security.twoFactor.title': 'Two-factor authentication',
         'security.twoFactor.description':
             'Manage two-factor sign-in settings for your account.',
@@ -4731,7 +4741,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.confirm': '删除账户',
         'security.delete.blocked.title': '目前无法删除账户',
         'security.delete.blocked.description':
-            '您的账户仍连接到一个或多个工作区。为保护这些工作区的记录，请先转移所有权并处理工作区成员关系，然后再申请删除账户。',
+            '您的账户仍有关联的工作区成员历史记录。在所有权和共享记录得到审查之前，无法立即删除；您可以提交删除审核申请。',
+        'security.delete.requestDescription': '提交此申请不会立即删除或停用您的账户。我们会先审查所有权、成员关系以及必须为其他成员保留的记录。',
+        'security.delete.requestAction': '提交删除审核申请',
+        'security.delete.requestPendingTitle': '已提交账户删除申请',
+        'security.delete.requestPendingDescription': '您的申请正在等待审核。审核期间，您的账户和当前访问权限保持不变。您可以撤回申请。',
+        'security.delete.requestCancel': '撤回申请',
         'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
@@ -6547,7 +6562,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title':
             'La suppression du compte est actuellement indisponible',
         'security.delete.blocked.description':
-            'Votre compte est associé à un ou plusieurs espaces de travail. Pour protéger leurs données, transférez la propriété et réglez les adhésions aux espaces avant de demander la suppression du compte.',
+            'Votre compte conserve un historique d’adhésion à des espaces de travail. La suppression immédiate est indisponible tant que la propriété et les données partagées n’ont pas été examinées ; vous pouvez soumettre une demande d’examen.',
+        'security.delete.requestDescription': 'Cette demande ne supprime ni ne désactive immédiatement votre compte. La propriété, les adhésions et les données à conserver pour les autres membres seront d’abord examinées.',
+        'security.delete.requestAction': 'Demander l’examen de la suppression',
+        'security.delete.requestPendingTitle': 'Demande de suppression envoyée',
+        'security.delete.requestPendingDescription': 'Votre demande est en attente d’examen. Votre compte et vos accès actuels restent inchangés pendant l’examen. Vous pouvez retirer la demande.',
+        'security.delete.requestCancel': 'Retirer la demande',
         'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
@@ -8402,7 +8422,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.confirm': 'Удалить аккаунт',
         'security.delete.blocked.title': 'Удаление аккаунта сейчас недоступно',
         'security.delete.blocked.description':
-            'Ваш аккаунт связан с одним или несколькими рабочими пространствами. Чтобы сохранить их данные, сначала передайте владение и урегулируйте членство в пространствах, а затем запросите удаление аккаунта.',
+            'В аккаунте сохранена история членства в рабочих пространствах. Немедленное удаление недоступно, пока не будут проверены владение и общие данные; вы можете отправить запрос на рассмотрение.',
+        'security.delete.requestDescription': 'Этот запрос не удаляет и не отключает аккаунт немедленно. Сначала будут проверены владение, членство и данные, которые необходимо сохранить для других участников.',
+        'security.delete.requestAction': 'Отправить запрос на удаление',
+        'security.delete.requestPendingTitle': 'Запрос на удаление аккаунта отправлен',
+        'security.delete.requestPendingDescription': 'Запрос ожидает рассмотрения. Во время проверки аккаунт и текущий доступ остаются без изменений. Вы можете отозвать запрос.',
+        'security.delete.requestCancel': 'Отозвать запрос',
         'security.twoFactor.title': 'Двухфакторная аутентификация',
         'security.twoFactor.description':
             'Управление настройками двухфакторного входа в аккаунт.',
