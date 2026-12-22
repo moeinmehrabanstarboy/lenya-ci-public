@@ -255,7 +255,7 @@ export default function WorkspaceMembers({
             () => {
                 recordPlatformFeatureUse(
                     'workspace',
-                    'workspace.member.update',
+                    'workspace.member.bulk_status.update',
                 );
                 clearSelectedMembers();
             },
@@ -290,7 +290,13 @@ export default function WorkspaceMembers({
                     { invitation_ids: invitationIds },
                     options,
                 ),
-            clearSelectedInvitations,
+            () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.invitation.bulk_revoke',
+                );
+                clearSelectedInvitations();
+            },
         );
     }
 
