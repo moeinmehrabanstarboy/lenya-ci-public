@@ -57,6 +57,23 @@ type FoodRetailAnalytics = {
     }[];
     invalidBatchCount: number;
 };
+
+type PrintAnalytics = {
+    totalJobs: number;
+    overdueJobs: number;
+    dueWithin7Days: number;
+    missingPromisedDate: number;
+    invalidPromisedDate: number;
+    copiesTotal: number;
+    pageImpressionsTotal: number;
+    missingPageCount: number;
+    invalidNumericCount: number;
+    byColorMode: Record<string, {
+        jobs: number;
+        copies: number;
+        pageImpressions: number;
+    }>;
+};
 type Item = {
     id: number;
     recordType: string;
@@ -82,6 +99,7 @@ type Props = {
     };
     distributionFulfilment: DistributionFulfilment | null;
     foodRetailAnalytics: FoodRetailAnalytics | null;
+    printAnalytics: PrintAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -138,7 +156,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, printAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -278,6 +296,67 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                     حداکثر ۲۰ سری ارسال اخیر در این جدول نمایش داده می‌شود. برای هر سری، آمار بر اساس توقف‌های ثبت‌شده و پیوند معتبر سفارش محاسبه شده است.
                                 </p>
                             </div>
+                        )}
+                    </section>
+                ) : null}
+
+                {printAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">عملکرد سفارش‌های چاپ</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                آمار فقط از سفارش‌های همین شعبه محاسبه شده است؛ تعداد صفحات چاپ‌شده از ضرب تعداد صفحه در نسخه به دست می‌آید و داده مالی یا صورتحساب محسوب نمی‌شود.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سفارش‌ها" value={printAnalytics.totalJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="عقب‌افتاده" value={printAnalytics.overdueJobs} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="موعد تا ۷ روز آینده" value={printAnalytics.dueWithin7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بدون تاریخ تحویل" value={printAnalytics.missingPromisedDate} icon={<CalendarClock className="size-4" />} />
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-xl border p-4">
+                                <p className="text-sm text-muted-foreground">مجموع نسخه‌ها</p>
+                                <p className="mt-2 text-2xl font-semibold tabular-nums">
+                                    {printAnalytics.copiesTotal.toLocaleString('fa-IR')}
+                                </p>
+                            </div>
+                            <div className="rounded-xl border p-4">
+                                <p className="text-sm text-muted-foreground">برآورد تعداد صفحات چاپی</p>
+                                <p className="mt-2 text-2xl font-semibold tabular-nums">
+                                    {printAnalytics.pageImpressionsTotal.toLocaleString('fa-IR')}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <h3 className="mb-2 text-sm font-semibold">تفکیک نوع چاپ</h3>
+                            <table className="w-full min-w-[28rem] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right text-muted-foreground">
+                                        <th className="py-2">نوع چاپ</th>
+                                        <th className="py-2">سفارش</th>
+                                        <th className="py-2">نسخه</th>
+                                        <th className="py-2">صفحه چاپی</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {Object.entries(printAnalytics.byColorMode).map(([mode, row]) => (
+                                        <tr key={mode} className="border-b last:border-0">
+                                            <td className="py-3 font-medium">
+                                                {mode === 'mono' ? 'سیاه‌وسفید' : mode === 'color' ? 'رنگی' : 'نامشخص'}
+                                            </td>
+                                            <td className="py-3 tabular-nums">{row.jobs.toLocaleString('fa-IR')}</td>
+                                            <td className="py-3 tabular-nums">{row.copies.toLocaleString('fa-IR')}</td>
+                                            <td className="py-3 tabular-nums">{row.pageImpressions.toLocaleString('fa-IR')}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        {(printAnalytics.invalidPromisedDate > 0 || printAnalytics.missingPageCount > 0 || printAnalytics.invalidNumericCount > 0) && (
+                            <p className="text-xs text-destructive" role="status">
+                                سوابق ناقص یا نامعتبر: {printAnalytics.invalidPromisedDate.toLocaleString('fa-IR')} تاریخ موعد نامعتبر، {printAnalytics.missingPageCount.toLocaleString('fa-IR')} تعداد صفحه ثبت‌نشده و {printAnalytics.invalidNumericCount.toLocaleString('fa-IR')} مقدار عددی نامعتبر.
+                            </p>
                         )}
                     </section>
                 ) : null}
