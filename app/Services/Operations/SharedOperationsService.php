@@ -5732,6 +5732,12 @@ class SharedOperationsService
                 ]);
             }
 
+            if ((int) $order->created_by === (int) $actor->getKey()) {
+                throw ValidationException::withMessages([
+                    'discount_approval' => 'ثبت‌کننده سفارش نمی‌تواند تخفیف همان سفارش را تأیید کند؛ تأیید باید توسط کاربر مجاز دیگری انجام شود.',
+                ]);
+            }
+
             $requiredLevel = (int) $order->discount_approval_required_level;
             $completedLevel = (int) $order->discount_approval_completed_level;
             $nextLevel = $completedLevel + 1;
