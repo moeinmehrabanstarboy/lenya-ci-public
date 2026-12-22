@@ -34,28 +34,43 @@ final class DataExportService
     private function context(int $workspaceId, User $actor, string $permission = 'operations.view'): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $shouldLock = DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
-        $tenantMember = $accountIsEnabled && DB::table('tenant_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
-
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $tenantMember ? $membershipQuery->first() : null;
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
@@ -344,18 +359,34 @@ final class DataExportService
             'columns' => $columns,
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $resourceKey, $format, $filters, $columns, $idempotencyKey, $payloadHash): int {
-            // Serialize idempotency checks for this workspace, including the
-            // first request where no idempotency row exists yet.
-            $workspaceLock = DB::table('workspaces')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('id', $workspace->getKey())
-                ->lockForUpdate()
-                ->first(['id']);
-
-            if (! $workspaceLock) {
-                throw new AuthorizationException('فضای کاری برای ساخت خروجی دیگر معتبر نیست.');
+        return DB::transaction(function () use ($workspaceId, $tenant, $workspace, $actor, $resourceKey, $format, $filters, $columns, $idempotencyKey, $payloadHash): int {
+            // Re-resolve the actor, Tenant/Workspace memberships, current role,
+            // Permission and branch scope under row locks before writing.
+            [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $resourceKey === 'workspace_bundle'
+                ? 'finance.view'
+                : $this->adapters->get($resourceKey)->permission());
+            $this->assertResourceScope($resourceKey, $allowedBranchIds);
+            if ($resourceKey === 'workspace_bundle') {
+                $this->assertBundlePermissions($role, (int) $workspace->getKey());
             }
+
+            if (filled($filters['branch_id'] ?? null)) {
+                $branchId = (int) $filters['branch_id'];
+                $branch = DB::table('branches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $branchId)
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                if (! $branch || ($allowedBranchIds !== null && ! in_array($branchId, $allowedBranchIds, true))) {
+                    throw new AuthorizationException('شعبه انتخاب‌شده در محدوده دسترسی فعلی شما نیست.');
+                }
+            }
+
+            // context() locks the Workspace as part of the stable identity lock order,
+            // serializing idempotency checks for this Workspace.
 
             $existing = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
@@ -709,44 +740,60 @@ final class DataExportService
     public function apiStatus(int $workspaceId, int $exportId, User $actor): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $reference = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
-        $export = DB::table('data_exports')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
+            ->where('workspace_id', $workspaceId)
             ->where('id', $exportId)
-            ->first();
+            ->first(['resource_key']);
 
-        abort_unless($export, 404);
+        abort_unless($reference, 404);
 
-        $permission = $export->resource_key === 'workspace_bundle'
+        $permission = $reference->resource_key === 'workspace_bundle'
             ? 'finance.view'
-            : $this->adapters->get((string) $export->resource_key)->permission();
-        [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
-        $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
-        $this->assertDownloadBranchScope($export, $allowedBranchIds);
-        if ($export->resource_key === 'workspace_bundle') {
-            $this->assertBundlePermissions($role, $workspaceId);
-        }
+            : $this->adapters->get((string) $reference->resource_key)->permission();
 
-        return ['data' => [
-            'id' => (int) $export->id,
-            'resource_key' => $export->resource_key,
-            'format' => $export->format,
-            'status' => $export->status,
-            'rows_exported' => (int) $export->rows_exported,
-            'error_message' => $export->error_message,
-            'created_at' => $export->created_at,
-            'completed_at' => $export->completed_at,
-            'download_expires_at' => $export->download_expires_at,
-            'download_url' => $export->status === 'completed'
-                && $export->download_expires_at !== null
-                && now()->lessThan($export->download_expires_at)
-                    ? url('/api/v1/workspaces/'.$workspaceId.'/exports/'.$exportId.'/download')
-                    : null,
-        ]];
+        return DB::transaction(function () use ($workspaceId, $exportId, $actor, $tenant, $reference, $permission): array {
+            [$lockedTenant, $workspace, $role, $allowedBranchIds] = $this->context(
+                $workspaceId,
+                $actor,
+                $permission,
+            );
+
+            $export = DB::table('data_exports')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $exportId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($export, 404);
+            if ($export->resource_key !== $reference->resource_key) {
+                throw new AuthorizationException('مجوز منبع خروجی در طول درخواست تغییر کرده است.');
+            }
+
+            $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
+            $this->assertDownloadBranchScope($export, $allowedBranchIds);
+            if ($export->resource_key === 'workspace_bundle') {
+                $this->assertBundlePermissions($role, $workspaceId);
+            }
+
+            return ['data' => [
+                'id' => (int) $export->id,
+                'resource_key' => $export->resource_key,
+                'format' => $export->format,
+                'status' => $export->status,
+                'rows_exported' => (int) $export->rows_exported,
+                'error_message' => $export->error_message,
+                'created_at' => $export->created_at,
+                'completed_at' => $export->completed_at,
+                'download_expires_at' => $export->download_expires_at,
+                'download_url' => $export->status === 'completed'
+                    && $export->download_expires_at !== null
+                    && now()->lessThan($export->download_expires_at)
+                        ? url('/api/v1/workspaces/'.$workspaceId.'/exports/'.$exportId.'/download')
+                        : null,
+            ]];
+        }, 3);
     }
 
     private function assertDownloadBranchScope(object $export, ?array $allowedBranchIds): void
@@ -776,53 +823,70 @@ final class DataExportService
     public function download(int $workspaceId, int $exportId, User $actor): string
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $reference = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
-        $export = DB::table('data_exports')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
+            ->where('workspace_id', $workspaceId)
             ->where('id', $exportId)
-            ->first();
+            ->first(['resource_key']);
 
-        abort_unless($export, 404);
-        if ((string) $export->disk !== 'local'
-            || $export->status !== 'completed'
-            || ! $export->file_path
-            || ! $export->download_expires_at
-            || now()->greaterThanOrEqualTo($export->download_expires_at)) {
-            throw ValidationException::withMessages(['download' => 'فایل خروجی آماده نیست یا اعتبار دانلود آن پایان یافته است.']);
-        }
+        abort_unless($reference, 404);
 
-        $permission = $export->resource_key === 'workspace_bundle'
+        $permission = $reference->resource_key === 'workspace_bundle'
             ? 'finance.view'
-            : $this->adapters->get((string) $export->resource_key)->permission();
-        [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
-        $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
-        $this->assertDownloadBranchScope($export, $allowedBranchIds);
-        if ($export->resource_key === 'workspace_bundle') {
-            $this->assertBundlePermissions($role, $workspaceId);
-        }
+            : $this->adapters->get((string) $reference->resource_key)->permission();
 
-        $expectedPrefix = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/exports/';
-        $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
-        if (! str_starts_with((string) $export->file_path, $expectedPrefix)
-            || preg_match($expectedFilePattern, (string) $export->file_path) !== 1) {
-            throw ValidationException::withMessages(['download' => 'مسیر فایل خروجی معتبر نیست.']);
-        }
+        return DB::transaction(function () use ($workspaceId, $exportId, $actor, $tenant, $reference, $permission): string {
+            [$lockedTenant, $workspace, $role, $allowedBranchIds] = $this->context(
+                $workspaceId,
+                $actor,
+                $permission,
+            );
 
-        $path = Storage::disk('local')->path($export->file_path);
-        if (! is_file($path)) {
-            throw ValidationException::withMessages(['download' => 'فایل خروجی دیگر موجود نیست.']);
-        }
+            $export = DB::table('data_exports')
+                ->where('tenant_id', $lockedTenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $exportId)
+                ->lockForUpdate()
+                ->first();
 
-        $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.downloaded', $exportId, [
-            'resource_key' => $export->resource_key,
-            'format' => $export->format,
-        ]);
+            abort_unless($export, 404);
+            if ($export->resource_key !== $reference->resource_key) {
+                throw new AuthorizationException('مجوز منبع خروجی در طول درخواست تغییر کرده است.');
+            }
 
-        return $path;
+            if ((string) $export->disk !== 'local'
+                || $export->status !== 'completed'
+                || ! $export->file_path
+                || ! $export->download_expires_at
+                || now()->greaterThanOrEqualTo($export->download_expires_at)) {
+                throw ValidationException::withMessages(['download' => 'فایل خروجی آماده نیست یا اعتبار دانلود آن پایان یافته است.']);
+            }
+
+            $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
+            $this->assertDownloadBranchScope($export, $allowedBranchIds);
+            if ($export->resource_key === 'workspace_bundle') {
+                $this->assertBundlePermissions($role, $workspaceId);
+            }
+
+            $expectedPrefix = 'data-exchange/'.$lockedTenant->getKey().'/'.$workspace->getKey().'/exports/';
+            $expectedFilePattern = '#^data-exchange/'.(int) $lockedTenant->getKey().'/'.(int) $workspace->getKey().'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+            if (! str_starts_with((string) $export->file_path, $expectedPrefix)
+                || preg_match($expectedFilePattern, (string) $export->file_path) !== 1) {
+                throw ValidationException::withMessages(['download' => 'مسیر فایل خروجی معتبر نیست.']);
+            }
+
+            $path = Storage::disk('local')->path($export->file_path);
+            if (! is_file($path)) {
+                throw ValidationException::withMessages(['download' => 'فایل خروجی دیگر موجود نیست.']);
+            }
+
+            $this->audit($lockedTenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.downloaded', $exportId, [
+                'resource_key' => $export->resource_key,
+                'format' => $export->format,
+            ]);
+
+            return $path;
+        }, 3);
     }
 
     public function markFailed(int $exportId, ?string $processingToken = null): void
@@ -1006,44 +1070,10 @@ final class DataExportService
         string $permission,
         ?array $expectedBranchIds,
     ): void {
-        $account = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->lockForUpdate()
-            ->first(['disabled_at']);
-
-        $tenantMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->lockForUpdate()
-            ->first();
-
-        $workspaceMembership = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->lockForUpdate()
-            ->first();
-
-        $workspaceState = DB::table('workspaces')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('id', $workspace->getKey())
-            ->lockForUpdate()
-            ->first(['archived_at']);
-
-        if (
-            $account === null
-            || $account->disabled_at !== null
-            || ! $tenantMembership
-            || $tenantMembership->status !== 'active'
-            || ! $workspaceMembership
-            || $workspaceMembership->status !== 'active'
-            || ! $workspaceState
-            || $workspaceState->archived_at !== null
-        ) {
-            throw new AuthorizationException('The Export creator must remain enabled and actively authorized throughout processing.');
-        }
-
-        [, , $role, $allowedBranchIds] = $this->context(
+        // build()/heartbeat() always run this method inside a transaction.
+        // context() applies the same User -> Tenant -> Workspace -> membership
+        // lock order used by interactive export creation and download.
+        [, , , $allowedBranchIds] = $this->context(
             (int) $workspace->getKey(),
             $actor,
             $permission,
@@ -1063,10 +1093,5 @@ final class DataExportService
         if ($normalizeScope($allowedBranchIds) !== $normalizeScope($expectedBranchIds)) {
             throw new AuthorizationException('The Export creator branch scope changed while the file was being generated.');
         }
-
-        if ($role !== (string) $workspaceMembership->role) {
-            throw new AuthorizationException('The Export creator role changed while the file was being generated.');
-        }
     }
-
 }
