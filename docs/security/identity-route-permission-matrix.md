@@ -305,3 +305,17 @@ The disabled-account product-feedback regression is present in `tests/Feature/Se
 - Webhook creation performs an authorization preflight before DNS resolution and repeats the authorization under row locks inside the insert transaction.
 - SMS provider delivery reports use the dedicated signed-callback middleware. SMS/Webhook queue workers and failed-job callbacks are system-owned paths and do not accept a user-supplied actor.
 - Regression tests added: disabled actor before Webhook DNS resolution and disabled account on Product Feedback. They have not yet been executed.
+
+
+## 12. Data Exchange export identity and download boundary
+
+| Operation | Authorization / concurrency contract |
+|---|---|
+| Data Exchange dashboard | Import/Export services derive active Tenant and Workspace scope from server-side current context and the authenticated actor. |
+| Export creation | `DataExportService::create` performs a preflight, then re-reads and row-locks the enabled account, active Tenant membership, non-archived business Workspace, active Workspace membership and branch scope in the same transaction as effective Permission checks, idempotency, insert, queue dispatch and audit. Bundle permission and any selected branch are rechecked in that transaction. |
+| Export status | `apiStatus` derives the required permission from the export resource, then locks current identity/membership and the export row before returning status or a download URL. It verifies the resource did not change between preflight and transaction. |
+| Export download | `download` rechecks current effective permission, branch-scope snapshot and export state while identity rows and the export row are locked. The private file path is validated and download audit recorded before the controller creates a private/no-store response. |
+| Export Worker | Build lease, heartbeats and finalization call the shared locked context. A disabled account, inactive membership, archived Workspace, lost Permission or changed branch scope prevents the file from being finalized. |
+| Import | Existing `DataImportService` write contexts, user-attributed upload, mapping and confirmation recheck account and applicable Tenant/Workspace memberships under transaction locks. Worker row writes also revalidate actor state. |
+
+Lock order for transactional export authorization is User → Tenant membership → Workspace → Workspace membership → branch scope → export row. The added create-race regression test is present but not yet executed. Runtime route-list reconciliation remains pending local execution.
