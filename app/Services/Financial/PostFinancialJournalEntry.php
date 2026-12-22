@@ -27,6 +27,7 @@ class PostFinancialJournalEntry
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
+        private readonly AssertFinancialAccountingPeriodOpen $accountingPeriodGuard,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): int
@@ -296,6 +297,13 @@ class PostFinancialJournalEntry
                     ]);
                 }
             }
+
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
 
             $this->bankPeriodGuard->assertOpen(
                 (int) $tenant->getKey(),
