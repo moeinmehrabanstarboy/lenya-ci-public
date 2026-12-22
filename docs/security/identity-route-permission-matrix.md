@@ -414,3 +414,17 @@ Record-specific anonymization, automatic purging and legal retention durations r
 
 - A custom role containing `procurement.request`, `procurement.approve` or `procurement.evaluate` now automatically receives `procurement.view` during server-side normalization. The Procurement service still checks each action permission separately, so this does not grant request/approval/evaluation capability beyond the explicitly selected action.
 - The Unit regression verifies this dependency for all three action permissions.
+
+
+## 22. API token revocation and write serialization
+
+- A new `EnsureApiTokenActiveForMutation` guard is attached to all 12 standard token-backed write routes. It runs inside a transaction, locks/revalidates the actor's enabled account and active Tenant/Workspace memberships, then locks the exact token row and rechecks owner binding, workspace binding, revocation, expiry and current token scope before the controller runs.
+- Lock order is User → Tenant membership → Workspace → Workspace membership → API token → domain record. This matches `ApiTokenService::revoke` and the user-attributed business service order used by Operations, Loyalty and Data Exchange.
+- Idempotent Party and Loyalty writes retain their controller-level token/idempotency locks as additional protection.
+- Webhook routes do not wrap DNS preflight in the generic middleware. Instead, `WebhookService` passes through an optional API token ID and rechecks/locks the exact token inside its own transaction before endpoint or delivery mutation. This covers create, enable, disable, signing-secret rotation and manual retry; browser/session Webhook actions remain actor/membership guarded.
+- Regression tests cover a token revoked after the initial API authentication lookup and a token revoked during Webhook URL resolution. They have not yet been executed.
+
+### CI blockers for this slice
+
+- Security audit remains blocked by locked `laravel/fortify v1.44.0` and `league/commonmark v2.10.11`; patched minimums are `1.45.0` and `2.11.1`, respectively. The Composer lockfile has not been manually edited.
+- Tests and MySQL workflows were still running for feature HEAD `feb27c68f86d1f1661062ed531a7cec8e38409f8`; no passing result is claimed.
