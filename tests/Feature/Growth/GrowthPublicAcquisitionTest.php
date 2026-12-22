@@ -237,4 +237,44 @@ class GrowthPublicAcquisitionTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_growth_tracking_retention_dry_run_reports_candidates_without_deleting_events(): void
+    {
+        config(['growth.tracking.retention_days' => 365]);
+        $this->travelTo(now()->startOfSecond());
+
+        $now = now();
+        $oldUuid = (string) Str::uuid();
+        $boundaryUuid = (string) Str::uuid();
+
+        DB::table('growth_tracking_events')->insert([
+            [
+                'event_uuid' => $oldUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'dry-run-old-visitor'),
+                'occurred_at' => $now->copy()->subDays(366),
+                'created_at' => $now->copy()->subDays(366),
+                'updated_at' => $now->copy()->subDays(366),
+            ],
+            [
+                'event_uuid' => $boundaryUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'dry-run-boundary-visitor'),
+                'occurred_at' => $now->copy()->subDays(365),
+                'created_at' => $now->copy()->subDays(365),
+                'updated_at' => $now->copy()->subDays(365),
+            ],
+        ]);
+
+        $this->artisan('growth:tracking-prune-events', ['--dry-run' => true])
+            ->expectsOutput('Dry run: 1 pseudonymous Growth tracking event(s) older than 365 days would be pruned; no events were deleted.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('growth_tracking_events', 2);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $oldUuid]);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $boundaryUuid]);
+
+        $this->travelBack();
+    }
+
+
 }
