@@ -54,15 +54,12 @@ final class WorkspaceRentalService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->first(['role']);
-        $tenantMembership = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
+        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
+        $tenantMembership = $accountIsEnabled && DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
 
         if (! $membership || ! $tenantMembership
             || ! $this->permissions->allows((string) $membership->role, 'rental.view', (int) $workspace->getKey())) {
@@ -1116,10 +1113,27 @@ final class WorkspaceRentalService
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $write): array
     {
         $tenant = $this->currentTenant->require();
+        $shouldLock = $write && DB::transactionLevel() > 0;
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('حساب فعال برای عملیات اجاره لازم است.');
+        }
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspace->getKey());
-        if ($write) {
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
         $lockedWorkspace = $workspaceQuery->firstOrFail();
@@ -1129,17 +1143,17 @@ final class WorkspaceRentalService
         }
         $this->profileAccess->assertSupportsModule($lockedWorkspace, 'rental');
 
-        $membership = DB::table('workspace_user')
+        $tenantMembership = $tenantMembershipQuery->first(['user_id']) !== null;
+
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
-        $tenantMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership || ! $tenantMembership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
@@ -1159,7 +1173,7 @@ final class WorkspaceRentalService
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('status', 'active')
             ->whereKey($branch->getKey());
-        if ($write) {
+        if ($shouldLock) {
             $branchQuery->lockForUpdate();
         }
         $lockedBranch = $branchQuery->firstOrFail();
@@ -1172,25 +1186,31 @@ final class WorkspaceRentalService
         );
 
         if ($write) {
-            $viewer = DB::table('branch_memberships')
+            $viewerQuery = DB::table('branch_memberships')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('branch_id', $lockedBranch->getKey())
                 ->where('user_id', $actor->getKey())
                 ->where('role', 'viewer')
-                ->where('status', 'active')
-                ->exists();
+                ->where('status', 'active');
+            if ($shouldLock) {
+                $viewerQuery->lockForUpdate();
+            }
+            $viewer = $viewerQuery->first(['id']) !== null;
 
             if ($viewer) {
                 throw new AuthorizationException('نقش مشاهده‌گر شعبه فقط مجاز به خواندن اطلاعات اجاره است.');
             }
         }
 
-        $organization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
-            ->where('status', 'active')
-            ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $organizationQuery->lockForUpdate();
+        }
+        $organization = $organizationQuery->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
 
         if (! $organization) {
             throw ValidationException::withMessages(['workspace' => 'اطلاعات سازمان فعال برای اجاره کالا پیدا نشد.']);
