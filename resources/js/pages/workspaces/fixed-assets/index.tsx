@@ -1028,7 +1028,11 @@ export default function WorkspaceFixedAssets({
     const createValidation = useSmartFormValidation(
         form.data,
         {
-            asset_code: { label: 'شناسه دارایی', required: true, maxLength: 64 },
+            asset_code: {
+                label: 'شناسه دارایی',
+                required: true,
+                maxLength: 64,
+            },
             name: { label: 'نام دارایی', required: true, maxLength: 160 },
             category: { label: 'دسته‌بندی', required: true, maxLength: 100 },
             manufacturer: { label: 'سازنده', maxLength: 120 },
@@ -1043,11 +1047,21 @@ export default function WorkspaceFixedAssets({
                 maxIntegerDigits: 16,
                 decimalPlaces: 4,
             },
-            currency: { label: 'واحد پول', required: true, minLength: 3, maxLength: 3 },
+            currency: {
+                label: 'واحد پول',
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
             source_reference: { label: 'مرجع خرید / سند منبع', maxLength: 150 },
             branch_id: { label: 'شعبه', type: 'number', integer: true, min: 1 },
             location: { label: 'محل استقرار', maxLength: 160 },
-            custodian_user_id: { label: 'مسئول دارایی', type: 'number', integer: true, min: 1 },
+            custodian_user_id: {
+                label: 'مسئول دارایی',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
             notes: { label: 'یادداشت', maxLength: 2000 },
         },
         locale,
