@@ -322,10 +322,13 @@ class FinancialDocumentService
             ]);
         }
 
-        $hasOrganization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->exists();
+            ->where('workspace_id', $workspace->getKey());
+        if ($shouldLock) {
+            $organizationQuery->lockForUpdate();
+        }
+        $hasOrganization = $organizationQuery->first(['id']) !== null;
 
         if (! $hasOrganization) {
             throw ValidationException::withMessages([
@@ -361,10 +364,13 @@ class FinancialDocumentService
 
     private function organization(int $tenantId, int $workspaceId): object
     {
-        $organization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            ->where('workspace_id', $workspaceId);
+        if (DB::transactionLevel() > 0) {
+            $organizationQuery->lockForUpdate();
+        }
+        $organization = $organizationQuery->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
 
         abort_unless($organization, 404);
 
