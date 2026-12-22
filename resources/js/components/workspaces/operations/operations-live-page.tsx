@@ -4690,6 +4690,7 @@ export default function OperationsLivePage({
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <SelectField
+                                id="inventory-transfer-product"
                                 label="کالا"
                                 value={val('transfer_product_id')}
                                 onChange={(v) => {
@@ -4701,7 +4702,20 @@ export default function OperationsLivePage({
                                         'transfer_unit_id',
                                         scalarString(selected?.unit_id),
                                     );
+                                    clearOperationFieldError(
+                                        'inventory.transfer.product_id',
+                                        'product_id',
+                                    );
                                 }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.transfer.product_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.transfer.product_id',
+                                    'product_id',
+                                )}
                                 options={optionRows(
                                     products.filter(
                                         (p) =>
@@ -4715,13 +4729,32 @@ export default function OperationsLivePage({
                                 }
                             />
                             <SelectField
+                                id="inventory-transfer-source-warehouse"
                                 label="از انبار"
                                 value={val('from_warehouse_id')}
                                 onChange={(v) => {
                                     set('from_warehouse_id', v);
-                                    if (v === val('to_warehouse_id'))
+                                    if (v === val('to_warehouse_id')) {
                                         set('to_warehouse_id', '');
+                                        clearOperationFieldError(
+                                            'inventory.transfer.to_warehouse_id',
+                                            'to_warehouse_id',
+                                        );
+                                    }
+                                    clearOperationFieldError(
+                                        'inventory.transfer.from_warehouse_id',
+                                        'from_warehouse_id',
+                                    );
                                 }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.transfer.from_warehouse_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.transfer.from_warehouse_id',
+                                    'from_warehouse_id',
+                                )}
                                 options={optionRows(inventoryWriteWarehouses)}
                                 required
                                 onEmptyClick={() =>
@@ -4729,9 +4762,25 @@ export default function OperationsLivePage({
                                 }
                             />
                             <SelectField
+                                id="inventory-transfer-destination-warehouse"
                                 label="به انبار"
                                 value={val('to_warehouse_id')}
-                                onChange={(v) => set('to_warehouse_id', v)}
+                                onChange={(v) => {
+                                    set('to_warehouse_id', v);
+                                    clearOperationFieldError(
+                                        'inventory.transfer.to_warehouse_id',
+                                        'to_warehouse_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.transfer.to_warehouse_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.transfer.to_warehouse_id',
+                                    'to_warehouse_id',
+                                )}
                                 options={transferDestinationOptions}
                                 required
                                 onEmptyClick={() =>
@@ -4739,6 +4788,7 @@ export default function OperationsLivePage({
                                 }
                             />
                             <SelectField
+                                id="inventory-transfer-unit"
                                 label="واحد مقدار"
                                 value={val(
                                     'transfer_unit_id',
@@ -4752,7 +4802,22 @@ export default function OperationsLivePage({
                                         )?.unit_id,
                                     ),
                                 )}
-                                onChange={(v) => set('transfer_unit_id', v)}
+                                onChange={(v) => {
+                                    set('transfer_unit_id', v);
+                                    clearOperationFieldError(
+                                        'inventory.transfer.unit_id',
+                                        'unit_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.transfer.unit_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.transfer.unit_id',
+                                    'unit_id',
+                                )}
                                 options={unitSelectOptions(
                                     unitsForProduct(
                                         val('transfer_product_id'),
@@ -4762,18 +4827,50 @@ export default function OperationsLivePage({
                                 required
                             />
                             <Field
+                                id="inventory-transfer-quantity"
                                 label="مقدار"
                                 type="number"
                                 min={0.0001}
                                 step="any"
                                 value={val('transfer_quantity')}
-                                onChange={(v) => set('transfer_quantity', v)}
+                                onChange={(v) => {
+                                    set('transfer_quantity', v);
+                                    clearOperationFieldError(
+                                        'inventory.transfer.quantity',
+                                        'quantity',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.transfer.quantity',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.transfer.quantity',
+                                    'quantity',
+                                )}
                                 required
                             />
                             <Field
+                                id="inventory-transfer-reason"
                                 label="دلیل انتقال"
                                 value={val('transfer_reason')}
-                                onChange={(v) => set('transfer_reason', v)}
+                                onChange={(v) => {
+                                    set('transfer_reason', v);
+                                    clearOperationFieldError(
+                                        'inventory.transfer.reason',
+                                        'reason',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'inventory.transfer.reason',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'inventory.transfer.reason',
+                                    'reason',
+                                )}
                                 required
                             />
                             <Button
