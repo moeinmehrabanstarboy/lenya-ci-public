@@ -104,6 +104,29 @@ class ArchiveBusinessWorkspace
                 );
             }
 
+            // Queued/retrying deliveries must not leave an archived Workspace.
+            // Lock them after the Workspace row, matching the webhook worker's
+            // workspace -> delivery lock order.
+            DB::table('api_webhook_deliveries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('status', ['queued', 'retrying', 'sending'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id'])
+                ->each(function (object $delivery): void {
+                    DB::table('api_webhook_deliveries')
+                        ->where('id', $delivery->id)
+                        ->whereIn('status', ['queued', 'retrying', 'sending'])
+                        ->update([
+                            'status' => 'failed',
+                            'sending_at' => null,
+                            'next_attempt_at' => null,
+                            'last_error' => 'Workspace بایگانی شده است؛ تحویل معلق لغو شد.',
+                            'updated_at' => now(),
+                        ]);
+                });
+
             $lockedWorkspace->forceFill(['archived_at' => now()])->save();
 
             $this->auditEvents->execute(
