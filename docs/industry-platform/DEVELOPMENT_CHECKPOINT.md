@@ -2195,3 +2195,18 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Remaining sports gaps: overlapping facility/instructor resource-conflict rules and associated tests, membership billing, payroll/commission parity and edition/manual verification. Do not infer financial or clinical policy.
 - Next: continue source-verified safe Industry Pack reporting/resource-conflict gaps, then perform consolidated exact-head tests and browser/WAMP acceptance at the final stage.
 - \`development\` and \`main\` remain untouched; PR #174 remains Draft/unmerged.
+
+
+## Native sports attendance capture — Industry Pack 1.26.3 — 2026-12-22
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before checkpoint appends: `497fa6fbe98213065aa9caaf827258eace9a5c67`.
+- Added server-owned `sports_facility.attendance_entry` with terminal `recorded` state and only booking reference, member reference, attendance date and `present/late` result. Title is server-generated; title, contact name and contact phone are prohibited.
+- Attendance is recorded after a same-branch booking reaches `checked_in`; the booking date must match. The referenced member must have a same-branch active/date-valid membership whose validity range covers the attendance date. Booking and member references are resolved case-insensitively and uniqueness is enforced case-insensitively.
+- A member can have only one attendance entry per booking. Booking capacity is enforced during capture and rechecked on completion. A checked-in booking cannot complete without at least one valid attendance entry; membership status/date and every attendance record are revalidated at completion.
+- Booking details cannot be edited after linked attendance exists. Membership identity and validity dates cannot be changed in a way that invalidates historical attendance. Attendance records are terminal/immutable.
+- The workflow UI adds a privacy note and hides generic title/contact inputs. The reviewed CSV allowlist exports only booking reference, date and attendance result; it omits member reference.
+- Added regression coverage for completion without attendance, capacity and duplicate prevention (including mixed-case refs), cross-branch bookings, member/date validity, post-attendance booking and membership edits, CSV privacy and the positive completion path. Test source counts: 66 Industry Workflow Feature methods, 18 Workflow Catalog Unit attributes and 37 Industry Pack Registry Unit attributes. All are authored but **not executed**.
+- Trusted Industry Pack config version bumped to `1.26.3`; no database migration or financial posting was added.
+- Changed: `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`, `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`, `resources/js/pages/workspaces/industry-workflows/index.tsx`, `config/industry-packs.php`, the sports workflow Unit/Feature tests and Industry domain/gap/roadmap/acceptance docs.
+- No PHPUnit, Pint/static, frontend build, MySQL parity, dependency/security audit, browser or WAMP acceptance was run. Consolidated validation remains deferred to the requested final stage.
+- `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither changed. PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
