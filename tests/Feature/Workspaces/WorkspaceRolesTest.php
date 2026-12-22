@@ -833,7 +833,7 @@ class WorkspaceRolesTest extends TestCase
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         app(CurrentTenant::class)->set($tenant);
 
-        $reader = app(ManageWorkspaceRoles::class)->create(
+        app(ManageWorkspaceRoles::class)->create(
             $workspace,
             $tenant,
             $owner,
@@ -847,7 +847,7 @@ class WorkspaceRolesTest extends TestCase
             ->value('role_key');
         $viewer = $this->addMember($tenant, $workspace, 'role-history-reader', (string) $readerKey);
 
-        $editable = app(ManageWorkspaceRoles::class)->create(
+        app(ManageWorkspaceRoles::class)->create(
             $workspace,
             $tenant,
             $owner,
