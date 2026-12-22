@@ -1638,6 +1638,146 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+    public function test_purchase_return_idempotency_replays_once_and_rejects_changed_financial_payload(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شناسه یکتای مرجوعی خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'PURCHASE-RETURN-IDEMPOTENCY-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'PURCHASE-RETURN-IDEMPOTENCY-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده مرجوعی یکتا',
+            'type' => 'supplier',
+        ]);
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'purchase-return-idempotency-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'purchase-return-idempotency-receipt',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
+        ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق بازپرداخت تأمین‌کننده',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت بازپرداخت خرید',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'دسته نامعتبر برای بازپرداخت خرید',
+        );
+
+        $payload = [
+            'idempotency_key' => 'purchase-return-idempotency-0001',
+            'reason' => 'بازگشت یک قلم به تأمین‌کننده',
+            'refund_amount' => '2.0000',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $incomeCategory->getKey(),
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ];
+
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+
+        $return = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->assertNotNull($return->request_payload_hash);
+        $this->assertNotNull($return->ledger_entry_id);
+        $this->assertSame(1, DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->count());
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $itemId)
+            ->value('returned_quantity')));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity')));
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'purchase_return')
+            ->where('reference_id', $return->id)
+            ->count());
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $return->ledger_entry_id)
+            ->count());
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.purchase.returned')
+            ->count());
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                ...$payload,
+                'category_id' => $expenseCategory->getKey(),
+            ]);
+            $this->fail('Reusing a purchase-return key with a changed category must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->count());
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $itemId)
+            ->value('returned_quantity')));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity')));
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.purchase.returned')
+            ->count());
+    }
+
     public function test_product_rejects_category_from_another_workspace(): void
     {
         [$owner, $tenant, $workspaceA] = $this->business('کاتالوگ الف');
