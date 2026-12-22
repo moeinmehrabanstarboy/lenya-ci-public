@@ -10,6 +10,7 @@ use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -217,6 +218,7 @@ final class KnowledgeSourceManager
                     $raw, $mimeType, $checksum, $extension, $preparedChunks,
                     $characterCount, $extractionMetadata, $reservationId, $storedSize,
                 ): AiKnowledgeSource {
+                    $this->assertManageScope($user, $tenantId, $workspaceId);
                     $clientName = str_replace('\\', '/', $file->getClientOriginalName());
                     $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
                     $cleanTitle = trim((string) $title);
@@ -337,6 +339,7 @@ final class KnowledgeSourceManager
                 $reservationId,
                 $storedSize,
             ): AiKnowledgeSource {
+                $this->assertManageScope($user, $tenantId, $workspaceId);
                 $source = AiKnowledgeSource::query()->create([
                     'tenant_id' => $tenantId,
                     'workspace_id' => $workspaceId,
@@ -639,6 +642,7 @@ final class KnowledgeSourceManager
 
             try {
                 $result = DB::transaction(function () use (
+                    $user,
                     $tenantId,
                     $workspaceId,
                     $sourceId,
@@ -653,6 +657,7 @@ final class KnowledgeSourceManager
                     $preparedChunks,
                     $normalized,
                 ): array {
+                    $this->assertManageScope($user, $tenantId, $workspaceId);
                     $lockedSource = AiKnowledgeSource::query()
                         ->where('tenant_id', $tenantId)
                         ->where('workspace_id', $workspaceId)
@@ -819,6 +824,7 @@ final class KnowledgeSourceManager
 
         try {
             return DB::transaction(function () use (
+                $user,
                 $tenantId,
                 $workspaceId,
                 $sourceId,
@@ -826,6 +832,7 @@ final class KnowledgeSourceManager
                 $expectedRevision,
                 $title,
             ): array {
+                $this->assertManageScope($user, $tenantId, $workspaceId);
                 $source = AiKnowledgeSource::query()
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
@@ -888,12 +895,14 @@ final class KnowledgeSourceManager
 
         try {
             $dispatch = DB::transaction(function () use (
+                $user,
                 $tenantId,
                 $workspaceId,
                 $sourceId,
                 $expectedUpdatedAt,
                 $expectedRevision,
             ): array {
+                $this->assertManageScope($user, $tenantId, $workspaceId);
                 $source = AiKnowledgeSource::query()
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
@@ -1020,6 +1029,7 @@ final class KnowledgeSourceManager
 
         try {
             return DB::transaction(function () use (
+                $user,
                 $tenantId,
                 $workspaceId,
                 $sourceId,
@@ -1029,6 +1039,7 @@ final class KnowledgeSourceManager
                 $candidateExpectedUpdatedAt,
                 $candidateExpectedRevision,
             ): array {
+                $this->assertManageScope($user, $tenantId, $workspaceId);
                 $sources = AiKnowledgeSource::query()
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
@@ -1233,6 +1244,7 @@ final class KnowledgeSourceManager
 
         try {
             return DB::transaction(function () use (
+                $user,
                 $tenantId,
                 $workspaceId,
                 $sourceId,
@@ -1242,6 +1254,7 @@ final class KnowledgeSourceManager
                 $historicalExpectedUpdatedAt,
                 $historicalExpectedRevision,
             ): array {
+                $this->assertManageScope($user, $tenantId, $workspaceId);
                 $sources = AiKnowledgeSource::query()
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
@@ -1426,12 +1439,14 @@ final class KnowledgeSourceManager
 
         try {
             $deletion = DB::transaction(function () use (
+                $user,
                 $tenantId,
                 $workspaceId,
                 $sourceId,
                 $expectedUpdatedAt,
                 $expectedRevision,
             ): array {
+                $this->assertManageScope($user, $tenantId, $workspaceId);
                 $source = AiKnowledgeSource::query()
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
@@ -1564,6 +1579,18 @@ final class KnowledgeSourceManager
             $deletion['source_id'],
             $path,
         );
+    }
+
+    private function assertManageScope(User $user, int $tenantId, int $workspaceId): void
+    {
+        $workspace = $this->access->assertCanManage($user);
+
+        if (
+            (int) $workspace->tenant_id !== $tenantId
+            || (int) $workspace->getKey() !== $workspaceId
+        ) {
+            throw new AuthorizationException('The active Tenant and Workspace changed before the knowledge operation was committed.');
+        }
     }
 
     /** @return array{0: string, 1: string, 2: string} */
