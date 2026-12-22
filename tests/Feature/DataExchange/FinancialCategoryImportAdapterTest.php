@@ -7,12 +7,16 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\DataExchange\DataImportService;
 use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -160,6 +164,58 @@ final class FinancialCategoryImportAdapterTest extends TestCase
             [999],
         ));
         $this->assertCount(0, $branchOnlyRows);
+    }
+
+    public function test_financial_import_sources_require_finance_manage_beyond_operations_manage(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'ورود عملیات بدون دسترسی مالی',
+            ['operations.view', 'operations.manage'],
+        );
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'ورود عملیات بدون دسترسی مالی')
+            ->firstOrFail();
+
+        $importer = User::factory()->create();
+        $tenant->users()->attach($importer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($importer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+
+        $dashboard = app(DataImportService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $importer,
+        );
+        $this->assertArrayNotHasKey('financial_categories', $dashboard['resources']);
+        $this->assertArrayNotHasKey('financial_budgets', $dashboard['resources']);
+
+        try {
+            app(DataImportService::class)->upload(
+                (int) $workspace->getKey(),
+                $importer,
+                UploadedFile::fake()->createWithContent(
+                    'financial-categories.csv',
+                    "type,name\nincome,درآمد غیرمجاز\n",
+                ),
+                'financial_categories',
+                'financial-import-denied-0001',
+            );
+            $this->fail('operations.manage without finance.manage must not allow financial reference imports.');
+        } catch (AuthorizationException) {
+            $this->assertSame(0, DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count());
+        }
     }
 
     public function test_financial_category_import_rejects_invalid_type_name_icon_and_color(): void
