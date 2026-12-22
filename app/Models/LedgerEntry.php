@@ -46,6 +46,8 @@ class LedgerEntry extends Model
         'type',
         'amount',
         'currency',
+        'exchange_rate',
+        'base_amount',
         'description',
         'occurred_at',
         'created_by',
@@ -58,6 +60,8 @@ class LedgerEntry extends Model
     {
         return [
             'amount' => 'decimal:4',
+            'exchange_rate' => 'decimal:4',
+            'base_amount' => 'decimal:4',
             'occurred_at' => 'immutable_datetime',
         ];
     }
