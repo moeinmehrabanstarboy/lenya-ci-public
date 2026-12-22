@@ -1715,9 +1715,7 @@ export default function OperationsLivePage({
                     : orders.filter(
                           (order) =>
                               String(order.status) === 'draft' &&
-                              String(
-                                  order.currency ?? props.workspace.currency,
-                              ).toUpperCase() !==
+                              scalarString(order.currency, props.workspace.currency).toUpperCase() !==
                                   String(
                                       props.workspace.currency,
                                   ).toUpperCase(),
@@ -2215,9 +2213,7 @@ export default function OperationsLivePage({
             : orders.filter(
                   (order) =>
                       String(order.status) === 'draft' &&
-                      String(
-                          order.currency ?? props.workspace.currency,
-                      ).toUpperCase() !==
+                      scalarString(order.currency, props.workspace.currency).toUpperCase() !==
                           String(props.workspace.currency).toUpperCase(),
               )
         ).forEach((order) => {
@@ -2918,19 +2914,6 @@ export default function OperationsLivePage({
         };
     }, [section, workspaceId]);
 
-    const submit =
-        (path: string, build: () => OperationPayload) =>
-        (event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            send(path, build(), 'post', true);
-        };
-    const submitConfirmed =
-        (path: string, build: () => OperationPayload, message: string) =>
-        (event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            if (!window.confirm(message)) return;
-            send(path, build(), 'post');
-        };
     const confirmAndSend = (
         message: string,
         path: string,
@@ -2941,17 +2924,6 @@ export default function OperationsLivePage({
         if (!window.confirm(message)) return;
         send(path, data, method, afterSuccess === undefined, afterSuccess);
     };
-    const submitConfirmedAndClear =
-        (path: string, build: () => OperationPayload, message: string) =>
-        (event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            if (!window.confirm(message)) return;
-            send(path, build(), 'post', false, () => {
-                setStocktakeLines([
-                    { product_id: '', counted_quantity: '', note: '' },
-                ]);
-            });
-        };
     const panel = (title: string, description: string, children: ReactNode) => (
         <Card className="operations-panel">
             <CardHeader className="operations-panel-header">
@@ -7477,11 +7449,7 @@ export default function OperationsLivePage({
                                                         id={`sale-post-${row.id}-settings`}
                                                         className="grid gap-2"
                                                     >
-                                                        {String(
-                                                            row.currency ??
-                                                                props.workspace
-                                                                    .currency,
-                                                        ).toUpperCase() !==
+                                                        {scalarString(row.currency, props.workspace.currency).toUpperCase() !==
                                                         String(
                                                             props.workspace
                                                                 .currency,
@@ -7541,12 +7509,7 @@ export default function OperationsLivePage({
                                                                     section ===
                                                                     'pos';
                                                                 const isForeignCurrency =
-                                                                    String(
-                                                                        row.currency ??
-                                                                            props
-                                                                                .workspace
-                                                                                .currency,
-                                                                    ).toUpperCase() !==
+                                                                    scalarString(row.currency, props.workspace.currency).toUpperCase() !==
                                                                     String(
                                                                         props
                                                                             .workspace
