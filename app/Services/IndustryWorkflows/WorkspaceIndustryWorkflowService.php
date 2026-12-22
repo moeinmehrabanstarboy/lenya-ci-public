@@ -1259,7 +1259,7 @@ final class WorkspaceIndustryWorkflowService
 
                 try {
                     $expiryDate = CarbonImmutable::parse($expiresOn)->toDateString();
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     $lotExpiry['invalidExpiry']++;
                     continue;
                 }
