@@ -57,8 +57,9 @@ final class DataImportService
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
 
-        // Use the same Workspace-first lock order as workspace member and
-        // ownership services to reduce cross-service deadlock cycles.
+        // Preserve the actor-first order used by Operations, Integrations and
+        // Cheque transactions. Workspace lifecycle services use a separate order;
+        // validate cross-family contention in the consolidated MySQL test stage.
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
