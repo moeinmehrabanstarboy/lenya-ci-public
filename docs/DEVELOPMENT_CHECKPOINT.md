@@ -3228,3 +3228,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Detailed files and acceptance criteria are listed in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
 - Next: continue safe remaining Industry Pack/reporting handoffs; keep collection settlement distinct until canonical payment contracts are defined; perform exact-head consolidated validation at the final stage.
 - \`development\` and \`main\` untouched. PR #174 not merged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — validated Distribution collection summary — 2026-12-22
+
+- Work remains isolated to `feature/lenya-industry-pack-platform`; latest feature head before this append: `b8ab18de6f76422c006c29fdcf8dcce97eb75870`.
+- Collection summary read model now requires a canonical financial receivable and an existing matching journal entry in the same tenant/Workspace/branch, linked to a posted Sales order in the active branch. It rejects invalid amount ranges, invalid currency lengths and status/amount inconsistencies by omitting the summary.
+- Both `store.view` and `finance.view` are required. Workflow-only, Store-only and Finance-only roles receive no collection summary; Store-only retains its permitted order-line view. The UI states that figures describe the entire order, not the individual stop.
+- No collection/payment operation, cash movement, receipt, Sales return, inventory or journal posting was added.
+- Feature regression extended for journal-backed positive case, missing/wrong-branch journal, over-received and inconsistent-status data, and separate permission roles. 65 feature test methods are authored; no tests were executed.
+- Implementation `1b06e1aa535bd8690a8d45cba7d4f2edb286d328`; test commits `2f1a96a9cdb70f52b585e4ad4d0b6d912edfb479`, `23941cd03aaac2e097c41f41193b71a7383e6877`, `b8ab18de6f76422c006c29fdcf8dcce97eb75870`; acceptance/roadmap/gap docs `cf95a6a287fa9be3fe370aa5df437feeff16e661`, `40d5c0e46928aa5eeb18e8346ad5e45ef4477a9c`, `1342d6e94d6bc832f96eeba32d9d3b0cfb705cd5`.
+- No PHPUnit/Pint/static/frontend/MySQL/security/browser/WAMP validation was run; consolidated validation remains pending until implementation closure.
+- `development` and `main` untouched. PR #174 remains Draft/unmerged; no merge/rebase/cherry-pick/force update.
