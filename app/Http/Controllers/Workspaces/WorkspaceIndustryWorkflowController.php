@@ -324,6 +324,32 @@ final class WorkspaceIndustryWorkflowController extends Controller
         return back()->with('status', 'industry-workflow-updated');
     }
 
+    public function updateDeliveryLines(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:20', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'items.*.quantity_delivered' => ['required', 'numeric', 'gte:0', 'decimal:0,4', 'max:100000000'],
+        ]);
+
+        $service->updateDistributionDeliveryLines(
+            $workspace,
+            $branch,
+            $item,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('status', 'distribution-delivery-lines-updated');
+    }
+
     public function transition(
         Request $request,
         Workspace $workspace,
