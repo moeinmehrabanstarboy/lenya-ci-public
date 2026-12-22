@@ -24,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -204,6 +205,37 @@ class WorkspaceMembersController extends Controller
                     'actorName' => $event->actor?->name,
                     'occurredAt' => $event->occurred_at->toIso8601String(),
                 ]),
+            'roleHistory' => $canManageRoles
+                ? DB::table('workspace_role_history as history')
+                    ->leftJoin('users as actors', 'actors.id', '=', 'history.changed_by')
+                    ->where('history.tenant_id', $tenant->getKey())
+                    ->where('history.workspace_id', $workspace->getKey())
+                    ->orderByDesc('history.id')
+                    ->limit(20)
+                    ->get([
+                        'history.id',
+                        'history.from_role_key',
+                        'history.to_role_key',
+                        'history.name_before',
+                        'history.name_after',
+                        'history.permissions_before',
+                        'history.permissions_after',
+                        'history.created_at',
+                        'actors.name as actor_name',
+                    ])
+                    ->map(static fn (object $history): array => [
+                        'id' => (int) $history->id,
+                        'fromRoleKey' => (string) $history->from_role_key,
+                        'toRoleKey' => (string) $history->to_role_key,
+                        'nameBefore' => (string) $history->name_before,
+                        'nameAfter' => (string) $history->name_after,
+                        'permissionsBefore' => json_decode((string) $history->permissions_before, true) ?: [],
+                        'permissionsAfter' => json_decode((string) $history->permissions_after, true) ?: [],
+                        'actorName' => $history->actor_name,
+                        'createdAt' => Carbon::parse($history->created_at)->toIso8601String(),
+                    ])
+                    ->values()
+                : collect(),
         ]);
     }
 

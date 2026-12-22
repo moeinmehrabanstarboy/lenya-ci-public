@@ -71,6 +71,18 @@ type AuditActivity = {
     occurredAt: string;
 };
 
+type RoleHistoryEntry = {
+    id: number;
+    fromRoleKey: string;
+    toRoleKey: string;
+    nameBefore: string;
+    nameAfter: string;
+    permissionsBefore: string[];
+    permissionsAfter: string[];
+    actorName: string | null;
+    createdAt: string;
+};
+
 type Props = {
     workspace: { id: number; name: string };
     memberQuota: {
@@ -89,6 +101,7 @@ type Props = {
     invitations: Invitation[];
     ownershipTransfers: OwnershipTransfer[];
     auditEvents: AuditActivity[];
+    roleHistory: RoleHistoryEntry[];
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
     canCancelOwnershipTransfers: boolean;
@@ -127,6 +140,7 @@ export default function WorkspaceMembers({
     invitations,
     ownershipTransfers,
     auditEvents,
+    roleHistory,
     canGrantAdmin,
     canTransferOwnership,
     canCancelOwnershipTransfers,
@@ -360,6 +374,15 @@ export default function WorkspaceMembers({
         return (
             customRoles.find((item) => item.key === role)?.name ?? 'نقش سفارشی'
         );
+    }
+
+    function permissionLabel(permission: string): string {
+        for (const group of Object.values(permissionGroups)) {
+            const label = group.permissions[permission];
+            if (label) return label;
+        }
+
+        return permission;
     }
 
     function submitRole(event: FormEvent) {
@@ -1688,6 +1711,65 @@ export default function WorkspaceMembers({
                         </ol>
                     )}
                 </section>
+
+                {canManageRoles && roleHistory.length > 0 && (
+                    <section className="workspace-members-panel space-y-3 rounded-xl border p-5">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <h2 className="font-semibold">تاریخچه نسخه نقش‌ها</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Snapshot دقیق مجوزها پیش و پس از ویرایش؛ فقط برای مالک و مدیر فضای کاری
+                                </p>
+                            </div>
+                            <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+                                {roleHistory.length.toLocaleString('fa-IR')} تغییر اخیر
+                            </span>
+                        </div>
+                        <ol className="space-y-3">
+                            {roleHistory.map((entry) => (
+                                <li key={entry.id} className="rounded-lg border p-3">
+                                    <details>
+                                        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                                            <span className="font-medium">
+                                                {entry.nameBefore} ← {entry.nameAfter}
+                                            </span>
+                                            <time
+                                                className="text-xs text-muted-foreground"
+                                                dateTime={entry.createdAt}
+                                            >
+                                                {formatPersianDateTime(entry.createdAt)}
+                                            </time>
+                                        </summary>
+                                        <div className="mt-3 grid gap-3 md:grid-cols-2">
+                                            <div className="space-y-2 rounded-md bg-muted/40 p-3">
+                                                <h3 className="text-sm font-medium">مجوزهای قبل</h3>
+                                                <ul className="space-y-1 text-xs text-muted-foreground">
+                                                    {entry.permissionsBefore.map((permission) => (
+                                                        <li key={permission}>{permissionLabel(permission)}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                            <div className="space-y-2 rounded-md bg-muted/40 p-3">
+                                                <h3 className="text-sm font-medium">مجوزهای بعد</h3>
+                                                <ul className="space-y-1 text-xs text-muted-foreground">
+                                                    {entry.permissionsAfter.map((permission) => (
+                                                        <li key={permission}>{permissionLabel(permission)}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <p className="mt-3 text-xs text-muted-foreground">
+                                            تغییر‌دهنده: {entry.actorName ?? 'کاربر حذف‌شده'}
+                                        </p>
+                                        <p className="mt-1 break-all text-[11px] text-muted-foreground">
+                                            {entry.fromRoleKey} → {entry.toRoleKey}
+                                        </p>
+                                    </details>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
             </div>
 
             <BulkActionConfirmDialog
