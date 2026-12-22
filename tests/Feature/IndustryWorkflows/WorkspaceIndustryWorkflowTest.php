@@ -3600,6 +3600,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertStringContainsString('present', $csv);
         $this->assertStringNotContainsString('SPORT-ATTENDANCE-MEMBER-001', $csv);
         $this->assertStringNotContainsString('+989120000000', $csv);
+
+        $completedBooking = $service->transition(
+            $workspace,
+            $branch,
+            $checkedIn,
+            $owner,
+            'completed',
+            3,
+            'industry.sports-attendance.booking-completed.0001',
+        );
+        $this->assertSame('completed', $completedBooking->status);
     }
 
     public function test_sports_medical_and_beauty_workflows_require_their_operational_evidence(): void
