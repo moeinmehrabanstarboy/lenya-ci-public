@@ -435,7 +435,7 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             ->where('id', $user->getKey())
             ->update(['disabled_at' => now()]);
 
-        $recorded = app(\\App\\Services\\PlatformIntelligence\\RecordPlatformIntelligenceEvent::class)->record(
+        $recorded = app(\App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent::class)->record(
             'module.viewed',
             (int) $user->getKey(),
             null,
