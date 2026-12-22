@@ -56,6 +56,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('definition.key', 'auto_service')
                 ->where('canManage', true)
                 ->has('definition.recordTypes', 2)
+                ->where('definition.recordTypes.1.key', 'part_request')
             );
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
@@ -9044,6 +9045,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'branchOnHand' => '9.0000',
         ], $partRow['linkedProduct']);
         $this->assertSame('درخواست قطعه خودرو', $partRow['title']);
+        $partExport = $service->reportExportData($workspace, $branch, $owner);
+        $this->assertArrayHasKey('part_reference', $partExport['detailFieldsByType']['part_request']);
+        $this->assertArrayHasKey('requested_quantity', $partExport['detailFieldsByType']['part_request']);
+        $this->assertArrayNotHasKey('store_sku', $partExport['detailFieldsByType']['part_request']);
+        $selectedExportColumns = $partExport['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details->store_sku as detail_store_sku', $selectedExportColumns);
+        $this->assertContains('details->part_reference as detail_part_reference', $selectedExportColumns);
 
         try {
             $service->create($workspace, $branch, $owner, [
