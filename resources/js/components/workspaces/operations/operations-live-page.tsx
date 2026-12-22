@@ -1483,8 +1483,20 @@ export default function OperationsLivePage({
     const operationFieldError = (
         key: string,
         serverKey: string,
-    ): string | undefined =>
-        operationServerErrors[serverKey] ?? operationsValidation.errors[key];
+    ): string | undefined => {
+        const nestedAttributeError =
+            serverKey === 'attributes'
+                ? Object.entries(operationServerErrors).find(([name]) =>
+                      name.startsWith('attributes.'),
+                  )?.[1]
+                : undefined;
+
+        return (
+            operationServerErrors[serverKey] ??
+            nestedAttributeError ??
+            operationsValidation.errors[key]
+        );
+    };
 
     const clearOperationFieldError = (key: string, serverKey: string): void => {
         operationsValidation.clearFieldError(key);
