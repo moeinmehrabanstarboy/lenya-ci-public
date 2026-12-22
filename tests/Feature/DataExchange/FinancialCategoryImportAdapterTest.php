@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\DataExchange;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class FinancialCategoryImportAdapterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_financial_category_import_creates_chart_mapping_and_rechecks_duplicates_at_apply_time(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $registry = app(ImportAdapterRegistry::class);
+        $catalog = $registry->catalog();
+        $this->assertArrayHasKey('financial_categories', $catalog);
+
+        $adapter = $registry->get('financial_categories');
+        $row = [
+            'type' => 'income',
+            'name' => 'درآمد خدمات واردشده',
+            'icon' => 'wallet',
+            'color' => '#123abc',
+        ];
+
+        $this->assertSame([], $adapter->validateRow(
+            $row,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        ));
+
+        $result = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            null,
+            'reject',
+            'financial-category-import-row-0001',
+        );
+
+        $this->assertSame('imported', $result['status']);
+        $categoryId = (int) $result['resource_id'];
+
+        $this->assertDatabaseHas('financial_categories', [
+            'id' => $categoryId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'type' => 'income',
+            'name' => 'درآمد خدمات واردشده',
+            'icon' => 'wallet',
+            'color' => '#123ABC',
+        ]);
+        $this->assertDatabaseHas('financial_chart_accounts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'financial_category_id' => $categoryId,
+            'account_type' => 'income',
+        ]);
+
+        // Simulate a stale Dry Run snapshot: no duplicate was passed, but the
+        // live Workspace contains the category before this row is applied.
+        $replay = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            null,
+            'skip',
+            'financial-category-import-row-0002',
+        );
+
+        $this->assertSame('skipped', $replay['status']);
+        $this->assertSame($categoryId, (int) $replay['resource_id']);
+        $this->assertSame(1, DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->where('name', 'درآمد خدمات واردشده')
+            ->count());
+
+        $rejectedUpdate = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            null,
+            'update',
+            'financial-category-import-row-0003',
+        );
+
+        $this->assertSame('rejected', $rejectedUpdate['status']);
+        $this->assertSame(1, DB::table('financial_categories')
+            ->where('id', $categoryId)
+            ->count());
+    }
+
+    public function test_financial_category_import_rejects_invalid_type_name_icon_and_color(): void
+    {
+        [, $tenant, $workspace] = $this->business();
+        $adapter = app(ImportAdapterRegistry::class)->get('financial_categories');
+
+        $errors = $adapter->validateRow([
+            'type' => 'asset',
+            'name' => str_repeat('x', 181),
+            'icon' => str_repeat('i', 41),
+            'color' => 'red',
+        ], (int) $tenant->getKey(), (int) $workspace->getKey());
+
+        $this->assertArrayHasKey('type', $errors);
+        $this->assertArrayHasKey('name', $errors);
+        $this->assertArrayHasKey('icon', $errors);
+        $this->assertArrayHasKey('color', $errors);
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function business(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری ورود دسته مالی'],
+            [
+                'name' => 'سازمان ورود دسته مالی',
+                'business_type' => 'retail',
+            ],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
+    }
+}
