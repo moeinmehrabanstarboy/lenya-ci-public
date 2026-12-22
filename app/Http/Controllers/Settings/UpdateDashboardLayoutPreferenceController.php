@@ -51,7 +51,7 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
                 Rule::in(UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS),
             ],
             'layout.profiles.*.hidden' => [
-                'required',
+                'present',
                 'array',
                 'max:'.count(UserPreferenceService::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS),
             ],
