@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `196faaae31837f60ec3b136b7b61afd3d325bbb2`
+- Latest implementation commit before this checkpoint update: `fb9ec39c5d350e6166a6ff666d1b7d39222dc978`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 379 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 384 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -21,7 +21,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Financial platform | 45% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
 | Commercial operations | 30% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact replay and changed financial-payload regression coverage added for both return directions; sale posting audit now records discount/approval policy and per-line margin snapshot metadata; additional return-edge and broader concurrency tests remain |
 | External integrations | 41% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and Vandar IPG refund notification reconciliation exist; callback items are correlated against opaque payment tokens, refund transaction IDs and exact amounts; callback replay is idempotent; partial/failed refunds remain in manual review; payment history exposes pending-review states to owners. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
-| Platform management | 27% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
+| Platform management | 28% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
 
@@ -1233,3 +1233,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `196faaae31837f60ec3b136b7b61afd3d325bbb2`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 379 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue payment/financial reconciliation and platform lifecycle gaps before final consolidated validation.
+
+
+## Growth retention execution status ledger — 2026-12-22
+
+- Added `platform_retention_status`, a bounded status ledger with one row per Growth retention job (`growth_tracking_events` and `growth_media_assets`). It tracks last-run mode/status, start and finish times, selected/eligible/affected counts, last successful run and last failure.
+- Added `RecordRetentionRunStatus` to persist command start, completion and failure states. Failure metadata stores only the exception class, not the exception message, so private paths, tokens and provider payloads are not copied into platform-wide status.
+- Both retention commands now record dry-run and actual outcomes; failures are marked and rethrown. Dry-run mode still does not delete or mutate Growth events, media assets or their audit rows.
+- The admin capacity overview exposes the per-job latest-run summaries. The dashboard now shows last-run status and time, selected/eligible/affected counts, last successful timestamp and last failure type alongside privacy-safe aggregate retention counts.
+- Added `RetentionRunStatusTest` for success/failure transitions, last-success preservation and safe failure metadata; extended the Growth tracking/media dry-run regressions to assert run status and counts; extended the admin metrics regression to verify run summaries are visible without sensitive values.
+- Files changed: `database/migrations/2026_12_22_120000_create_platform_retention_status_table.php`, `app/Services/PlatformAdmin/RecordRetentionRunStatus.php`, `app/Console/Commands/PruneGrowthTrackingEvents.php`, `app/Console/Commands/PruneGrowthMediaAssets.php`, `app/Services/PlatformAdmin/PlatformAdminCapacityMetrics.php`, `app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php`, `resources/js/pages/admin/dashboard.tsx`, `tests/Feature/PlatformAdmin/RetentionRunStatusTest.php`, `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`, `tests/Feature/Growth/GrowthPublicAcquisitionTest.php`, `tests/Feature/Growth/GrowthMediaLibraryTest.php`, `docs/platform/data-retention-and-archival-policy.md`.
+- Source-level verification passed for the schema fields, start/complete/fail wiring in both commands, admin controller/view binding, aggregate-only metrics and regression assertions. PHPUnit/Pest, migration execution, PHP lint, TypeScript/build and browser tests have not been run; no test or CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `fb9ec39c5d350e6166a6ff666d1b7d39222dc978`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 384 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue the remaining financial/payment integration and platform lifecycle gaps before final consolidated validation.
