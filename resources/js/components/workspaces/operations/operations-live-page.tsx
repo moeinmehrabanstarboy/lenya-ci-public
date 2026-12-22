@@ -576,6 +576,9 @@ function Lines({
     conversionPurpose,
     allowAlternateUnits = true,
     onProductMissing,
+    fieldError,
+    validateField,
+    clearFieldError,
 }: {
     value: DraftLine[];
     onChange: (next: DraftLine[]) => void;
@@ -587,6 +590,9 @@ function Lines({
     conversionPurpose: string;
     allowAlternateUnits?: boolean;
     onProductMissing?: () => void;
+    fieldError?: (field: string, serverKey: string) => string | undefined;
+    validateField?: (field: string) => boolean;
+    clearFieldError?: (field: string, serverKey: string) => void;
 }) {
     const usesPriceList = priceMap !== null;
     const availableProducts = usesPriceList
@@ -696,7 +702,8 @@ function Lines({
                     >
                         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
                             <SelectField
-                                label={`کالا / خدمت ${index + 1}`}
+                                id={'order-' + index + '-product'}
+                                label={'کالا / خدمت ' + (index + 1)}
                                 value={line.product_id}
                                 onChange={(v) => {
                                     const product = availableProducts.find(
@@ -713,23 +720,57 @@ function Lines({
                                         ),
                                         unit_id: scalarString(product?.unit_id),
                                     });
+                                    clearFieldError?.(
+                                        'order.items.' + index + '.product_id',
+                                        'items.' + index + '.product_id',
+                                    );
+                                    clearFieldError?.('order.items', 'items');
                                 }}
+                                onBlur={() =>
+                                    validateField?.(
+                                        'order.items.' + index + '.product_id',
+                                    )
+                                }
+                                error={
+                                    fieldError?.(
+                                        'order.items.' + index + '.product_id',
+                                        'items.' + index + '.product_id',
+                                    ) ??
+                                    (index === 0
+                                        ? fieldError?.('order.items', 'items')
+                                        : undefined)
+                                }
                                 options={options}
                                 required
                                 onEmptyClick={onProductMissing}
                             />
                             {!line.weight_method ? (
                                 <SelectField
+                                    id={'order-' + index + '-unit'}
                                     label="واحد ورود سند"
                                     value={line.unit_id || stockUnitId}
-                                    onChange={(unitId) =>
-                                        changeLine(index, { unit_id: unitId })
+                                    onChange={(unitId) => {
+                                        changeLine(index, { unit_id: unitId });
+                                        clearFieldError?.(
+                                            'order.items.' + index + '.unit_id',
+                                            'items.' + index + '.unit_id',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        validateField?.(
+                                            'order.items.' + index + '.unit_id',
+                                        )
                                     }
+                                    error={fieldError?.(
+                                        'order.items.' + index + '.unit_id',
+                                        'items.' + index + '.unit_id',
+                                    )}
                                     options={unitOptions}
                                     required
                                 />
                             ) : null}
                             <Field
+                                id={'order-' + index + '-quantity'}
                                 label={
                                     line.weight_method
                                         ? 'مقدار خالص (محاسبه سرور)'
@@ -739,9 +780,22 @@ function Lines({
                                 min={0.0001}
                                 step="any"
                                 value={line.weight_method ? '' : line.quantity}
-                                onChange={(v) =>
-                                    changeLine(index, { quantity: v })
+                                onChange={(v) => {
+                                    changeLine(index, { quantity: v });
+                                    clearFieldError?.(
+                                        'order.items.' + index + '.quantity',
+                                        'items.' + index + '.quantity',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    validateField?.(
+                                        'order.items.' + index + '.quantity',
+                                    )
                                 }
+                                error={fieldError?.(
+                                    'order.items.' + index + '.quantity',
+                                    'items.' + index + '.quantity',
+                                )}
                                 required={!line.weight_method}
                                 readOnly={Boolean(line.weight_method)}
                                 placeholder={
@@ -751,6 +805,7 @@ function Lines({
                                 }
                             />
                             <Field
+                                id={'order-' + index + '-unit-price'}
                                 label={
                                     usesPriceList
                                         ? 'قیمت واحد (قیمت‌نامه)'
@@ -761,9 +816,22 @@ function Lines({
                                 money
                                 currency={currency}
                                 value={line.unit_price}
-                                onChange={(v) =>
-                                    changeLine(index, { unit_price: v })
+                                onChange={(v) => {
+                                    changeLine(index, { unit_price: v });
+                                    clearFieldError?.(
+                                        'order.items.' + index + '.unit_price',
+                                        'items.' + index + '.unit_price',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    validateField?.(
+                                        'order.items.' + index + '.unit_price',
+                                    )
                                 }
+                                error={fieldError?.(
+                                    'order.items.' + index + '.unit_price',
+                                    'items.' + index + '.unit_price',
+                                )}
                                 required
                                 readOnly={usesPriceList}
                             />
