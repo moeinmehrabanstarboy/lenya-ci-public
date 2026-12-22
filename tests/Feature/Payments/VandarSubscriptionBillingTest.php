@@ -104,6 +104,99 @@ class VandarSubscriptionBillingTest extends TestCase
         ]);
     }
 
+    public function test_late_successful_vandar_withdrawal_from_an_older_period_is_recorded_without_regressing_subscription(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $currentPeriodEnd = now()->addMonths(2);
+        $oldPeriodEnd = now()->subDay();
+
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-late-success',
+            'starts_at' => now()->subMonth(),
+            'ends_at' => $currentPeriodEnd,
+        ])->save();
+
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-late-success',
+            'provider_withdrawal_id' => 'withdrawal-old-period-success',
+            'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':old-period-success',
+            'billing_attempt' => 1,
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'direct_debit_renewal',
+                'period_start' => now()->subMonths(2)->toIso8601String(),
+                'period_end' => $oldPeriodEnd->toIso8601String(),
+                'vandar_track_id' => 'lenya-old-period-success',
+            ],
+        ]);
+
+        Http::fake([
+            'api.vandar.io/v3/business/lenya/subscription/withdrawal/withdrawal-old-period-success' => Http::response([
+                'result' => ['withdrawal' => [
+                    'id' => 'withdrawal-old-period-success',
+                    'authorization_id' => 'authorization-late-success',
+                    'track_id' => 'lenya-old-period-success',
+                    'amount' => 1200000,
+                    'status' => 'DONE',
+                    'gateway_transaction_id' => 'gateway-txn-old-period-success',
+                    'payment_number' => 'payment-number-old-period-success',
+                ]],
+            ], 200),
+        ]);
+
+        $updated = app(VandarSubscriptionBillingService::class)->reconcileWithdrawal(
+            'withdrawal-old-period-success',
+            'authorization-late-success',
+        );
+
+        $this->assertSame('paid', $updated->status);
+        $this->assertSame('gateway-txn-old-period-success', $updated->provider_payment_id);
+        $this->assertSame(
+            'stale_or_mismatched_period',
+            $updated->tax_snapshot['vandar_subscription_transition_skipped'],
+        );
+        $this->assertSame(1, Http::recorded()->count());
+
+        $freshSubscription = $subscription->fresh();
+        $this->assertSame(Subscription::STATUS_ACTIVE, $freshSubscription->status);
+        $this->assertSame(
+            $currentPeriodEnd->toDateTimeString(),
+            $freshSubscription->ends_at->toDateTimeString(),
+        );
+        $this->assertSame((int) $plan->getKey(), (int) $freshSubscription->plan_id);
+        $this->assertSame(0, DB::table('subscription_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->where('event_type', 'renewed')
+            ->count());
+        $this->assertDatabaseHas('payment_events', [
+            'tenant_id' => $tenant->getKey(),
+            'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.status_changed',
+            'from_status' => 'pending',
+            'to_status' => 'paid',
+        ]);
+    }
+
     public function test_scheduled_cancellation_can_be_resumed_without_reusing_the_cancelled_withdrawal(): void
     {
         config([
