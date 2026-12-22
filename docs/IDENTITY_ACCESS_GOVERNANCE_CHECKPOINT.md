@@ -425,3 +425,11 @@ Continue the direct-service authorization review of the remaining sensitive plat
 #### Next exact action
 
 Continue auditing remaining direct-service financial and platform mutation entry points; then finish the scheduled/queued operation classification and route inventory. All work remains on `feature/lenya-identity-access-governance`; do not touch, merge, rebase or cherry-pick into `development` or `main`, and do not create/merge a PR without separate explicit authorization.
+
+### Tax submission and snapshot transaction identity checks — 2026-12-21
+
+- Branch at start of this slice: `41c45a9e565c029ee88122f6421491b91ac09aeb`; observed `development=86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; observed `main=0339f608ea3055254128e7008210a1311838a14d`. Only this feature branch was updated.
+- `QueueTaxInvoiceSubmission` now locks and revalidates the persisted enabled User and active Tenant membership before locking the Workspace. It then locks the active Workspace membership and checks the current role, and locks the actor's active Branch memberships and the selected active Branch before queuing the tax submission.
+- `CreateSalesTaxInvoiceSnapshot` now applies the same actor-first order within its transaction: User → active Tenant membership → Workspace → active Workspace membership → Branch membership → organization state. It checks enabled account state and rejects unavailable/archived business workspaces before snapshot creation.
+- No tests, migrations, static analysis, formatting, or CI were run. Tax tests and full verification remain deferred to the final stage.
+- Remaining: audit remaining payment, direct debit, subscription lifecycle and queued actor boundaries; finish runtime route inventory and privacy-boundary documentation; run all tests only after implementation is complete.
