@@ -248,15 +248,26 @@ class VandarRefundService
             }
 
             $eventId = 'vandar-refund:'.$payment->getKey().':'.$transactionId.':'.hash('sha256', $callbackId);
-            $alreadyProcessed = PaymentEvent::query()
+            $processedEvent = PaymentEvent::query()
                 ->where('tenant_id', $payment->tenant_id)
                 ->where('payment_id', $payment->getKey())
                 ->where('provider_event_id', $eventId)
-                ->exists();
+                ->first();
 
             // A provider may retry its final callback after the Payment has
-            // already reached "refunded"; acknowledge exact replays first.
-            if ($alreadyProcessed) {
+            // already reached "refunded"; acknowledge only an exact replay.
+            if ($processedEvent !== null) {
+                $processedMetadata = $processedEvent->metadata ?? [];
+                $isExactReplay = (string) ($processedMetadata['refund_transaction_id'] ?? '') === $transactionId
+                    && (int) ($processedMetadata['refund_amount'] ?? 0) === $amount
+                    && strtoupper((string) ($processedMetadata['refund_status'] ?? '')) === $status;
+
+                if (! $isExactReplay) {
+                    throw ValidationException::withMessages([
+                        'notification' => 'شناسه اعلان قبلاً با مبلغ یا وضعیت متفاوت پردازش شده است.',
+                    ]);
+                }
+
                 return $payment;
             }
 
