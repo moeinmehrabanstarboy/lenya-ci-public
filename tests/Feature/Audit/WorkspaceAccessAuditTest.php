@@ -310,4 +310,47 @@ class WorkspaceAccessAuditTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_audit_writer_rejects_disabled_actor_even_when_the_user_model_is_stale(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $staleOwner,
+            'workspace.updated',
+            (int) $workspace->getKey(),
+            ['changed_fields' => ['name']],
+        );
+    }
+
+
+    public function test_audit_writer_rejects_actor_after_tenant_membership_suspension(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $owner,
+            'workspace.updated',
+            (int) $workspace->getKey(),
+            ['changed_fields' => ['name']],
+        );
+    }
+
+
 }
