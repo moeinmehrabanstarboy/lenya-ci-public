@@ -236,10 +236,9 @@ class VandarRefundService
             $snapshot = $payment->tax_snapshot ?? [];
             $storedPaymentNumber = (string) ($snapshot['vandar_refund_payment_number'] ?? '');
 
-            if ($storedPaymentNumber === '' || ! hash_equals($storedPaymentNumber, $paymentNumber)
-                || ! in_array($payment->status, ['refund_pending', 'refund_failed'], true)) {
+            if ($storedPaymentNumber === '' || ! hash_equals($storedPaymentNumber, $paymentNumber)) {
                 throw ValidationException::withMessages([
-                    'notification' => 'اعلان به درخواست بازپرداخت فعال و معتبر تعلق ندارد.',
+                    'notification' => 'اعلان به درخواست بازپرداخت معتبر تعلق ندارد.',
                 ]);
             }
 
@@ -250,8 +249,16 @@ class VandarRefundService
                 ->where('provider_event_id', $eventId)
                 ->exists();
 
+            // A provider may retry its final callback after the Payment has
+            // already reached "refunded"; acknowledge exact replays first.
             if ($alreadyProcessed) {
                 return $payment;
+            }
+
+            if (! in_array($payment->status, ['refund_pending', 'refund_failed'], true)) {
+                throw ValidationException::withMessages([
+                    'notification' => 'اعلان برای این پرداخت دیگر وضعیت بازپرداخت قابل تغییر ندارد.',
+                ]);
             }
 
             $refunds = $snapshot['vandar_refund_requests'] ?? null;
