@@ -1514,39 +1514,55 @@ final class KnowledgeSourceManager
 
     public function delete(User $user, int $sourceId): void
     {
-        $workspace = $this->access->assertCanManage($user);
-        $source = AiKnowledgeSource::query()
-            ->where('tenant_id', $workspace->tenant_id)
-            ->where('workspace_id', $workspace->getKey())
-            ->whereNull('deleted_at')
-            ->findOrFail($sourceId);
+        $deletion = DB::transaction(function () use ($user, $sourceId): array {
+            $workspace = $this->access->assertCanManage($user);
+            $source = AiKnowledgeSource::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->findOrFail($sourceId);
 
-        $source->forceFill(['status' => 'deleting'])->save();
+            $source->forceFill(['status' => 'deleting'])->save();
 
-        AiKnowledgeChunk::query()
-            ->where('tenant_id', $workspace->tenant_id)
-            ->where('workspace_id', $workspace->getKey())
-            ->where('source_id', $source->getKey())
-            ->delete();
+            AiKnowledgeChunk::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_id', $source->getKey())
+                ->delete();
+
+            return [
+                'tenant_id' => (int) $workspace->tenant_id,
+                'workspace_id' => (int) $workspace->getKey(),
+                'source_id' => (int) $source->getKey(),
+                'storage_path' => (string) $source->storage_path,
+            ];
+        }, 3);
 
         $disk = Storage::disk('local');
-        $path = $source->storage_path;
+        $path = $deletion['storage_path'];
 
         if ($path !== '' && $disk->exists($path) && ! $disk->delete($path)) {
             throw new RuntimeException('The knowledge source is inaccessible while private-file cleanup is pending.');
         }
 
-        $source->forceFill([
-            'status' => 'deleted',
-            'deleted_at' => now(),
-            'storage_path' => '',
-        ])->save();
+        AiKnowledgeSource::query()
+            ->where('tenant_id', $deletion['tenant_id'])
+            ->where('workspace_id', $deletion['workspace_id'])
+            ->whereKey($deletion['source_id'])
+            ->where('status', 'deleting')
+            ->update([
+                'status' => 'deleted',
+                'deleted_at' => now(),
+                'storage_path' => '',
+                'updated_at' => now(),
+            ]);
 
         $this->storageQuota->releaseStoredFile(
-            (int) $workspace->tenant_id,
+            $deletion['tenant_id'],
             'ai_knowledge_source',
-            (int) $source->getKey(),
-            (string) $path,
+            $deletion['source_id'],
+            $path,
         );
     }
 
