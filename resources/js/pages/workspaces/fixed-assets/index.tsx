@@ -999,6 +999,7 @@ export default function WorkspaceFixedAssets({
     canManage,
     canManageWorkspaceWide,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const [search, setSearch] = useState(initialSearch);
     const [categoryFilter, setCategoryFilter] = useState(filters.category);
     const [branchFilter, setBranchFilter] = useState(filters.branchId);
@@ -1024,17 +1025,77 @@ export default function WorkspaceFixedAssets({
         custodian_user_id: '',
         notes: '',
     });
+    const createValidation = useSmartFormValidation(
+        form.data,
+        {
+            asset_code: { label: 'شناسه دارایی', required: true, maxLength: 64 },
+            name: { label: 'نام دارایی', required: true, maxLength: 160 },
+            category: { label: 'دسته‌بندی', required: true, maxLength: 100 },
+            manufacturer: { label: 'سازنده', maxLength: 120 },
+            model: { label: 'مدل', maxLength: 120 },
+            serial_number: { label: 'شماره سریال', maxLength: 120 },
+            acquired_on: { label: 'تاریخ خرید', type: 'date', required: true },
+            acquisition_cost: {
+                label: 'بهای خرید',
+                type: 'number',
+                required: true,
+                min: 0,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
+            },
+            currency: { label: 'واحد پول', required: true, minLength: 3, maxLength: 3 },
+            source_reference: { label: 'مرجع خرید / سند منبع', maxLength: 150 },
+            branch_id: { label: 'شعبه', type: 'number', integer: true, min: 1 },
+            location: { label: 'محل استقرار', maxLength: 160 },
+            custodian_user_id: { label: 'مسئول دارایی', type: 'number', integer: true, min: 1 },
+            notes: { label: 'یادداشت', maxLength: 2000 },
+        },
+        locale,
+    );
+
+    function setCreateField(field: keyof typeof form.data, value: string) {
+        form.setData(field, value);
+        form.clearErrors(field);
+        createValidation.clearFieldError(field);
+    }
+
+    function focusCreateInvalid(): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    '#fixed-asset-create-form [aria-invalid="true"]',
+                )
+                ?.focus();
+        });
+    }
 
     function submitCreate(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (form.processing) return;
+        if (!createValidation.validate()) {
+            focusCreateInvalid();
+            return;
+        }
+
+        const assetCode = form.data.asset_code.trim().toUpperCase();
+        if (!/^[A-Z0-9][A-Z0-9._\/-]{0,63}$/.test(assetCode)) {
+            form.setError(
+                'asset_code',
+                'شناسه باید با حرف لاتین یا عدد شروع شود و فقط شامل حروف لاتین، عدد، نقطه، خط تیره و ممیز باشد.',
+            );
+            focusCreateInvalid();
+            return;
+        }
+
         form.transform((data) => ({
             ...data,
+            asset_code: assetCode,
             branch_id: data.branch_id || null,
             custodian_user_id: data.custodian_user_id || null,
         }));
         form.post('/workspaces/' + workspace.id + '/fixed-assets', {
             preserveScroll: true,
-            onSuccess: () =>
+            onSuccess: () => {
                 form.reset(
                     'asset_code',
                     'name',
@@ -1047,7 +1108,10 @@ export default function WorkspaceFixedAssets({
                     'location',
                     'custodian_user_id',
                     'notes',
-                ),
+                );
+                createValidation.clearErrors();
+            },
+            onError: focusCreateInvalid,
         });
     }
 
@@ -1156,6 +1220,8 @@ export default function WorkspaceFixedAssets({
                         description="برای هر دارایی یک شناسه یکتا ثبت می‌شود و رویداد ثبت اولیه در تاریخچه نگهداری خواهد شد."
                     >
                         <form
+                            id="fixed-asset-create-form"
+                            noValidate
                             onSubmit={submitCreate}
                             className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
                         >
