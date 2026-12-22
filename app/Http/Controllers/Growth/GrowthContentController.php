@@ -165,7 +165,10 @@ class GrowthContentController extends Controller
             }
         }
 
-        DB::transaction(function () use ($request, $page, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $page, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
             $nextVersion = ((int) $lockedPage->versions()->max('version_number')) + 1;
             $snapshot = [
@@ -272,7 +275,10 @@ class GrowthContentController extends Controller
 
     public function restoreVersion(Request $request, GrowthLandingPage $page, GrowthContentVersion $version): RedirectResponse
     {
-        DB::transaction(function () use ($request, $page, $version): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $page, $version, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
             $source = GrowthContentVersion::query()
                 ->where('landing_page_id', $lockedPage->id)
@@ -336,7 +342,10 @@ class GrowthContentController extends Controller
 
     public function submitVersion(Request $request, GrowthLandingPage $page, GrowthContentVersion $version): RedirectResponse
     {
-        DB::transaction(function () use ($request, $page, $version): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $page, $version, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
             $lockedVersion = GrowthContentVersion::query()
                 ->where('landing_page_id', $lockedPage->id)
@@ -379,7 +388,10 @@ class GrowthContentController extends Controller
             'review_note' => ['nullable', 'string', 'min:5', 'max:500', 'required_if:decision,reject'],
         ]);
 
-        DB::transaction(function () use ($request, $page, $version, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $page, $version, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $lockedPage = GrowthLandingPage::query()->lockForUpdate()->findOrFail($page->id);
             $lockedVersion = GrowthContentVersion::query()
                 ->where('landing_page_id', $lockedPage->id)
