@@ -3605,9 +3605,9 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * Resolve an optional Food Retail SKU to the canonical Workspace Store
+     * Resolve an optional specialist SKU to a canonical Workspace Store
      * product. This creates only a scoped reference; it does not post stock,
-     * purchasing, sales or financial movements.
+     * reserve inventory, purchase, sell or create financial movements.
      *
      * @param array<string, mixed> $details
      */
