@@ -182,8 +182,12 @@ class VandarRefundTest extends TestCase
                 'payment_status' => 'refunded',
             ]);
 
-        // Providers may retry the final callback after the Payment is already refunded.
-        $this->post(route('payments.vandar.refund.notify'), $secondNotification)
+        // Providers may retry the same terminal refund item with a new callback ID.
+        $secondNotificationReplay = [
+            ...$secondNotification,
+            'id' => 'vandar-refund-notification-2-replay',
+        ];
+        $this->post(route('payments.vandar.refund.notify'), $secondNotificationReplay)
             ->assertOk()
             ->assertJson([
                 'received' => true,
