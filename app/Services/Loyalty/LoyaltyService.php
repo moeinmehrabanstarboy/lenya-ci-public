@@ -378,6 +378,19 @@ final class LoyaltyService
         });
     }
 
+    /**
+     * Acquire the actor's effective Workspace write scope before an API
+     * controller locks its token and idempotency rows.
+     */
+    public function lockApiEnrollmentContext(int $workspaceId, User $actor): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \\LogicException('API loyalty authorization must run inside the idempotency transaction.');
+        }
+
+        $this->context($workspaceId, $actor, true);
+    }
+
     public function enroll(int $workspaceId, int $partyId, User $actor): int
     {
         return DB::transaction(function () use ($workspaceId, $partyId, $actor): int {
