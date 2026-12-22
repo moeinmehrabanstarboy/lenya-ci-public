@@ -568,4 +568,34 @@ final class WebhookDeliveryQueueTest extends TestCase
             'manual_retry_count' => 1,
         ]);
     }
+
+    public function test_endpoint_creation_rejects_disabled_actor_before_dns_resolution(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook disabled owner');
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $urlPolicy = \\Mockery::mock(WebhookUrlPolicy::class);
+        $urlPolicy->shouldNotReceive('resolve');
+        $this->app->instance(WebhookUrlPolicy::class, $urlPolicy);
+
+        try {
+            app(WebhookService::class)->createEndpoint(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'name' => 'Blocked endpoint',
+                    'url' => 'https://trusted.example.test/events',
+                    'events' => ['sale.posted'],
+                    'max_attempts' => 6,
+                    'timeout_seconds' => 10,
+                ],
+            );
+
+            $this->fail('A disabled account must not create a Webhook Endpoint.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('api_webhook_endpoints', 0);
+        }
+    }
+
 }
