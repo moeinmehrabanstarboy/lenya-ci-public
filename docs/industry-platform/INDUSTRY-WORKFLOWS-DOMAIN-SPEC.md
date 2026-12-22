@@ -131,3 +131,12 @@ Authored tests have not yet been executed against the latest branch head. Before
 - The delivered and partially-delivered transitions reconcile per-line allocations; already-posted Sales return quantities are read but not modified. No stock, return, cash, receivable or journal posting is performed here.
 - Collection/settlement reconciliation and external delivery/mobile integrations remain open.
 - A dedicated `/reports/distribution-delivery-lines.csv` export is available only to users with `store.view` in the selected branch. It is bounded at 5,000 rows, formula-safe, private/no-store and includes posted order reference, line SKU/product, base-unit ordered quantity, this stop's delivery, cumulative active-stop delivery, canonical Sales return quantity and remaining quantity. Customer/driver identities, free text, prices, costs, collection amounts and payment details are excluded.
+
+
+## Delivered increment — Recycling operational weight and evidence report — 2026-12-22
+
+- Added a branch-scoped read-only report for registered Recycling material lots: recorded net weight is summed exactly by material group and `kg`/`ton`, with record counts and quality-grade totals.
+- The report counts missing source references, weigh-ticket references for weighed/graded/priced/settled lots, quality grades for later-stage lots and missing external settlement evidence for settled lots. It reports incomplete/invalid records without exposing supplier identifiers, ticket/settlement reference values, agreed rates, monetary amounts or ledger data.
+- Invalid groups, units and non-positive/malformed weights are excluded from weight totals and counted. Decimal arithmetic preserves four places; no unit conversion or false kg/ton aggregation is performed.
+- Added regression assertions to the existing Recycling Store/supplier test for branch summary counts and exact `125.5000 kg` paper aggregation. Test source remains unexecuted pending final validation.
+- Trusted Industry Pack version advanced from `1.26.17` to `1.26.18`; settings schema count remains 22.

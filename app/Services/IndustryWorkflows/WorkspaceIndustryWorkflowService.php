@@ -1456,6 +1456,7 @@ final class WorkspaceIndustryWorkflowService
 
         $distributionFulfilment = null;
         $foodRetailAnalytics = null;
+        $recyclingAnalytics = null;
         $printAnalytics = null;
         $cateringAnalytics = null;
         $hvacAnalytics = null;
@@ -1571,6 +1572,131 @@ final class WorkspaceIndustryWorkflowService
                 'batchTotals' => array_values($validBatchTotals),
                 'invalidBatchCount' => $invalidBatchCount,
             ];
+        }
+
+        if ($definition['key'] === 'recycling') {
+            $recyclingAnalytics = [
+                'totalLots' => 0,
+                'receivedLots' => 0,
+                'weighedLots' => 0,
+                'gradedLots' => 0,
+                'pricedLots' => 0,
+                'settledLots' => 0,
+                'rejectedLots' => 0,
+                'sourceReferenceMissing' => 0,
+                'weighTicketReferenceMissing' => 0,
+                'qualityGradeMissing' => 0,
+                'settlementEvidenceMissing' => 0,
+                'invalidWeightRecords' => 0,
+                'weightTotals' => [],
+                'qualityGradeCounts' => [
+                    'A' => 0,
+                    'B' => 0,
+                    'C' => 0,
+                    'unspecified' => 0,
+                ],
+            ];
+
+            $materialGroupLabels = [
+                'paper' => 'کاغذ',
+                'cardboard' => 'مقوا و کارتن',
+                'glass' => 'شیشه',
+                'plastic' => 'پلاستیک',
+                'ferrous_metal' => 'فلزات آهنی',
+                'non_ferrous_metal' => 'فلزات غیرآهنی',
+            ];
+            $weightRows = (clone $baseQuery)
+                ->where('record_type', 'material_lot')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->material_group as material_group',
+                    'details->net_weight as net_weight',
+                    'details->weight_unit as weight_unit',
+                    'details->quality_grade as quality_grade',
+                    'details->source_reference as source_reference',
+                    'details->weigh_ticket_reference as weigh_ticket_reference',
+                    'details->settlement_reference as settlement_reference',
+                    'details->settled_on as settled_on',
+                ]);
+
+            foreach ($weightRows as $weightRow) {
+                $recyclingAnalytics['totalLots']++;
+                $status = (string) $weightRow->status;
+
+                if (isset($recyclingAnalytics[$status.'Lots'])) {
+                    $recyclingAnalytics[$status.'Lots']++;
+                }
+
+                if (trim((string) ($weightRow->source_reference ?? '')) === '') {
+                    $recyclingAnalytics['sourceReferenceMissing']++;
+                }
+
+                if (
+                    in_array($status, ['weighed', 'graded', 'priced', 'settled'], true)
+                    && trim((string) ($weightRow->weigh_ticket_reference ?? '')) === ''
+                ) {
+                    $recyclingAnalytics['weighTicketReferenceMissing']++;
+                }
+
+                if (
+                    in_array($status, ['graded', 'priced', 'settled'], true)
+                    && ! in_array((string) ($weightRow->quality_grade ?? ''), ['A', 'B', 'C'], true)
+                ) {
+                    $recyclingAnalytics['qualityGradeMissing']++;
+                }
+
+                if (
+                    $status === 'settled'
+                    && (
+                        trim((string) ($weightRow->settlement_reference ?? '')) === ''
+                        || trim((string) ($weightRow->settled_on ?? '')) === ''
+                    )
+                ) {
+                    $recyclingAnalytics['settlementEvidenceMissing']++;
+                }
+
+                $grade = (string) ($weightRow->quality_grade ?? '');
+                $gradeKey = in_array($grade, ['A', 'B', 'C'], true) ? $grade : 'unspecified';
+                $recyclingAnalytics['qualityGradeCounts'][$gradeKey]++;
+
+                $materialGroup = trim((string) ($weightRow->material_group ?? ''));
+                $unit = trim((string) ($weightRow->weight_unit ?? ''));
+                if (! isset($materialGroupLabels[$materialGroup]) || ! in_array($unit, ['kg', 'ton'], true)) {
+                    $recyclingAnalytics['invalidWeightRecords']++;
+                    continue;
+                }
+
+                try {
+                    $weight = Decimal::add((string) ($weightRow->net_weight ?? ''), '0');
+                    if (Decimal::compare($weight, '0') <= 0) {
+                        throw new \InvalidArgumentException('Recorded weight must be positive.');
+                    }
+                } catch (\Throwable) {
+                    $recyclingAnalytics['invalidWeightRecords']++;
+                    continue;
+                }
+
+                $groupKey = $materialGroup.'|'.$unit;
+                $recyclingAnalytics['weightTotals'][$groupKey] ??= [
+                    'materialGroup' => $materialGroup,
+                    'materialGroupLabel' => $materialGroupLabels[$materialGroup],
+                    'unit' => $unit,
+                    'records' => 0,
+                    'totalWeight' => '0.0000',
+                ];
+                $recyclingAnalytics['weightTotals'][$groupKey]['records']++;
+                $recyclingAnalytics['weightTotals'][$groupKey]['totalWeight'] = Decimal::add(
+                    $recyclingAnalytics['weightTotals'][$groupKey]['totalWeight'],
+                    $weight,
+                );
+            }
+
+            $weightTotals = array_values($recyclingAnalytics['weightTotals']);
+            usort($weightTotals, static fn (array $left, array $right): int =>
+                [$left['materialGroup'], $left['unit']] <=> [$right['materialGroup'], $right['unit']]
+            );
+            $recyclingAnalytics['weightTotals'] = $weightTotals;
         }
 
         if ($definition['key'] === 'print_service') {
@@ -2037,6 +2163,7 @@ final class WorkspaceIndustryWorkflowService
             ],
             'distributionFulfilment' => $distributionFulfilment,
             'foodRetailAnalytics' => $foodRetailAnalytics,
+            'recyclingAnalytics' => $recyclingAnalytics,
             'printAnalytics' => $printAnalytics,
             'cateringAnalytics' => $cateringAnalytics,
             'hvacAnalytics' => $hvacAnalytics,

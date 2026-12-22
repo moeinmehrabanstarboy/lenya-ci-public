@@ -547,3 +547,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Product and lot summaries are read-only; batch create/prepare/update does not create Store receipts, stock movements, reservations, ingredient consumption or ledger postings. `operations.view` gates the field and all linked metadata; generic CSV export excludes raw `store_sku`.
 - Added regression source for exact unit validation, non-lot product rejection, branch book stock and lot traceability, CSV exclusion, permission redaction, hidden-link preservation, denied unlink/replacement and unchanged Store balances. Tests remain authored only; no manual test command was run.
 - Trusted Industry Pack version advanced from `1.26.16` to `1.26.17`; 22 settings schemas retained.
+
+
+## Recycling — branch operational evidence report — 2026-12-22
+
+- The report sums recorded non-hazardous material-lot net weights exactly by group and unit, keeps kg and ton totals separate, and shows record counts plus grade distributions.
+- It counts incomplete source/weigh-ticket/grade/external-settlement references by lifecycle stage, and quarantines invalid/zero/negative weights from totals.
+- The report is branch scoped and reference-only. It does not expose supplier identifiers, ticket or settlement reference values, agreed rates or money, and does not create weigh events, stock changes or journal entries.

@@ -9224,6 +9224,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('12.5000', $ownerRow['linkedInventoryLot']['physicalRemaining']);
         $this->assertNull($ownerRow['linkedInventoryLot']['earliestExpiry']);
 
+        $recyclingReport = $service->reportData($workspace, $branch, $owner);
+        $this->assertSame(1, $recyclingReport['recyclingAnalytics']['totalLots']);
+        $this->assertSame(0, $recyclingReport['recyclingAnalytics']['sourceReferenceMissing']);
+        $this->assertSame(0, $recyclingReport['recyclingAnalytics']['weighTicketReferenceMissing']);
+        $this->assertSame('paper', $recyclingReport['recyclingAnalytics']['weightTotals'][0]['materialGroup']);
+        $this->assertSame('kg', $recyclingReport['recyclingAnalytics']['weightTotals'][0]['unit']);
+        $this->assertSame('125.5000', $recyclingReport['recyclingAnalytics']['weightTotals'][0]['totalWeight']);
+
+
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];
         $this->assertNotContains('details->supplier_code as detail_supplier_code', $selectedColumns);

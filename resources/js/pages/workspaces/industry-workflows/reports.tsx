@@ -58,6 +58,29 @@ type FoodRetailAnalytics = {
     invalidBatchCount: number;
 };
 
+type RecyclingAnalytics = {
+    totalLots: number;
+    receivedLots: number;
+    weighedLots: number;
+    gradedLots: number;
+    pricedLots: number;
+    settledLots: number;
+    rejectedLots: number;
+    sourceReferenceMissing: number;
+    weighTicketReferenceMissing: number;
+    qualityGradeMissing: number;
+    settlementEvidenceMissing: number;
+    invalidWeightRecords: number;
+    weightTotals: {
+        materialGroup: string;
+        materialGroupLabel: string;
+        unit: string;
+        records: number;
+        totalWeight: string;
+    }[];
+    qualityGradeCounts: Record<string, number>;
+};
+
 type PrintAnalytics = {
     totalJobs: number;
     overdueJobs: number;
@@ -120,6 +143,7 @@ type Props = {
     };
     distributionFulfilment: DistributionFulfilment | null;
     foodRetailAnalytics: FoodRetailAnalytics | null;
+    recyclingAnalytics: RecyclingAnalytics | null;
     printAnalytics: PrintAnalytics | null;
     cateringAnalytics: CateringAnalytics | null;
     hvacAnalytics: HvacAnalytics | null;
@@ -179,7 +203,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -479,6 +503,70 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         {foodRetailAnalytics.invalidBatchCount > 0 ? (
                             <p className="text-xs text-destructive" role="status">
                                 {foodRetailAnalytics.invalidBatchCount.toLocaleString('fa-IR')} بچ به دلیل داده عددی نامعتبر از جمع مقادیر کنار گذاشته شده است.
+                            </p>
+                        ) : null}
+                    </section>
+                ) : null}
+
+                {recyclingAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وزن و تکمیل مدارک محموله‌های بازیافت</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط از پرونده‌های همین شعبه و وزن خالص ثبت‌شده محاسبه می‌شود؛ تن و کیلوگرم جدا می‌مانند و هیچ نرخ، مبلغ، شناسه تأمین‌کننده یا سند مالی نمایش داده نمی‌شود.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل محموله‌ها" value={recyclingAnalytics.totalLots} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="وزن‌کشی ثبت‌شده" value={recyclingAnalytics.weighedLots} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="درجه‌بندی‌شده" value={recyclingAnalytics.gradedLots} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="قیمت توافق‌شده" value={recyclingAnalytics.pricedLots} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تسویه ثبت‌شده" value={recyclingAnalytics.settledLots} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="مرجع تأمین ناقص" value={recyclingAnalytics.sourceReferenceMissing} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="قبض باسکول ناقص" value={recyclingAnalytics.weighTicketReferenceMissing} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="درجه کیفیت ناقص" value={recyclingAnalytics.qualityGradeMissing} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="مدرک تسویه ناقص" value={recyclingAnalytics.settlementEvidenceMissing} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="وزن نامعتبر" value={recyclingAnalytics.invalidWeightRecords} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {recyclingAnalytics.weightTotals.length > 0 ? (
+                            <div className="overflow-x-auto">
+                                <h3 className="mb-2 text-sm font-semibold">وزن ثبت‌شده به تفکیک گروه و واحد</h3>
+                                <table className="w-full min-w-[34rem] text-sm">
+                                    <thead>
+                                        <tr className="border-b text-right text-muted-foreground">
+                                            <th className="py-2">گروه ماده</th>
+                                            <th className="py-2">واحد</th>
+                                            <th className="py-2">تعداد محموله</th>
+                                            <th className="py-2">وزن خالص ثبت‌شده</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {recyclingAnalytics.weightTotals.map((row) => (
+                                            <tr key={row.materialGroup + ':' + row.unit} className="border-b last:border-0">
+                                                <td className="py-3 font-medium">{row.materialGroupLabel}</td>
+                                                <td className="py-3">{row.unit === 'kg' ? 'کیلوگرم' : 'تن'}</td>
+                                                <td className="py-3 tabular-nums">{row.records.toLocaleString('fa-IR')}</td>
+                                                <td className="py-3 tabular-nums">{formatExactQuantity(row.totalWeight)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                                هنوز وزن معتبر و واحد مشخصی برای جمع‌بندی ثبت نشده است.
+                            </p>
+                        )}
+                        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                            {Object.entries(recyclingAnalytics.qualityGradeCounts).map(([grade, count]) => (
+                                <span key={grade} className="rounded-lg bg-muted px-2 py-1">
+                                    {grade === 'unspecified' ? 'بدون درجه' : 'درجه ' + grade}: {count.toLocaleString('fa-IR')}
+                                </span>
+                            ))}
+                        </div>
+                        {recyclingAnalytics.rejectedLots > 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                                محموله‌های ردشده: {recyclingAnalytics.rejectedLots.toLocaleString('fa-IR')}
                             </p>
                         ) : null}
                     </section>
