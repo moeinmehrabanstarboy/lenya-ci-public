@@ -417,7 +417,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.feature_usage_summary.unregistered_features', 1)
                 ->where('data.feature_usage.2.feature_key', 'workspace.branch.create')
                 ->where('data.feature_usage.2.uses', 2)
-                ->where('data.feature_usage', function ($featureUsage): void {
+                ->where('data.feature_usage', function ($featureUsage): bool {
                     $financialUsage = collect($featureUsage)->firstWhere(
                         'feature_key',
                         'financial.transaction.record',
