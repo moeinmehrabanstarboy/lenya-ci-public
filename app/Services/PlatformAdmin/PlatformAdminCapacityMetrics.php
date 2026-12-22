@@ -73,6 +73,7 @@ final class PlatformAdminCapacityMetrics
             'workspace_memberships' => $activeMemberships,
             'workspace_capacity' => $this->workspaceCapacityOverview($now),
             'storage' => $this->storageOverview($now),
+            'growth_retention' => $this->growthRetentionOverview($now),
         ];
     }
 
@@ -208,6 +209,63 @@ final class PlatformAdminCapacityMetrics
     /**
      * @return array<string, int|float|null>
      */
+    /**
+     * Aggregate Growth retention signals without exposing tenant, visitor,
+     * event or media identifiers. Expired media count is date-based only:
+     * published references may still prevent deletion.
+     *
+     * @return array{
+     *   as_of:string,
+     *   tracking:array{retention_days:int,cutoff_at:string,total_events:int,expired_events:int},
+     *   media:array{total_assets:int,expired_by_policy_date:int}
+     * }
+     */
+    private function growthRetentionOverview(mixed $now): array
+    {
+        $retentionDays = min(
+            730,
+            max(30, (int) config('growth.tracking.retention_days', 365)),
+        );
+        $cutoff = $now->copy()->subDays($retentionDays);
+
+        $trackingTotal = 0;
+        $trackingExpired = 0;
+        if (Schema::hasTable('growth_tracking_events')
+            && Schema::hasColumn('growth_tracking_events', 'occurred_at')) {
+            $trackingQuery = DB::table('growth_tracking_events');
+            $trackingTotal = (int) (clone $trackingQuery)->count();
+            $trackingExpired = (int) (clone $trackingQuery)
+                ->where('occurred_at', '<', $cutoff)
+                ->count();
+        }
+
+        $mediaTotal = 0;
+        $mediaExpired = 0;
+        if (Schema::hasTable('growth_media_assets')
+            && Schema::hasColumn('growth_media_assets', 'retention_until')) {
+            $mediaQuery = DB::table('growth_media_assets');
+            $mediaTotal = (int) (clone $mediaQuery)->count();
+            $mediaExpired = (int) (clone $mediaQuery)
+                ->whereNotNull('retention_until')
+                ->where('retention_until', '<=', $now)
+                ->count();
+        }
+
+        return [
+            'as_of' => $now->toIso8601String(),
+            'tracking' => [
+                'retention_days' => $retentionDays,
+                'cutoff_at' => $cutoff->toIso8601String(),
+                'total_events' => $trackingTotal,
+                'expired_events' => $trackingExpired,
+            ],
+            'media' => [
+                'total_assets' => $mediaTotal,
+                'expired_by_policy_date' => $mediaExpired,
+            ],
+        ];
+    }
+
     private function storageOverview(mixed $now): array
     {
         $empty = [
