@@ -18,42 +18,72 @@ class SwitchCurrentWorkspace
      */
     public function execute(User $user, int $workspaceId, Request $request): bool
     {
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        [$nextTenantId, $authorizedWorkspaceId] = DB::transaction(function () use ($user, $workspaceId): array {
+            $account = DB::table('users')
+                ->where('id', $user->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'disabled_at']);
 
-        if (! $accountIsEnabled) {
-            throw new AuthorizationException('Disabled accounts cannot switch Workspace context.');
-        }
+            if ($account === null || $account->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot switch Workspace context.');
+            }
 
-        $workspace = DB::table('workspaces')
-            ->join('workspace_user as workspace_membership', function ($join) use ($user): void {
-                $join->on('workspace_membership.workspace_id', '=', 'workspaces.id')
-                    ->on('workspace_membership.tenant_id', '=', 'workspaces.tenant_id')
-                    ->where('workspace_membership.user_id', '=', $user->getKey())
-                    ->where('workspace_membership.status', '=', 'active');
-            })
-            ->join('tenant_user as tenant_membership', function ($join) use ($user): void {
-                $join->on('tenant_membership.tenant_id', '=', 'workspaces.tenant_id')
-                    ->where('tenant_membership.user_id', '=', $user->getKey())
-                    ->where('tenant_membership.status', '=', 'active');
-            })
-            ->where('workspaces.id', $workspaceId)
-            ->whereNull('workspaces.archived_at')
-            ->select(['workspaces.id', 'workspaces.tenant_id'])
-            ->first();
+            // Read the Tenant key first, then take identity locks in the same
+            // order used by the other membership-sensitive read/write paths.
+            $candidate = DB::table('workspaces')
+                ->where('id', $workspaceId)
+                ->first(['id', 'tenant_id']);
 
-        if (! $workspace) {
-            throw new AuthorizationException('The selected workspace is not available to this user.');
-        }
+            if (! $candidate) {
+                throw new AuthorizationException('The selected workspace is not available to this user.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('user_id', $user->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if (! $tenantMembership) {
+                throw new AuthorizationException('The selected workspace is not available to this user.');
+            }
+
+            $workspace = DB::table('workspaces')
+                ->where('id', $workspaceId)
+                ->where('tenant_id', $candidate->tenant_id)
+                ->whereNull('archived_at')
+                ->lockForUpdate()
+                ->first(['id', 'tenant_id']);
+
+            if (! $workspace) {
+                throw new AuthorizationException('The selected workspace is not available to this user.');
+            }
+
+            $workspaceMembership = DB::table('workspace_user')
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->id)
+                ->where('user_id', $user->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if (! $workspaceMembership) {
+                throw new AuthorizationException('The selected workspace is not available to this user.');
+            }
+
+            return [(int) $workspace->tenant_id, (int) $workspace->id];
+        }, 3);
 
         $previousTenantId = (int) $request->session()->get('current_tenant_id', 0);
-        $nextTenantId = (int) $workspace->tenant_id;
         $tenantChanged = $previousTenantId !== $nextTenantId;
 
         $request->session()->put('current_tenant_id', $nextTenantId);
-        $request->session()->put('current_workspace_id', (int) $workspace->id);
+        $request->session()->put('current_workspace_id', $authorizedWorkspaceId);
+
+        if ($tenantChanged) {
+            $request->session()->regenerate();
+        }
 
         return $tenantChanged;
     }
