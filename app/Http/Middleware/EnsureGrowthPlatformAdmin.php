@@ -14,7 +14,11 @@ class EnsureGrowthPlatformAdmin
         $user = $request->user();
         $allowedIds = config('growth.platform_admin_ids', []);
 
-        if (! $user || ! in_array((int) $user->getAuthIdentifier(), $allowedIds, true)) {
+        if (
+            ! $user
+            || $user->disabled_at !== null
+            || ! in_array((int) $user->getAuthIdentifier(), $allowedIds, true)
+        ) {
             Log::warning('growth.platform_admin.access_denied', [
                 'user_id' => $user?->getAuthIdentifier(),
                 'path' => $request->path(),
