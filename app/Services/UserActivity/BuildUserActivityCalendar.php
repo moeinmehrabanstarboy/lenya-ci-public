@@ -4,6 +4,8 @@ namespace App\Services\UserActivity;
 
 use App\Models\User;
 use App\Support\Calendar\LocaleCalendar;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -12,6 +14,7 @@ final class BuildUserActivityCalendar
     public function __construct(
         private readonly ActivityStreakCalculator $streaks,
         private readonly LocaleCalendar $calendar,
+        private readonly CurrentTenant $currentTenant,
     ) {}
 
     /**
@@ -27,6 +30,25 @@ final class BuildUserActivityCalendar
         CarbonImmutable $to,
         string $timezone,
     ): array {
+        if ($this->currentTenant->id() !== $tenantId) {
+            throw new AuthorizationException('The active Tenant context does not match the requested activity calendar.');
+        }
+
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        $tenantMembershipIsActive = $accountIsEnabled && DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipIsActive) {
+            throw new AuthorizationException('An enabled account with active Tenant membership is required to view activity history.');
+        }
+
         $userId = (int) $user->getKey();
         $fromDate = $from->toDateString();
         $toDate = $to->toDateString();
