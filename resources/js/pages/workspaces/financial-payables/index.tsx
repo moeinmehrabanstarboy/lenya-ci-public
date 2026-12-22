@@ -693,6 +693,7 @@ export default function FinancialPayablesPage() {
                                                             : '(هر واحد ارز سند)'}
                                                     </span>
                                                     <input
+                                                        id={`payable-${item.id}-post-exchange_rate`}
                                                         required={
                                                             item.currency !==
                                                             props.policy
@@ -703,6 +704,17 @@ export default function FinancialPayablesPage() {
                                                             props.policy
                                                                 .currency
                                                         }
+                                                        aria-invalid={Boolean(postingFieldError(item, 'exchange_rate'))}
+                                                        aria-describedby={
+                                                            postingFieldError(item, 'exchange_rate')
+                                                                ? `payable-${item.id}-post-exchange_rate-error`
+                                                                : undefined
+                                                        }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                validationKey(item, 'post', 'exchange_rate'),
+                                                            )
+                                                        }
                                                         inputMode="decimal"
                                                         value={
                                                             rates[item.id] ??
@@ -712,19 +724,20 @@ export default function FinancialPayablesPage() {
                                                                 ? '1'
                                                                 : '')
                                                         }
-                                                        onChange={(event) =>
-                                                            setRates(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
+                                                        onChange={(event) => {
+                                                            setRates((current) => ({
+                                                                ...current,
+                                                                [item.id]: event.target.value,
+                                                            }));
+                                                            clearPostingFieldError(item, 'exchange_rate');
+                                                        }}
                                                         placeholder="مثلاً 1.0000"
                                                         className="h-10 rounded-md border bg-background px-3"
+                                                    />
+                                                    <InputError
+                                                        id={`payable-${item.id}-post-exchange_rate-error`}
+                                                        role="alert"
+                                                        message={postingFieldError(item, 'exchange_rate')}
                                                     />
                                                 </label>
                                                 <Button
@@ -802,6 +815,8 @@ export default function FinancialPayablesPage() {
                                             item.status,
                                         ) && (
                                             <form
+                                                id={`payable-payment-form-${item.id}`}
+                                                noValidate
                                                 className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4"
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
@@ -819,46 +834,67 @@ export default function FinancialPayablesPage() {
                                                         {item.currency})
                                                     </span>
                                                     <MoneyInput
+                                                        id={`payable-${item.id}-payment-amount`}
                                                         required
+                                                        aria-invalid={Boolean(paymentFieldError(item, 'amount'))}
+                                                        aria-describedby={
+                                                            paymentFieldError(item, 'amount')
+                                                                ? `payable-${item.id}-payment-amount-error`
+                                                                : undefined
+                                                        }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                validationKey(item, 'payment', 'amount'),
+                                                            )
+                                                        }
                                                         value={
                                                             amounts[item.id] ??
                                                             item.remaining
                                                         }
-                                                        onValueChange={(
-                                                            value,
-                                                        ) =>
-                                                            setAmounts(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        value,
-                                                                }),
-                                                            )
-                                                        }
+                                                        onValueChange={(value) => {
+                                                            setAmounts((current) => ({
+                                                                ...current,
+                                                                [item.id]: value,
+                                                            }));
+                                                            clearPaymentFieldError(item, 'amount');
+                                                        }}
                                                         currency={item.currency}
                                                         min="0.0001"
                                                         max={item.remaining}
                                                     />
+                                                    <InputError
+                                                        id={`payable-${item.id}-payment-amount-error`}
+                                                        role="alert"
+                                                        message={paymentFieldError(item, 'amount')}
+                                                    />
                                                 </label>
                                                 <label className="grid gap-1 text-sm">
-                                                    <span>حساب پرداخت</span>
+                                                    <span>{translate(locale, 'financialPayment.field.account')}</span>
                                                     <select
+                                                        id={`payable-${item.id}-payment-financial_account_id`}
                                                         required
+                                                        aria-invalid={Boolean(paymentFieldError(item, 'financial_account_id'))}
+                                                        aria-describedby={
+                                                            paymentFieldError(item, 'financial_account_id')
+                                                                ? `payable-${item.id}-payment-financial_account_id-error`
+                                                                : undefined
+                                                        }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                validationKey(item, 'payment', 'financial_account_id'),
+                                                            )
+                                                        }
                                                         value={
                                                             accounts[item.id] ??
                                                             ''
                                                         }
-                                                        onChange={(event) =>
-                                                            setAccounts(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
+                                                        onChange={(event) => {
+                                                            setAccounts((current) => ({
+                                                                ...current,
+                                                                [item.id]: event.target.value,
+                                                            }));
+                                                            clearPaymentFieldError(item, 'financial_account_id');
+                                                        }}
                                                         className="h-10 rounded-md border bg-background px-3"
                                                     >
                                                         <option value="">
@@ -885,6 +921,11 @@ export default function FinancialPayablesPage() {
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`payable-${item.id}-payment-financial_account_id-error`}
+                                                        role="alert"
+                                                        message={paymentFieldError(item, 'financial_account_id')}
+                                                    />
                                                 </label>
                                                 <label className="grid gap-1 text-sm">
                                                     <span>
@@ -896,10 +937,22 @@ export default function FinancialPayablesPage() {
                                                             : '(الزامی برای ارز خارجی)'}
                                                     </span>
                                                     <input
+                                                        id={`payable-${item.id}-payment-exchange_rate`}
                                                         required={
                                                             item.currency !==
                                                             props.policy
                                                                 .currency
+                                                        }
+                                                        aria-invalid={Boolean(paymentFieldError(item, 'exchange_rate'))}
+                                                        aria-describedby={
+                                                            paymentFieldError(item, 'exchange_rate')
+                                                                ? `payable-${item.id}-payment-exchange_rate-error`
+                                                                : undefined
+                                                        }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                validationKey(item, 'payment', 'exchange_rate'),
+                                                            )
                                                         }
                                                         inputMode="decimal"
                                                         value={
@@ -907,41 +960,55 @@ export default function FinancialPayablesPage() {
                                                                 item.id
                                                             ] ?? ''
                                                         }
-                                                        onChange={(event) =>
-                                                            setPaymentRates(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
+                                                        onChange={(event) => {
+                                                            setPaymentRates((current) => ({
+                                                                ...current,
+                                                                [item.id]: event.target.value,
+                                                            }));
+                                                            clearPaymentFieldError(item, 'exchange_rate');
+                                                        }}
                                                         placeholder="در صورت نیاز"
                                                         className="h-10 rounded-md border bg-background px-3"
                                                     />
+                                                    <InputError
+                                                        id={`payable-${item.id}-payment-exchange_rate-error`}
+                                                        role="alert"
+                                                        message={paymentFieldError(item, 'exchange_rate')}
+                                                    />
                                                 </label>
                                                 <label className="grid gap-1 text-sm">
-                                                    <span>یادداشت</span>
+                                                    <span>{translate(locale, 'financialPayment.field.note')}</span>
                                                     <input
+                                                        id={`payable-${item.id}-payment-note`}
                                                         maxLength={255}
+                                                        aria-invalid={Boolean(paymentFieldError(item, 'note'))}
+                                                        aria-describedby={
+                                                            paymentFieldError(item, 'note')
+                                                                ? `payable-${item.id}-payment-note-error`
+                                                                : undefined
+                                                        }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                validationKey(item, 'payment', 'note'),
+                                                            )
+                                                        }
                                                         value={
                                                             notes[item.id] ?? ''
                                                         }
-                                                        onChange={(event) =>
-                                                            setNotes(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [item.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
+                                                        onChange={(event) => {
+                                                            setNotes((current) => ({
+                                                                ...current,
+                                                                [item.id]: event.target.value,
+                                                            }));
+                                                            clearPaymentFieldError(item, 'note');
+                                                        }}
                                                         placeholder="اختیاری"
                                                         className="h-10 rounded-md border bg-background px-3"
+                                                    />
+                                                    <InputError
+                                                        id={`payable-${item.id}-payment-note-error`}
+                                                        role="alert"
+                                                        message={paymentFieldError(item, 'note')}
                                                     />
                                                 </label>
                                                 <Button
