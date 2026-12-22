@@ -602,3 +602,56 @@ Continue auditing platform-admin write controllers for a missing persisted actor
 ### Next exact action
 
 Continue the direct-service audit and check for user-attributed writes that bypass controller-level platform-admin checks. Remain on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, create/merge a PR or write to `development` or `main` without separate explicit authorization.
+
+---
+
+## Tenant context switch persisted identity and membership locking — 2026-12-22
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this Checkpoint update: 49f2c902b559d6c0311c7304bd79d113eb95694d.
+- Latest observed development: 96f0c501fe05f650dbc23b50f427153a7721f0b8.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 240 commits ahead / 90 behind development, merge base 86aa3762671f5a6b6a9c64f0f5db2cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- SwitchCurrentTenant now revalidates the persisted account and exact target Tenant membership inside a transaction.
+- The transaction locks the User row, then the target tenant_user row with status=active, then the target Tenant row. A disabled account or suspended/missing membership is rejected before the session Tenant context is changed.
+- The Tenant-switch audit event is now recorded inside the same transaction that holds the account, membership and Tenant locks, so the actor's identity and audit provenance remain consistent through the durable operation.
+- Added TenantMembershipLifecycleTest::test_tenant_switch_service_rejects_disabled_accounts_and_inactive_memberships, covering direct service invocation with an account disabled and with the target Tenant membership inactive.
+- Updated docs/security/identity-route-permission-matrix.md to document the service-level identity and membership transaction for POST /tenant/switch.
+
+### Related lifecycle audit confirmed
+
+- AcceptWorkspaceInvitation locks and checks the persisted User row, rejects disabled accounts and refuses to revive an inactive Tenant membership as a side effect of invitation acceptance.
+- DeclineWorkspaceInvitation rejects a disabled persisted account; decline remains available to the intended invitation recipient even when they do not yet belong to the target Tenant.
+- LeaveWorkspace locks the Workspace, User, active Tenant membership and Workspace membership before deactivating active Branch and Workspace membership history.
+- RestoreBusinessWorkspace locks and validates enabled User, active Tenant membership and active Workspace-owner membership before entitlement and restoration.
+- RespondToWorkspaceOwnershipTransfer locks the intended recipient account, validates the recipient identity and, for acceptance, requires active Tenant and Workspace membership before changing owner roles.
+- TransferWorkspaceOwnership and cancel operations continue to use WorkspaceAuthorization and transaction-scoped owner/membership locks.
+
+### Files changed in this slice
+
+- app/Services/Tenancy/SwitchCurrentTenant.php
+- tests/Feature/Tenancy/TenantMembershipLifecycleTest.php
+- docs/security/identity-route-permission-matrix.md
+- This Checkpoint.
+
+### Validation status
+
+- The new direct Tenant-switch regression test was added and source-reviewed only; it has not been run.
+- No PHPUnit suites, SQLite/MySQL concurrency tests, formatter, static analysis, migrations, frontend contracts, TypeScript, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Source inspection confirms the Tenant switch audit is recorded before the identity transaction releases its locks.
+- Main remains unchanged. Development advanced independently; no attempt was made to rebase or merge this feature branch.
+
+### Remaining work
+
+1. Continue the direct-service review of remaining public/user-attributed integration and account-data read/write paths where route middleware might be the only identity boundary.
+2. Generate the actual php artisan route:list output in the local project and reconcile every registered route/middleware/controller/service against the route-permission matrix.
+3. Run targeted identity, invitation, Workspace lifecycle and Tenant-switch tests, then the full PHPUnit, SQLite/MySQL concurrency, formatter/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security suites at the consolidated final stage. Record actual outcomes and repair confirmed failures.
+
+### Next exact action
+
+Continue auditing public/user-attributed integration boundaries, then finish route-list reconciliation and the consolidated test stage. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
