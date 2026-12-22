@@ -32,6 +32,7 @@ final class FinancialExchangeRateDataExchangeTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business();
         $adapter = app(ImportAdapterRegistry::class)->get('financial_exchange_rates');
         $row = [
+            'base_currency' => 'USD',
             'quote_currency' => 'EUR',
             'rate' => '1.0800',
             'effective_on' => '2026-01-01',
@@ -124,6 +125,7 @@ final class FinancialExchangeRateDataExchangeTest extends TestCase
         $adapter = app(ImportAdapterRegistry::class)->get('financial_exchange_rates');
 
         $errors = $adapter->validateRow([
+            'base_currency' => 'USD',
             'quote_currency' => 'USD',
             'rate' => '0',
             'effective_on' => '2026-02-31',
@@ -136,6 +138,44 @@ final class FinancialExchangeRateDataExchangeTest extends TestCase
         $this->assertArrayHasKey('effective_on', $errors);
         $this->assertArrayHasKey('expires_on', $errors);
         $this->assertArrayHasKey('source_reference', $errors);
+    }
+
+    public function test_exchange_rate_import_rejects_file_base_currency_changed_after_dry_run(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $adapter = app(ImportAdapterRegistry::class)->get('financial_exchange_rates');
+        $row = [
+            'base_currency' => 'USD',
+            'quote_currency' => 'EUR',
+            'rate' => '1.0800',
+            'effective_on' => '2026-03-01',
+            'source' => 'manual',
+        ];
+
+        $this->assertSame([], $adapter->validateRow(
+            $row,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        ));
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'GBP']);
+
+        $result = $adapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            null,
+            'reject',
+            'exchange-rate-base-currency-0001',
+        );
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertArrayHasKey('base_currency', $result['errors']);
+        $this->assertDatabaseCount('financial_exchange_rates', 0);
     }
 
     public function test_exchange_rate_export_is_finance_only_workspace_scoped_and_filters_history(): void
