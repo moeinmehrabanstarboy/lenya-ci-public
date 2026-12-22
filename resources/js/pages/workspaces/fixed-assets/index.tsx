@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Building2,
@@ -20,6 +20,8 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Option = { id: number; name: string };
 type Status = 'active' | 'idle' | 'maintenance' | 'disposed';
@@ -111,12 +113,14 @@ function AssetManagement({
     branches,
     custodians,
     canManageWorkspaceWide,
+    locale,
 }: {
     asset: FixedAsset;
     workspaceId: number;
     branches: Option[];
     custodians: Option[];
     canManageWorkspaceWide: boolean;
+    locale: string;
 }) {
     const update = useForm({
         name: asset.name,
@@ -141,21 +145,99 @@ function AssetManagement({
         reason: '',
         disposed_at: '',
     });
+    const updateValidation = useSmartFormValidation(
+        update.data,
+        {
+            name: { label: 'نام دارایی', required: true, maxLength: 160 },
+            category: { label: 'دسته‌بندی', required: true, maxLength: 100 },
+            manufacturer: { label: 'سازنده', maxLength: 120 },
+            model: { label: 'مدل', maxLength: 120 },
+            serial_number: { label: 'شماره سریال', maxLength: 120 },
+            source_reference: { label: 'مرجع منبع', maxLength: 150 },
+            location: { label: 'محل استقرار', maxLength: 160 },
+            notes: { label: 'یادداشت', maxLength: 2000 },
+        },
+        locale,
+    );
+    const transferValidation = useSmartFormValidation(
+        transfer.data,
+        {
+            branch_id: { label: 'شعبه مقصد', type: 'number', integer: true, min: 1 },
+            location: { label: 'محل مقصد', maxLength: 160 },
+            custodian_user_id: { label: 'مسئول تحویل‌گیرنده', type: 'number', integer: true, min: 1 },
+            reason: { label: 'علت انتقال', required: true, maxLength: 500 },
+        },
+        locale,
+    );
+    const transitionValues = {
+        ...transition.data,
+        acquired_on: asset.acquiredOn,
+    };
+    const transitionValidation = useSmartFormValidation(
+        transitionValues,
+        {
+            to_status: { label: 'وضعیت بعدی', required: true, maxLength: 16 },
+            reason: { label: 'علت تغییر وضعیت', required: true, maxLength: 500 },
+            disposed_at: {
+                label: 'تاریخ اسقاط',
+                type: 'date',
+                required: transition.data.to_status === 'disposed',
+                afterOrEqual: 'acquired_on',
+            },
+        },
+        locale,
+    );
     const [feedback, setFeedback] = useState('');
+
+    function setUpdateField(field: keyof typeof update.data, value: string) {
+        update.setData(field, value);
+        update.clearErrors(field);
+        updateValidation.clearFieldError(field);
+    }
+
+    function setTransferField(field: keyof typeof transfer.data, value: string) {
+        transfer.setData(field, value);
+        transfer.clearErrors(field);
+        transferValidation.clearFieldError(field);
+    }
+
+    function focusAssetForm(formId: string): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    `#${formId} [aria-invalid="true"]`,
+                )
+                ?.focus();
+        });
+    }
 
     function submitUpdate(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (update.processing) return;
+        if (!updateValidation.validate()) {
+            focusAssetForm(`asset-update-form-${asset.id}`);
+            return;
+        }
         update.patch(
             '/workspaces/' + workspaceId + '/fixed-assets/' + asset.id,
             {
                 preserveScroll: true,
-                onSuccess: () => setFeedback('اطلاعات دارایی به‌روز شد.'),
+                onSuccess: () => {
+                    updateValidation.clearErrors();
+                    setFeedback('اطلاعات دارایی به‌روز شد.');
+                },
+                onError: () => focusAssetForm(`asset-update-form-${asset.id}`),
             },
         );
     }
 
     function submitTransfer(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (transfer.processing || asset.status === 'disposed') return;
+        if (!transferValidation.validate()) {
+            focusAssetForm(`asset-transfer-form-${asset.id}`);
+            return;
+        }
         transfer.transform((data) => ({
             ...data,
             branch_id: data.branch_id || null,
@@ -171,14 +253,29 @@ function AssetManagement({
                 preserveScroll: true,
                 onSuccess: () => {
                     transfer.setData('reason', '');
+                    transferValidation.clearErrors();
                     setFeedback('انتقال دارایی ثبت شد.');
                 },
+                onError: () => focusAssetForm(`asset-transfer-form-${asset.id}`),
             },
         );
     }
 
     function submitTransition(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (transition.processing) return;
+        if (!transitionValidation.validate()) {
+            focusAssetForm(`asset-transition-form-${asset.id}`);
+            return;
+        }
+        if (
+            transition.data.to_status === 'disposed' &&
+            transition.data.disposed_at < asset.acquiredOn
+        ) {
+            transition.setError('disposed_at', 'تاریخ اسقاط نمی‌تواند پیش از تاریخ تحصیل دارایی باشد.');
+            focusAssetForm(`asset-transition-form-${asset.id}`);
+            return;
+        }
         transition.post(
             '/workspaces/' +
                 workspaceId +
@@ -190,8 +287,10 @@ function AssetManagement({
                 onSuccess: () => {
                     transition.setData('reason', '');
                     transition.setData('disposed_at', '');
+                    transitionValidation.clearErrors();
                     setFeedback('وضعیت دارایی تغییر کرد.');
                 },
+                onError: () => focusAssetForm(`asset-transition-form-${asset.id}`),
             },
         );
     }
@@ -202,7 +301,12 @@ function AssetManagement({
                 مدیریت، انتقال و سوابق تغییر
             </summary>
             <div className="grid gap-5 border-t p-4 xl:grid-cols-3">
-                <form onSubmit={submitUpdate} className="space-y-3">
+                <form
+                    id={`asset-update-form-${asset.id}`}
+                    noValidate
+                    onSubmit={submitUpdate}
+                    className="space-y-3"
+                >
                     <h3 className="font-semibold">ویرایش مشخصات</h3>
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-name-' + asset.id}>
@@ -334,7 +438,12 @@ function AssetManagement({
                     </Button>
                 </form>
 
-                <form onSubmit={submitTransfer} className="space-y-3">
+                <form
+                    id={`asset-transfer-form-${asset.id}`}
+                    noValidate
+                    onSubmit={submitTransfer}
+                    className="space-y-3"
+                >
                     <h3 className="font-semibold">انتقال و تحویل</h3>
                     <div className="space-y-1.5">
                         <Label htmlFor={'transfer-branch-' + asset.id}>
@@ -437,7 +546,12 @@ function AssetManagement({
                     )}
                 </form>
 
-                <form onSubmit={submitTransition} className="space-y-3">
+                <form
+                    id={`asset-transition-form-${asset.id}`}
+                    noValidate
+                    onSubmit={submitTransition}
+                    className="space-y-3"
+                >
                     <h3 className="font-semibold">چرخه وضعیت</h3>
                     {allowedTransitions[asset.status].length > 0 ? (
                         <>
