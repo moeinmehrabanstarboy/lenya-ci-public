@@ -369,9 +369,16 @@ function ItemCard({
                         </p>
                     </div>
                     {item.collectionSummary && (
-                        <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-3">
+                        <div className="space-y-2 rounded-lg border bg-background p-3">
                             <div>
-                                <p className="text-xs text-muted-foreground">دریافت ثبت‌شده در سند مالی</p>
+                                <p className="text-sm font-semibold">وضعیت وصول کل سفارش</p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    این ارقام از سند مطالبات مالی سفارش خوانده می‌شوند و به همین توقف یا مقدار تحویل آن منتسب نیستند.
+                                </p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">دریافت ثبت‌شده در سند مالی</p>
                                 <p className="mt-1 font-semibold tabular-nums" dir="ltr">
                                     {item.collectionSummary.receivedAmount} {item.collectionSummary.currency}
                                 </p>
