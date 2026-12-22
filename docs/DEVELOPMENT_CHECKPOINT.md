@@ -6311,3 +6311,14 @@ Six tests were added for:
 - Data Export authorization work from the previous checkpoint remains in place.
 - No tests, syntax lint, migrations, static analysis, frontend build, runtime route-list or security scan have been executed. No passing result is claimed.
 - Next: continue direct-service and route review, then perform full consolidated verification locally and document exact results.
+
+
+---
+
+## Data Exchange cross-service lock-order alignment — 2026-12-22
+
+- Updated DataExportService and DataImportService transactional context lookup to use the same lock order as WorkspaceAuthorization and Workspace member/ownership mutations: `Workspace → User → Tenant membership → Workspace membership → branch scope → import/export record`.
+- This replaces the earlier User-first order that could create a lock cycle when a concurrent Workspace operation already held the Workspace row and was revalidating the same User.
+- The shared context rechecks account, Tenant/Workspace membership, current role/permission, Workspace archive state and branch scope. Existing export create/status/download and worker revalidation remain.
+- Source was re-fetched after edits. No database concurrency test or PHP test was executed; MySQL lock behavior still needs the final concurrent validation.
+- Active branch: `feature/lenya-identity-access-governance-v2`. No change to `development` or `main`; no merge/rebase/cherry-pick performed.
