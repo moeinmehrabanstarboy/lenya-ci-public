@@ -127,3 +127,45 @@ Continue the source-level audit of the remaining scheduled and direct-service au
 
 Continue the source review of remaining queued identity/knowledge and direct-service write boundaries. Keep every change on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
 
+---
+
+## AI Knowledge queue archive fencing — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Branch HEAD before this checkpoint update: `bb35d3c60374c2f956bc92e66456da3be3af0643`.
+- Latest observed `development`: `2b36c3733af55042f730aeefb820838f2837d0a5`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison: branch 124 commits ahead / 48 behind `development`, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- `KnowledgeDocumentProcessor::claim` now locks the exact Tenant/Workspace row before the knowledge source row, matching the Workspace archive transaction's Workspace-first lock order.
+- A pending knowledge source is not claimed when the Workspace is missing, not a business Workspace, or already archived. The source is moved to a terminal failed state with `processing_error_code=workspace_unavailable` and its processing timestamp cleared.
+- The final chunk-persistence transaction now re-locks and rechecks the Workspace before touching chunks. If the Workspace became unavailable while extraction/parsing was running, the source is marked failed and no new chunks are published.
+- Existing per-source attempt fencing, content checksum, file decryption, page provenance, untrusted-source metadata, encrypted chunk content, chunk limits, and source retention checks remain intact.
+- Added `KnowledgeLifecycleTest` coverage for (a) not claiming an already archived Workspace source and (b) an archive committing during parser execution before final chunk persistence.
+
+### Files changed in this slice
+
+- `app/Ai/Knowledge/KnowledgeDocumentProcessor.php`
+- `tests/Feature/Ai/KnowledgeLifecycleTest.php`
+- `docs/security/identity-route-permission-matrix.md`
+- This checkpoint.
+
+### Validation status
+
+- The two new AI Knowledge tests were added and source-reviewed only; they were not run.
+- No PHPUnit suites, migrations, formatting, static analysis, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI results have been executed or are claimed as passing.
+- The source was reviewed against `ArchiveBusinessWorkspace` lock ordering. Runtime lock/concurrency behavior still requires the final SQLite and MySQL test phase.
+
+### Remaining work
+
+1. Continue source review of remaining direct-service, queued and scheduled identity boundaries.
+2. At final local validation, generate `php artisan route:list` and reconcile the complete registered route inventory against the source-level route permission matrix.
+3. Run the final targeted and full test suites, SQLite/MySQL concurrency, formatter/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks; record exact outcomes and remediate confirmed failures.
+
+### Next exact action
+
+Continue auditing any remaining direct-service or background operations that can create Workspace-owned data after access revocation or Workspace lifecycle changes. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
