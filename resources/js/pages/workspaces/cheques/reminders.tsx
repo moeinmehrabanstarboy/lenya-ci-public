@@ -126,16 +126,12 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                     'workspace',
                     'workspace.cheque.reminder.create',
                 );
-                setNotice(
-                    translate(locale, 'chequeReminders.create.success'),
-                );
+                setNotice(translate(locale, 'chequeReminders.create.success'));
                 form.reset('note');
                 validation.clearErrors();
             },
             onError: () => {
-                setNotice(
-                    translate(locale, 'chequeReminders.create.failed'),
-                );
+                setNotice(translate(locale, 'chequeReminders.create.failed'));
                 window.requestAnimationFrame(() => {
                     document
                         .querySelector<HTMLElement>(
@@ -570,9 +566,10 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                             </td>
                                             <td className="p-3">
                                                 {translate(
-                                        locale,
-                                        'chequeReminders.status.' + item.status,
-                                    )}
+                                                    locale,
+                                                    'chequeReminders.status.' +
+                                                        item.status,
+                                                )}
                                             </td>
                                             <td className="p-3">
                                                 {props.canManage &&
@@ -580,8 +577,16 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                     <div className="flex flex-wrap gap-2">
                                                         <Button
                                                             size="sm"
-                                                            disabled={busyReminderAction !== null}
-                                                            aria-busy={busyReminderAction?.id === item.id && busyReminderAction.action === 'complete'}
+                                                            disabled={
+                                                                busyReminderAction !==
+                                                                null
+                                                            }
+                                                            aria-busy={
+                                                                busyReminderAction?.id ===
+                                                                    item.id &&
+                                                                busyReminderAction.action ===
+                                                                    'complete'
+                                                            }
                                                             onClick={() =>
                                                                 changeReminder(
                                                                     item.id,
@@ -589,15 +594,32 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                                 )
                                                             }
                                                         >
-                                                            {busyReminderAction?.id === item.id && busyReminderAction.action === 'complete'
-                                                                ? translate(locale, 'chequeReminders.action.saving')
-                                                                : translate(locale, 'chequeReminders.action.complete')}
+                                                            {busyReminderAction?.id ===
+                                                                item.id &&
+                                                            busyReminderAction.action ===
+                                                                'complete'
+                                                                ? translate(
+                                                                      locale,
+                                                                      'chequeReminders.action.saving',
+                                                                  )
+                                                                : translate(
+                                                                      locale,
+                                                                      'chequeReminders.action.complete',
+                                                                  )}
                                                         </Button>
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
-                                                            disabled={busyReminderAction !== null}
-                                                            aria-busy={busyReminderAction?.id === item.id && busyReminderAction.action === 'cancel'}
+                                                            disabled={
+                                                                busyReminderAction !==
+                                                                null
+                                                            }
+                                                            aria-busy={
+                                                                busyReminderAction?.id ===
+                                                                    item.id &&
+                                                                busyReminderAction.action ===
+                                                                    'cancel'
+                                                            }
                                                             onClick={() =>
                                                                 changeReminder(
                                                                     item.id,
@@ -605,9 +627,18 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                                                 )
                                                             }
                                                         >
-                                                            {busyReminderAction?.id === item.id && busyReminderAction.action === 'cancel'
-                                                                ? translate(locale, 'chequeReminders.action.saving')
-                                                                : translate(locale, 'chequeReminders.action.cancel')}
+                                                            {busyReminderAction?.id ===
+                                                                item.id &&
+                                                            busyReminderAction.action ===
+                                                                'cancel'
+                                                                ? translate(
+                                                                      locale,
+                                                                      'chequeReminders.action.saving',
+                                                                  )
+                                                                : translate(
+                                                                      locale,
+                                                                      'chequeReminders.action.cancel',
+                                                                  )}
                                                         </Button>
                                                     </div>
                                                 ) : item.notifiedAt ? (
