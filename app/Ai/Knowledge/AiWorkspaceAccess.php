@@ -102,8 +102,25 @@ final class AiWorkspaceAccess
     {
         $workspace = $this->assertCanView($user);
 
-        // Use the shared assertion (not the capability-only predicate) so
-        // business Workspace write entitlements and subscription locks apply.
+        if (! $this->permissions->allows(
+            $this->roleFor($user),
+            'workspace.manage',
+            (int) $workspace->getKey(),
+        )) {
+            throw new AuthorizationException('Workspace management permission is required for this operation.');
+        }
+
+        return $workspace;
+    }
+
+    /**
+     * Require both the Workspace management capability and its current write entitlement.
+     * Read-only Workspaces can still expose the management catalog without permitting mutations.
+     */
+    public function assertCanWrite(User $user): Workspace
+    {
+        $workspace = $this->assertCanManage($user);
+
         $this->permissions->assert(
             $this->roleFor($user),
             'workspace.manage',
