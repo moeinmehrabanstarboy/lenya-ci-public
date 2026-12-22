@@ -4136,7 +4136,8 @@ export default function OperationsLivePage({
                                     'inventory.warehouse.branch_id',
                                 ],
                                 editingWarehouseId
-                                    ? '/inventory/warehouses/' + editingWarehouseId
+                                    ? '/inventory/warehouses/' +
+                                          editingWarehouseId
                                     : '/inventory/warehouses',
                                 () => ({
                                     name: val('warehouse_name'),
