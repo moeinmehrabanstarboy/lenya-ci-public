@@ -6370,3 +6370,37 @@ Six tests were added for:
 - Tests/build/security: no local tests, type-check, lint, browser checks, accessibility audit or production build have been run. Consolidated verification remains deferred to the final stage. At last observation, GitHub Actions for the newest branch state still had test/operations jobs pending; earlier superseded runs were cancelled, and prior security-audit failures remain to be investigated. Do not report tests or security as passed.
 - Remaining: audit remaining purchase/sales returns, sale posting, settlement, payments and POS finalization; then continue the other mission areas: full contextual assistance/onboarding, general drag-and-drop/layout builder, universal bulk actions, complete navigation/pinning/unified search, feature-discovery/adoption admin reports, notifications/collaboration, WCAG 2.2 AA audit, complete five-language coverage, privacy dashboard, responsive/performance checks, analytics and final regression tests.
 - Next action: continue the remaining purchase/sales return and payment actions against controller validation rules, preserving confirmations, idempotency, tenant and financial permission boundaries.
+
+
+---
+
+## UX continuation checkpoint — Operations forms, returns and security dependency — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active development branch HEAD: `63314c17b91da4f71f931912a065094a24068e7e`.
+- Mission baseline checked at the start of this slice: `67ba494ca516f6954ea2984f253982435e748109`.
+- Main branch remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. No merge, PR, rebase, cherry-pick or branch deletion was performed.
+- Files changed in this slice:
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `composer.lock`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Implemented on the shared Operations live page:
+  - Inventory adjustment, transfer and stocktake submission now use shared validation, inline field errors and recovery clearing. Conditional adjustment fields hidden by the opening valuation or movement direction no longer block valid submission.
+  - Purchase, sales and POS draft entry validates document headers and dynamic item rows, including product, unit, quantity, price and the supported weight-entry modes. Adding/removing rows clears stale indexed errors.
+  - Purchase receipt values and weight-entry fields have dynamic validation; receipt quantities are capped against the outstanding purchase quantity and validated before the receive action proceeds.
+  - Draft-order weight editing is connected to shared validation and focuses the first invalid field.
+  - Purchase and sales returns now have dynamic client validation for reason, return quantity, refund amount and financial account/category when a financial refund is entered. The quantity constraints use the outstanding received/sold quantity; inline errors are wired to the corresponding inputs and financial errors clear when values change.
+  - Existing confirmation, request endpoints, idempotency fields and server-side permission/quantity/transaction checks were preserved; no backend route, controller, migration or database schema was modified in this slice.
+- Security dependency fix:
+  - Updated `laravel/fortify` in `composer.lock` from `v1.44.0` to `v1.45.0`. The existing Composer constraint already accepts this version, so `composer.json` and its lock content hash were not changed.
+  - GitHub `security-audit` completed successfully on parent commit `f62cedc29b67edaaebc7c2b4310f322d4548b2ef` after the dependency update.
+  - A new security-audit run for current HEAD `63314c17b91da4f71f931912a065094a24068e7e` was queued at the last check; its final result must still be confirmed.
+- Verification status:
+  - Source and lock-file reads verified the edited paths and Fortify version.
+  - No local install, test suite, type-check, lint, browser, accessibility scan or production build was run in this slice.
+  - CI for current HEAD: security-audit and frontend-format jobs queued; tests pending at the last observation. Do not report them as passed until their completed conclusions are checked.
+  - Prior format jobs for intermediate SHAs may have failed or been cancelled while successive commits were applied; only current-HEAD CI is authoritative.
+- Remaining mission work:
+  - Finish the form-by-form audit for sale posting, settlements, payment capture, POS finalization and remaining return/payment fields.
+  - Complete general drag-and-drop/layout services, bulk actions, smart navigation/search/pins, contextual assistance and onboarding coverage, Feature Discovery and per-account admin usage reports, notification/collaboration workflows, comprehensive WCAG 2.2 AA coverage, full five-language translation audit, timezone/date handling, privacy dashboard, mobile and performance/offline work, analytics privacy controls and full regression verification.
+- Next action: inspect current-HEAD CI, then continue auditing POS finalization and payment/settlement forms against their server-side rules. Preserve the server as source of truth and do not merge this work.
