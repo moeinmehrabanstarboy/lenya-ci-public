@@ -26,7 +26,10 @@ class GrowthLeadConversionController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($request, $lead, $validated): void {
+            $actorId = (int) $request->user()->getAuthIdentifier();
+
+            DB::transaction(function () use ($request, $lead, $validated, $actorId): void {
+                app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
                 $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
                 $existing = GrowthConversion::query()->where('idempotency_key', $validated['idempotency_key'])->first();
                 if ($existing) {
@@ -126,7 +129,10 @@ class GrowthLeadConversionController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($request, $lead, $conversion, $validated): void {
+            $actorId = (int) $request->user()->getAuthIdentifier();
+
+            DB::transaction(function () use ($request, $lead, $conversion, $validated, $actorId): void {
+                app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
                 $lockedLead = GrowthLead::query()->lockForUpdate()->findOrFail($lead->id);
                 $lockedConversion = GrowthConversion::query()
                     ->where('lead_id', $lockedLead->id)
