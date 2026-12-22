@@ -169,21 +169,32 @@ class VandarRefundService
         if ($invalidRefundResult
             || $normalizedRefunds === []
             || $refundedAmount !== (int) $lockedPayment->amount) {
-            $lockedPayment->forceFill([
-                'tax_snapshot' => [
-                    ...($lockedPayment->tax_snapshot ?? []),
-                    'vandar_refund_requests' => $normalizedRefunds,
-                    'refund_provider_status' => 'manual_review_required',
-                    'refund_provider_total' => $refundedAmount,
-                    'refund_expected_total' => (int) $lockedPayment->amount,
-                    'refund_response_received_at' => now()->toIso8601String(),
-                ],
-            ])->save();
+            DB::transaction(function () use ($lockedPayment, $normalizedRefunds, $refundedAmount): void {
+                $current = Payment::query()
+                    ->whereKey($lockedPayment->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $snapshot = $current->tax_snapshot ?? [];
+
+                $current->forceFill([
+                    'status' => $current->status === 'refund_pending'
+                        ? 'refund_failed'
+                        : $current->status,
+                    'tax_snapshot' => [
+                        ...$snapshot,
+                        'vandar_refund_requests' => $normalizedRefunds,
+                        'refund_provider_status' => 'manual_review_required',
+                        'refund_provider_total' => $refundedAmount,
+                        'refund_expected_total' => (int) $current->amount,
+                        'refund_response_received_at' => now()->toIso8601String(),
+                    ],
+                ])->save();
+            }, attempts: 1);
 
             report(new \RuntimeException('Vandar refund result totals or references do not match the original payment.'));
 
             throw ValidationException::withMessages([
-                'payment' => 'مجموع و شناسه‌های بازپرداخت وندار با پرداخت اصلی مطابقت ندارد؛ وضعیت در انتظار بررسی دستی باقی ماند.',
+                'payment' => 'مجموع و شناسه‌های بازپرداخت وندار با پرداخت اصلی مطابقت ندارد؛ پرداخت برای بررسی دستی علامت‌گذاری شد.',
             ]);
         }
 
