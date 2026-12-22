@@ -726,6 +726,13 @@ export default function DashboardLayoutBuilder({
                                                 size="sm"
                                                 disabled={saving}
                                                 aria-pressed={!hidden}
+                                                aria-label={translate(
+                                                    locale,
+                                                    hidden
+                                                        ? 'dashboard.layout.showWidget'
+                                                        : 'dashboard.layout.hideWidget',
+                                                    { title: item.label },
+                                                )}
                                                 onClick={() => toggleHidden(id)}
                                             >
                                                 {hidden ? (
