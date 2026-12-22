@@ -108,6 +108,32 @@ final class WorkspacePermission
         ));
     }
 
+    /**
+     * Resolve grants from an already row-locked custom-role record.
+     *
+     * This avoids a second non-locking SELECT that could read an older
+     * repeatable-read snapshot after the role row was locked for delegation.
+     *
+     * @return list<string>
+     */
+    public function permissionsFromLockedCustomRole(object $roleRecord): array
+    {
+        $stored = $roleRecord->permissions ?? null;
+        $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $assignable = app(WorkspacePermissionCatalog::class)->assignableKeys();
+
+        return array_values(array_filter(
+            $decoded,
+            static fn (mixed $permission): bool => is_string($permission)
+                && in_array($permission, $assignable, true),
+        ));
+    }
+
     public function isAssignableRole(Workspace $workspace, Tenant $tenant, string $role): bool
     {
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
