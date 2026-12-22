@@ -958,15 +958,28 @@ final class SmsService
      * Mark a stale in-flight message as outcome-unknown when the Provider
      * cannot guarantee idempotent creation. This intentionally never resends.
      */
-    public function markOutcomeUnknown(int $messageId): bool
-    {
-        return DB::transaction(function () use ($messageId): bool {
+    public function markOutcomeUnknown(
+        int $messageId,
+        \DateTimeInterface $sendingStaleBefore,
+        \DateTimeInterface $retryStaleBefore,
+    ): bool {
+        return DB::transaction(function () use ($messageId, $sendingStaleBefore, $retryStaleBefore): bool {
             $message = DB::table('sms_messages')
                 ->where('id', $messageId)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $message || ! in_array($message->status, ['sending', 'retrying'], true)) {
+            if (! $message) {
+                return false;
+            }
+
+            $staleSending = $message->status === 'sending'
+                && $message->sending_at !== null
+                && Carbon::parse($message->sending_at)->lessThanOrEqualTo($sendingStaleBefore);
+            $staleRetrying = $message->status === 'retrying'
+                && Carbon::parse($message->updated_at)->lessThanOrEqualTo($retryStaleBefore);
+
+            if (! $staleSending && ! $staleRetrying) {
                 return false;
             }
 
