@@ -167,15 +167,48 @@ final class WorkspaceIndustryWorkflowService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->whereIn('id', $linkedProductIds)
-                    ->get(['id', 'sku', 'name', 'status'])
+                    ->get(['id', 'sku', 'name', 'status', 'unit'])
                     ->keyBy('id')
                     ->map(static fn ($product): array => [
                         'id' => (int) $product->id,
                         'sku' => (string) $product->sku,
                         'name' => (string) $product->name,
                         'status' => (string) $product->status,
+                        'unit' => (string) $product->unit,
+                        'branchOnHand' => '0.0000',
                     ])
                     ->all();
+
+                // A linked product is Workspace-wide, but this operational
+                // summary must remain scoped to warehouses in the selected
+                // branch and must never be presented as available stock.
+                $branchStockRows = DB::table('operations_stock_balances as balances')
+                    ->join('operations_warehouses as warehouses', function ($join) use (
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                    ): void {
+                        $join->on('warehouses.id', '=', 'balances.warehouse_id')
+                            ->on('warehouses.tenant_id', '=', 'balances.tenant_id')
+                            ->on('warehouses.workspace_id', '=', 'balances.workspace_id')
+                            ->where('warehouses.branch_id', $lockedBranch->getKey());
+                    })
+                    ->where('balances.tenant_id', $tenant->getKey())
+                    ->where('balances.workspace_id', $lockedWorkspace->getKey())
+                    ->whereIn('balances.product_id', $linkedProductIds)
+                    ->get(['balances.product_id', 'balances.quantity']);
+
+                foreach ($branchStockRows as $stockRow) {
+                    $productId = (int) $stockRow->product_id;
+                    if (! isset($linkedProductsById[$productId])) {
+                        continue;
+                    }
+
+                    $linkedProductsById[$productId]['branchOnHand'] = Decimal::add(
+                        (string) $linkedProductsById[$productId]['branchOnHand'],
+                        (string) $stockRow->quantity,
+                    );
+                }
             }
         }
 
