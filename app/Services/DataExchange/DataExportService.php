@@ -362,12 +362,10 @@ final class DataExportService
             'columns' => $columns,
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($workspaceId, $tenant, $workspace, $actor, $resourceKey, $format, $filters, $columns, $idempotencyKey, $payloadHash): int {
+        return DB::transaction(function () use ($workspaceId, $actor, $resourceKey, $format, $filters, $columns, $idempotencyKey, $payloadHash, $permission): int {
             // Re-resolve the actor, Tenant/Workspace memberships, current role,
             // Permission and branch scope under row locks before writing.
-            [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $resourceKey === 'workspace_bundle'
-                ? 'finance.view'
-                : $this->adapters->get($resourceKey)->permission());
+            [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
             $this->assertResourceScope($resourceKey, $allowedBranchIds);
             if ($resourceKey === 'workspace_bundle') {
                 $this->assertBundlePermissions($role, (int) $workspace->getKey());
@@ -390,7 +388,6 @@ final class DataExportService
 
             // context() locks the Workspace as part of the stable identity lock order,
             // serializing idempotency checks for this Workspace.
-
             $existing = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -438,7 +435,7 @@ final class DataExportService
             ]);
 
             return $id;
-        });
+        }, 3);
     }
 
     private function hasExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
@@ -755,7 +752,7 @@ final class DataExportService
             ? 'finance.view'
             : $this->adapters->get((string) $reference->resource_key)->permission();
 
-        return DB::transaction(function () use ($workspaceId, $exportId, $actor, $tenant, $reference, $permission): array {
+        return DB::transaction(function () use ($workspaceId, $exportId, $actor, $reference, $permission): array {
             [$lockedTenant, $workspace, $role, $allowedBranchIds] = $this->context(
                 $workspaceId,
                 $actor,
@@ -838,7 +835,7 @@ final class DataExportService
             ? 'finance.view'
             : $this->adapters->get((string) $reference->resource_key)->permission();
 
-        return DB::transaction(function () use ($workspaceId, $exportId, $actor, $tenant, $reference, $permission): string {
+        return DB::transaction(function () use ($workspaceId, $exportId, $actor, $reference, $permission): string {
             [$lockedTenant, $workspace, $role, $allowedBranchIds] = $this->context(
                 $workspaceId,
                 $actor,
