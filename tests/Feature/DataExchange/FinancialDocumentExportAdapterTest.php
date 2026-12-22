@@ -16,6 +16,8 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class FinancialDocumentExportAdapterTest extends TestCase
@@ -133,6 +135,93 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $this->assertCount(0, $outOfPeriod);
         $this->assertNotSame((int) $workspaceBudget->getKey(), (int) $branchBudget->getKey());
     }
+    public function test_export_service_persists_only_supported_financial_filters_and_normalizes_values(): void
+    {
+        Bus::fake();
+
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Export filter workspace'],
+            ['name' => 'Export filter organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $budgetExportId = app(DataExportService::class)->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'financial_budgets',
+            'csv',
+            [
+                'from' => '2026-01-01',
+                'is_active' => 'false',
+                'currency' => 'eur',
+                'category_name' => 'هزینه جاری',
+                'type' => 'income',
+                'unknown_filter' => 'must-not-persist',
+            ],
+            [],
+            'financial-budget-filter-export-0001',
+        );
+
+        $budgetFilters = json_decode(
+            (string) DB::table('data_exports')->where('id', $budgetExportId)->value('filters'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        $this->assertSame('2026-01-01', $budgetFilters['from']);
+        $this->assertFalse($budgetFilters['is_active']);
+        $this->assertSame('EUR', $budgetFilters['currency']);
+        $this->assertSame('هزینه جاری', $budgetFilters['category_name']);
+        $this->assertArrayNotHasKey('type', $budgetFilters);
+        $this->assertArrayNotHasKey('unknown_filter', $budgetFilters);
+
+        $categoryExportId = app(DataExportService::class)->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'financial_categories',
+            'csv',
+            [
+                'type' => 'income',
+                'is_active' => false,
+                'currency' => 'EUR',
+            ],
+            [],
+            'financial-category-filter-export-0001',
+        );
+
+        $categoryFilters = json_decode(
+            (string) DB::table('data_exports')->where('id', $categoryExportId)->value('filters'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $this->assertSame('income', $categoryFilters['type']);
+        $this->assertFalse($categoryFilters['is_active']);
+        $this->assertArrayNotHasKey('currency', $categoryFilters);
+
+        try {
+            app(DataExportService::class)->create(
+                (int) $workspace->getKey(),
+                $owner,
+                'financial_budgets',
+                'csv',
+                ['is_active' => 'not-a-boolean'],
+                [],
+                'financial-budget-filter-export-0002',
+            );
+            $this->fail('Invalid boolean export filters must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_active', $exception->errors());
+        }
+    }
+
     public function test_financial_budget_import_creates_approved_policy_and_skips_overlapping_periods(): void
     {
         $owner = User::factory()->create();
