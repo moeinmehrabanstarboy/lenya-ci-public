@@ -243,7 +243,7 @@ final class WorkspaceIndustryWorkflowService
                 if (isset($details['expires_on'])) {
                     try {
                         $expectedExpiry = CarbonImmutable::parse((string) $details['expires_on'])->toDateString();
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         // Malformed legacy JSON must not break the workflow page.
                         $expectedExpiry = null;
                     }
