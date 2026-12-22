@@ -191,6 +191,30 @@ class SecurityTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_password_update_rechecks_persisted_disabled_state_after_the_authenticated_user_was_loaded(): void
+    {
+        $user = User::factory()->create();
+        $originalPasswordHash = $user->getAuthPassword();
+        $disabledAt = now();
+
+        $this->actingAs($user);
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => $disabledAt]);
+
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->put(route('user-password.update'), [
+                'current_password' => 'password',
+                'password' => 'new-password-123',
+                'password_confirmation' => 'new-password-123',
+            ])
+            ->assertForbidden();
+
+        $fresh = $user->fresh();
+        $this->assertSame($disabledAt->toDateTimeString(), $fresh->disabled_at?->toDateTimeString());
+        $this->assertSame($originalPasswordHash, $fresh->getAuthPassword());
+    }
+
     public function test_correct_password_must_be_provided_to_update_password()
     {
         $user = User::factory()->create();
