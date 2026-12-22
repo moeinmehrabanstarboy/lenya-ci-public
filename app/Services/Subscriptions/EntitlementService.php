@@ -617,6 +617,20 @@ class EntitlementService
         User $actor,
         bool $forWrite = false,
     ): void {
+        $accountQuery = DB::table('users')
+            ->where('id', $actor->getKey());
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot use personal finance.');
+        }
+
         $this->assertActiveTenant($tenant);
 
         if (
@@ -634,7 +648,8 @@ class EntitlementService
         $tenantOwner = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('role', 'owner');
+            ->where('role', 'owner')
+            ->where('status', 'active');
 
         $workspaceOwner = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
