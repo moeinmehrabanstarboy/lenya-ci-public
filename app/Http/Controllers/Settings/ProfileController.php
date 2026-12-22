@@ -37,7 +37,7 @@ class ProfileController extends Controller
                 ->where('user_id', $request->user()->getAuthIdentifier())
                 ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
                 ->latest('requested_at')
-                ->first(['public_id', 'requested_at'])
+                ->first(['public_id', 'status', 'requested_at'])
                 ?->only(['public_id', 'requested_at']),
         ]);
     }
@@ -172,7 +172,7 @@ class ProfileController extends Controller
 
             $existing = AccountDeletionRequest::query()
                 ->where('user_id', $userId)
-                ->whereIn('status', AccountDeletionRequest::reviewableStatuses())
+                ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
                 ->lockForUpdate()
                 ->first();
 
@@ -251,6 +251,22 @@ class ProfileController extends Controller
                 throw new AuthorizationException('Disabled accounts cannot delete their account through an authenticated session.');
             }
 
+            $activeDeletionRequest = AccountDeletionRequest::query()
+                ->where('user_id', $lockedUser->getKey())
+                ->whereIn('status', AccountDeletionRequest::deletionGateStatuses())
+                ->lockForUpdate()
+                ->latest('requested_at')
+                ->first();
+
+            if (
+                $activeDeletionRequest !== null
+                && $activeDeletionRequest->status !== AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION
+            ) {
+                throw ValidationException::withMessages([
+                    'account' => 'درخواست حذف حساب شما هنوز تأیید نهایی نشده است. تا زمان بررسی، حساب و دسترسی‌های شما فعال می‌مانند.',
+                ]);
+            }
+
             if (! $this->canDeleteAccount($lockedUser)) {
                 throw ValidationException::withMessages([
                     'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
@@ -276,4 +292,5 @@ class ProfileController extends Controller
     private function canDeleteAccount(User $user): bool
     {
         return app(AccountDeletionEligibility::class)->isEligible($user);
-    }}
+    }
+}
