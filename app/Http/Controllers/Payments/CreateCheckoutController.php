@@ -66,6 +66,7 @@ class CreateCheckoutController extends Controller
             $checkout->create(
                 $tenant,
                 $plan,
+                $request->user(),
                 $request->user()->phone ?? null,
                 $data['billing_interval'],
             )
