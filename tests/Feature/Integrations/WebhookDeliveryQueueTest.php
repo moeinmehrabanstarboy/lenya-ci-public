@@ -575,7 +575,7 @@ final class WebhookDeliveryQueueTest extends TestCase
 
         $owner->forceFill(['disabled_at' => now()])->save();
 
-        $urlPolicy = \\Mockery::mock(WebhookUrlPolicy::class);
+        $urlPolicy = \Mockery::mock(WebhookUrlPolicy::class);
         $urlPolicy->shouldNotReceive('resolve');
         $this->app->instance(WebhookUrlPolicy::class, $urlPolicy);
 
