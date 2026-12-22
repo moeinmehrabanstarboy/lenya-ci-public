@@ -40,12 +40,33 @@ class FinancialDocumentService
      */
     private function financialBranchScope(int $tenantId, int $workspaceId, User $actor): ?array
     {
-        $membership = DB::table('workspace_user')
+        $shouldLock = DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $tenantMembershipQuery->first(['user_id']);
+
+        abort_unless($account && $account->disabled_at === null && $tenantMembership, 403);
+
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         abort_unless($membership, 403);
 
@@ -53,12 +74,22 @@ class FinancialDocumentService
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+        if ($shouldLock) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -77,22 +108,32 @@ class FinancialDocumentService
         int $workspaceId,
         User $actor,
     ): ?array {
-        $tenantMembershipExists = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
+        $shouldLock = DB::transactionLevel() > 0;
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembershipExists = $account !== null
+            && $account->disabled_at === null
+            && $tenantMembershipQuery->first(['user_id']) !== null;
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $tenantMembershipExists || ! $membership) {
             return [];
@@ -108,13 +149,24 @@ class FinancialDocumentService
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->orderBy('branch_id')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+        if ($shouldLock) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships
+            ->orderBy('memberships.branch_id')
+            ->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -232,10 +284,31 @@ class FinancialDocumentService
     private function workspace(int $workspaceId, User $actor, bool $write = false, ?string $additionalViewPermission = null): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $shouldLock = DB::transactionLevel() > 0;
+
+        if ($shouldLock) {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+            abort_unless($account && $account->disabled_at === null, 403);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+            abort_unless($tenantMembership, 403);
+        }
+
+        $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
 
         if ($write) {
             $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
@@ -249,10 +322,13 @@ class FinancialDocumentService
             ]);
         }
 
-        $hasOrganization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->exists();
+            ->where('workspace_id', $workspace->getKey());
+        if ($shouldLock) {
+            $organizationQuery->lockForUpdate();
+        }
+        $hasOrganization = $organizationQuery->first(['id']) !== null;
 
         if (! $hasOrganization) {
             throw ValidationException::withMessages([
@@ -263,12 +339,38 @@ class FinancialDocumentService
         return [$tenant, $workspace];
     }
 
+    /**
+     * Re-evaluate financial actor and Branch scope at the start of a write
+     * transaction. The preflight scope must never be reused as final authority.
+     *
+     * @return array{0: \App\Models\Tenant, 1: Workspace, 2: list<int>|null, 3: list<int>|null}
+     */
+    private function lockActorFinancialScope(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return [$tenant, $workspace, $branchScope, $payrollBranchScope];
+    }
+
     private function organization(int $tenantId, int $workspaceId): object
     {
-        $organization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            ->where('workspace_id', $workspaceId);
+        if (DB::transactionLevel() > 0) {
+            $organizationQuery->lockForUpdate();
+        }
+        $organization = $organizationQuery->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
 
         abort_unless($organization, 404);
 
@@ -521,6 +623,20 @@ class FinancialDocumentService
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspaceId, $actor, $purchaseOrderId, $receiptId, $tenant): ?int {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+            abort_unless($account && $account->disabled_at === null, 403);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+            abort_unless($tenantMembership, 403);
+
             $workspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspaceId)
@@ -532,7 +648,8 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $actor->getKey())
                 ->where('status', 'active')
-                ->first();
+                ->lockForUpdate()
+                ->first(['role']);
 
             if (! $membership) {
                 abort(403);
@@ -988,6 +1105,8 @@ class FinancialDocumentService
             ->value('purchase_order_id');
 
         return DB::transaction(function () use ($tenant, $workspace, $payableId, $purchaseOrderId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             // Receipt creation locks Workspace before the purchase order via
             // SharedOperationsService::context(). Match that order here to avoid
             // lock inversion when a receipt and its payable are processed at once.
@@ -1142,6 +1261,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1361,6 +1482,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $saleOrderId, $actor, $cashAmount, $cashAccountId, $exchangeRate, $branchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1603,6 +1726,8 @@ class FinancialDocumentService
             $saleReturnId,
             $actor,
         ): ?int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -1924,6 +2049,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $invoice = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2124,6 +2251,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $kind = (string) $data['kind'];
             $amount = $this->currencyPolicy->normalize(
@@ -2608,6 +2737,8 @@ class FinancialDocumentService
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $file, $accountId): array {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2846,6 +2977,8 @@ class FinancialDocumentService
         );
 
         DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $reason, $branchScope): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $transaction = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2916,6 +3049,8 @@ class FinancialDocumentService
         );
 
         DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $branchScope): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $transaction = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2975,6 +3110,8 @@ class FinancialDocumentService
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $bankTransactionId, $journalEntryId, $actor): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $bank = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3192,6 +3329,8 @@ class FinancialDocumentService
             $actor,
             $allocations,
         ): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $bank = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3471,6 +3610,8 @@ class FinancialDocumentService
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $bankTransactionId, $actor): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $bank = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
