@@ -67,7 +67,7 @@ final class WorkspacePermission
      *
      * @return list<string>
      */
-    public function permissionsFor(?string $role, ?int $workspaceId = null): array
+    public function permissionsFor(?string $role, ?int $workspaceId = null, ?int $tenantIdOverride = null): array
     {
         if ($role === null) {
             return [];
@@ -81,7 +81,7 @@ final class WorkspacePermission
             return [];
         }
 
-        $tenantId = app(CurrentTenant::class)->id();
+        $tenantId = $tenantIdOverride ?? app(CurrentTenant::class)->id();
 
         if (! $tenantId) {
             return [];
