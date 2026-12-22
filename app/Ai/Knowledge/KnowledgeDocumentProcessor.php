@@ -50,7 +50,7 @@ final class KnowledgeDocumentProcessor
                 return null;
             }
 
-            if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            if (! $workspace || $workspace->isArchived()) {
                 $source->forceFill([
                     'status' => 'failed',
                     'processing_started_at' => null,
