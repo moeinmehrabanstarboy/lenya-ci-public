@@ -561,6 +561,9 @@ class RecordFinancialTransaction
                 [
                     'type' => $type,
                     'currency' => $currency,
+                    'base_currency' => $baseCurrency,
+                    'exchange_rate' => $exchangeRate,
+                    'base_amount' => $baseAmount,
                 ],
             );
 
