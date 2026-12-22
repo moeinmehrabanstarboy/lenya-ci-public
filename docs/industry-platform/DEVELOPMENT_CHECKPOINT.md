@@ -2048,3 +2048,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Current authored test inventory: 37 Industry Pack Registry Unit methods, 18 Industry Workflow Catalog Unit methods and 65 Industry Workflow Feature methods. These are source counts only; none were executed.
 - No PHPUnit, Pint/static, frontend build, MySQL migration/full-suite, dependency/security audit, browser or WAMP validation was run. Consolidated validation remains deferred.
 - `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Return-aware Distribution line allocation limits — 2026-12-22
+
+- Active branch: `feature/lenya-industry-pack-platform`; source head before this checkpoint append: `ca29c2b1c4965efabc2e7d96258d7e48662c41c1`.
+- Allocation input validation now reads the canonical Sales order line's `returned_quantity` and caps the new stop allocation by ordered quantity minus existing non-failed/non-cancelled delivery allocations minus already-posted Sales returns.
+- Invalid negative or over-ordered Sales return totals block allocation edits. Delivery transitions also fail closed if canonical returns, delivery totals or their combined resolved quantity exceed the ordered line quantity.
+- Distribution page projections now subtract read-only Sales returns from both the outstanding quantity and the maximum available to this stop. The workflow does not alter Sales return rows or post any inventory, cash, receivable or ledger effects.
+- Extended the multi-stop Feature regression: ordered quantity is 6, a posted Sales return of 1 reduces the first stop's maximum to 5, and a second stop cannot allocate more than the remaining 2.5 after the first 2.5 delivery and existing return. The test also rejects corrupt return quantity above the ordered amount on both update and final transition.
+- Implementation commit: `8823cc516ffdbb485c09250f13b68856c27a1e2f`; regression commits: `a60b5d44e38359b79e8f500a57252c1608a081cf`, `ca29c2b1c4965efabc2e7d96258d7e48662c41c1`; docs: `15282cb215338f1aa40cdb33b37fd221de788a09`, `a61a5efee527e81efd750664714ef5cb9f538c54`, `b3221eff1ebfc4aaff78c697a086d532c5ed4d20`, `3d952f3e63a1989da97db65a6466238d05cd8a15`.
+- Static source inspection confirms return quantity participates in update caps, report remaining quantities and transition overrun guards. Feature test source count remains 65. No tests were run.
+- No PHPUnit, Pint/static/frontend, MySQL, dependency/security, browser or WAMP validation was run; consolidated validation remains deferred to the final phase.
+- `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched. PR #174 remains Draft/open/unmerged; no integration, rebase or merge.
