@@ -5,6 +5,7 @@ namespace Tests\Feature\Integrations;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use App\Services\Integrations\ApiTokenService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -519,6 +520,90 @@ final class PublicApiTokenAccessTest extends TestCase
             'api_token_id' => $token['record_id'],
             'idempotency_key' => 'party-create-api-idempotency-0001',
             'status' => 'completed',
+        ]);
+    }
+
+    public function test_idempotent_party_creation_rechecks_membership_after_token_authentication(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API membership race workspace'],
+            ['name' => 'API membership race organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'Membership race token',
+            ['parties:write'],
+            null,
+        );
+
+        $membershipRevokedAfterTokenAuthentication = false;
+
+        DB::listen(function (QueryExecuted $query) use (
+            $tenant,
+            $workspace,
+            $owner,
+            &$membershipRevokedAfterTokenAuthentication,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                $membershipRevokedAfterTokenAuthentication
+                || ! str_contains($sql, 'select')
+                || ! str_contains($sql, 'workspace_user')
+            ) {
+                return;
+            }
+
+            $membershipRevokedAfterTokenAuthentication = true;
+
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update([
+                    'status' => 'inactive',
+                    'updated_at' => now(),
+                ]);
+        });
+
+        $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            [
+                'name' => 'Must not be created after membership revocation',
+                'type' => 'customer',
+                'email' => 'revoked-membership@example.test',
+            ],
+            [
+                'Authorization' => 'Bearer '.$token['token'],
+                'Idempotency-Key' => 'party-create-membership-race-0001',
+            ],
+        )->assertForbidden();
+
+        $this->assertTrue($membershipRevokedAfterTokenAuthentication);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'revoked-membership@example.test',
+        ]);
+        $this->assertDatabaseMissing('api_idempotency_keys', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'api_token_id' => $token['record_id'],
+            'idempotency_key' => 'party-create-membership-race-0001',
         ]);
     }
 
