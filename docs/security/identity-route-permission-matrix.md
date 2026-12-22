@@ -319,3 +319,16 @@ The disabled-account product-feedback regression is present in `tests/Feature/Se
 | Import | Existing `DataImportService` write contexts, user-attributed upload, mapping and confirmation recheck account and applicable Tenant/Workspace memberships under transaction locks. Worker row writes also revalidate actor state. |
 
 Lock order for transactional export authorization is User → Tenant membership → Workspace → Workspace membership → branch scope → export row. The added create-race regression test is present but not yet executed. Runtime route-list reconciliation remains pending local execution.
+
+
+## 13. Tenant membership and active Workspace selection
+
+| Surface | Authorization / state contract |
+|---|---|
+| Tenant member listing | Requires an enabled account and active Tenant-owner membership. Tenant member status and linked Workspace counts are read from the selected Tenant only. |
+| Tenant member status change | Locks the Tenant, actor/target accounts and both Tenant membership rows. Only an active Tenant owner can change another member; an owner cannot be suspended through this route, and a disabled account cannot be reactivated through Tenant membership controls. Workspace and Branch memberships remain separately auditable. |
+| Tenant context resolution | `User::tenants()` filters to active Tenant membership; `SetCurrentTenant` clears stale session context when the user no longer has that active membership. |
+| Workspace context switch | Locks the enabled User, active Tenant membership and active Workspace membership inside one transaction, and rejects archived/missing Workspace context. Session scope is changed only after authorization succeeds. Cross-Tenant switches regenerate the session identifier. |
+| Per-request Workspace resolution | `SetCurrentWorkspace` selects only active Workspace membership in the active Tenant and non-archived Workspace; stale selections fall back to a currently active Workspace or are cleared. Sensitive service writes still enforce `WorkspaceAuthorization` independently. |
+
+A regression test for Workspace membership revoked during context-switch authorization has been added and remains unexecuted pending final validation.
