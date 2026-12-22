@@ -289,7 +289,7 @@ class WorkspaceRolesTest extends TestCase
         // Simulate a legacy/custom catalog entry that became more privileged
         // than the built-in admin ceiling after a permission catalog change.
         $realPermissions = new WorkspacePermission;
-        $permissionResolver = \\Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver = \Mockery::mock(WorkspacePermission::class)->makePartial();
         $permissionResolver->shouldReceive('permissionsFor')
             ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
                 $roleKey,
