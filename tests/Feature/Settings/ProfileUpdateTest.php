@@ -471,7 +471,11 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect('/');
 
         $this->assertDatabaseMissing('users', ['id' => $user->getKey()]);
-        $this->assertDatabaseMissing('account_deletion_requests', ['id' => $request->getKey()]);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $request->getKey(),
+            'user_id' => null,
+            'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+        ]);
     }
 
 
