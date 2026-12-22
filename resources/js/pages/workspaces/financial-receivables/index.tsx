@@ -90,7 +90,14 @@ export default function FinancialReceivablesPage() {
             values[`receivable.${item.id}.note`] = notes[item.id] ?? '';
         });
         return values;
-    }, [props.receivables, props.policy.currency, amounts, accounts, rates, notes]);
+    }, [
+        props.receivables,
+        props.policy.currency,
+        amounts,
+        accounts,
+        rates,
+        notes,
+    ]);
     const validationSchema = useMemo(() => {
         const schema: SmartFormSchema<Record<string, unknown>> = {};
         props.receivables.forEach((item) => {
@@ -151,9 +158,7 @@ export default function FinancialReceivablesPage() {
 
     function focusPaymentField(item: Receivable, field: string): void {
         window.requestAnimationFrame(() => {
-            document.getElementById(
-                `receivable-${item.id}-${field}`,
-            )?.focus();
+            document.getElementById(`receivable-${item.id}-${field}`)?.focus();
         });
     }
 
@@ -170,9 +175,7 @@ export default function FinancialReceivablesPage() {
         ];
         const isValid = fields
             .map((field) =>
-                validation.validateField(
-                    validationKey(item, field),
-                ),
+                validation.validateField(validationKey(item, field)),
             )
             .every(Boolean);
 
@@ -211,9 +214,7 @@ export default function FinancialReceivablesPage() {
                         return next;
                     });
                     fields.forEach((field) =>
-                        validation.clearFieldError(
-                            validationKey(item, field),
-                        ),
+                        validation.clearFieldError(validationKey(item, field)),
                     );
                 },
                 onError: (serverErrors) => {
@@ -224,8 +225,9 @@ export default function FinancialReceivablesPage() {
                     setNotice(
                         'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
                     );
-                    const firstInvalid = fields.find((field) =>
-                        (serverErrors as Record<string, string>)[field],
+                    const firstInvalid = fields.find(
+                        (field) =>
+                            (serverErrors as Record<string, string>)[field],
                     );
                     if (firstInvalid) focusPaymentField(item, firstInvalid);
                 },
@@ -392,11 +394,16 @@ export default function FinancialReceivablesPage() {
                             {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
                                     <label className="space-y-1 text-sm">
-                                        {translate(locale, 'financialPayment.field.amount')}
+                                        {translate(
+                                            locale,
+                                            'financialPayment.field.amount',
+                                        )}
                                         <MoneyInput
                                             id={`receivable-${item.id}-amount`}
                                             required
-                                            aria-invalid={Boolean(fieldError(item, 'amount'))}
+                                            aria-invalid={Boolean(
+                                                fieldError(item, 'amount'),
+                                            )}
                                             aria-describedby={
                                                 fieldError(item, 'amount')
                                                     ? `receivable-${item.id}-amount-error`
@@ -404,7 +411,10 @@ export default function FinancialReceivablesPage() {
                                             }
                                             onBlur={() =>
                                                 validation.validateField(
-                                                    validationKey(item, 'amount'),
+                                                    validationKey(
+                                                        item,
+                                                        'amount',
+                                                    ),
                                                 )
                                             }
                                             value={
@@ -430,7 +440,10 @@ export default function FinancialReceivablesPage() {
                                         />
                                     </label>
                                     <label className="space-y-1 text-sm">
-                                        {translate(locale, 'financialPayment.field.account')}
+                                        {translate(
+                                            locale,
+                                            'financialPayment.field.account',
+                                        )}
                                         <select
                                             id={`receivable-${item.id}-financial_account_id`}
                                             required
@@ -439,20 +452,33 @@ export default function FinancialReceivablesPage() {
                                             onChange={(event) => {
                                                 setAccounts((current) => ({
                                                     ...current,
-                                                    [item.id]: event.target.value,
+                                                    [item.id]:
+                                                        event.target.value,
                                                 }));
-                                                clearFieldError(item, 'financial_account_id');
+                                                clearFieldError(
+                                                    item,
+                                                    'financial_account_id',
+                                                );
                                             }}
                                             onBlur={() =>
                                                 validation.validateField(
-                                                    validationKey(item, 'financial_account_id'),
+                                                    validationKey(
+                                                        item,
+                                                        'financial_account_id',
+                                                    ),
                                                 )
                                             }
                                             aria-invalid={Boolean(
-                                                fieldError(item, 'financial_account_id'),
+                                                fieldError(
+                                                    item,
+                                                    'financial_account_id',
+                                                ),
                                             )}
                                             aria-describedby={
-                                                fieldError(item, 'financial_account_id')
+                                                fieldError(
+                                                    item,
+                                                    'financial_account_id',
+                                                )
                                                     ? `receivable-${item.id}-financial_account_id-error`
                                                     : undefined
                                             }
@@ -481,13 +507,20 @@ export default function FinancialReceivablesPage() {
                                         <InputError
                                             id={`receivable-${item.id}-financial_account_id-error`}
                                             role="alert"
-                                            message={fieldError(item, 'financial_account_id')}
+                                            message={fieldError(
+                                                item,
+                                                'financial_account_id',
+                                            )}
                                         />
                                     </label>
                                     {item.currency !==
                                         props.policy.currency && (
                                         <label className="space-y-1 text-sm">
-                                            {translate(locale, 'financialPayment.field.exchangeRate')} · {props.policy.currency}
+                                            {translate(
+                                                locale,
+                                                'financialPayment.field.exchangeRate',
+                                            )}{' '}
+                                            · {props.policy.currency}
                                             <input
                                                 id={`receivable-${item.id}-exchange_rate`}
                                                 required
@@ -497,20 +530,33 @@ export default function FinancialReceivablesPage() {
                                                 onChange={(event) => {
                                                     setRates((current) => ({
                                                         ...current,
-                                                        [item.id]: event.target.value,
+                                                        [item.id]:
+                                                            event.target.value,
                                                     }));
-                                                    clearFieldError(item, 'exchange_rate');
+                                                    clearFieldError(
+                                                        item,
+                                                        'exchange_rate',
+                                                    );
                                                 }}
                                                 onBlur={() =>
                                                     validation.validateField(
-                                                        validationKey(item, 'exchange_rate'),
+                                                        validationKey(
+                                                            item,
+                                                            'exchange_rate',
+                                                        ),
                                                     )
                                                 }
                                                 aria-invalid={Boolean(
-                                                    fieldError(item, 'exchange_rate'),
+                                                    fieldError(
+                                                        item,
+                                                        'exchange_rate',
+                                                    ),
                                                 )}
                                                 aria-describedby={
-                                                    fieldError(item, 'exchange_rate')
+                                                    fieldError(
+                                                        item,
+                                                        'exchange_rate',
+                                                    )
                                                         ? `receivable-${item.id}-exchange_rate-error`
                                                         : undefined
                                                 }
@@ -518,12 +564,18 @@ export default function FinancialReceivablesPage() {
                                             <InputError
                                                 id={`receivable-${item.id}-exchange_rate-error`}
                                                 role="alert"
-                                                message={fieldError(item, 'exchange_rate')}
+                                                message={fieldError(
+                                                    item,
+                                                    'exchange_rate',
+                                                )}
                                             />
                                         </label>
                                     )}
                                     <label className="space-y-1 text-sm">
-                                        {translate(locale, 'financialPayment.field.note')}
+                                        {translate(
+                                            locale,
+                                            'financialPayment.field.note',
+                                        )}
                                         <input
                                             id={`receivable-${item.id}-note`}
                                             maxLength={255}
@@ -532,7 +584,8 @@ export default function FinancialReceivablesPage() {
                                             onChange={(event) => {
                                                 setNotes((current) => ({
                                                     ...current,
-                                                    [item.id]: event.target.value,
+                                                    [item.id]:
+                                                        event.target.value,
                                                 }));
                                                 clearFieldError(item, 'note');
                                             }}
@@ -541,7 +594,9 @@ export default function FinancialReceivablesPage() {
                                                     validationKey(item, 'note'),
                                                 )
                                             }
-                                            aria-invalid={Boolean(fieldError(item, 'note'))}
+                                            aria-invalid={Boolean(
+                                                fieldError(item, 'note'),
+                                            )}
                                             aria-describedby={
                                                 fieldError(item, 'note')
                                                     ? `receivable-${item.id}-note-error`
