@@ -75,6 +75,17 @@ export default function AnnouncementsIndex({
 
     const [bulkPreview, setBulkPreview] = useState<number[] | null>(null);
     const [bulkProcessing, setBulkProcessing] = useState(false);
+    const [markingAllRead, setMarkingAllRead] = useState(false);
+    const [markingAnnouncementId, setMarkingAnnouncementId] = useState<
+        number | null
+    >(null);
+    const [readActionStatus, setReadActionStatus] = useState<
+        | 'single-success'
+        | 'single-error'
+        | 'all-success'
+        | 'all-error'
+        | null
+    >(null);
     const unreadAnnouncementIds = inbox.data
         .filter((item) => item.read_at === null)
         .map((item) => item.id);
@@ -92,13 +103,87 @@ export default function AnnouncementsIndex({
         'announcements-inbox',
     );
 
+    function markAllRead(): void {
+        if (
+            unreadCount === 0 ||
+            markingAllRead ||
+            markingAnnouncementId !== null ||
+            bulkProcessing
+        ) {
+            return;
+        }
+
+        setReadActionStatus(null);
+        setMarkingAllRead(true);
+        router.patch(
+            '/announcements/read-all',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.announcement.bulk_mark_read',
+                    );
+                    setReadActionStatus('all-success');
+                },
+                onError: () => setReadActionStatus('all-error'),
+                onFinish: () => setMarkingAllRead(false),
+            },
+        );
+    }
+
+    function markAnnouncementRead(item: Announcement): void {
+        if (
+            item.read_at !== null ||
+            markingAllRead ||
+            markingAnnouncementId !== null ||
+            bulkProcessing
+        ) {
+            return;
+        }
+
+        setReadActionStatus(null);
+        setMarkingAnnouncementId(item.id);
+        router.patch(
+            '/announcements/' + item.id + '/read',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.announcement.mark_read',
+                    );
+                    setReadActionStatus('single-success');
+                },
+                onError: () => setReadActionStatus('single-error'),
+                onFinish: () => setMarkingAnnouncementId(null),
+            },
+        );
+    }
+
     function prepareBulkMarkRead() {
-        if (validSelectedIds.length === 0 || bulkProcessing) return;
+        if (
+            validSelectedIds.length === 0 ||
+            bulkProcessing ||
+            markingAllRead ||
+            markingAnnouncementId !== null
+        ) {
+            return;
+        }
         setBulkPreview(validSelectedIds);
     }
 
     function confirmBulkMarkRead() {
-        if (!bulkPreview || bulkProcessing) return;
+        if (
+            !bulkPreview ||
+            bulkProcessing ||
+            markingAllRead ||
+            markingAnnouncementId !== null
+        ) {
+            return;
+        }
 
         const announcementIds = bulkPreview;
         setBulkPreview(null);
@@ -159,15 +244,16 @@ export default function AnnouncementsIndex({
                         </div>
                         {!setupRequired && unreadCount > 0 && (
                             <Button
+                                type="button"
                                 variant="outline"
                                 className="gap-2"
-                                onClick={() =>
-                                    router.patch(
-                                        '/announcements/read-all',
-                                        {},
-                                        { preserveScroll: true },
-                                    )
+                                disabled={
+                                    markingAllRead ||
+                                    markingAnnouncementId !== null ||
+                                    bulkProcessing
                                 }
+                                aria-busy={markingAllRead}
+                                onClick={markAllRead}
                             >
                                 <CheckCheck className="size-4" />
                                 {translate(
@@ -177,6 +263,28 @@ export default function AnnouncementsIndex({
                             </Button>
                         )}
                     </div>
+                    {readActionStatus ? (
+                        <p
+                            role={
+                                readActionStatus.endsWith('error')
+                                    ? 'alert'
+                                    : 'status'
+                            }
+                            aria-live="polite"
+                            className="rounded-xl border px-4 py-3 text-sm"
+                        >
+                            {translate(
+                                locale,
+                                readActionStatus === 'single-success'
+                                    ? 'notifications.markRead.success'
+                                    : readActionStatus === 'single-error'
+                                      ? 'notifications.markRead.error'
+                                      : readActionStatus === 'all-success'
+                                        ? 'notifications.markAllRead.success'
+                                        : 'notifications.markAllRead.error',
+                            )}
+                        </p>
+                    ) : null}
                     <div className="relative mt-6 flex flex-wrap gap-2 text-xs">
                         <span className="rounded-full bg-primary/10 px-3 py-1.5 font-bold text-primary">
                             {translate(
@@ -431,20 +539,19 @@ export default function AnnouncementsIndex({
                                         </div>
                                         {unread && (
                                             <Button
+                                                type="button"
                                                 variant="ghost"
                                                 size="sm"
                                                 className="shrink-0 gap-1.5"
-                                                onClick={() =>
-                                                    router.patch(
-                                                        '/announcements/' +
-                                                            item.id +
-                                                            '/read',
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
+                                                disabled={
+                                                    markingAllRead ||
+                                                    markingAnnouncementId !== null ||
+                                                    bulkProcessing
                                                 }
+                                                aria-busy={
+                                                    markingAnnouncementId === item.id
+                                                }
+                                                onClick={() => markAnnouncementRead(item)}
                                             >
                                                 <CheckCheck className="size-4" />
                                                 <span className="hidden sm:inline">
