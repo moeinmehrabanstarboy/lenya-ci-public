@@ -713,9 +713,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'حساب مالی',
         'financialPayment.field.exchangeRate': 'نرخ تبدیل به ارز مبنا',
         'financialPayment.field.note': 'یادداشت پرداخت / دریافت',
-        'financialPayment.purchase.confirm': "پرداخت {amount} {currency} برای سفارش خرید {order} در دفترکل ثبت شود؟",
-        'financialPayment.purchase.result.saved': "پرداخت در دفترکل ثبت شد.",
-        'financialPayment.purchase.result.failed': "پرداخت ثبت نشد؛ مانده سفارش، دسترسی مالی و خطاهای سرور را بررسی کنید.",
+        'financialPayment.purchase.confirm':
+            'پرداخت {amount} {currency} برای سفارش خرید {order} در دفترکل ثبت شود؟',
+        'financialPayment.purchase.result.saved': 'پرداخت در دفترکل ثبت شد.',
+        'financialPayment.purchase.result.failed':
+            'پرداخت ثبت نشد؛ مانده سفارش، دسترسی مالی و خطاهای سرور را بررسی کنید.',
         'operations.cash.confirm.openShift':
             'شیفت صندوق با موجودی آغازین {amount} {currency} باز شود؟',
         'operations.cash.confirm.movement.in':
@@ -733,17 +735,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'شیفت صندوق بسته شد؛ شمارش نهایی در سابقه حفظ شد.',
         'operations.cash.result.alreadyRecorded':
             'این گردش صندوق قبلاً ثبت شده است؛ فهرست شیفت را تازه‌سازی کنید و دوباره ارسال نکنید.',
-        'operations.result.processing': "در حال ثبت عملیات...",
-        'operations.result.saved': "عملیات با موفقیت ثبت شد.",
-        'operations.result.validationFailed': "اعتبارسنجی انجام نشد.",
-        'operations.result.receiptMissingAmount': "مقدار یا وزن قابل دریافت وارد نشده است.",
-        'operations.result.posInvalidAmount': "مبلغ نهایی POS باید بیشتر از صفر باشد.",
-        'operations.result.purchaseReturnInvalidQuantity': "مقدار مرجوعی باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.",
-        'operations.result.purchaseReturnFinancialRequired': "برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.",
-        'operations.result.purchaseReturnNoItems': "قلمی برای مرجوعی انتخاب نشده است.",
-        'operations.result.saleReturnInvalidQuantity': "مقدار برگشت باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.",
-        'operations.result.saleReturnFinancialRequired': "برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.",
-        'operations.result.saleReturnNoItems': "قلمی برای برگشت انتخاب نشده است.",
+        'operations.result.processing': 'در حال ثبت عملیات...',
+        'operations.result.saved': 'عملیات با موفقیت ثبت شد.',
+        'operations.result.validationFailed': 'اعتبارسنجی انجام نشد.',
+        'operations.result.receiptMissingAmount':
+            'مقدار یا وزن قابل دریافت وارد نشده است.',
+        'operations.result.posInvalidAmount':
+            'مبلغ نهایی POS باید بیشتر از صفر باشد.',
+        'operations.result.purchaseReturnInvalidQuantity':
+            'مقدار مرجوعی باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.',
+        'operations.result.purchaseReturnFinancialRequired':
+            'برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.',
+        'operations.result.purchaseReturnNoItems':
+            'قلمی برای مرجوعی انتخاب نشده است.',
+        'operations.result.saleReturnInvalidQuantity':
+            'مقدار برگشت باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.',
+        'operations.result.saleReturnFinancialRequired':
+            'برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.',
+        'operations.result.saleReturnNoItems':
+            'قلمی برای برگشت انتخاب نشده است.',
         'financialPayment.receivable.status.open': 'باز',
         'financialPayment.receivable.status.partiallyPaid': 'دریافت جزئی',
         'financialPayment.receivable.status.paid': 'تسویه‌شده',
@@ -2860,9 +2870,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'Financial account',
         'financialPayment.field.exchangeRate': 'Exchange rate to base currency',
         'financialPayment.field.note': 'Payment / receipt note',
-        'financialPayment.purchase.confirm': "Record a payment of {amount} {currency} for purchase order {order} in the ledger?",
-        'financialPayment.purchase.result.saved': "Payment recorded in the ledger.",
-        'financialPayment.purchase.result.failed': "Payment was not recorded. Check the order balance, financial permissions and server errors.",
+        'financialPayment.purchase.confirm':
+            'Record a payment of {amount} {currency} for purchase order {order} in the ledger?',
+        'financialPayment.purchase.result.saved':
+            'Payment recorded in the ledger.',
+        'financialPayment.purchase.result.failed':
+            'Payment was not recorded. Check the order balance, financial permissions and server errors.',
         'operations.cash.confirm.openShift':
             'Open a cash shift with an opening balance of {amount} {currency}?',
         'operations.cash.confirm.movement.in':
@@ -2880,17 +2893,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Cash shift closed; the final count was retained in its history.',
         'operations.cash.result.alreadyRecorded':
             'This cash movement was already recorded. Refresh the shift list; do not submit it again.',
-        'operations.result.processing': "Saving operation…",
-        'operations.result.saved': "Operation completed successfully.",
-        'operations.result.validationFailed': "Validation failed.",
-        'operations.result.receiptMissingAmount': "Enter a quantity or weight to receive.",
-        'operations.result.posInvalidAmount': "The final POS amount must be greater than zero.",
-        'operations.result.purchaseReturnInvalidQuantity': "Enter a valid purchase-return quantity within the remaining returnable amount for each item.",
-        'operations.result.purchaseReturnFinancialRequired': "Enter a positive refund amount, a financial account and an income category to record the purchase refund.",
-        'operations.result.purchaseReturnNoItems': "No items were selected for purchase return.",
-        'operations.result.saleReturnInvalidQuantity': "Enter a valid sales-return quantity within the remaining returnable amount for each item.",
-        'operations.result.saleReturnFinancialRequired': "Enter a positive refund amount, a financial account and an expense category to record the sales refund.",
-        'operations.result.saleReturnNoItems': "No items were selected for sales return.",
+        'operations.result.processing': 'Saving operation…',
+        'operations.result.saved': 'Operation completed successfully.',
+        'operations.result.validationFailed': 'Validation failed.',
+        'operations.result.receiptMissingAmount':
+            'Enter a quantity or weight to receive.',
+        'operations.result.posInvalidAmount':
+            'The final POS amount must be greater than zero.',
+        'operations.result.purchaseReturnInvalidQuantity':
+            'Enter a valid purchase-return quantity within the remaining returnable amount for each item.',
+        'operations.result.purchaseReturnFinancialRequired':
+            'Enter a positive refund amount, a financial account and an income category to record the purchase refund.',
+        'operations.result.purchaseReturnNoItems':
+            'No items were selected for purchase return.',
+        'operations.result.saleReturnInvalidQuantity':
+            'Enter a valid sales-return quantity within the remaining returnable amount for each item.',
+        'operations.result.saleReturnFinancialRequired':
+            'Enter a positive refund amount, a financial account and an expense category to record the sales refund.',
+        'operations.result.saleReturnNoItems':
+            'No items were selected for sales return.',
         'financialPayment.receivable.status.open': 'Open',
         'financialPayment.receivable.status.partiallyPaid':
             'Partially received',
@@ -5040,9 +5061,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': '财务账户',
         'financialPayment.field.exchangeRate': '兑换为本位币的汇率',
         'financialPayment.field.note': '付款 / 收款备注',
-        'financialPayment.purchase.confirm': "确认将 {amount} {currency} 作为采购订单 {order} 的付款记入总账吗？",
-        'financialPayment.purchase.result.saved': "付款已记入总账。",
-        'financialPayment.purchase.result.failed': "付款未能记录。请检查订单余额、财务权限和服务器错误。",
+        'financialPayment.purchase.confirm':
+            '确认将 {amount} {currency} 作为采购订单 {order} 的付款记入总账吗？',
+        'financialPayment.purchase.result.saved': '付款已记入总账。',
+        'financialPayment.purchase.result.failed':
+            '付款未能记录。请检查订单余额、财务权限和服务器错误。',
         'operations.cash.confirm.openShift':
             '以 {amount} {currency} 的期初余额开启现金班次吗？',
         'operations.cash.confirm.movement.in':
@@ -5058,17 +5081,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '现金班次已关闭；最终盘点已保留在历史记录中。',
         'operations.cash.result.alreadyRecorded':
             '此现金交易已记录。请刷新班次列表，不要再次提交。',
-        'operations.result.processing': "正在提交操作…",
-        'operations.result.saved': "操作已成功完成。",
-        'operations.result.validationFailed': "验证失败。",
-        'operations.result.receiptMissingAmount': "请输入要收货的数量或重量。",
-        'operations.result.posInvalidAmount': "POS 最终金额必须大于零。",
-        'operations.result.purchaseReturnInvalidQuantity': "请输入有效的采购退货数量，且每项不得超过剩余可退数量。",
-        'operations.result.purchaseReturnFinancialRequired': "如需记录采购退款，请填写正数金额、财务账户和收入类别。",
-        'operations.result.purchaseReturnNoItems': "未选择采购退货项目。",
-        'operations.result.saleReturnInvalidQuantity': "请输入有效的销售退货数量，且每项不得超过剩余可退数量。",
-        'operations.result.saleReturnFinancialRequired': "如需记录销售退款，请填写正数金额、财务账户和费用类别。",
-        'operations.result.saleReturnNoItems': "未选择销售退货项目。",
+        'operations.result.processing': '正在提交操作…',
+        'operations.result.saved': '操作已成功完成。',
+        'operations.result.validationFailed': '验证失败。',
+        'operations.result.receiptMissingAmount': '请输入要收货的数量或重量。',
+        'operations.result.posInvalidAmount': 'POS 最终金额必须大于零。',
+        'operations.result.purchaseReturnInvalidQuantity':
+            '请输入有效的采购退货数量，且每项不得超过剩余可退数量。',
+        'operations.result.purchaseReturnFinancialRequired':
+            '如需记录采购退款，请填写正数金额、财务账户和收入类别。',
+        'operations.result.purchaseReturnNoItems': '未选择采购退货项目。',
+        'operations.result.saleReturnInvalidQuantity':
+            '请输入有效的销售退货数量，且每项不得超过剩余可退数量。',
+        'operations.result.saleReturnFinancialRequired':
+            '如需记录销售退款，请填写正数金额、财务账户和费用类别。',
+        'operations.result.saleReturnNoItems': '未选择销售退货项目。',
         'financialPayment.receivable.status.open': '未收款',
         'financialPayment.receivable.status.partiallyPaid': '部分收款',
         'financialPayment.receivable.status.paid': '已结清',
@@ -7073,9 +7100,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.exchangeRate':
             'Taux de change vers la devise de base',
         'financialPayment.field.note': 'Note de paiement / encaissement',
-        'financialPayment.purchase.confirm': "Enregistrer dans le grand livre un paiement de {amount} {currency} pour la commande d’achat {order} ?",
-        'financialPayment.purchase.result.saved': "Le paiement a été enregistré dans le grand livre.",
-        'financialPayment.purchase.result.failed': "Le paiement n’a pas été enregistré. Vérifiez le solde de la commande, les autorisations financières et les erreurs du serveur.",
+        'financialPayment.purchase.confirm':
+            'Enregistrer dans le grand livre un paiement de {amount} {currency} pour la commande d’achat {order} ?',
+        'financialPayment.purchase.result.saved':
+            'Le paiement a été enregistré dans le grand livre.',
+        'financialPayment.purchase.result.failed':
+            'Le paiement n’a pas été enregistré. Vérifiez le solde de la commande, les autorisations financières et les erreurs du serveur.',
         'operations.cash.confirm.openShift':
             'Ouvrir une session de caisse avec un solde initial de {amount} {currency} ?',
         'operations.cash.confirm.movement.in':
@@ -7093,17 +7123,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La session de caisse est close ; le comptage final est conservé dans l’historique.',
         'operations.cash.result.alreadyRecorded':
             'Ce mouvement de caisse a déjà été enregistré. Actualisez la liste des sessions et ne le soumettez pas à nouveau.',
-        'operations.result.processing': "Enregistrement de l’opération…",
-        'operations.result.saved': "L’opération a été effectuée avec succès.",
-        'operations.result.validationFailed': "La validation a échoué.",
-        'operations.result.receiptMissingAmount': "Saisissez une quantité ou un poids à réceptionner.",
-        'operations.result.posInvalidAmount': "Le montant final du point de vente doit être supérieur à zéro.",
-        'operations.result.purchaseReturnInvalidQuantity': "Saisissez une quantité de retour d’achat valide, dans la limite de la quantité encore retournable pour chaque article.",
-        'operations.result.purchaseReturnFinancialRequired': "Pour enregistrer le remboursement d’achat, indiquez un montant positif, un compte financier et une catégorie de revenus.",
-        'operations.result.purchaseReturnNoItems': "Aucun article n’a été sélectionné pour le retour d’achat.",
-        'operations.result.saleReturnInvalidQuantity': "Saisissez une quantité de retour de vente valide, dans la limite de la quantité encore retournable pour chaque article.",
-        'operations.result.saleReturnFinancialRequired': "Pour enregistrer le remboursement client, indiquez un montant positif, un compte financier et une catégorie de dépenses.",
-        'operations.result.saleReturnNoItems': "Aucun article n’a été sélectionné pour le retour de vente.",
+        'operations.result.processing': 'Enregistrement de l’opération…',
+        'operations.result.saved': 'L’opération a été effectuée avec succès.',
+        'operations.result.validationFailed': 'La validation a échoué.',
+        'operations.result.receiptMissingAmount':
+            'Saisissez une quantité ou un poids à réceptionner.',
+        'operations.result.posInvalidAmount':
+            'Le montant final du point de vente doit être supérieur à zéro.',
+        'operations.result.purchaseReturnInvalidQuantity':
+            'Saisissez une quantité de retour d’achat valide, dans la limite de la quantité encore retournable pour chaque article.',
+        'operations.result.purchaseReturnFinancialRequired':
+            'Pour enregistrer le remboursement d’achat, indiquez un montant positif, un compte financier et une catégorie de revenus.',
+        'operations.result.purchaseReturnNoItems':
+            'Aucun article n’a été sélectionné pour le retour d’achat.',
+        'operations.result.saleReturnInvalidQuantity':
+            'Saisissez une quantité de retour de vente valide, dans la limite de la quantité encore retournable pour chaque article.',
+        'operations.result.saleReturnFinancialRequired':
+            'Pour enregistrer le remboursement client, indiquez un montant positif, un compte financier et une catégorie de dépenses.',
+        'operations.result.saleReturnNoItems':
+            'Aucun article n’a été sélectionné pour le retour de vente.',
         'financialPayment.receivable.status.open': 'Ouvert',
         'financialPayment.receivable.status.partiallyPaid':
             'Partiellement encaissé',
@@ -9382,9 +9420,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'Финансовый счёт',
         'financialPayment.field.exchangeRate': 'Курс к базовой валюте',
         'financialPayment.field.note': 'Примечание к платежу / поступлению',
-        'financialPayment.purchase.confirm': "Записать в главную книгу платёж {amount} {currency} по заказу на закупку {order}?",
-        'financialPayment.purchase.result.saved': "Платёж записан в главную книгу.",
-        'financialPayment.purchase.result.failed': "Платёж не записан. Проверьте остаток заказа, финансовые права и ошибки сервера.",
+        'financialPayment.purchase.confirm':
+            'Записать в главную книгу платёж {amount} {currency} по заказу на закупку {order}?',
+        'financialPayment.purchase.result.saved':
+            'Платёж записан в главную книгу.',
+        'financialPayment.purchase.result.failed':
+            'Платёж не записан. Проверьте остаток заказа, финансовые права и ошибки сервера.',
         'operations.cash.confirm.openShift':
             'Открыть кассовую смену с начальным остатком {amount} {currency}?',
         'operations.cash.confirm.movement.in':
@@ -9402,17 +9443,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Кассовая смена закрыта; итоговый подсчёт сохранён в истории.',
         'operations.cash.result.alreadyRecorded':
             'Это кассовое движение уже зарегистрировано. Обновите список смен и не отправляйте его повторно.',
-        'operations.result.processing': "Операция выполняется…",
-        'operations.result.saved': "Операция успешно завершена.",
-        'operations.result.validationFailed': "Проверка данных не пройдена.",
-        'operations.result.receiptMissingAmount': "Укажите количество или вес для приёмки.",
-        'operations.result.posInvalidAmount': "Итоговая сумма POS должна быть больше нуля.",
-        'operations.result.purchaseReturnInvalidQuantity': "Укажите допустимое количество возврата поставщику, не превышающее оставшееся количество для возврата по каждой позиции.",
-        'operations.result.purchaseReturnFinancialRequired': "Для регистрации возврата средств от поставщика укажите положительную сумму, финансовый счёт и категорию доходов.",
-        'operations.result.purchaseReturnNoItems': "Не выбраны позиции для возврата поставщику.",
-        'operations.result.saleReturnInvalidQuantity': "Укажите допустимое количество возврата от клиента, не превышающее оставшееся количество для возврата по каждой позиции.",
-        'operations.result.saleReturnFinancialRequired': "Для регистрации возврата средств клиенту укажите положительную сумму, финансовый счёт и категорию расходов.",
-        'operations.result.saleReturnNoItems': "Не выбраны позиции для возврата от клиента.",
+        'operations.result.processing': 'Операция выполняется…',
+        'operations.result.saved': 'Операция успешно завершена.',
+        'operations.result.validationFailed': 'Проверка данных не пройдена.',
+        'operations.result.receiptMissingAmount':
+            'Укажите количество или вес для приёмки.',
+        'operations.result.posInvalidAmount':
+            'Итоговая сумма POS должна быть больше нуля.',
+        'operations.result.purchaseReturnInvalidQuantity':
+            'Укажите допустимое количество возврата поставщику, не превышающее оставшееся количество для возврата по каждой позиции.',
+        'operations.result.purchaseReturnFinancialRequired':
+            'Для регистрации возврата средств от поставщика укажите положительную сумму, финансовый счёт и категорию доходов.',
+        'operations.result.purchaseReturnNoItems':
+            'Не выбраны позиции для возврата поставщику.',
+        'operations.result.saleReturnInvalidQuantity':
+            'Укажите допустимое количество возврата от клиента, не превышающее оставшееся количество для возврата по каждой позиции.',
+        'operations.result.saleReturnFinancialRequired':
+            'Для регистрации возврата средств клиенту укажите положительную сумму, финансовый счёт и категорию расходов.',
+        'operations.result.saleReturnNoItems':
+            'Не выбраны позиции для возврата от клиента.',
         'financialPayment.receivable.status.open': 'Открыта',
         'financialPayment.receivable.status.partiallyPaid': 'Частично получено',
         'financialPayment.receivable.status.paid': 'Погашена',
