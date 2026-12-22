@@ -4,6 +4,7 @@ namespace App\Http\Controllers\PlatformAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountDeletionRequest;
+use App\Models\Growth\GrowthAuditLog;
 use App\Models\User;
 use App\Services\Growth\PlatformAdminAuthorization;
 use App\Services\Identity\AccountDeletionEligibility;
@@ -30,6 +31,7 @@ class AccountDeletionRequestController extends Controller
 
         $requests = AccountDeletionRequest::query()
             ->with(['user:id,name,email'])
+            ->whereNotNull('user_id')
             ->whereIn('status', AccountDeletionRequest::reviewableStatuses())
             ->orderBy('requested_at')
             ->limit(100)
@@ -139,12 +141,32 @@ class AccountDeletionRequestController extends Controller
                 }
             }
 
+            $before = [
+                'status' => $deletionRequest->status,
+                'decision_code' => $deletionRequest->decision_code,
+            ];
+
             $deletionRequest->forceFill([
                 'status' => $nextStatus,
                 'reviewed_by' => $adminId,
                 'reviewed_at' => now(),
                 'decision_code' => $decisionCode,
             ])->save();
+
+            GrowthAuditLog::query()->create([
+                'actor_id' => $adminId,
+                'action' => 'identity.account_deletion_request_reviewed',
+                'subject_type' => AccountDeletionRequest::class,
+                'subject_id' => $deletionRequest->getKey(),
+                'before' => $before,
+                'after' => [
+                    'status' => $nextStatus,
+                    'decision_code' => $decisionCode,
+                    'subject_user_id' => $subject->getKey(),
+                ],
+                'ip_address' => request()->ip(),
+                'request_id' => request()->header('X-Request-Id'),
+            ]);
         }, 3);
 
         Log::notice('security.identity.account_deletion_request_reviewed', [
