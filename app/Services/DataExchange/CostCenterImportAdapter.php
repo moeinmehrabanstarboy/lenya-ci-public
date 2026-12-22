@@ -13,12 +13,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-final class CostCenterImportAdapter implements ImportAdapter
+final class CostCenterImportAdapter implements ImportAdapter, PermissionAwareImportAdapter
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly CreateCostCenter $createCostCenter,
     ) {}
+
+    public function requiredPermission(): string
+    {
+        return 'finance.manage';
+    }
 
     public function key(): string
     {
