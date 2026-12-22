@@ -6101,12 +6101,22 @@ class SharedOperationsService
                 }
 
                 $balance = $stockBalances->get((int) $line->product_id);
-                $unitCostSnapshot = $balance?->average_unit_cost !== null
+                $currentUnitCost = $balance?->average_unit_cost !== null
                     ? Decimal::add((string) $balance->average_unit_cost, '0')
                     : null;
-                $marginCurrency = $balance?->valuation_currency !== null
+                $currentMarginCurrency = $balance?->valuation_currency !== null
                     ? strtoupper((string) $balance->valuation_currency)
                     : null;
+
+                // Preserve the draft cost snapshot if the balance has since
+                // lost its valuation; only a currently valued balance can
+                // satisfy a non-zero minimum-margin policy at posting time.
+                $unitCostSnapshot = $currentUnitCost
+                    ?? ($line->unit_cost_snapshot !== null
+                        ? Decimal::add((string) $line->unit_cost_snapshot, '0')
+                        : null);
+                $marginCurrency = $currentMarginCurrency
+                    ?? ($line->margin_currency !== null ? strtoupper((string) $line->margin_currency) : null);
                 $grossMarginSnapshot = null;
 
                 if ($unitCostSnapshot !== null && $marginCurrency === strtoupper((string) $order->currency)) {
@@ -6119,8 +6129,8 @@ class SharedOperationsService
                 }
 
                 if (Decimal::compare($minimumMarginPercent, '0') > 0
-                    && ($unitCostSnapshot === null
-                        || $marginCurrency !== strtoupper((string) $order->currency)
+                    && ($currentUnitCost === null
+                        || $currentMarginCurrency !== strtoupper((string) $order->currency)
                         || $grossMarginSnapshot === null
                         || Decimal::compare($grossMarginSnapshot, $minimumMarginPercent) < 0)) {
                     throw ValidationException::withMessages([
