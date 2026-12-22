@@ -6069,6 +6069,8 @@ class SharedOperationsService
             }
 
             $minimumMarginPercent = Decimal::add((string) ($order->minimum_margin_percent ?? '0.00'), '0');
+            $trackedInventoryLineCount = 0;
+            $marginAuditSnapshots = [];
             $trackedProductIds = $products
                 ->filter(static fn (object $product): bool => (bool) $product->track_inventory)
                 ->keys()
@@ -6103,6 +6105,7 @@ class SharedOperationsService
                     continue;
                 }
 
+                $trackedInventoryLineCount++;
                 $balance = $stockBalances->get((int) $line->product_id);
                 $currentUnitCost = $balance?->average_unit_cost !== null
                     ? Decimal::add((string) $balance->average_unit_cost, '0')
@@ -6152,6 +6155,13 @@ class SharedOperationsService
                         'margin_currency' => $marginCurrency,
                         'updated_at' => now(),
                     ]);
+
+                $marginAuditSnapshots[] = [
+                    'sale_order_item_id' => (int) $line->id,
+                    'product_id' => (int) $line->product_id,
+                    'gross_margin_percent' => $grossMarginSnapshot,
+                    'currency' => $marginCurrency,
+                ];
             }
 
             $stockReservations = DB::table('operations_stock_reservations')
@@ -6343,8 +6353,29 @@ class SharedOperationsService
                 );
             }
 
+            $valuedMarginSnapshotCount = count(array_filter(
+                $marginAuditSnapshots,
+                static fn (array $snapshot): bool => $snapshot['gross_margin_percent'] !== null
+                    && $snapshot['currency'] !== null,
+            ));
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+                'currency' => (string) $order->currency,
+                'gross_total_amount' => (string) ($order->gross_total_amount ?? $order->total_amount),
+                'discount_total_amount' => (string) ($order->discount_total_amount ?? '0.0000'),
+                'discount_policy_revision' => $order->discount_policy_revision === null
+                    ? null
+                    : (int) $order->discount_policy_revision,
+                'discount_approval_required_level' => (int) ($order->discount_approval_required_level ?? 0),
+                'discount_approval_completed_level' => (int) ($order->discount_approval_completed_level ?? 0),
+                'discount_approval_status' => (string) ($order->discount_approval_status ?? 'not_required'),
+                'minimum_margin_percent' => $minimumMarginPercent,
+                'minimum_margin_enforced' => Decimal::compare($minimumMarginPercent, '0') > 0,
+                'tracked_inventory_line_count' => $trackedInventoryLineCount,
+                'valued_margin_snapshot_count' => $valuedMarginSnapshotCount,
+                'unvalued_margin_snapshot_count' => max(0, $trackedInventoryLineCount - $valuedMarginSnapshotCount),
+                'margin_snapshots' => $marginAuditSnapshots,
             ]);
         });
     }
