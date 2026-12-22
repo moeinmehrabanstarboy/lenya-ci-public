@@ -256,6 +256,78 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_posted_sale_audit_records_policy_and_inventory_margin_snapshots(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('حسابرسی حاشیه سود فروش');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $productId = $this->product($owner, $workspace, 'MARGIN-AUDIT-PRODUCT-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'MARGIN-AUDIT-WH');
+        $operations = app(SharedOperationsService::class);
+        $this->configureMinimumSalesMargin($workspace, $owner, '20.00');
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '4.0000',
+            '8.0000',
+            'margin-audit-opening-stock',
+        );
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'margin-audit-sale-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $item = DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $item->unit_cost_snapshot));
+        $this->assertSame('33.3333', Decimal::add('0.0000', (string) $item->gross_margin_percent_snapshot));
+        $this->assertSame('USD', strtoupper((string) $item->margin_currency));
+
+        $event = AuditEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.sale.posted')
+            ->where('subject_id', $saleId)
+            ->firstOrFail();
+        $metadata = $event->metadata;
+
+        $this->assertTrue($metadata['minimum_margin_enforced']);
+        $this->assertSame(1, $metadata['discount_policy_revision']);
+        $this->assertSame(0, $metadata['discount_approval_required_level']);
+        $this->assertSame(0, $metadata['discount_approval_completed_level']);
+        $this->assertSame('not_required', $metadata['discount_approval_status']);
+        $this->assertSame(1, $metadata['tracked_inventory_line_count']);
+        $this->assertSame(1, $metadata['valued_margin_snapshot_count']);
+        $this->assertSame(0, $metadata['unvalued_margin_snapshot_count']);
+        $this->assertCount(1, $metadata['margin_snapshots']);
+        $this->assertSame([
+            'sale_order_item_id' => (int) $item->id,
+            'product_id' => $productId,
+            'gross_margin_percent' => '33.3333',
+            'currency' => 'USD',
+        ], $metadata['margin_snapshots'][0]);
+        $this->assertSame('12.0000', Decimal::add('0.0000', (string) $metadata['gross_total_amount']));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $metadata['discount_total_amount']));
+    }
+
     public function test_shared_operations_generate_party_unit_sku_variant_warehouse_and_price_list_codes(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شناسه‌های خودکار عملیات');
