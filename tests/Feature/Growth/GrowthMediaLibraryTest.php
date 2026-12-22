@@ -295,6 +295,14 @@ class GrowthMediaLibraryTest extends TestCase
             'action' => 'media.asset_pruned',
             'subject_id' => $eligible->id,
         ]);
+        $this->assertDatabaseHas('platform_retention_status', [
+            'job_key' => 'growth_media_assets',
+            'last_run_status' => 'succeeded',
+            'last_run_mode' => 'dry_run',
+            'last_run_selected_count' => 2,
+            'last_run_eligible_count' => 1,
+            'last_run_affected_count' => 0,
+        ]);
     }
 
     public function test_expired_private_media_is_pruned_and_audited_by_the_scheduled_command(): void
