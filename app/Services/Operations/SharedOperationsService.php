@@ -6542,6 +6542,62 @@ class SharedOperationsService
             if (! $shift || $shift->status !== 'open') {
                 throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
             }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $shift->financial_account_id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['id', 'type', 'currency', 'branch_id']);
+
+            if (! $organization || ! $account) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب نقدی یا تنظیمات مالی سازمان دیگر فعال و معتبر نیست.',
+                ]);
+            }
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $baseCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $accountCurrency = $currencyPolicy->assertCurrency((string) $account->currency);
+            $requestCurrency = $currencyPolicy->assertCurrency((string) ($data['currency'] ?? ''));
+
+            if ((string) $account->type !== 'cash'
+                || $accountCurrency !== $baseCurrency
+                || $requestCurrency !== $baseCurrency
+                || (int) $account->id !== (int) $shift->financial_account_id
+                || ($account->branch_id !== null
+                    && (int) $account->branch_id !== (int) ($shift->branch_id ?? 0))) {
+                throw ValidationException::withMessages([
+                    'currency' => 'گردش شیفت فقط با حساب نقدی فعال و ارز مبنای همان Workspace و شعبه مجاز است.',
+                ]);
+            }
+
+            $amountInput = $data['amount'] ?? null;
+            if (! is_string($amountInput) && ! is_int($amountInput)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ گردش صندوق باید به‌صورت رشته عددی دقیق ارسال شود.',
+                ]);
+            }
+
+            $amount = $currencyPolicy->normalize(
+                (string) $amountInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare((string) $amountInput, $amount) !== 0
+                || Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ گردش باید مثبت و با دقت مجاز ارز مبنای سازمان سازگار باشد؛ گردکردن خودکار مجاز نیست.',
+                ]);
+            }
+
             $existingMovement = DB::table('operations_cash_movements')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -6556,8 +6612,8 @@ class SharedOperationsService
             }
             $isIncome = $data['direction'] === 'in';
             $ledger = $this->financialTransactions->execute($workspace, $actor, [
-                'type' => $isIncome ? 'income' : 'expense', 'amount' => $data['amount'],
-                'currency' => $data['currency'], 'financial_account_id' => $shift->financial_account_id,
+                'type' => $isIncome ? 'income' : 'expense', 'amount' => $amount,
+                'currency' => $baseCurrency, 'financial_account_id' => $shift->financial_account_id,
                 'category_id' => $data['category_id'], 'branch_id' => $shift->branch_id,
                 'description' => $data['reason'] ?? null, 'occurred_at' => now(),
                 'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$idempotencyKey),
@@ -6565,7 +6621,7 @@ class SharedOperationsService
             try {
                 DB::table('operations_cash_movements')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
-                    'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $data['amount'], 'reason' => $data['reason'] ?? null,
+                    'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $amount, 'reason' => $data['reason'] ?? null,
                     'idempotency_key' => $idempotencyKey, 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             } catch (QueryException $exception) {
