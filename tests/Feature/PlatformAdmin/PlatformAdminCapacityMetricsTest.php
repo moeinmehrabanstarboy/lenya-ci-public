@@ -221,6 +221,32 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_growth_retention_overview_marks_stale_running_jobs_without_mutating_them(): void
+    {
+        $recorder = app(\App\Services\PlatformAdmin\RecordRetentionRunStatus::class);
+        $staleRun = $recorder->start('growth_tracking_events', false, 365, 1000);
+        DB::table('platform_retention_status')
+            ->where('id', $staleRun)
+            ->update(['last_run_started_at' => now()->subMinutes(31)]);
+
+        $freshRun = $recorder->start('growth_media_assets', true, null, 100);
+
+        $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
+        $this->assertSame('running', $metrics['retention_runs']['tracking']['last_run_status']);
+        $this->assertTrue($metrics['retention_runs']['tracking']['is_stale']);
+        $this->assertSame('running', $metrics['retention_runs']['media']['last_run_status']);
+        $this->assertFalse($metrics['retention_runs']['media']['is_stale']);
+
+        $this->assertDatabaseHas('platform_retention_status', [
+            'id' => $staleRun,
+            'last_run_status' => 'running',
+        ]);
+        $this->assertDatabaseHas('platform_retention_status', [
+            'id' => $freshRun,
+            'last_run_status' => 'running',
+        ]);
+    }
+
     public function test_platform_capacity_metrics_include_stored_and_reserved_tenant_storage(): void
     {
         $owner = User::factory()->create();
