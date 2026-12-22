@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthDemoSession;
 use App\Models\Growth\GrowthIndustry;
 use App\Services\Growth\GrowthDemoSandbox;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,6 +17,8 @@ use Inertia\Response as InertiaResponse;
 
 class GrowthDemoController extends Controller
 {
+    public function __construct(private readonly PlatformAdminAuthorization $platformAdmins) {}
+
     public function index(GrowthDemoSandbox $sandbox): InertiaResponse
     {
         return Inertia::render('admin/growth/demos/index', [
@@ -44,14 +47,18 @@ class GrowthDemoController extends Controller
 
         abort_unless((bool) config('growth.demo.enabled', true), 404);
 
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $this->platformAdmins->assertEnabled($actorId);
+
         $output = $sandbox->run($scenario);
         $industry = GrowthIndustry::query()->where('slug', $scenario)->first();
 
-        $session = DB::transaction(function () use ($request, $scenario, $industry, $output): GrowthDemoSession {
+        $session = DB::transaction(function () use ($request, $scenario, $industry, $output, $actorId): GrowthDemoSession {
+            $actor = $this->platformAdmins->assertEnabled($actorId, true);
             $session = GrowthDemoSession::query()->create([
                 'session_uuid' => (string) Str::uuid(),
                 'industry_id' => $industry?->id,
-                'actor_id' => $request->user()->id,
+                'actor_id' => $actor->getKey(),
                 'scenario_key' => $scenario,
                 'status' => 'completed',
                 'input_payload' => ['source' => 'synthetic_sandbox', 'isolated' => true],
