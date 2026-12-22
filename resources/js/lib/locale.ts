@@ -1033,6 +1033,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '۹۹+',
         'notifications.title': 'اعلانات',
         'notifications.action.markAllRead': 'خواندن همه',
+        'notifications.markAllRead.success': 'همه اعلان‌های خوانده‌نشده به‌عنوان خوانده‌شده ثبت شدند.',
+        'notifications.markAllRead.error': 'خوانده‌شده کردن اعلان‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.',
         'notifications.empty.title': 'فعلاً اعلانی نداری',
         'notifications.empty.description':
             'اعلان‌های مهم اینجا نمایش داده می‌شوند.',
@@ -2947,6 +2949,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': 'Notifications',
         'notifications.action.markAllRead': 'Mark all read',
+        'notifications.markAllRead.success': 'All unread notifications were marked as read.',
+        'notifications.markAllRead.error': 'Notifications could not be marked as read. Check your connection and try again.',
         'notifications.empty.title': 'No notifications yet',
         'notifications.empty.description':
             'Important account updates will appear here.',
@@ -4841,6 +4845,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': '通知',
         'notifications.action.markAllRead': '全部标记为已读',
+        'notifications.markAllRead.success': '所有未读通知均已标记为已读。',
+        'notifications.markAllRead.error': '无法将通知标记为已读。请检查网络连接后重试。',
         'notifications.empty.title': '暂无通知',
         'notifications.empty.description': '重要的账户通知会显示在这里。',
         'notifications.action.viewAll': '查看全部通知',
@@ -6684,6 +6690,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': 'Notifications',
         'notifications.action.markAllRead': 'Tout marquer comme lu',
+        'notifications.markAllRead.success': 'Toutes les notifications non lues ont été marquées comme lues.',
+        'notifications.markAllRead.error': 'Impossible de marquer les notifications comme lues. Vérifiez votre connexion et réessayez.',
         'notifications.empty.title': 'Aucune notification pour le moment',
         'notifications.empty.description':
             'Les informations importantes du compte apparaîtront ici.',
@@ -8719,6 +8727,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': 'Уведомления',
         'notifications.action.markAllRead': 'Отметить все как прочитанные',
+        'notifications.markAllRead.success': 'Все непрочитанные уведомления отмечены как прочитанные.',
+        'notifications.markAllRead.error': 'Не удалось отметить уведомления как прочитанные. Проверьте подключение и повторите попытку.',
         'notifications.empty.title': 'Пока нет уведомлений',
         'notifications.empty.description':
             'Важные сообщения аккаунта будут отображаться здесь.',
