@@ -6787,43 +6787,89 @@ export default function OperationsLivePage({
                                                                 }
                                                                 onClick={() => {
                                                                     const receiptFieldKeys =
-                                                                    orderLines(row.id).flatMap((line) => {
-                                                                        const prefix =
-                                                                            'operations.receipt.' +
-                                                                            row.id +
-                                                                            '.' +
-                                                                            line.id +
-                                                                            '.';
-                                                                        const method = val(
-                                                                            'receipt_' + row.id + '_' + line.id + '_method',
+                                                                        orderLines(
+                                                                            row.id,
+                                                                        ).flatMap(
+                                                                            (
+                                                                                line,
+                                                                            ) => {
+                                                                                const prefix =
+                                                                                    'operations.receipt.' +
+                                                                                    row.id +
+                                                                                    '.' +
+                                                                                    line.id +
+                                                                                    '.';
+                                                                                const method =
+                                                                                    val(
+                                                                                        'receipt_' +
+                                                                                            row.id +
+                                                                                            '_' +
+                                                                                            line.id +
+                                                                                            '_method',
+                                                                                    );
+                                                                                return [
+                                                                                    prefix +
+                                                                                        'quantity',
+                                                                                    prefix +
+                                                                                        'method',
+                                                                                    ...(method
+                                                                                        ? [
+                                                                                              prefix +
+                                                                                                  'unit',
+                                                                                          ]
+                                                                                        : []),
+                                                                                    ...(method ===
+                                                                                    'gross_tare'
+                                                                                        ? [
+                                                                                              prefix +
+                                                                                                  'gross',
+                                                                                              prefix +
+                                                                                                  'tare',
+                                                                                          ]
+                                                                                        : []),
+                                                                                    ...(method ===
+                                                                                    'net'
+                                                                                        ? [
+                                                                                              prefix +
+                                                                                                  'net',
+                                                                                          ]
+                                                                                        : []),
+                                                                                ];
+                                                                            },
                                                                         );
-                                                                        return [
-                                                                            prefix + 'quantity',
-                                                                            prefix + 'method',
-                                                                            ...(method ? [prefix + 'unit'] : []),
-                                                                            ...(method === 'gross_tare'
-                                                                                ? [prefix + 'gross', prefix + 'tare']
-                                                                                : []),
-                                                                            ...(method === 'net' ? [prefix + 'net'] : []),
-                                                                        ];
-                                                                    });
-                                                                const receiptValid = receiptFieldKeys
-                                                                    .map((field) =>
-                                                                        operationsValidation.validateField(field),
-                                                                    )
-                                                                    .every(Boolean);
-                                                                if (!receiptValid) {
-                                                                    setFeedbackType('alert');
-                                                                    setFeedback(
-                                                                        translate(locale, 'forms.validation.summary'),
-                                                                    );
-                                                                    focusOperationFormError(
-                                                                        'purchase-receipt-' + row.id,
-                                                                    );
-                                                                    return;
-                                                                }
+                                                                    const receiptValid =
+                                                                        receiptFieldKeys
+                                                                            .map(
+                                                                                (
+                                                                                    field,
+                                                                                ) =>
+                                                                                    operationsValidation.validateField(
+                                                                                        field,
+                                                                                    ),
+                                                                            )
+                                                                            .every(
+                                                                                Boolean,
+                                                                            );
+                                                                    if (
+                                                                        !receiptValid
+                                                                    ) {
+                                                                        setFeedbackType(
+                                                                            'alert',
+                                                                        );
+                                                                        setFeedback(
+                                                                            translate(
+                                                                                locale,
+                                                                                'forms.validation.summary',
+                                                                            ),
+                                                                        );
+                                                                        focusOperationFormError(
+                                                                            'purchase-receipt-' +
+                                                                                row.id,
+                                                                        );
+                                                                        return;
+                                                                    }
 
-                                                                const lines =
+                                                                    const lines =
                                                                         orderLines(
                                                                             row.id,
                                                                         )
