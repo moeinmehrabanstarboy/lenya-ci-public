@@ -36,6 +36,7 @@ final class PlatformFeatureCatalog
         ['key' => 'experience.contextual_help.dismiss', 'module' => 'experience', 'label' => 'بستن یا تکمیل راهنمای زمینه‌محور'],
         ['key' => 'experience.onboarding.step.complete', 'module' => 'experience', 'label' => 'تکمیل مرحله شروع کار'],
         ['key' => 'experience.onboarding.step.skip', 'module' => 'experience', 'label' => 'رد کردن مرحله شروع کار'],
+        ['key' => 'dashboard.layout.save', 'module' => 'dashboard', 'label' => 'ذخیره چیدمان داشبورد'],
         ['key' => 'store.purchase.payment.record', 'module' => 'store', 'label' => 'ثبت پرداخت خرید فروشگاه'],
         ['key' => 'workspace.cheque.settlement.record', 'module' => 'workspace', 'label' => 'ثبت تسویه چک در دفترکل'],
         ['key' => 'workspace.cheque.settlement.allocate', 'module' => 'workspace', 'label' => 'تسویه چندسندی چک'],
