@@ -6281,6 +6281,39 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_industry_workflow_csv_export_neutralizes_formula_leading_user_values(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $data = $this->autoServiceCaseData('industry-workflow.report.formula-safe.0001');
+        $data['title'] = '=2+2';
+        $data['details']['estimate_reference'] = '+SUM(1,2)';
+        $data['details']['customer_approval_reference'] = '@external-command';
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $data)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $response->assertOk();
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString("'=2+2", $csv);
+        $this->assertStringContainsString("'+SUM(1,2)", $csv);
+        $this->assertStringContainsString("'@external-command", $csv);
+    }
+
     public function test_distribution_report_reconciles_branch_manifest_and_linked_stops_without_order_or_customer_details(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
