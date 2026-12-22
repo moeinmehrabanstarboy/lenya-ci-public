@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use App\Services\UserPreferences\UserPreferenceService;
+use App\Ai\Memory\Models\AiPrivateMemory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +36,40 @@ final class PrivacySettingsController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-                $tenantMemberships = DB::table('tenant_user as memberships')
+            $preferences = app(UserPreferenceService::class)->forUser($user);
+
+            $privateAiMemories = AiPrivateMemory::query()
+                ->where('user_id', $userId)
+                ->where(function ($query): void {
+                    $query->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', now());
+                })
+                ->orderBy('id')
+                ->get([
+                    'title',
+                    'content',
+                    'source_type',
+                    'source_title',
+                    'sensitivity',
+                    'consent_granted_at',
+                    'expires_at',
+                    'created_at',
+                    'updated_at',
+                ])
+                ->map(static fn (AiPrivateMemory $memory): array => [
+                    'title' => (string) $memory->title,
+                    'content' => (string) $memory->content,
+                    'source_type' => (string) $memory->source_type,
+                    'source_title' => $memory->source_title,
+                    'sensitivity' => (string) $memory->sensitivity,
+                    'consent_granted_at' => $memory->consent_granted_at?->toIso8601String(),
+                    'expires_at' => $memory->expires_at?->toIso8601String(),
+                    'created_at' => $memory->created_at?->toIso8601String(),
+                    'updated_at' => $memory->updated_at?->toIso8601String(),
+                ])
+                ->all();
+
+            $tenantMemberships = DB::table('tenant_user as memberships')
                 ->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
                 ->where('memberships.user_id', $userId)
                 ->orderBy('tenants.id')
@@ -120,7 +156,8 @@ final class PrivacySettingsController extends Controller
             $retentionDays = min(3650, max(1, (int) config('intelligence.retention_days', 180)));
             $analyticsConsentEnabled = $user->intelligence_analytics_consent_at !== null;
             $analyticsQuery = DB::table('platform_intelligence_events')
-                ->where('user_id', $userId);
+                ->where('user_id', $userId)
+                ->where('occurred_at', '>=', now()->subDays($retentionDays));
 
             $analyticsEventCount = $analyticsConsentEnabled
                 ? (clone $analyticsQuery)->count()
@@ -149,12 +186,13 @@ final class PrivacySettingsController extends Controller
                 'format_version' => 1,
                 'generated_at' => now()->toIso8601String(),
                 'scope' => [
-                    'description' => 'This export contains account identity, Tenant/Workspace/Branch membership history, and consented structured product-analytics event metadata.',
+                    'description' => 'This export contains account identity, supported account preferences, unexpired private AI memories owned by this account, Tenant/Workspace/Branch membership history, and consented structured product-analytics event metadata.',
                     'excluded' => [
                         'shared Workspace operational and financial records',
                         'audit-event metadata that may contain information about other people',
-                        'private or shared AI conversation content',
+                        'private or shared AI conversation transcripts',
                         'passwords, password-reset tokens, API tokens, session identifiers and 2FA secrets or recovery codes',
+                        'expired private AI memories and arbitrary private-memory metadata or internal identifiers',
                     ],
                 ],
                 'account' => [
@@ -167,6 +205,8 @@ final class PrivacySettingsController extends Controller
                     'created_at' => $user->created_at?->toIso8601String(),
                     'updated_at' => $user->updated_at?->toIso8601String(),
                 ],
+                'preferences' => $preferences,
+                'private_ai_memories' => $privateAiMemories,
                 'privacy' => [
                     'analytics_consent_enabled' => $analyticsConsentEnabled,
                     'analytics_consented_at' => $user->intelligence_analytics_consent_at?->toIso8601String(),
@@ -223,6 +263,10 @@ final class PrivacySettingsController extends Controller
 
         DB::transaction(function () use ($userId, $enabled): void {
             $user = User::query()->lockForUpdate()->findOrFail($userId);
+
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change analytics consent.');
+            }
 
             if ($enabled) {
                 $user->forceFill([
