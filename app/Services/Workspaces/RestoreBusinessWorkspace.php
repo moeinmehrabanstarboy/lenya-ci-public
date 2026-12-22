@@ -2,11 +2,13 @@
 
 namespace App\Services\Workspaces;
 
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +26,29 @@ class RestoreBusinessWorkspace
         $tenant = $this->currentTenant->require();
 
         DB::transaction(function () use ($workspace, $tenant, $actor): void {
+            // Match the ownership-transfer lock order: account, Tenant
+            // membership, Workspace, then Workspace membership.
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedActor->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot restore Workspaces.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $lockedActor->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembership
+                || $tenantMembership->status !== 'active'
+                || $tenantMembership->role !== 'owner') {
+                throw new AuthorizationException('An active Tenant owner membership is required to restore a Workspace.');
+            }
+
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -67,7 +92,7 @@ class RestoreBusinessWorkspace
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
-                $actor,
+                $lockedActor,
                 'workspace.restored',
                 (int) $lockedWorkspace->getKey(),
             );
