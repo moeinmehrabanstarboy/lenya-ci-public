@@ -405,3 +405,14 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - A food batch may not transition to `produced` until `actual_quantity` is present. A value of zero remains valid for a recorded zero-output outcome; numeric validity follows the server-owned field schema.
 - Before transition to `released`, the service rechecks the best-before date against the current minimum remaining shelf life and requires `quality_check_reference` when `require_quality_reference_before_release` is enabled.
 - Tests cover missing and short best-before dates, missing actual output, missing quality reference, and the successful produced/quality-checked/released lifecycle. Regression source is authored but awaits final validation.
+
+
+## Food Retail canonical Operations supplier links
+
+- Food lots may optionally resolve `supplier_code` to an existing `operations_parties` row in the same tenant and Workspace with type `supplier` or `both`. A new link requires an active supplier; a customer-only, missing or inactive party is rejected.
+- The workflow item stores only the canonical nullable `linked_supplier_party_id`, protected by a composite tenant/Workspace foreign key. No supplier record is created or edited by this workflow.
+- Members need `operations.view` to create, replace or clear the supplier link or see supplier code, name and status. Without it, `supplier_code` is removed from the server-provided form schema, detail rows, editable data, change-history labels and report CSV; the linked supplier payload is null.
+- Workflow managers without `operations.view` can edit unrelated food-lot fields while preserving the existing supplier link. Attempts to clear or change the hidden link are denied and do not advance the revision.
+- The canonical supplier card can show active/inactive status for an already-linked party. An existing link is retained if the party later becomes inactive; inactive parties cannot be used for new links.
+- Supplier links are reference-only. They do not create purchase orders, quotes, receipts, stock movements, payables, payments or ledger entries. Procurement remains the authority for purchasing and supplier transactions.
+- Regression source checks case-insensitive code resolution, supplier/both type restrictions, inactive supplier rejection, customer-only rejection, Store/Operations permission redaction, hidden-link preservation, denied unlink/create, and absence from CSV field projections. Tests are authored but remain pending final exact-head validation.
