@@ -7,12 +7,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\AccountDeletionRequest;
 use App\Models\User;
+use App\Services\Identity\AccountDeletionEligibility;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,13 +26,29 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
+    public function __construct(
+        private readonly AccountDeletionEligibility $deletionEligibility,
+    ) {}
+
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $pendingDeletionRequest = AccountDeletionRequest::query()
+            ->where('user_id', $user->getKey())
+            ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
+            ->latest('requested_at')
+            ->first();
+
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => config('auth.email_verification_required', true)
                 && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'canDeleteAccount' => $this->canDeleteAccount($request->user()),
+            'canDeleteAccount' => $this->deletionEligibility->isEligible($user),
+            'pendingDeletionRequest' => $pendingDeletionRequest ? [
+                'public_id' => $pendingDeletionRequest->public_id,
+                'status' => $pendingDeletionRequest->status,
+                'requested_at' => $pendingDeletionRequest->requested_at?->toIso8601String(),
+            ] : null,
         ]);
     }
 
@@ -115,25 +134,137 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function requestDeletion(ProfileDeleteRequest $request): RedirectResponse
     {
-        $userId = (int) $request->user()->getKey();
+        $userId = (int) $request->user()->getAuthIdentifier();
 
-        // Serialize physical deletion with identity and membership changes. The
-        // restricted pivots/history must be checked while the account row is locked.
-        DB::transaction(function () use ($userId): void {
-            $user = User::query()
+        $deletionRequest = DB::transaction(function () use ($userId): AccountDeletionRequest {
+            $lockedUser = User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $this->canDeleteAccount($user)) {
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot request account deletion.');
+            }
+
+            if ($this->deletionEligibility->isEligible($lockedUser)) {
                 throw ValidationException::withMessages([
-                    'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، ابتدا Tenant، فضای کاری و سوابق شعب باید تعیین تکلیف شوند. حذف فیزیکی این حساب در وضعیت فعلی امکان‌پذیر نیست.',
+                    'account' => 'این حساب مانع مالکیت یا عضویت مشترک ندارد و می‌تواند مستقیماً از همین صفحه حذف شود.',
                 ]);
             }
 
-            $user->delete();
+            $existing = AccountDeletionRequest::query()
+                ->where('user_id', $userId)
+                ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return AccountDeletionRequest::query()->create([
+                'public_id' => (string) Str::uuid(),
+                'user_id' => $userId,
+                'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+                'reason_code' => 'workspace_data_preservation',
+                'requested_at' => now(),
+            ]);
+        }, 3);
+
+        Log::notice('security.identity.account_deletion_requested', [
+            'user_id' => (string) $userId,
+            'request_id' => $deletionRequest->public_id,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
+        ]);
+
+        return to_route('profile.edit');
+    }
+
+    public function cancelDeletionRequest(Request $request, string $publicId): RedirectResponse
+    {
+        $userId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($userId, $publicId): void {
+            $lockedUser = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change account deletion requests.');
+            }
+
+            $deletionRequest = AccountDeletionRequest::query()
+                ->where('user_id', $userId)
+                ->where('public_id', $publicId)
+                ->whereIn('status', AccountDeletionRequest::withdrawableStatuses())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $deletionRequest->forceFill([
+                'status' => AccountDeletionRequest::STATUS_WITHDRAWN,
+                'withdrawn_at' => now(),
+            ])->save();
+        }, 3);
+
+        Log::notice('security.identity.account_deletion_request_withdrawn', [
+            'user_id' => (string) $userId,
+            'request_id' => $publicId,
+            'ip_address' => $request->ip(),
+        ]);
+
+        return to_route('profile.edit');
+    }
+
+    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    {
+        $userId = (int) $request->user()->getKey();
+
+        // Serialize physical removal with account changes. Tenant/Workspace
+        // records are preserved and block physical deletion until reviewed.
+        DB::transaction(function () use ($userId): void {
+            $lockedUser = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot delete their account through an authenticated session.');
+            }
+
+            $activeDeletionRequest = AccountDeletionRequest::query()
+                ->where('user_id', $lockedUser->getKey())
+                ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
+                ->lockForUpdate()
+                ->latest('requested_at')
+                ->first();
+
+            if (
+                $activeDeletionRequest !== null
+                && $activeDeletionRequest->status !== AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION
+            ) {
+                throw ValidationException::withMessages([
+                    'account' => 'درخواست حذف حساب شما هنوز تأیید نهایی نشده است. تا زمان بررسی، حساب و دسترسی‌های شما فعال می‌مانند.',
+                ]);
+            }
+
+            if (! $this->deletionEligibility->isEligible($lockedUser)) {
+                throw ValidationException::withMessages([
+                    'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، حذف فیزیکی در وضعیت فعلی امکان‌پذیر نیست. درخواست بررسی را ثبت کنید.',
+                ]);
+            }
+
+            if ($activeDeletionRequest?->status === AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION) {
+                $activeDeletionRequest->forceFill([
+                    'status' => AccountDeletionRequest::STATUS_COMPLETED,
+                    'completed_at' => now(),
+                ])->save();
+            }
+
+            $lockedUser->delete();
         }, 3);
 
         Auth::logout();
@@ -148,31 +279,5 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
-    }
-
-    private function canDeleteAccount(User $user): bool
-    {
-        $userId = (int) $user->getKey();
-
-        $hasTenantMembershipHistory = DB::table('tenant_user')
-            ->where('user_id', $userId)
-            ->exists();
-        $hasWorkspaceMembershipHistory = DB::table('workspace_user')
-            ->where('user_id', $userId)
-            ->exists();
-        $hasBranchMembershipHistory = DB::table('branch_memberships')
-            ->where('user_id', $userId)
-            ->exists();
-        $ownsOrCreatedTenant = DB::table('tenants')
-            ->where(static function ($query) use ($userId): void {
-                $query->where('created_by', $userId)
-                    ->orWhere('personal_owner_id', $userId);
-            })
-            ->exists();
-
-        return ! $hasTenantMembershipHistory
-            && ! $hasWorkspaceMembershipHistory
-            && ! $hasBranchMembershipHistory
-            && ! $ownsOrCreatedTenant;
     }
 }
