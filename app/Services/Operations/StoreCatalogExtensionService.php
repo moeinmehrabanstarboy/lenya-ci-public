@@ -2248,8 +2248,14 @@ class StoreCatalogExtensionService
             $currency = strtoupper(trim((string) $data['currency']));
             $validFrom = isset($data['valid_from']) ? (string) $data['valid_from'] : null;
             $validUntil = isset($data['valid_until']) ? (string) $data['valid_until'] : null;
+            $sourceReference = isset($data['source_reference'])
+                ? trim((string) $data['source_reference'])
+                : null;
+            $sourceReference = $sourceReference === '' ? null : $sourceReference;
 
-            if ($name === '' || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+            if ($name === '' || mb_strlen($name) > 150
+                || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+                || ($sourceReference !== null && mb_strlen($sourceReference) > 100)
                 || ($validFrom !== null && $validUntil !== null && $validUntil < $validFrom)) {
                 throw ValidationException::withMessages(['price_list' => 'مشخصات فهرست قیمت معتبر نیست.']);
             }
@@ -2260,6 +2266,7 @@ class StoreCatalogExtensionService
             $hash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'name' => $name, 'currency' => $currency,
                 'branch_id' => $branchId, 'valid_from' => $validFrom, 'valid_until' => $validUntil,
+                'source_reference' => $sourceReference,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('operations_price_lists')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -2285,13 +2292,16 @@ class StoreCatalogExtensionService
             $id = (int) DB::table('operations_price_lists')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branchId, 'code' => $code, 'name' => $name,
+                'source_reference' => $sourceReference,
                 'currency' => $currency, 'idempotency_key' => $key, 'payload_hash' => $hash,
                 'valid_from' => $validFrom, 'valid_until' => $validUntil,
                 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
             ]);
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.created', 'operations_price_list', $id, [
-                'branch_id' => $branchId, 'currency' => $currency,
+                'branch_id' => $branchId,
+                'currency' => $currency,
+                'source_reference' => $sourceReference,
             ]);
 
             return $id;
