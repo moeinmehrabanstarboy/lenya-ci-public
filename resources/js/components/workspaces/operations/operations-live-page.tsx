@@ -1414,7 +1414,12 @@ export default function OperationsLivePage({
         afterSuccess?: () => void,
     ) => {
         const inventoryWrite = path.startsWith('/inventory/');
-        const allowed = canManage || (inventoryWrite && canManageInventory);
+        const cashRegisterWrite =
+            section === 'cash-register' && canManageFinancials;
+        const allowed =
+            canManage ||
+            (inventoryWrite && canManageInventory) ||
+            cashRegisterWrite;
         if (!allowed || processingRef.current) return;
 
         processingRef.current = true;
