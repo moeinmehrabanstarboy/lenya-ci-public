@@ -5171,6 +5171,113 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_print_service_report_aggregates_branch_output_and_promised_dates(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.print_copy_center');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $makeJob = function (
+            string $suffix,
+            string $colorMode,
+            int $pageCount,
+            int $copyCount,
+            ?string $promisedDate,
+        ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            $details = [
+                'print_product' => 'بروشور تبلیغاتی',
+                'paper_size' => 'A4',
+                'color_mode' => $colorMode,
+                'page_count' => $pageCount,
+                'copy_count' => $copyCount,
+            ];
+            if ($promisedDate !== null) {
+                $details['promised_date'] = $promisedDate;
+            }
+
+            return $service->create($workspace, $branch, $owner, [
+                'record_type' => 'print_job',
+                'title' => 'سفارش چاپ '.$suffix,
+                'idempotency_key' => 'industry-workflow.print-analytics-'.$suffix.'.0001',
+                'details' => $details,
+            ]);
+        };
+
+        $makeJob('OVERDUE', 'color', 10, 5, $today->copy()->subDay()->toDateString());
+        $makeJob('UPCOMING', 'mono', 4, 3, $today->copy()->addDays(5)->toDateString());
+        $makeJob('NO-DATE', 'mono', 8, 2, null);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر چاپ',
+            'code' => 'PRINTREPORT02',
+        ]);
+        $otherBranchJob = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'print_job',
+            'title' => 'سفارش عقب‌افتاده شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.print-analytics-other-branch.0001',
+            'details' => [
+                'print_product' => 'کاتالوگ',
+                'color_mode' => 'color',
+                'page_count' => 100,
+                'copy_count' => 100,
+                'promised_date' => $today->copy()->subDays(2)->toDateString(),
+            ],
+        ]);
+        $this->assertSame((int) $otherBranch->getKey(), (int) $otherBranchJob->branch_id);
+
+        DB::table('industry_workflow_items')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'linked_sales_order_id' => null,
+            'linked_product_id' => null,
+            'linked_supplier_party_id' => null,
+            'domain_key' => 'print_service',
+            'record_type' => 'print_job',
+            'reference' => 'PRINT-ANALYTICS-INVALID-001',
+            'title' => 'سفارش چاپ با داده قدیمی نامعتبر',
+            'status' => 'received',
+            'details' => json_encode([
+                'print_product' => 'سفارش قدیمی',
+                'color_mode' => 'color',
+                'page_count' => 'bad-page-count',
+                'copy_count' => 'bad-copy-count',
+                'promised_date' => 'not-a-date',
+            ], JSON_THROW_ON_ERROR),
+            'revision' => 1,
+            'created_by' => $owner->getKey(),
+            'updated_by' => $owner->getKey(),
+            'idempotency_key' => 'industry-workflow.print-analytics-invalid.0001',
+            'payload_hash' => hash('sha256', 'print-analytics-invalid'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['printAnalytics'];
+
+        $this->assertNotNull($analytics);
+        $this->assertSame(4, $analytics['totalJobs']);
+        $this->assertSame(1, $analytics['overdueJobs']);
+        $this->assertSame(1, $analytics['dueWithin7Days']);
+        $this->assertSame(1, $analytics['missingPromisedDate']);
+        $this->assertSame(1, $analytics['invalidPromisedDate']);
+        $this->assertSame(10, $analytics['copiesTotal']);
+        $this->assertSame(78, $analytics['pageImpressionsTotal']);
+        $this->assertSame(1, $analytics['invalidNumericCount']);
+
+        $this->assertSame([
+            'jobs' => 1,
+            'copies' => 5,
+            'pageImpressions' => 50,
+        ], $analytics['byColorMode']['color']);
+        $this->assertSame([
+            'jobs' => 2,
+            'copies' => 5,
+            'pageImpressions' => 28,
+        ], $analytics['byColorMode']['mono']);
+    }
+
     public function test_food_lot_links_to_workspace_store_product_and_redacts_it_without_operations_view(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.confectionery');
