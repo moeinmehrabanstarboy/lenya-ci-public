@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `a79d4497ca12e59d79526c90ca9fc960a282dd5f`
-- Current observed `development` HEAD: `4ffd957a49ca1873f77a627a5020426dab33e348`
+- Latest implementation commit before this checkpoint update: `d8a0fe63d7c8448fe8a4bb3fe0ce64645fc46a8a`
+- Current observed `development` HEAD: `59b61fcf7a35dbc86ad57e7b36f9bbbfa68faae8`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 93 / behind 254; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 98 / behind 257; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,7 +18,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 30% | Effective-dated Workspace FX policy, AP/AR export adapters, immutable bank period-close snapshots and AP/AR ageing aggregates with recorded base-currency snapshots implemented; cheque edge cases, ageing tests, translated report coverage and additional reconciliation workflows remain |
+| Financial platform | 32% | Effective-dated Workspace FX policy, AP/AR export adapters, immutable bank period-close snapshots, ledger-based cash-shift reconciliation, and AP/AR ageing valued at each document's original FX snapshot implemented; cheque regression coverage, expanded reporting and additional reconciliation workflows remain |
 | Commercial operations | 15% | Existing purchase/sales draft, price-list and inventory-reservation flows plus revisioned discount ceilings and two-level approval workflow reviewed; cash-shift closing now snapshots ledger-derived expected cash, counted cash, variance and reason; pricing/margin audit and concurrency coverage remain |
 | External integrations | 22% | Workspace integration health dashboard, source-referenced purchase/sales draft imports and warehouse mapping exports implemented; additional import/export resources and provider-backed delivery verification remain |
 | Platform management | 15% | Existing subscription/entitlement/storage systems inspected; platform-admin capacity metrics for subscriptions, Workspace memberships and tenant storage added; subscription lifecycle, account management and retention/archival reporting remain |
@@ -126,8 +126,8 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 ## Remaining implementation — next actions
 
-1. Financial: ageing summary is now in both AP and AR page data and UI. Continue with cheque clearing/return/partial settlement edge handling, multi-currency report reconciliation, reversal audit flows and report completeness.
-2. Commercial: ledger-based cash-shift close snapshots are now implemented for base-currency cash accounts. Continue with order approval gates, price/margin ceilings, inventory reservation under concurrency and sales/purchase/cash/ledger cross-checks.
+1. Financial: AP/AR ageing now values outstanding amounts at each document's immutable original exchange-rate snapshot. Existing cheque partial/multi-document settlement and reversal flows were source-reviewed; continue with reconciliation regression cases, multi-currency reports and financial report completeness.
+2. Commercial: ledger-based cash-shift close snapshots are implemented for base-currency cash accounts. Continue with order approval gates, price/margin ceilings, inventory reservation under concurrency and sales/purchase/cash/ledger cross-checks.
 3. Integrations: source-referenced order draft imports, warehouse mapping exports and Workspace integration health are implemented. Continue other import resources, email configuration/provider contracts and operational health integration with real runtime telemetry when available.
 4. Platform: expand plan/subscription lifecycle, organization-account summaries, tenant/workspace storage quota reporting and retention/archival policies.
 5. Once implementation is complete, execute the consolidated PHPUnit, migration, authorization/isolation, concurrency, API, frontend and defensive security test matrix and record real results.
@@ -237,7 +237,37 @@ Progress percentages are conservative implementation estimates, not test coverag
 - No PHPUnit/Pest, PHP lint, Pint, database migration, TypeScript, frontend build, browser, concurrency or security test has been executed for these new changes. The consolidated test phase remains deferred until the four mission domains are developed.
 - GitHub file reads and source-level review were performed. This runtime does not provide a checked-out project or local PHP/MySQL/Node runtime.
 - Required regression coverage for AP/AR ageing buckets, reversed-payment exclusion, foreign-currency base snapshots, branch/payroll isolation, cash expected-balance calculation, discrepancy-reason enforcement, account currency restriction and concurrent ledger writes remains pending for the final test stage.
-- Current feature HEAD before this checkpoint commit: `a79d4497ca12e59d79526c90ca9fc960a282dd5f`.
-- Current observed `development`: `4ffd957a49ca1873f77a627a5020426dab33e348`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Current compare against `development`: 93 commits ahead / 254 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Existing mission-branch history and all other assistant changes remain untouched; no rebase, merge, cherry-pick, PR, push to `development` or change to `main` was performed.
+- Current feature HEAD before this checkpoint commit: `d8a0fe63d7c8448fe8a4bb3fe0ce64645fc46a8a`.
+- Current observed `development`: `59b61fcf7a35dbc86ad57e7b36f9bbbfa68faae8`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current compare against `development`: 98 commits ahead / 257 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Existing mission-branch history and all other assistant changes remain untouched; no rebase, merge, cherry-pick, PR, push to `development` or change to `main` was performed.
 - Next implementation: finish financial cheque lifecycle/reversal edge cases and reporting gaps; then continue commercial stock/order concurrency, integration coverage, and platform lifecycle/retention. Run the entire end-stage test matrix only after implementation across all four domains is complete.
+
+
+## AP/AR ageing FX carrying-value correction — 2026-12-21
+
+- Source review of `payPayable` and `receiveReceivable` confirmed that payment `base_amount` records the bank/cash value at the settlement rate and can include realized FX gains/losses. It is not the carrying amount removed from the original AP/AR document.
+- Replaced the initial ageing query's subtraction of summed payment `base_amount` with a chunked, tenant/workspace-scoped traversal of outstanding documents. Local balances use current document settled amounts; foreign-currency base balances use the unpaid local amount multiplied through the immutable original document exchange-rate snapshot and the organization's currency precision/rounding policy.
+- Base-currency documents use their local remaining balance directly. Legacy foreign-currency rows without a valid positive `base_total` and exchange-rate snapshot remain visible in local currency and increment an explicit missing-base-snapshot warning; no current rate is fabricated.
+- This keeps realized payment FX differences out of the remaining document carrying value and preserves the original issue-date valuation.
+- Updated both AP and AR report descriptions to explain the historical-rate basis.
+
+### Files and commits
+
+- Updated `app/Services/Financial/FinancialDocumentService.php` — `ca25f7d2de72c9aa668b61192d11d6fe45156bcc`.
+- Updated `resources/js/pages/workspaces/financial-payables/index.tsx` — `4255d4663f787eece4d2c4f10f6b6adeef7970e8`.
+- Updated `resources/js/pages/workspaces/financial-receivables/index.tsx` — `d8a0fe63d7c8448fe8a4bb3fe0ce64645fc46a8a`.
+
+### Cheque lifecycle source review
+
+- Reviewed cheque registration, status transitions, one-/multi-document settlement, settlement reversal, allocation/reversal immutable tables, branch/payroll scope enforcement, same-currency allocation guards, cheque settlement account currency rules and audit/event records.
+- Existing code already restricts manual status transitions from bypassing the accounting settlement step; the transition table does not permit direct `cleared` status. No redundant rewrite was made.
+- Required final tests include repeated settlement and reversal, partial and multi-document allocation sums, same-branch/currency checks, payroll access isolation, re-settlement sequence increments, payment idempotency and rollback of all allocations when any payment fails.
+
+### Validation and current refs
+
+- No automated tests or local runtime validation were performed. The entire requested test matrix remains deferred until the four domains are developed.
+- Latest feature implementation HEAD before this checkpoint update: `d8a0fe63d7c8448fe8a4bb3fe0ce64645fc46a8a`.
+- Observed `development`: `59b61fcf7a35dbc86ad57e7b36f9bbbfa68faae8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature is 98 commits ahead / 257 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch has been changed; no rebase, merge, cherry-pick, or PR has been made.
+- Next: complete financial report and cheque reconciliation gaps, then continue commercial concurrency/pricing, integration adapters/recovery and platform subscription/retention lifecycle.
+
