@@ -4077,10 +4077,14 @@ final class WorkspaceIndustryWorkflowService
             ->where('branch_id', $branch->getKey())
             ->where('domain_key', 'sports_facility')
             ->where('record_type', 'attendance_entry')
-            ->where('details->booking_reference', $bookingReference)
             ->orderBy('id')
             ->lockForUpdate()
-            ->get(['status', 'details']);
+            ->get(['status', 'details'])
+            ->filter(static fn (IndustryWorkflowItem $entry): bool =>
+                Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
+                === Str::lower($bookingReference)
+            )
+            ->values();
 
         if ($entries->isEmpty()) {
             throw ValidationException::withMessages([
@@ -4107,9 +4111,12 @@ final class WorkspaceIndustryWorkflowService
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'sports_facility')
                 ->where('record_type', 'membership')
-                ->where('details->member_reference', $memberReference)
                 ->lockForUpdate()
-                ->first();
+                ->get(['status', 'details'])
+                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
+                    Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
+                    === Str::lower($memberReference)
+                );
 
             $membershipDetails = is_array($membership?->details) ? $membership->details : [];
             $membershipStart = isset($membershipDetails['start_date'])
@@ -4124,7 +4131,7 @@ final class WorkspaceIndustryWorkflowService
                 || $attendanceDate === null
                 || $attendanceDate !== $bookingDate
                 || ! $membership
-                || $membership->status !== 'active'
+                || ! in_array($membership->status, ['active', 'expired'], true)
                 || $membershipStart === null
                 || $membershipEnd === null
                 || $attendanceDate < $membershipStart
