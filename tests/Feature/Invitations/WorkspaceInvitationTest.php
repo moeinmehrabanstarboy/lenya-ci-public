@@ -480,6 +480,40 @@ class WorkspaceInvitationTest extends TestCase
         ]);
     }
 
+    public function test_disabled_existing_account_cannot_be_invited_to_a_workspace(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $disabledUser = User::factory()->create([
+            'email' => 'already.disabled@example.com',
+            'disabled_at' => now(),
+        ]);
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                $disabledUser->email,
+                'member',
+            );
+            $this->fail('An existing disabled account must not receive a Workspace invitation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('email', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => $disabledUser->email,
+        ]);
+        $this->assertSame(0, DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $disabledUser->getKey())
+            ->count());
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
