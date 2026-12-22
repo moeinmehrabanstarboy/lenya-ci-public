@@ -1357,3 +1357,41 @@ Continue the direct-service and route audit on `feature/lenya-identity-access-go
 ### Next exact action
 
 Continue the account, membership and invitation route/service audit on `feature/lenya-identity-access-governance-v2` only. Keep `development` and `main` untouched; no merge, rebase, cherry-pick or PR merge without separate explicit authorization.
+
+
+---
+
+## CI parse failure remediation — invitation delegation regression — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before checkpoint update: `a9cdb81760799f1ac15a83b0d420e00a507dbf18`.
+- Latest observed `origin/development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 396 ahead / 151 behind `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No branch integration or protected-branch write occurred.
+
+### CI finding and correction
+
+- The completed SQLite and MySQL workflows for feature commit `c91df271d3c181d234074658930f12d91fea0660` both stopped before test execution because PHPUnit could not load `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`.
+- Exact diagnostic from both CI logs: `syntax error, unexpected token "\\"`, file line 218. The new invitation-delegation test contained doubled leading namespace separators on the `Str::uuid()` and caught `AuthorizationException` references.
+- Corrected both references to valid single-leading fully-qualified PHP names in commit `a9cdb81760799f1ac15a83b0d420e00a507dbf18`.
+- Re-fetched the five affected files (Workspace membership lifecycle test, Workspace roles test, ManageWorkspaceMembers, CreateWorkspaceInvitation and WorkspacePermission) and checked for doubled namespace sequences and incomplete method declarations. None were found in that reviewed set.
+
+### Current validation
+
+- New CI for feature HEAD `a9cdb81760799f1ac15a83b0d420e00a507dbf18`:
+  - `tests` run `50963817611`: in progress.
+  - `operations-mysql` run `50963817567`: queued.
+  - `security-audit` run `50963817561`: in progress.
+- The earlier failed SQLite/MySQL runs did not execute PHPUnit assertions; migration/boot preparation ran before the parse error, but no application test pass is claimed.
+- Composer audit remains a known separate blocker from the earlier run: Fortify `v1.44.0` and CommonMark `v2.10.11` advisories, plus abandoned packages. Composer is unavailable locally; the lockfile has not been manually edited.
+- No local PHP lint, Pint, PHPStan, TypeScript, frontend build, browser/accessibility review or runtime route-list reconciliation has been performed.
+
+### Remaining
+
+1. Read the latest SQLite, MySQL and security job results when complete; fix any real assertion or runtime failures exposed after PHPUnit discovery.
+2. Resolve vulnerable dependencies through a Composer-generated lockfile update on an environment with Composer; rerun the security audit.
+3. Continue route/service review and complete the consolidated backend, migration, concurrency, static, frontend and accessibility validation.
+
+### Next exact action
+
+Continue on `feature/lenya-identity-access-governance-v2` only. Do not merge, rebase, cherry-pick, create/merge a PR or write to `development` or `main`.
