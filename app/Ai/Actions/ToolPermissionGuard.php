@@ -39,7 +39,8 @@ final class ToolPermissionGuard
             || $workspaceId < 1
             || (int) $workspace->tenant_id !== $tenantId
             || $this->currentTenant->id() !== $tenantId
-            || $this->currentWorkspace->id() !== $workspaceId) {
+            || $this->currentWorkspace->id() !== $workspaceId
+            || ! $this->workspaceIsAvailable($tenantId, $workspaceId)) {
             throw new AuthorizationException('The active tenant or workspace context is invalid.');
         }
 
@@ -56,10 +57,6 @@ final class ToolPermissionGuard
 
         if (! $accountIsEnabled || ! $tenantMembershipExists) {
             throw new AuthorizationException('An enabled account with active Tenant membership is required.');
-        }
-
-        if (! $tenantMembershipExists) {
-            throw new AuthorizationException('An active tenant membership is required.');
         }
 
         $membership = $workspace->users()
@@ -91,6 +88,15 @@ final class ToolPermissionGuard
                 throw new AuthorizationException('The user does not have the required permission for this tool.');
             }
         }
+    }
+
+    private function workspaceIsAvailable(int $tenantId, int $workspaceId): bool
+    {
+        return DB::table('workspaces')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $workspaceId)
+            ->whereNull('archived_at')
+            ->exists();
     }
 
     /**
