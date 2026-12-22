@@ -1,10 +1,14 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, CheckCircle2, CreditCard, RefreshCw } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/money-input';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -85,6 +89,7 @@ const statusLabel: Record<string, string> = {
 
 export default function FinancialPayablesPage() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const [rates, setRates] = useState<Record<number, string>>({});
     const [amounts, setAmounts] = useState<Record<number, string>>({});
     const [accounts, setAccounts] = useState<Record<number, string>>({});
@@ -95,9 +100,140 @@ export default function FinancialPayablesPage() {
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
+    const [paymentErrors, setPaymentErrors] = useState<
+        Record<number, Record<string, string>>
+    >({});
+    const [postingErrors, setPostingErrors] = useState<
+        Record<number, Record<string, string>>
+    >({});
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const validationValues = useMemo(() => {
+        const values: Record<string, unknown> = {};
+        props.payables.forEach((item) => {
+            values[`post.${item.id}.exchange_rate`] =
+                rates[item.id] ??
+                (item.currency === props.policy.currency ? '1' : '');
+            values[`payment.${item.id}.amount`] =
+                amounts[item.id] ?? item.remaining;
+            values[`payment.${item.id}.financial_account_id`] =
+                accounts[item.id] ?? '';
+            values[`payment.${item.id}.exchange_rate`] =
+                paymentRates[item.id] ?? '';
+            values[`payment.${item.id}.note`] = notes[item.id] ?? '';
+        });
+        return values;
+    }, [
+        props.payables,
+        props.policy.currency,
+        rates,
+        amounts,
+        accounts,
+        paymentRates,
+        notes,
+    ]);
+    const validationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, unknown>> = {};
+        props.payables.forEach((item) => {
+            schema[`post.${item.id}.exchange_rate`] = {
+                label: translate(locale, 'financialPayment.field.exchangeRate'),
+                type: 'number',
+                required: item.currency !== props.policy.currency,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[`payment.${item.id}.amount`] = {
+                label: translate(locale, 'financialPayment.field.amount'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                max: Number(item.remaining),
+                decimalPlaces: 4,
+            };
+            schema[`payment.${item.id}.financial_account_id`] = {
+                label: translate(locale, 'financialPayment.field.account'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`payment.${item.id}.exchange_rate`] = {
+                label: translate(locale, 'financialPayment.field.exchangeRate'),
+                type: 'number',
+                required: item.currency !== props.policy.currency,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[`payment.${item.id}.note`] = {
+                label: translate(locale, 'financialPayment.field.note'),
+                maxLength: 255,
+            };
+        });
+        return schema;
+    }, [props.payables, props.policy.currency, locale]);
+    const validation = useSmartFormValidation(
+        validationValues,
+        validationSchema,
+        locale,
+    );
+
+    function validationKey(item: Payable, section: 'post' | 'payment', field: string): string {
+        return `${section}.${item.id}.${field}`;
+    }
+
+    function paymentFieldError(item: Payable, field: string): string | undefined {
+        return (
+            paymentErrors[item.id]?.[field] ??
+            validation.errors[validationKey(item, 'payment', field)]
+        );
+    }
+
+    function postingFieldError(item: Payable, field: string): string | undefined {
+        return (
+            postingErrors[item.id]?.[field] ??
+            validation.errors[validationKey(item, 'post', field)]
+        );
+    }
+
+    function clearPaymentFieldError(item: Payable, field: string): void {
+        validation.clearFieldError(validationKey(item, 'payment', field));
+        setPaymentErrors((current) => {
+            const itemErrors = { ...(current[item.id] ?? {}) };
+            delete itemErrors[field];
+            return { ...current, [item.id]: itemErrors };
+        });
+    }
+
+    function clearPostingFieldError(item: Payable, field: string): void {
+        validation.clearFieldError(validationKey(item, 'post', field));
+        setPostingErrors((current) => {
+            const itemErrors = { ...(current[item.id] ?? {}) };
+            delete itemErrors[field];
+            return { ...current, [item.id]: itemErrors };
+        });
+    }
+
+    function focusPayableField(
+        item: Payable,
+        section: 'post' | 'payment',
+        field: string,
+    ): void {
+        window.requestAnimationFrame(() => {
+            document.getElementById(
+                `payable-${item.id}-${section}-${field}`,
+            )?.focus();
+        });
+    }
 
     function postDocument(item: Payable) {
+        if (busy !== null) return;
+
+        const rateField = validationKey(item, 'post', 'exchange_rate');
+        if (!validation.validateField(rateField)) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            focusPayableField(item, 'post', 'exchange_rate');
+            return;
+        }
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -112,12 +248,22 @@ export default function FinancialPayablesPage() {
             },
             {
                 preserveScroll: true,
-                onSuccess: () =>
-                    setNotice('سند ' + item.number + ' در دفترکل ثبت شد.'),
-                onError: () =>
+                onSuccess: () => {
+                    setNotice('سند ' + item.number + ' در دفترکل ثبت شد.');
+                    clearPostingFieldError(item, 'exchange_rate');
+                },
+                onError: (serverErrors) => {
+                    setPostingErrors((current) => ({
+                        ...current,
+                        [item.id]: serverErrors as Record<string, string>,
+                    }));
                     setNotice(
                         'ثبت سند انجام نشد؛ نرخ ارز و مجوز مالی را بررسی کنید.',
-                    ),
+                    );
+                    if ((serverErrors as Record<string, string>).exchange_rate) {
+                        focusPayableField(item, 'post', 'exchange_rate');
+                    }
+                },
                 onFinish: () => setBusy(null),
             },
         );
@@ -149,8 +295,30 @@ export default function FinancialPayablesPage() {
         const amount = amounts[item.id] ?? item.remaining;
         const exchangeRate = paymentRates[item.id] ?? '';
         const note = notes[item.id] ?? '';
-        if (!accountId || !amount || busy !== null) {
-            setNotice('مبلغ و حساب پرداخت را انتخاب کنید.');
+        if (busy !== null) return;
+
+        const fields = [
+            'amount',
+            'financial_account_id',
+            'exchange_rate',
+            'note',
+        ];
+        const isValid = fields
+            .map((field) =>
+                validation.validateField(
+                    validationKey(item, 'payment', field),
+                ),
+            )
+            .every(Boolean);
+
+        if (!isValid) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            const firstInvalid = fields.find((field) =>
+                paymentFieldError(item, field),
+            );
+            if (firstInvalid) {
+                focusPayableField(item, 'payment', firstInvalid);
+            }
             return;
         }
 
@@ -237,6 +405,16 @@ export default function FinancialPayablesPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete paymentAttempts.current[item.id];
+                    setPaymentErrors((current) => {
+                        const next = { ...current };
+                        delete next[item.id];
+                        return next;
+                    });
+                    fields.forEach((field) =>
+                        validation.clearFieldError(
+                            validationKey(item, 'payment', field),
+                        ),
+                    );
                     if (typeof window !== 'undefined') {
                         try {
                             window.sessionStorage.removeItem(sessionKey);
@@ -246,10 +424,22 @@ export default function FinancialPayablesPage() {
                     }
                     setNotice('پرداخت بدهی ' + item.number + ' ثبت شد.');
                 },
-                onError: () =>
+                onError: (serverErrors) => {
+                    setPaymentErrors((current) => ({
+                        ...current,
+                        [item.id]: serverErrors as Record<string, string>,
+                    }));
                     setNotice(
                         'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
-                    ),
+                    );
+                    const firstInvalid = fields.find(
+                        (field) =>
+                            (serverErrors as Record<string, string>)[field],
+                    );
+                    if (firstInvalid) {
+                        focusPayableField(item, 'payment', firstInvalid);
+                    }
+                },
                 onFinish: () => setBusy(null),
             },
         );
