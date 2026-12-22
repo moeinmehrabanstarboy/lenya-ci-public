@@ -1395,3 +1395,65 @@ Continue the account, membership and invitation route/service audit on `feature/
 ### Next exact action
 
 Continue on `feature/lenya-identity-access-governance-v2` only. Do not merge, rebase, cherry-pick, create/merge a PR or write to `development` or `main`.
+
+
+---
+
+## Invitation ownership boundary and locked custom-role grant resolution — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `487fc94b3cf07f8b720e1d3166751a0691114369`.
+- Latest observed `origin/development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 413 commits ahead / 151 behind; merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No merge, rebase, cherry-pick, PR action or protected-branch write occurred.
+
+### Delivered
+
+- `CreateWorkspaceInvitation` explicitly rejects the built-in `owner` role. Ownership transfer remains a separate flow that requires current-password confirmation and the dedicated ownership-transfer protocol.
+- `AcceptWorkspaceInvitation` independently rejects owner-role invitations, including legacy rows that may have been created before the issuance guard.
+- Acceptance now locks and revalidates the original inviter's persisted User record, active Tenant membership and active Workspace membership. Disabled, deleted, suspended or no-longer-authorized inviters cannot use an old pending invitation to grant access.
+- The inviter must still be a current Workspace owner or admin. A current admin cannot invite another admin, and any custom role is rechecked against the inviter's current effective built-in grants at acceptance.
+- Custom-role permissions used for delegation are now read directly from the same row selected with `lockForUpdate`. A new `WorkspacePermission::permissionsFromLockedCustomRole` helper filters stored JSON against the assignable catalog. This avoids a second non-locking read that could observe an older repeatable-read snapshot after the role row was locked.
+- Applied locked-row grant resolution consistently to member add/reactivation, invitation issuance and invitation acceptance.
+- Updated all three legacy elevated-role delegation regressions to mock the locked-record resolver rather than the regular custom-role lookup.
+
+### Regression coverage added
+
+- New tests reject direct invitation issuance of the `owner` role.
+- New tests reject acceptance of a legacy owner-role invitation.
+- New tests reject acceptance after the original inviter account is disabled.
+- New tests simulate a legacy custom role whose grants exceed the inviter's current admin ceiling and verify acceptance creates neither Tenant nor Workspace membership.
+- Added a Unit test proving that permissions resolved from a locked custom-role row are filtered to the curated assignable catalog.
+- These tests are source-added only; no assertion result is claimed yet.
+
+### Files changed in this continuation
+
+- `app/Support/Workspaces/WorkspacePermission.php`
+- `app/Services/Workspaces/ManageWorkspaceMembers.php`
+- `app/Services/Invitations/CreateWorkspaceInvitation.php`
+- `app/Services/Invitations/AcceptWorkspaceInvitation.php`
+- `tests/Feature/Workspaces/WorkspaceRolesTest.php`
+- `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`
+- `tests/Feature/Invitations/WorkspaceInvitationTest.php`
+- `tests/Unit/Workspaces/WorkspacePermissionTest.php`
+- This checkpoint, the security route matrix and the development checkpoint.
+
+### Validation status
+
+- Re-fetched all modified services and tests. The reviewed set has no doubled namespace separators or incomplete method declarations; each new Mockery reference has exactly one leading namespace separator.
+- Current CI for feature HEAD `487fc94b3cf07f8b720e1d3166751a0691114369`:
+  - `tests` run `50965403918`, `quality` job `157338392589`: in progress.
+  - `operations-mysql` run `50965404032`, `mysql` job `157337846228`: in progress.
+  - `security-audit` run `50965403938`, job `157337713595`: failed at Composer dependency audit.
+- Security audit still reports Fortify `v1.44.0` (`PKSA-z1cq-bhzt-f8td`, patched from `1.45.0`) and CommonMark `v2.10.11` (`PKSA-pfdn-kcbw-n4m7`, patched from `2.11.1`), plus three abandoned packages. Composer is unavailable in the current editing environment; `composer.lock` has not been manually modified.
+- No PHPUnit, MySQL concurrency, PHP lint, Pint, PHPStan, TypeScript, frontend build, runtime route-list, browser/accessibility or full security pass is claimed.
+
+### Remaining
+
+1. Inspect the active PHPUnit and MySQL job results; repair any assertion/runtime failures found after suite discovery.
+2. Resolve the Composer dependency audit using a real Composer-generated lockfile update.
+3. Continue direct-service and route audit; reconcile the local runtime route list and complete consolidated tests, deadlock/concurrency, static, frontend, accessibility and security checks.
+
+### Next exact action
+
+Continue exclusively on `feature/lenya-identity-access-governance-v2`. Keep `development` and `main` untouched; no merge, rebase, cherry-pick, PR creation or PR merge is authorized.
