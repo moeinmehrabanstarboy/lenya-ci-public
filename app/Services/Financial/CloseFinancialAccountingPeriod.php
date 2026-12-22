@@ -1,0 +1,314 @@
+<?php
+
+namespace App\Services\Financial;
+
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class CloseFinancialAccountingPeriod
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
+    ) {}
+
+    public function pageData(Workspace $workspace, User $actor): array
+    {
+        $tenant = $this->currentTenant->require();
+        $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
+
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone', 'currency']);
+
+        abort_unless($organization, 404);
+
+        $closures = DB::table('financial_accounting_period_closures as periods')
+            ->leftJoin('users as actors', 'actors.id', '=', 'periods.closed_by')
+            ->where('periods.tenant_id', $tenant->getKey())
+            ->where('periods.workspace_id', $workspace->getKey())
+            ->orderByDesc('periods.period_end')
+            ->orderByDesc('periods.id')
+            ->limit(100)
+            ->get([
+                'periods.id',
+                'periods.period_start',
+                'periods.period_end',
+                'periods.currency_totals',
+                'periods.entry_count',
+                'periods.line_count',
+                'periods.snapshot_hash',
+                'periods.closed_at',
+                'actors.name as closed_by_name',
+            ])
+            ->map(static fn (object $row): array => [
+                'id' => (int) $row->id,
+                'periodStart' => (string) $row->period_start,
+                'periodEnd' => (string) $row->period_end,
+                'currencyTotals' => is_array($row->currency_totals)
+                    ? $row->currency_totals
+                    : (json_decode((string) $row->currency_totals, true) ?: []),
+                'entryCount' => (int) $row->entry_count,
+                'lineCount' => (int) $row->line_count,
+                'snapshotHash' => (string) $row->snapshot_hash,
+                'closedAt' => (string) $row->closed_at,
+                'closedByName' => $row->closed_by_name,
+            ])
+            ->all();
+
+        $canManage = $branchScope === null
+            && $this->authorization->canManage($workspace, $tenant, $actor);
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+                'currency' => strtoupper((string) $organization->currency),
+                'timezone' => (string) $organization->timezone,
+            ],
+            'canManage' => $canManage,
+            'closures' => $closures,
+        ];
+    }
+
+    public function execute(Workspace $workspace, User $actor, array $data): int
+    {
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManageWorkspaceWide($lockedWorkspace, $tenant, $actor);
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['timezone', 'currency']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages([
+                    'workspace' => 'تنظیمات سازمان برای بستن دوره حسابداری یافت نشد.',
+                ]);
+            }
+
+            $timezone = (string) ($organization->timezone ?: config('app.timezone', 'UTC'));
+            $periodStart = $this->date($data['period_start'] ?? null, $timezone, 'period_start');
+            $periodEnd = $this->date($data['period_end'] ?? null, $timezone, 'period_end');
+
+            if ($periodStart > $periodEnd) {
+                throw ValidationException::withMessages([
+                    'period_end' => 'تاریخ پایان دوره نمی‌تواند پیش از تاریخ شروع باشد.',
+                ]);
+            }
+
+            $rawKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $rawKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای بستن دوره معتبر نیست.',
+                ]);
+            }
+
+            $idempotencyKey = hash('sha256', $rawKey);
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => (int) $actor->getKey(),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('financial_accounting_period_closures')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'payload_hash']);
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای بستن دوره دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $overlap = DB::table('financial_accounting_period_closures')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereDate('period_start', '<=', $periodEnd)
+                ->whereDate('period_end', '>=', $periodStart)
+                ->exists();
+
+            if ($overlap) {
+                throw ValidationException::withMessages([
+                    'period_start' => 'بازه انتخاب‌شده با یک دوره حسابداری بسته‌شده هم‌پوشانی دارد.',
+                ]);
+            }
+
+            $fromUtc = CarbonImmutable::createFromFormat('!Y-m-d', $periodStart, $timezone)
+                ->startOfDay()->utc()->toDateTimeString();
+            $toExclusiveUtc = CarbonImmutable::createFromFormat('!Y-m-d', $periodEnd, $timezone)
+                ->addDay()->startOfDay()->utc()->toDateTimeString();
+
+            $invalidEntry = DB::table('ledger_entries as entries')
+                ->leftJoin('ledger_lines as lines', function ($join): void {
+                    $join->on('lines.tenant_id', '=', 'entries.tenant_id')
+                        ->on('lines.workspace_id', '=', 'entries.workspace_id')
+                        ->on('lines.ledger_entry_id', '=', 'entries.id');
+                })
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $lockedWorkspace->getKey())
+                ->where('entries.occurred_at', '>=', $fromUtc)
+                ->where('entries.occurred_at', '<', $toExclusiveUtc)
+                ->groupBy('entries.id')
+                ->havingRaw('COUNT(lines.id) < 2')
+                ->orHavingRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) <> SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END)")
+                ->orHavingRaw("SUM(CASE WHEN lines.amount <= 0 OR lines.side NOT IN ('debit', 'credit') THEN 1 ELSE 0 END) > 0")
+                ->exists();
+
+            if ($invalidEntry) {
+                throw ValidationException::withMessages([
+                    'period_end' => 'دوره شامل ثبت دفترکل ناقص یا نامتوازن است و تا اصلاح آن قابل بستن نیست.',
+                ]);
+            }
+
+            $currencyTotals = DB::table('ledger_entries as entries')
+                ->join('ledger_lines as lines', function ($join): void {
+                    $join->on('lines.tenant_id', '=', 'entries.tenant_id')
+                        ->on('lines.workspace_id', '=', 'entries.workspace_id')
+                        ->on('lines.ledger_entry_id', '=', 'entries.id');
+                })
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $lockedWorkspace->getKey())
+                ->where('entries.occurred_at', '>=', $fromUtc)
+                ->where('entries.occurred_at', '<', $toExclusiveUtc)
+                ->groupBy('entries.currency')
+                ->orderBy('entries.currency')
+                ->get([
+                    'entries.currency',
+                    DB::raw('COUNT(DISTINCT entries.id) AS entry_count'),
+                    DB::raw('COUNT(lines.id) AS line_count'),
+                    DB::raw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) AS debit_total"),
+                    DB::raw("SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END) AS credit_total"),
+                ])
+                ->map(static fn (object $row): array => [
+                    'currency' => strtoupper((string) $row->currency),
+                    'entry_count' => (int) $row->entry_count,
+                    'line_count' => (int) $row->line_count,
+                    'debit_total' => number_format((float) $row->debit_total, 4, '.', ''),
+                    'credit_total' => number_format((float) $row->credit_total, 4, '.', ''),
+                ])
+                ->values()
+                ->all();
+
+            $entryCount = (int) DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('occurred_at', '>=', $fromUtc)
+                ->where('occurred_at', '<', $toExclusiveUtc)
+                ->count();
+
+            $lineCount = array_sum(array_column($currencyTotals, 'line_count'));
+            $summedEntryCount = array_sum(array_column($currencyTotals, 'entry_count'));
+
+            if ($entryCount !== $summedEntryCount) {
+                throw ValidationException::withMessages([
+                    'period_end' => 'تعداد ثبت‌های دفترکل با خطوط قابل تطبیق نیست؛ بستن دوره متوقف شد.',
+                ]);
+            }
+
+            foreach ($currencyTotals as $totals) {
+                if (bccomp($totals['debit_total'], $totals['credit_total'], 4) !== 0) {
+                    throw ValidationException::withMessages([
+                        'period_end' => 'جمع بدهکار و بستانکار دوره در تمام ارزها باید برابر باشد.',
+                    ]);
+                }
+            }
+
+            $snapshot = [
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $lockedWorkspace->getKey(),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'entry_count' => $entryCount,
+                'line_count' => $lineCount,
+                'currency_totals' => $currencyTotals,
+            ];
+            $encodedSnapshot = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            $snapshotHash = hash('sha256', $encodedSnapshot);
+            $closedAt = now();
+
+            $closureId = (int) DB::table('financial_accounting_period_closures')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'currency_totals' => json_encode($currencyTotals, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'entry_count' => $entryCount,
+                'line_count' => $lineCount,
+                'snapshot_hash' => $snapshotHash,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'closed_by' => $actor->getKey(),
+                'closed_at' => $closedAt,
+                'created_at' => $closedAt,
+                'updated_at' => $closedAt,
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'financial.accounting_period.closed',
+                $closureId,
+                [
+                    'period_start' => $periodStart,
+                    'period_end' => $periodEnd,
+                    'entry_count' => $entryCount,
+                    'line_count' => $lineCount,
+                    'currency_count' => count($currencyTotals),
+                    'snapshot_hash' => $snapshotHash,
+                ],
+            );
+
+            return $closureId;
+        }, 3);
+    }
+
+    private function date(mixed $value, string $timezone, string $field): string
+    {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ باید با قالب YYYY-MM-DD وارد شود.',
+            ]);
+        }
+
+        try {
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value, $timezone);
+        } catch (\Throwable) {
+            $date = null;
+        }
+
+        if (! $date || $date->format('Y-m-d') !== $value) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ انتخاب‌شده معتبر نیست.',
+            ]);
+        }
+
+        return $date->toDateString();
+    }
+}
