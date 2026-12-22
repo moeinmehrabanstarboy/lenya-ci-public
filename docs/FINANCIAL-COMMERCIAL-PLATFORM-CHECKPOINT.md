@@ -1,14 +1,14 @@
 # Financial, Commercial, Integrations and Platform — Development Checkpoint
 
-- Updated: 2026-12-21
+- Updated: 2026-12-22
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `39b788abc09fd9f1616b8e8b79c0dbc6d89a7fec`
-- Current observed `development` HEAD: `c6c9c38bf502998fc86063fce16d12005a1c0ac6`
+- Latest implementation commit before this checkpoint update: `2e76946e916d083e47b7c3b9fbd07bd3b125d222`
+- Current observed `development` HEAD: `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 201 / behind 335; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 229 / behind 353; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,7 +20,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 |---|---:|---|
 | Financial platform | 43% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
 | Commercial operations | 26% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item change audit with currency-specific precision and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
-| External integrations | 28% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, source-referenced order draft imports, operational export adapters (including base-currency ledger FX snapshots), and hospitality/marketplace provider contracts documented; no live OTA/Channel Manager or marketplace provider is connected, grouped multi-line order import and provider-backed verification remain |
+| External integrations | 31% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports and export adapters exist; SMS uncertain outcomes are quarantined by default, provider idempotency is an explicit opt-in capability, and an audited Workspace workflow resolves reviewed SMS outcomes. No live OTA/Channel Manager or marketplace provider is connected; grouped order import and provider-backed verification remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
@@ -776,8 +776,65 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 - Source review confirmed the precision check occurs after the active price list is locked and before the product/item mutation. Currency-specific normalization is compared against the original value and mismatch is rejected. No runtime test, PHP lint or currency-specific feature test was executed; add those to the final consolidated test stage.
 - Required tests: IRR/JPY zero-decimal exact acceptance and fractional rejection; USD/EUR two-decimal exact acceptance and third-decimal rejection; supported three-decimal currencies; no-op update produces no row timestamp/audit change; real change records old/new price; branch-only users cannot modify another branch's list.
-- Latest feature HEAD before this checkpoint update: `39b788abc09fd9f1616b8e8b79c0dbc6d89a7fec`.
-- Current observed `development`: `c6c9c38bf502998fc86063fce16d12005a1c0ac6`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 201 commits ahead / 335 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR has been performed; protected branches remain untouched.
+- Latest feature HEAD before this checkpoint update: `2e76946e916d083e47b7c3b9fbd07bd3b125d222`.
+- Current observed `development`: `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 229 commits ahead / 353 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR has been performed; protected branches remain untouched.
 - Next: continue financial multi-branch/reconciliation authorization and integration-provider lifecycle audits; then complete remaining platform retention/account lifecycle work before the final test matrix.
+
+
+
+## SMS uncertain-outcome protection and audited manual reconciliation — 2026-12-22
+
+### Provider outcome and retry policy
+
+- Extended `SmsProviderException` with an explicit `outcomeUnknown` classification. The generic HTTP adapter marks network disconnects, HTTP 408/425 and 5xx as potentially accepted by the Provider; HTTP 429 remains an explicit rate-limit refusal eligible for controlled retry.
+- Added `SMS_PROVIDER_IDEMPOTENCY_SUPPORTED=false` to the default service configuration and `.env.example`. A stable request header alone is not treated as proof that the Provider honours idempotency. The flag may only be enabled after official provider-contract review and Sandbox evidence that repeated/concurrent create requests with the same key produce one external message for the full retry/unique-job window.
+- `SmsService::deliver` now moves uncertain outcomes to `unknown` when Provider idempotency is not declared, records an audit event and returns without throwing a queue retry. A successful HTTP response that lacks a durable Provider message ID is also quarantined even when idempotency is enabled, because delivery callbacks could not be correlated.
+- Stale `queued` messages remain safe to dispatch because they have not crossed the Provider boundary. Stale `sending`/`retrying` messages are only requeued when the capability flag is explicitly enabled; otherwise they move to `unknown` after a second locked stale-window check. The recovery command's structured result was corrected to return `?array` rather than `?int`.
+- Webhook behavior is unchanged: outbound Webhooks remain at-least-once and carry a stable Idempotency-Key for receiver-side deduplication. This is not conflated with SMS provider guarantees.
+
+### Visibility and manual resolution
+
+- Added `unknown_outcome` counters to Workspace Integration Health, the SMS summary and delivery-by-category analytics. The health page clearly labels the Idempotency flag as an owner-declared configuration, not independent Provider verification.
+- Added a dedicated `unknown` status label and an inline result-resolution form to the Workspace SMS page.
+- Added an audited `PATCH /workspaces/{workspace}/sms/messages/{message}/outcome` action, protected by the existing Tenant/Workspace membership, `operations.manage` and Workspace-wide-access checks. It accepts only `sent`, `delivered` or `failed`, requires a 10–500 character reason, requires a Provider message ID for sent/delivered, and rejects IDs already attached to another message.
+- Manual resolution updates the existing message and Audit Event only; it never dispatches an SMS Job. The provider identifier is retained on the message for any later signed DLR; a known DLR can also transition an `unknown` message. A missing external ID still requires a human to inspect the Provider console and supply the correct reference.
+- The SMS Provider contract document now describes the default-off capability flag, ambiguous HTTP/network outcomes, the manual-review path and the distinction between SMS and Webhook retry semantics.
+
+### Tests added (not executed)
+
+- `tests/Feature/Integrations/SmsConsentDeliveryTest.php`: ambiguous provider response is quarantined when idempotency is not confirmed; explicit idempotency enables retry; successful response without Provider message ID goes to manual review; DLR can resolve an unknown message; Workspace owner can manually resolve an unknown message without resending.
+- `tests/Feature/Integrations/CustomerIntegrationFailureStateTest.php`: the existing stale-worker recovery case explicitly enables Provider idempotency for safe retries; a new case asserts stale sending/retrying rows are quarantined while fresh workers are untouched.
+- `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php`: asserts unknown SMS outcomes and the default-off idempotency flag are reported.
+- No PHPUnit/Pest, PHP lint, migration, TypeScript, frontend build, browser, live Provider or Sandbox test has been executed. These source additions are queued for the final consolidated test phase.
+
+### Main files and commits in this continuation
+
+- `app/Services/Integrations/SmsProviderException.php` — `e50f8472acf40b89b4071b1f7e85b86a4e35de4c`.
+- `app/Services/Integrations/HttpSmsProvider.php` — `5fccfed9d3e9f4f9186cfed72ca386d0682d314a`.
+- `config/services.php` — `e4447a272ad23c4c7a8b904cdc785713c6861812`.
+- `.env.example` — `3e420b64c3b26ce95de14dbd919c27afc3651738`.
+- `app/Services/Integrations/SmsService.php` — `c86b3dd18694db9e167bec6594b904e984057872`, `5c5420d357e7f48db9c189827109a34c866fa0d2`, `734fbc787f2948c565c25837fda5139b51aefecb`, `d07e3d2671cbf2e7b60c09476a5f99544368a127`, `fabe2b82407ddef63b3c0d08f095aeff9d281dba`, `37fa8bafc25b8f61b3f08050295ef343906478a6`.
+- `app/Console/Commands/RecoverStuckCustomerIntegrations.php` — `8e37871b1c3abdcbe42287057894e84003843bbc`, `2e76946e916d083e47b7c3b9fbd07bd3b125d222`.
+- `app/Services/Integrations/WorkspaceIntegrationHealthService.php` — `e8428fa4a22812358a5c7d4f99dbb535e8f223dc`.
+- `resources/js/pages/workspaces/integrations/health.tsx` — `b9700000f0eb6cceb10a8a559f5cd8107ebd22af`.
+- `resources/js/pages/workspaces/sms/index.tsx` — `2bde6cddbb40313f1b3d0bfb05af8ae1ce17bddf`, `b3c1f35e542683f7d8c9c4c585ff2097ee775df4`, `bcce8ae3376fa7d81ec5f614679f6566135eb34a`.
+- `app/Http/Controllers/Workspaces/SmsController.php` — `21ac05bd59c0fa0a5a117f2b3a7efc2db8dcebfc`.
+- `routes/sms.php` — `39744a63470d898ee9c876ba8c068f182529c2a7`.
+- `docs/integrations/sms-provider-contract.md` — `8630126a4315a26229f364f2134faae5252c94c4`, `065c1df94d7ab6e84159df6e08c79881c8100be2`.
+- Tests: `f78964c9e92d37f5dfcec3b3ddf224a74287e06d`, `b32a0d29984bf415a7b9232b2a0b181e164b8300`, `6995b932a0ad4d09c2b1791c4b227302a3f0ea8e`, `3157177f0c54bc117fbf8b69bfd0a60aada7eed2`, `1dd30481e316e256a3a231007261c951cfbe2d67`, `31a7fcd2fefc1e69892915fe70ad92c728e180b4`.
+
+### Remaining integration work
+
+- `SMS_PROVIDER_IDEMPOTENCY_SUPPORTED` remains false until a concrete Provider is selected and its contract/Sandbox proves the behavior. No live Provider credentials or end-to-end delivery verification are available.
+- An uncertain send whose Provider response and message ID are both lost cannot be automatically correlated to a DLR. The manual reconciliation form is the safe fallback; provider-specific status lookup adapters remain unimplemented.
+- Email remains configuration-only until a real transport is configured and a controlled delivery verification is available. OTA/Channel Manager and marketplace adapters remain contracts only, with no claims of external connectivity.
+- Next: continue the financial reporting/reconciliation and commercial concurrency gaps, then finish remaining integration adapter/import and platform lifecycle controls before the final test matrix.
+
+### Current refs
+
+- Latest feature HEAD before this checkpoint update: `2e76946e916d083e47b7c3b9fbd07bd3b125d222`.
+- Current observed `development`: `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature is 229 commits ahead / 353 behind `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. `development` and `main` remain untouched.
 
