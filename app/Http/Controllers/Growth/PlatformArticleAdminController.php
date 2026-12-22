@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\PlatformArticle;
 use App\Models\PlatformArticleRevision;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,10 @@ use Throwable;
 
 final class PlatformArticleAdminController extends Controller
 {
+    public function __construct(
+        private readonly PlatformAdminAuthorization $platformAdmins,
+    ) {}
+
     private const SNAPSHOT_FIELDS = [
         'title',
         'slug',
@@ -100,6 +105,8 @@ final class PlatformArticleAdminController extends Controller
 
     public function uploadMedia(Request $request): JsonResponse
     {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $this->platformAdmins->assertEnabled($actorId);
         abort_unless(Schema::hasTable('growth_media_assets'), 503);
 
         $data = $request->validate([
@@ -116,7 +123,8 @@ final class PlatformArticleAdminController extends Controller
         abort_unless(is_string($path) && str_starts_with($path, 'growth/media/'), 500, 'Media storage failed.');
 
         try {
-            $asset = DB::transaction(function () use ($request, $data, $file, $path): GrowthMediaAsset {
+            $asset = DB::transaction(function () use ($request, $data, $file, $path, $actorId): GrowthMediaAsset {
+                $actor = $this->platformAdmins->assertEnabled($actorId, true);
                 $asset = GrowthMediaAsset::query()->create([
                     'disk' => 'local',
                     'path' => $path,
@@ -127,11 +135,11 @@ final class PlatformArticleAdminController extends Controller
                     'alt_text' => $data['alt_text'] ?? null,
                     'caption' => $data['caption'] ?? null,
                     'retention_until' => now()->addDays(365),
-                    'created_by' => $request->user()->id,
+                    'created_by' => $actor->getKey(),
                 ]);
 
                 GrowthAuditLog::query()->create([
-                    'actor_id' => $request->user()->id,
+                    'actor_id' => $actor->getKey(),
                     'action' => 'media.article_image_uploaded',
                     'subject_type' => GrowthMediaAsset::class,
                     'subject_id' => $asset->id,
@@ -170,11 +178,15 @@ final class PlatformArticleAdminController extends Controller
         $data = $this->validated($request);
         $this->assertValidCoverMedia($data['cover_media_asset_id'] ?? null);
 
-        $article = new PlatformArticle;
-        $article->fill($this->articleAttributes($data, $article));
-        $article->author_id = $request->user()->getKey();
-        $this->applyPublicationState($article, $data, false);
-        $article->save();
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $data, $platformAdmins = $this->platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $article = new PlatformArticle;
+            $article->fill($this->articleAttributes($data, $article));
+            $article->author_id = $actor->getKey();
+            $this->applyPublicationState($article, $data, false);
+            $article->save();
+        }, 3);
 
         return to_route('admin.growth.articles.index')->with('success', 'مقاله با موفقیت ذخیره شد.');
     }
@@ -186,9 +198,12 @@ final class PlatformArticleAdminController extends Controller
         $data = $this->validated($request);
         $this->assertValidCoverMedia($data['cover_media_asset_id'] ?? null);
 
-        DB::transaction(function () use ($article, $data, $request): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $platformAdmins = $this->platformAdmins;
+        DB::transaction(function () use ($article, $data, $request, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
             $article = PlatformArticle::query()->lockForUpdate()->findOrFail($article->getKey());
-            $this->storeRevision($article, $request->user()->getKey());
+            $this->storeRevision($article, $actor->getKey());
             $wasPublished = $article->status === 'published';
             $article->fill($this->articleAttributes($data, $article));
             $this->applyPublicationState($article, $data, $wasPublished);
@@ -206,7 +221,10 @@ final class PlatformArticleAdminController extends Controller
         abort_unless($data['status'] === 'draft', 422, 'Only draft articles can be autosaved.');
         $this->assertValidCoverMedia($data['cover_media_asset_id'] ?? null);
 
-        DB::transaction(function () use ($article, $data): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $platformAdmins = $this->platformAdmins;
+        DB::transaction(function () use ($article, $data, $platformAdmins, $actorId): void {
+            $platformAdmins->assertEnabled($actorId, true);
             $lockedArticle = PlatformArticle::query()->lockForUpdate()->findOrFail($article->getKey());
             abort_unless($lockedArticle->status === 'draft', 409, 'This article is no longer a draft.');
 
@@ -231,13 +249,19 @@ final class PlatformArticleAdminController extends Controller
             'status' => ['required', Rule::in(['draft', 'published'])],
         ]);
 
-        $wasPublished = $article->status === 'published';
-        $article->status = $data['status'];
-        $article->scheduled_at = null;
-        $article->published_at = $data['status'] === 'published'
-            ? ($wasPublished ? ($article->published_at ?? now()) : now())
-            : null;
-        $article->save();
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $platformAdmins = $this->platformAdmins;
+        DB::transaction(function () use ($article, $data, $platformAdmins, $actorId): void {
+            $platformAdmins->assertEnabled($actorId, true);
+            $lockedArticle = PlatformArticle::query()->lockForUpdate()->findOrFail($article->getKey());
+            $wasPublished = $lockedArticle->status === 'published';
+            $lockedArticle->status = $data['status'];
+            $lockedArticle->scheduled_at = null;
+            $lockedArticle->published_at = $data['status'] === 'published'
+                ? ($wasPublished ? ($lockedArticle->published_at ?? now()) : now())
+                : null;
+            $lockedArticle->save();
+        }, 3);
 
         return to_route('admin.growth.articles.index')->with(
             'success',
@@ -339,9 +363,12 @@ final class PlatformArticleAdminController extends Controller
     {
         abort_unless($revision->article_id === $article->id, 404);
 
-        DB::transaction(function () use ($request, $article, $revision): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $platformAdmins = $this->platformAdmins;
+        DB::transaction(function () use ($request, $article, $revision, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
             $article = PlatformArticle::query()->lockForUpdate()->findOrFail($article->getKey());
-            $this->storeRevision($article, $request->user()->getKey());
+            $this->storeRevision($article, $actor->getKey());
             $snapshot = $revision->snapshot;
             $article->fill(array_intersect_key($snapshot, array_flip(self::SNAPSHOT_FIELDS)));
             $article->save();
