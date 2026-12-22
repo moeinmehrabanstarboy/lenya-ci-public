@@ -69,10 +69,14 @@ class TaxFiscalMemoryTest extends TestCase
         ]);
     }
 
-    private function createMemory(User $owner, Workspace $workspace, string $identifier = 'FM-TEST-IDENTIFIER-1234'): int
-    {
+    private function createMemory(
+        User $owner,
+        Workspace $workspace,
+        string $identifier = 'FM-TEST-IDENTIFIER-1234',
+        ?int $profileId = null,
+    ): int {
         config(['tax.self_tsp.identifier_hmac_key' => str_repeat('k', 32)]);
-        $profileId = $this->createProfile(
+        $profileId ??= $this->createProfile(
             $owner,
             (int) $workspace->tenant_id,
             (int) $workspace->getKey(),
@@ -569,7 +573,12 @@ class TaxFiscalMemoryTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business();
         $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
-        $memoryId = $this->createMemory($owner, $workspace, 'FM-SUSPENDED-TENANT-001');
+        $memoryId = $this->createMemory(
+            $owner,
+            $workspace,
+            'FM-SUSPENDED-TENANT-001',
+            $profileId,
+        );
 
         DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
