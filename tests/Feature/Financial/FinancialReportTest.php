@@ -84,6 +84,78 @@ class FinancialReportTest extends TestCase
         $this->assertEquals(40, (float) $categories['expense']['total']);
     }
 
+    public function test_base_report_distinguishes_legacy_base_entries_from_unconvertible_foreign_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد تاریخی',
+        );
+
+        $baseEntry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '10.0000',
+                'idempotency_key' => 'report-legacy-base-entry-0001',
+            ],
+        );
+        $foreignEntry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '7.0000',
+                'idempotency_key' => 'report-legacy-foreign-entry-0001',
+            ],
+        );
+
+        // Simulate rows written before immutable FX snapshots were introduced.
+        DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $baseEntry->getKey())
+            ->update([
+                'base_currency' => null,
+                'base_amount' => null,
+                'exchange_rate' => null,
+            ]);
+        DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $foreignEntry->getKey())
+            ->update([
+                'currency' => 'EUR',
+                'base_currency' => null,
+                'base_amount' => null,
+                'exchange_rate' => null,
+            ]);
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+        $baseSummary = collect($report['baseSummaries'])->firstWhere('baseCurrency', 'USD');
+
+        $this->assertNotNull($baseSummary);
+        $this->assertSame('10.0000', $baseSummary['incomeTotal']);
+        $this->assertSame('0.0000', $baseSummary['expenseTotal']);
+        $this->assertSame(1, $baseSummary['missingConversionCount']);
+        $this->assertSame(1, $baseSummary['assumedBaseCurrencyCount']);
+    }
+
     public function test_report_date_filters_use_the_organization_timezone(): void
     {
         [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
