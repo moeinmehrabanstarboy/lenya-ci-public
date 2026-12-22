@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 type DeletionRequest = {
     public_id: string;
-    status: 'pending_review' | 'needs_resolution';
+    status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion';
     reason_code: string;
     requested_at: string | null;
     user: { id: number; name: string; email: string } | null;
@@ -15,6 +15,7 @@ type Props = { requests: DeletionRequest[] };
 const statusLabels: Record<string, string> = {
     pending_review: 'در انتظار بررسی',
     needs_resolution: 'نیازمند تعیین تکلیف',
+    approved_for_deletion: 'تأیید شده؛ منتظر اقدام کاربر',
 };
 
 const blockerLabels: Record<string, string> = {
@@ -98,7 +99,7 @@ function RequestCard({ item }: { item: DeletionRequest }) {
                         className="h-10 rounded-lg border bg-background px-3"
                     >
                         <option value="needs_resolution">نیازمند تعیین تکلیف</option>
-                        <option value="approved_for_deletion">مجاز برای حذف خودکار توسط کاربر</option>
+                        <option value="approved_for_deletion">تأیید بررسی؛ ادامه فقط با اقدام خود کاربر</option>
                         <option value="rejected">رد درخواست</option>
                     </select>
                     {form.errors.status && (
@@ -172,7 +173,7 @@ export default function AccountDeletionRequestsIndex({ requests }: Props) {
 
                 {requests.length === 0 ? (
                     <div className="rounded-2xl border bg-card p-8 text-center">
-                        <h2 className="font-semibold">درخواست بازی برای بررسی وجود ندارد</h2>
+                        <h2 className="font-semibold">درخواست فعالی برای بررسی وجود ندارد</h2>
                         <p className="mt-2 text-sm text-muted-foreground">
                             درخواست‌های جدید پس از ثبت توسط کاربران در این بخش نمایش داده می‌شوند.
                         </p>
