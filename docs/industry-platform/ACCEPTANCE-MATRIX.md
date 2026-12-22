@@ -351,3 +351,13 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Sessions cannot complete with pending counts or unresolved discrepancies.
 - Private CSV export includes snapshot, count evidence, resolution status/action/reference and attribution; financial values and customer data are excluded.
 - Regression coverage is authored in `WorkspaceFixedAssetTest.php`; execution remains deferred to final validation.
+
+
+## Industry Workflow CSV and Distribution report privacy acceptance
+
+- Generic Industry Workflow CSV exports are tenant/Workspace/selected-branch scoped, bounded to 5,000 records, streamed, private/no-store, and include `X-Content-Type-Options: nosniff`.
+- Domain detail columns must pass both the central report allowlist and the permission-filtered record schema. Fields removed by a module permission cannot be reintroduced by the controller during serialization.
+- CSV string values beginning with formula-trigger characters (including after leading control/space characters) are neutralized before `fputcsv`.
+- Distribution roles without `store.view` may see operational run/stop state but must not receive order references, manifest content, linked/unlinked reconciliation counts, customer references or driver identity in either the report payload or generic CSV.
+- Distribution report read projections select only route name, expected stop count, stop run reference and stop sequence for workflow-only viewers. Manifest references are selected only when Store view permission is granted. Complete stop/run JSON detail payloads are not selected for report aggregation.
+- The custom-role Feature regression exercises the real report and CSV endpoints, and checks that seeded private order/customer/driver values are absent. These regression assertions are authored but remain unexecuted until the consolidated final validation stage.
