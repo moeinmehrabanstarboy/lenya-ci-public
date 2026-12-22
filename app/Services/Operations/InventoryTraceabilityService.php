@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Services\\Operations;
+namespace App\Services\Operations;
 
-use App\\Models\\User;
-use App\\Support\\Operations\\Decimal;
-use Carbon\\CarbonImmutable;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\User;
+use App\Support\Operations\Decimal;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class InventoryTraceabilityService
 {
