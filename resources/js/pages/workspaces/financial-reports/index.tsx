@@ -25,6 +25,15 @@ type Summary = {
     netTotal: string;
 };
 
+type BaseSummary = {
+    baseCurrency: string;
+    incomeTotal: string;
+    expenseTotal: string;
+    netTotal: string;
+    missingConversionCount: number;
+    assumedBaseCurrencyCount: number;
+};
+
 type CategoryTotal = {
     id: number;
     name: string;
@@ -55,6 +64,7 @@ type Props = {
     };
     branches: Branch[];
     summary: Summary[];
+    baseSummaries: BaseSummary[];
     categories: CategoryTotal[];
     chartAccounts: ChartAccountTotal[];
 };
@@ -64,6 +74,7 @@ export default function WorkspaceFinancialReport({
     filters,
     branches,
     summary,
+    baseSummaries,
     categories,
     chartAccounts,
 }: Props) {
@@ -286,6 +297,68 @@ export default function WorkspaceFinancialReport({
                                 ))}
                             </div>
                         </>
+                    )}
+                </section>
+
+                <section className="space-y-3">
+                    <div className="space-y-1">
+                        <h2 className="font-semibold">
+                            سود و زیان تجمیعی بر اساس ارز مبنای Workspace
+                        </h2>
+                        <p className="text-xs leading-6 text-muted-foreground">
+                            هر Workspace با ارز مبنای ثبت‌شده خودش محاسبه می‌شود. تبدیل فقط از Snapshot تاریخی دفترکل انجام می‌شود؛ نرخ امروز برای بازنویسی تراکنش‌های قدیمی استفاده نمی‌شود.
+                        </p>
+                    </div>
+                    {baseSummaries.length === 0 ? (
+                        <div className="rounded-xl border p-5 text-sm text-muted-foreground">
+                            برای این بازه، خلاصه‌ای با ارز مبنای قابل‌شناسایی وجود ندارد.
+                        </div>
+                    ) : (
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {baseSummaries.map((item) => (
+                                <article
+                                    key={item.baseCurrency}
+                                    className="rounded-xl border p-5"
+                                >
+                                    <h3 className="font-semibold">
+                                        ارز مبنا: {item.baseCurrency}
+                                    </h3>
+                                    <dl className="mt-4 space-y-3 text-sm">
+                                        <div className="flex items-center justify-between gap-4">
+                                            <dt className="text-muted-foreground">درآمد تجمیعی</dt>
+                                            <dd className="font-medium tabular-nums">
+                                                {formatCurrencyAmount(item.incomeTotal, item.baseCurrency)}
+                                            </dd>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-4">
+                                            <dt className="text-muted-foreground">هزینه تجمیعی</dt>
+                                            <dd className="font-medium tabular-nums">
+                                                {formatCurrencyAmount(item.expenseTotal, item.baseCurrency)}
+                                            </dd>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-4 border-t pt-3">
+                                            <dt className="font-semibold">سود / زیان خالص</dt>
+                                            <dd className="font-bold tabular-nums">
+                                                {formatCurrencyAmount(item.netTotal, item.baseCurrency)}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    {item.missingConversionCount > 0 && (
+                                        <p
+                                            role="status"
+                                            className="mt-4 rounded-lg border border-amber-500/40 p-3 text-xs leading-6 text-muted-foreground"
+                                        >
+                                            {item.missingConversionCount.toLocaleString('fa-IR')} تراکنش ارزی قدیمی فاقد Snapshot نرخ تاریخی است و در جمع این ارز مبنا لحاظ نشده است.
+                                        </p>
+                                    )}
+                                    {item.assumedBaseCurrencyCount > 0 && (
+                                        <p className="mt-3 text-xs leading-6 text-muted-foreground">
+                                            ارز مبنای {item.assumedBaseCurrencyCount.toLocaleString('fa-IR')} ثبت قدیمی از تنظیم فعلی Workspace استنباط شده است؛ مبالغ هم‌ارز همان ارز بدون تبدیل شمرده شده‌اند.
+                                        </p>
+                                    )}
+                                </article>
+                            ))}
+                        </div>
                     )}
                 </section>
 
