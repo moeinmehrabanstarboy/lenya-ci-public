@@ -36,6 +36,7 @@ import {
     ShieldCheck,
     ShoppingBag,
     ShoppingCart,
+    Sparkles,
     Store,
     Target,
     Utensils,
@@ -149,6 +150,15 @@ export function buildShortcutGroups(
                     LayoutDashboard,
                     'خانه نمای اصلی',
                     'workspace.item.001.description',
+                ),
+                shortcut(
+                    locale,
+                    'featureDiscovery.navigation.title',
+                    '',
+                    '/features',
+                    Sparkles,
+                    '',
+                    'featureDiscovery.navigation.description',
                 ),
                 shortcut(
                     locale,
