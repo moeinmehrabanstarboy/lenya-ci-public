@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `f7496ecba68fdc35e1ee13469427e0f930c8d5e7`
+- Latest implementation commit before this checkpoint update: `ba0e062b148078c9ad9527aaa822548c9a4d1ed2`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 304 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 305 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1090,3 +1090,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `f7496ecba68fdc35e1ee13469427e0f930c8d5e7`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 304 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue platform lifecycle observability and external integration recovery safeguards; keep test execution for the final consolidated phase.
+
+
+## Platform capacity and Webhook backoff regression coverage — 2026-12-22
+
+- Added platform-admin workspace-capacity coverage for the Growth `multi` entitlement, the Business one-Workspace limit, an existing over-quota state after a plan downgrade, and an expired subscription. The assertions confirm old Workspaces remain visible in platform totals and are not silently treated as within capacity or dropped.
+- Added a Webhook recovery edge case to `CustomerIntegrationFailureStateTest`: a retrying delivery whose `next_attempt_at` is still in the future must not be dispatched by stale-worker recovery, even when its `updated_at` is old. The existing due retry and stale sending scenarios remain covered.
+- Files changed: `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`, `tests/Feature/Integrations/CustomerIntegrationFailureStateTest.php`.
+- Commits: `58801ab2ffa18edbf8b0b3c08a85cc23431e1f9e`, `f7496ecba68fdc35e1ee13469427e0f930c8d5e7`.
+- These are regression-test additions only. PHPUnit/Pest, PHP lint and browser/build tests have not been run; they remain deferred to the final consolidated validation phase. No CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `ba0e062b148078c9ad9527aaa822548c9a4d1ed2`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 305 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue financial reporting, payment integration and platform lifecycle coverage before the final consolidated test matrix.
