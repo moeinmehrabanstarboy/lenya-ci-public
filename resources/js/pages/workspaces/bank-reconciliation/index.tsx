@@ -8,6 +8,7 @@ import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Account = {
     id: number;
@@ -179,6 +180,10 @@ export default function BankReconciliationPage() {
                 forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.import',
+                    );
                     setNotice('فایل بانکی وارد شد.');
                     upload.reset('file');
                     upload.clearErrors();
@@ -205,6 +210,18 @@ export default function BankReconciliationPage() {
         }
 
         const entryId = (entryIds[item.id] ?? '').trim();
+        if (
+            !window.confirm(
+                'تراکنش بانکی ' +
+                    item.id +
+                    ' با سند دفترکل #' +
+                    entryId +
+                    ' تطبیق داده شود؟ حساب، مبلغ، جهت و تاریخ باید دقیقاً سازگار باشند.',
+            )
+        ) {
+            return;
+        }
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -216,6 +233,10 @@ export default function BankReconciliationPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.match',
+                    );
                     setNotice('تراکنش بانکی تطبیق داده شد.');
                     actionValidation.clearFieldError(field);
                 },
@@ -232,6 +253,15 @@ export default function BankReconciliationPage() {
         if (!item.chequeMatchable || busy !== null) {
             return;
         }
+        if (
+            !window.confirm(
+                'تراکنش بانکی ' +
+                    item.id +
+                    ' با چک تسویه‌شده مرتبط تطبیق داده شود؟',
+            )
+        ) {
+            return;
+        }
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -242,8 +272,13 @@ export default function BankReconciliationPage() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () =>
-                    setNotice('تراکنش بانکی با پرداخت چک تطبیق داده شد.'),
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.cheque_match',
+                    );
+                    setNotice('تراکنش بانکی با پرداخت چک تطبیق داده شد.');
+                },
                 onError: () =>
                     setNotice(
                         'تطبیق خودکار چک انجام نشد؛ مرجع، حساب، مبلغ، ارز و تاریخ پرداخت را بررسی کنید.',
@@ -264,6 +299,15 @@ export default function BankReconciliationPage() {
         }
 
         const reason = (ignoreReasons[item.id] ?? '').trim();
+        if (
+            !window.confirm(
+                'تراکنش بانکی ' +
+                    item.id +
+                    ' با این دلیل از صف تطبیق خارج شود؟ دلیل در سابقه نگهداری می‌شود.',
+            )
+        ) {
+            return;
+        }
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -275,6 +319,10 @@ export default function BankReconciliationPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.ignore',
+                    );
                     setNotice('تراکنش با ثبت دلیل از صف تطبیق خارج شد.');
                     setIgnoreReasons((values) => ({
                         ...values,
@@ -295,6 +343,15 @@ export default function BankReconciliationPage() {
         if (busy !== null) {
             return;
         }
+        if (
+            !window.confirm(
+                'تراکنش بانکی ' +
+                    item.id +
+                    ' دوباره به صف تطبیق بازگردانده شود؟',
+            )
+        ) {
+            return;
+        }
 
         setBusy(item.id);
         router.post(
@@ -306,7 +363,13 @@ export default function BankReconciliationPage() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('تراکنش به صف تطبیق بازگردانده شد.'),
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.restore',
+                    );
+                    setNotice('تراکنش به صف تطبیق بازگردانده شد.');
+                },
                 onError: () =>
                     setNotice(
                         'بازگردانی انجام نشد؛ وضعیت و دسترسی تراکنش را بررسی کنید.',
@@ -1084,6 +1147,18 @@ function BankMultiAllocationForm({
             return;
         }
 
+        if (
+            !window.confirm(
+                'تراکنش بانکی ' +
+                    transactionId +
+                    ' به ' +
+                    form.data.allocations.length +
+                    ' سند دفترکل تخصیص داده شود؟ جمع مبالغ باید دقیقاً برابر مبلغ تراکنش بانکی باشد.',
+            )
+        ) {
+            return;
+        }
+
         onStarted();
         form.post(
             '/workspaces/' +
@@ -1094,6 +1169,10 @@ function BankMultiAllocationForm({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.allocate',
+                    );
                     form.reset();
                     validation.clearErrors();
                     onNotice('تراکنش بانکی به چند سند دفترکل تخصیص داده شد.');
