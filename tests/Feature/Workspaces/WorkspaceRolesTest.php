@@ -602,6 +602,45 @@ class WorkspaceRolesTest extends TestCase
         );
     }
 
+    public function test_custom_permission_resolution_uses_explicit_tenant_even_when_current_tenant_differs(): void
+    {
+        [$ownerA, $tenantA, $workspaceA] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenantA);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspaceA,
+            $tenantA,
+            $ownerA,
+            'بازبین مالیاتی',
+            ['payroll.compensation.view'],
+        );
+
+        $roleKey = DB::table('workspace_roles')
+            ->where('tenant_id', $tenantA->getKey())
+            ->where('workspace_id', $workspaceA->getKey())
+            ->where('name', 'بازبین مالیاتی')
+            ->value('role_key');
+
+        [, $tenantB] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenantB);
+
+        $resolver = app(WorkspacePermission::class);
+
+        $explicitTenantPermissions = $resolver->permissionsFor(
+            (string) $roleKey,
+            (int) $workspaceA->getKey(),
+            (int) $tenantA->getKey(),
+        );
+
+        $implicitContextPermissions = $resolver->permissionsFor(
+            (string) $roleKey,
+            (int) $workspaceA->getKey(),
+        );
+
+        $this->assertContains('payroll.compensation.view', $explicitTenantPermissions);
+        $this->assertSame([], $implicitContextPermissions);
+    }
+
     public function test_owner_can_update_an_assigned_custom_role_and_copy_it(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
