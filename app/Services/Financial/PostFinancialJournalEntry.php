@@ -298,26 +298,6 @@ class PostFinancialJournalEntry
                 }
             }
 
-            $this->accountingPeriodGuard->assertOpen(
-                (int) $tenant->getKey(),
-                (int) $lockedWorkspace->getKey(),
-                $occurredAt,
-                (string) $organization->timezone,
-            );
-
-            $this->bankPeriodGuard->assertOpen(
-                (int) $tenant->getKey(),
-                (int) $lockedWorkspace->getKey(),
-                $financialAccounts
-                    ->filter(static fn (object $account): bool => $account->type === 'bank')
-                    ->pluck('id')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->values()
-                    ->all(),
-                $occurredAt,
-                (string) $organization->timezone,
-            );
-
             $costCenterIds = collect($normalized)->pluck('cost_center_id')->filter()->unique()->values();
             if ($costCenterIds->isNotEmpty()) {
                 $costCenters = DB::table('cost_centers')->where('tenant_id', $tenant->getKey())
@@ -341,6 +321,28 @@ class PostFinancialJournalEntry
                 (string) ($data['occurred_at'] ?? now($organization->timezone)),
                 (string) $organization->timezone,
             )->utc()->toDateTimeString();
+
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $financialAccounts
+                    ->filter(static fn (object $account): bool => $account->type === 'bank')
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->values()
+                    ->all(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
+
 
             $description = trim((string) ($data['description'] ?? ''));
             if ($description === '' || mb_strlen($description) > 255) {
