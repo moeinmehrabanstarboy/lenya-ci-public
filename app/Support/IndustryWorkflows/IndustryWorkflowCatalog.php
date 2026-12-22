@@ -278,12 +278,24 @@ final class IndustryWorkflowCatalog
                     'part_request' => [
                         'label' => 'درخواست قطعه برای سفارش سرویس',
                         'initial_status' => 'requested',
-                        'statuses' => ['requested' => 'درخواست ثبت شد', 'cancelled' => 'لغوشده'],
-                        'transitions' => ['requested' => ['cancelled'], 'cancelled' => []],
+                        'statuses' => [
+                            'requested' => 'درخواست ثبت شد',
+                            'reserved' => 'موجودی رزرو شد',
+                            'consumed' => 'قطعه از موجودی مصرف شد',
+                            'cancelled' => 'لغوشده',
+                        ],
+                        'transitions' => [
+                            'requested' => ['reserved', 'cancelled'],
+                            'reserved' => ['consumed', 'cancelled'],
+                            'consumed' => [],
+                            'cancelled' => [],
+                        ],
                         'fields' => [
                             'service_order_reference' => ['label' => 'مرجع سفارش سرویس', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:40']],
                             'part_reference' => ['label' => 'شناسه ردیف قطعه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'store_sku' => ['label' => 'SKU قطعه در Store (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                            'store_warehouse_id' => ['label' => 'انبار قطعه برای رزرو', 'type' => 'select', 'required' => false, 'options' => [], 'option_labels' => [], 'rules' => ['nullable', 'integer', 'min:1']],
+                            'store_serial_numbers' => ['label' => 'شماره‌سریال‌ها (برای کالای سریالی، هر شماره در یک خط)', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:50000']],
                             'requested_quantity' => ['label' => 'مقدار درخواستی', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'decimal:0,4', 'max:1000000']],
                             'unit' => ['label' => 'واحد کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:32']],
                             'required_by_stage' => ['label' => 'مرحله نیاز به قطعه', 'type' => 'select', 'required' => true, 'option_labels' => ['in_service' => 'حین انجام سرویس', 'quality_check' => 'کنترل نهایی'], 'options' => ['in_service', 'quality_check'], 'rules' => ['required', 'string', 'in:in_service,quality_check']],
