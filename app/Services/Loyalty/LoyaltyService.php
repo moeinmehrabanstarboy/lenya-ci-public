@@ -31,31 +31,47 @@ final class LoyaltyService
     private function context(int $workspaceId, User $actor, bool $write = false, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $shouldLock = $write && DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        if (! $tenantMember) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant لازم است.');
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $tenantMember = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
-
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
@@ -76,6 +92,7 @@ final class LoyaltyService
                 (int) $workspace->getKey(),
                 (int) $actor->getKey(),
                 $role,
+                $write,
             );
         }
 
