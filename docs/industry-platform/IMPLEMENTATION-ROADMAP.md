@@ -437,3 +437,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Added exact aggregate copies and page impressions (`page_count × copy_count`) by monochrome/colour/unspecified mode. Missing/invalid page counts and invalid copy values are surfaced separately; malformed legacy data does not fail the report.
 - The service cursor selects only the required status and promised-date/page-count/copy-count/color-mode JSON paths. No customer identity, file content, price, cost or stock movement is included.
 - Added a Persian report card with deadline metrics and color-mode output breakdown. Feature regression source covers branch isolation, overdue/upcoming/missing/invalid dates, copies, page impressions and incomplete page-count values. Tests remain authored and unexecuted until final validation.
+
+
+## Delivered increment — Catering branch event and food-safety analytics
+
+- Added selected-branch catering report counts for past incomplete events, events in the next 7 days, events 8–30 days away, missing/invalid event dates and missing food-safety references.
+- Added a planned guest-count sum from valid integer values; malformed legacy counts are counted and skipped. The UI labels this as planned guests, not attendance.
+- The service cursor selects only status, event date, guest count and food-safety-check reference. It does not fetch service location, customer/contact identity, menu details, full JSON payloads or financial fields.
+- Added a Persian branch-scoped report panel and Feature regression source for date windows, planned guests, branch exclusion and corrupt historic values. Tests remain authored and unexecuted pending final validation.
+- No food preparation, procurement, stock, sales or financial side effect is introduced by reporting.
