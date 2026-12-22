@@ -18,6 +18,8 @@ class ReverseFinancialTransaction
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
+        private readonly AssertFinancialAccountingPeriodOpen $accountingPeriodGuard,
     ) {}
 
     public function execute(
@@ -108,7 +110,54 @@ class ReverseFinancialTransaction
                 $description .= ' — '.$reason;
             }
 
-            $timestamp = now();
+            $timestamp = now()->utc();
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['timezone']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages([
+                    'entry' => 'تنظیمات سازمان برای برگشت سند یافت نشد.',
+                ]);
+            }
+
+            $occurredAt = $timestamp->toDateTimeString();
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
+            $financialAccountIds = $lines
+                ->pluck('financial_account_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $bankAccountIds = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $financialAccountIds)
+                ->where('type', 'bank')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $bankAccountIds,
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
             $reversalId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
