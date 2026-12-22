@@ -476,3 +476,15 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - No Store receipt, production posting, inventory movement, reservation, traceability event, sales, valuation or accounting entry is created. Generic Inventory remains the sole authority for stock effects.
 - Extended the Food Retail link regression with a same-branch traceable production batch and an identical batch reference in another branch; expected output is only the selected-branch trace unit. The test also asserts `best_before` matches the trace expiry and that restricted users receive no traceability summary. Tests are authored but remain deferred to final exact-head validation.
 - Trusted Industry Pack version advanced from `1.26.9` to `1.26.10`.
+
+
+## Delivered increment — Auto Service structured Store-linked part requests — 2026-12-22
+
+- Added an independent `part_request` workflow record so an approved Auto Service order can reference multiple requested parts without depending on the legacy free-text `parts_summary` field.
+- Each part request is linked to a same-tenant/Workspace/branch `service_order`, requires parent approval before creation, has a case-insensitive unique part reference within that order and cannot be re-parented after creation.
+- Requests hold requested quantity, canonical unit, required-by stage and an optional `store_sku`. When supplied, SKU must resolve to an active `operations_products` record in the same Workspace and its unit must match the request unit.
+- A linked product is read-only in this workflow: the page shows branch book stock from warehouses in the selected branch only. `operations.view` gates the SKU, product metadata and on-hand amount. Workflow-only roles can edit non-Store fields while preserving the hidden canonical relationship.
+- CSV export permits only service order reference, part reference, requested quantity, unit and required-by stage; SKU is excluded from both the CSV allowlist and SQL detail projection.
+- No stock reservation, purchasing, receipt, goods issue, inventory movement, consumption, cost, receivable, cash or journal entry is performed. Inventory and Finance retain ownership of those effects.
+- Added Unit and Feature source coverage for schema/lifecycle, parent approval, branch isolation, duplicate references, product SKU/unit resolution, branch-only stock visibility, restricted-role redaction/link preservation and no inventory movement.
+- Trusted Industry Pack version advanced from `1.26.10` to `1.26.11`. Full tests and quality gates remain intentionally deferred until implementation closure.
