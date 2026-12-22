@@ -898,3 +898,54 @@ Continue reviewing the remaining user-attributed services and route authorizatio
 ### Next exact action
 
 Continue the remaining service and route authorization audit on `feature/lenya-identity-access-governance-v2` only. Do not rebase, merge, cherry-pick, create/merge a PR, or write to `development` or `main` without separate explicit permission.
+
+
+---
+
+## Public API idempotency authorization before token locking — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this documentation update: `fcf8dd9a545af181232ee94658603b37314d7bc3`.
+- Latest observed `origin/development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 284 commits ahead / 90 behind `development`; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected-branch writes or synchronization operations occurred.
+
+### Delivered
+
+- Added `SharedOperationsService::lockApiPartyWriteContext`, which requires an existing transaction and revalidates/locks the API actor's active account, Tenant membership, Workspace membership, current role, permission and effective branch scope via the same party-write context.
+- Added `LoyaltyService::lockApiEnrollmentContext` with the equivalent transaction and effective permission checks for loyalty enrollment.
+- `PublicApiController::storeParty` and `enrollLoyaltyMember` now call their respective preauthorization helper before row-locking the API token and any idempotency key. The subsequent token check still rejects revoked/expired tokens, and the write remains atomic with the idempotency response.
+- This aligns both idempotent API writers with `ApiTokenService::revoke`'s actor-first ordering and removes their previous direct token-first inversion.
+- The repository still contains two broader lock-order families: actor-first services (Operations, Integrations, Cheque, Data Exchange, Storage) and Workspace-first lifecycle/role paths. No universal ordering is claimed; MySQL cross-family contention and deadlock/retry testing remains mandatory.
+
+### Regression coverage added
+
+- `PublicApiTokenAccessTest::test_idempotent_party_creation_rechecks_membership_after_token_authentication` uses a query listener to deactivate the Workspace membership immediately after the API-token authentication middleware reads it. The controller must then reject the stale request before writing a party or an idempotency record.
+- This test, together with the existing party idempotency replay/conflict tests, API disabled-account tests, Data Export account-disable race test, Workspace-switch membership race test, disabled Product Feedback test, and disabled Webhook actor test, is present but has not been executed.
+
+### Files changed in this continuation
+
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Services/Loyalty/LoyaltyService.php`
+- `app/Http/Controllers/Api/V1/PublicApiController.php`
+- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+No database migration or route declaration was added.
+
+### Validation
+
+- Re-fetched the helper methods, API controller callsites and new regression test from the feature branch. The helpers contain valid single-backslash fully-qualified `LogicException` references and are invoked before the API token row lock in their respective controller methods.
+- No PHP syntax check, PHPUnit, MySQL/SQLite concurrency test, Pint, PHPStan, runtime route-list, frontend build, accessibility review or security scan has been run. No passing result is claimed.
+
+### Remaining work
+
+1. Continue service-level audit of personal-account data, Workspace lifecycle, role mutation, financial and integration entry points; inspect every user-attributed write and verify tenant/permission isolation.
+2. Complete the route inventory against local `php artisan route:list`; the GitHub source review does not establish the runtime route list.
+3. At final stage run the full identity/access, custom roles, Entitlement, ownership-transfer, invitations, membership lifecycle, Workspace archive/restore, account deletion/anonymization, API token, SMS/Webhook, Import/Export race, MySQL deadlock/retry, migration, static, frontend, accessibility and security suites. Record exact outputs and remediate failures.
+
+### Next exact action
+
+Continue the direct-service and controller audit, especially financial/Payroll and account data retention boundaries. Remain exclusively on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
