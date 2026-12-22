@@ -69,6 +69,14 @@ final class FinancialAccountsExportAdapter implements ExportAdapter
                 filled($filters['status'] ?? null),
                 fn ($builder) => $builder->where('accounts.is_active', $filters['status'] === 'active'),
             )
+            ->when(
+                filled($filters['from'] ?? null),
+                fn ($builder) => $builder->whereDate('accounts.created_at', '>=', $filters['from']),
+            )
+            ->when(
+                filled($filters['to'] ?? null),
+                fn ($builder) => $builder->whereDate('accounts.created_at', '<=', $filters['to']),
+            )
             ->when(filled($filters['search'] ?? null), function ($builder) use ($filters): void {
                 $search = '%'.trim((string) $filters['search']).'%';
                 $builder->where(function ($nested) use ($search): void {
