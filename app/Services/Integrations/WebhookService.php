@@ -242,7 +242,6 @@ final class WebhookService
 
     public function createEndpoint(int $workspaceId, User $actor, array $data): array
     {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
         $resolved = $this->urlPolicy->resolve((string) $data['url']);
         $events = array_values(array_unique($data['events'] ?? []));
 
@@ -250,7 +249,8 @@ final class WebhookService
             throw ValidationException::withMessages(['events' => 'حداقل یک رویداد معتبر باید انتخاب شود.']);
         }
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $resolved, $events): array {
+        return DB::transaction(function () use ($workspaceId, $actor, $data, $resolved, $events): array {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
