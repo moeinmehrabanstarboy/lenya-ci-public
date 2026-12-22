@@ -721,6 +721,7 @@ final class WebhookService
         $canRetry = $retryable && $attempt < $maxAttempts;
         $retryDelays = [60, 120, 240, 480, 900];
         $delay = $retryDelays[min(count($retryDelays) - 1, max(0, $attempt - 1))];
+        $nextAttemptAt = $canRetry ? now()->addSeconds($delay) : null;
 
         $updated = DB::table('api_webhook_deliveries')
             ->where('tenant_id', $delivery->tenant_id)
@@ -734,7 +735,7 @@ final class WebhookService
                 'response_status' => $status,
                 'sending_at' => null,
                 'last_error' => mb_substr($reason, 0, 500),
-                'next_attempt_at' => $canRetry ? now()->addSeconds($delay) : null,
+                'next_attempt_at' => $nextAttemptAt,
                 'updated_at' => now(),
             ]);
 
@@ -742,12 +743,21 @@ final class WebhookService
             return;
         }
 
-        if (! $canRetry) {
-            $this->audit((int) $delivery->tenant_id, (int) $delivery->workspace_id, null, 'webhook.delivery.failed', 'api_webhook_delivery', $deliveryId, [
+        $this->audit(
+            (int) $delivery->tenant_id,
+            (int) $delivery->workspace_id,
+            null,
+            $canRetry ? 'webhook.delivery.retry_scheduled' : 'webhook.delivery.failed',
+            'api_webhook_delivery',
+            $deliveryId,
+            [
                 'attempts' => $attempt,
                 'response_status' => $status,
-            ]);
-        }
+                'retryable' => $retryable,
+                'next_attempt_at' => $nextAttemptAt?->toIso8601String(),
+                'reason' => mb_substr($reason, 0, 250),
+            ],
+        );
     }
 
     public function markFailed(int $deliveryId, int $generation = 0): void
