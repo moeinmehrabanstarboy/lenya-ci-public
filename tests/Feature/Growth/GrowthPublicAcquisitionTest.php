@@ -272,6 +272,14 @@ class GrowthPublicAcquisitionTest extends TestCase
         $this->assertDatabaseCount('growth_tracking_events', 2);
         $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $oldUuid]);
         $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $boundaryUuid]);
+        $this->assertDatabaseHas('platform_retention_status', [
+            'job_key' => 'growth_tracking_events',
+            'last_run_status' => 'succeeded',
+            'last_run_mode' => 'dry_run',
+            'last_run_selected_count' => 1,
+            'last_run_eligible_count' => 1,
+            'last_run_affected_count' => 0,
+        ]);
 
         $this->travelBack();
     }
