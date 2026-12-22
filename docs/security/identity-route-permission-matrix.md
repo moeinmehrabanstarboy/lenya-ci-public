@@ -283,3 +283,16 @@ The `admin/growth` route group is protected by `EnsureGrowthPlatformAdmin`, whic
 | Announcements | Announcement publication rechecks and locks the actor in the same transaction that creates the announcement and recipient rows. |
 
 Public lead acquisition, public tracking, public article/landing-page reads and experiment assignment are distinct public workflows rather than platform-admin mutations. Read-only admin routes remain protected by their route middleware. This source-level matrix does not replace final runtime reconciliation against `php artisan route:list`.
+
+
+## 10. Integration and personal-feedback identity checks
+
+| Surface | Required server-side identity boundary |
+|---|---|
+| API-token create/revoke | `ApiTokenService` performs context resolution inside the write transaction; enabled account, active Tenant membership, Workspace existence/state, active Workspace membership and Workspace permission are re-read with row locks. |
+| SMS settings/templates/consent/user-initiated queue | User-attributed mutations resolve the actor and memberships from inside the transaction. System delivery, failed-job handling and provider delivery-report application are separate trusted worker/callback flows. |
+| Webhook Endpoint creation | `WebhookService::createEndpoint` performs a permission preflight before DNS resolution, then rechecks account, Tenant membership, Workspace membership, Workspace state and write permission under row locks inside the Endpoint-creation transaction. Entitlement is checked before insert. |
+| Webhook Endpoint settings/retry | Disable, enable, secret rotation and manual retry re-resolve the actor inside the transaction and lock the target row. Delivery and failed-job callbacks remain system-owned. |
+| Product feedback | `POST /settings/feedback` stores only allowlisted structured fields. The handler locks the account and checks it is enabled; tenant-scoped feedback requires active Tenant membership; workspace-scoped feedback additionally requires a non-archived Workspace and active Workspace membership. The user ID and scope IDs are server-derived. Support telemetry is written in the same transaction. |
+
+The disabled-account product-feedback regression is present in `tests/Feature/Settings/ProductFeedbackTest.php`. It remains unexecuted pending the consolidated final test stage. This source-level matrix does not substitute for the local runtime route inventory.
