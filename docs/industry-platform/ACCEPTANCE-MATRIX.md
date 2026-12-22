@@ -380,3 +380,12 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - The linked product card may show SKU, name and status only to members with `operations.view`. Its on-hand quantity is a read-only total across warehouses in the selected branch only, and must be labelled as recorded on-hand rather than available stock.
 - Members without `operations.view` must not receive `store_sku`, product details, branch stock or SKU-change event labels in page data, editable data or report CSV. They may still edit unrelated workflow fields on an already-linked lot/batch; the existing product link must remain unchanged. Creating, replacing or clearing a link requires `operations.view`.
 - Regression coverage checks canonical lot and batch links, same-Workspace SKU resolution, inactive product handling, exact selected-branch on-hand totals, report exclusion, redaction and preserving unrelated edits for workflow-only roles. Source tests are authored but not executed before final validation.
+
+
+## Food Retail expiry and batch analytics
+
+- Lot-expiry analytics are calculated only from `food_lot` records in the selected tenant/Workspace/branch and classify total lots, expired, expiry within 7 days, expiry in 8–30 days, missing expiry, quality hold and malformed legacy expiry values.
+- Batch analytics are calculated only from `food_batch` records in the selected branch. Planned, actual and waste quantities are summed exactly and grouped by the stored unit; different units must never be combined.
+- The report query selects only required JSON paths (`expires_on`, `planned_quantity`, `actual_quantity`, `waste_quantity`, `unit`) and never loads complete details payloads, personal data or monetary fields.
+- Malformed legacy expiry/quantity values are counted and skipped without failing the report. A unit with no valid batch rows is not displayed.
+- The page labels values as operational summaries only; no stock availability, recipe cost, sale, valuation or ledger effect is inferred. Tests cover date windows, unit-separated exact sums, corrupt legacy rows and branch isolation. Tests are authored but remain pending final exact-head validation.
