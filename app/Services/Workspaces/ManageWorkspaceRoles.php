@@ -32,6 +32,7 @@ class ManageWorkspaceRoles
     ): void {
         $name = trim($name);
         $permissions = $this->catalog->normalize($permissions);
+        sort($permissions, SORT_STRING);
         $this->assertValidName($name);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $name, $permissions): void {
@@ -96,6 +97,7 @@ class ManageWorkspaceRoles
     ): void {
         $name = trim($name);
         $permissions = $this->catalog->normalize($permissions);
+        sort($permissions, SORT_STRING);
         $this->assertValidName($name);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey, $name, $permissions): void {
@@ -262,6 +264,7 @@ class ManageWorkspaceRoles
                 ? (json_decode($source->permissions, true) ?: [])
                 : (array) $source->permissions;
             $permissions = $this->catalog->normalize($permissions);
+            sort($permissions, SORT_STRING);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name);
 

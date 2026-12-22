@@ -782,6 +782,29 @@ class WorkspaceRolesTest extends TestCase
         $this->assertSame('انباردار', $history->name_before);
         $this->assertSame('انباردار ارشد', $history->name_after);
         $this->assertSame((int) $owner->getKey(), (int) $history->changed_by);
+
+        try {
+            DB::table('workspace_role_history')
+                ->where('id', $history->id)
+                ->update(['name_after' => 'tampered']);
+            $this->fail('Workspace role version history must be append-only.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_role_history', [
+                'id' => $history->id,
+                'name_after' => 'انباردار ارشد',
+            ]);
+        }
+
+        try {
+            DB::table('workspace_role_history')
+                ->where('id', $history->id)
+                ->delete();
+            $this->fail('Workspace role version history must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_role_history', [
+                'id' => $history->id,
+            ]);
+        }
         $this->assertDatabaseHas('audit_events', [
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'workspace.role.copied',
