@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,6 +25,8 @@ class RecordAuditEvent
         'workspace.brand.updated' => 'workspace_brand',
         'workspace.brand.logo_uploaded' => 'workspace_brand_asset',
         'workspace.role.created' => 'workspace_role',
+        'workspace.role.updated' => 'workspace_role',
+        'workspace.role.copied' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
@@ -206,6 +209,8 @@ class RecordAuditEvent
         'workspace.brand.updated' => ['changed_fields'],
         'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after'],
+        'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
@@ -1003,6 +1008,49 @@ class RecordAuditEvent
             }
 
             return $normalized;
+        }
+
+        if ($eventKey === 'workspace.role.updated') {
+            $nameBefore = $metadata['name_before'] ?? null;
+            $nameAfter = $metadata['name_after'] ?? null;
+
+            foreach ([$nameBefore, $nameAfter] as $name) {
+                if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                    throw new InvalidArgumentException('Invalid Workspace role update name metadata.');
+                }
+            }
+
+            return [
+                'name_before' => trim($nameBefore),
+                'name_after' => trim($nameAfter),
+                'permissions_before' => $this->workspaceRolePermissions($metadata['permissions_before'] ?? null),
+                'permissions_after' => $this->workspaceRolePermissions($metadata['permissions_after'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.role.copied') {
+            $sourceRoleId = $this->positiveIdentifier($metadata['source_role_id'] ?? null);
+            $sourceExists = DB::table('workspace_roles')
+                ->where('id', $sourceRoleId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $sourceExists) {
+                throw new AuthorizationException('The source Workspace role does not belong to this Workspace.');
+            }
+
+            $name = $metadata['name'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                throw new InvalidArgumentException('Invalid copied Workspace role audit name.');
+            }
+
+            return [
+                'source_role_id' => $sourceRoleId,
+                'name' => trim($name),
+                'permission_count' => $this->boundedCount($metadata['permission_count'] ?? null, 1, 100),
+            ];
         }
 
         if ($eventKey === 'workspace.updated') {
@@ -2607,6 +2655,25 @@ class RecordAuditEvent
      * audit subject. Keeping table selection separate avoids an unsafe dynamic table
      * name and ensures unknown subject types fail closed.
      */
+    /**
+     * @return list<string>
+     */
+    private function workspaceRolePermissions(mixed $permissions): array
+    {
+        if (! is_array($permissions) || ! array_is_list($permissions) || count($permissions) > 100) {
+            throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+        }
+
+        try {
+            return app(WorkspacePermissionCatalog::class)->normalize($permissions);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            throw new InvalidArgumentException(
+                'Workspace role audit metadata contains non-assignable permissions.',
+                previous: $exception,
+            );
+        }
+    }
+
     private function restaurantMenuEntityExists(
         int $subjectId,
         Tenant $tenant,
