@@ -6297,3 +6297,53 @@ Six tests were added for:
   - Other finance workflows (fixed-asset forms, budgets, bank reconciliation filters and other ledger/operations forms) remain for review.
   - The comprehensive UX mission remains incomplete.
 - Next action: continue auditing fixed assets, budgets and other workspace operational forms against their server validation rules; prioritize forms lacking shared validation, and preserve ledger posting, branch scope, audit and idempotency behavior.
+
+
+---
+
+## UX continuation checkpoint — fixed assets, budgets and cash-register smart validation — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest reviewed HEAD before this Checkpoint documentation update: `0185a0433b492f09fbf54d9d873556f8a629edcf`.
+- Previous Checkpoint blob: `f18b8e7d06d94535a739528b18d6d75b1b5a34ee`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3628 commits ahead and 0 behind at this review.
+  - No write was performed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Functional files changed in this slice:
+  - `resources/js/pages/workspaces/budgets/index.tsx`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- The operations component received a formatting-only Oxfmt commit after the functional implementation. The latest source was reread and the implemented cash validation and permission paths remained present.
+- Fixed-asset audit:
+  - Re-read `resources/js/pages/workspaces/fixed-assets/index.tsx` and its controller/service.
+  - The page already uses four shared validation hooks for create, update, branch transfer and status transition flows. Its validation covers the server's common length, date, decimal, status and reason constraints; the service remains authoritative for lifecycle transitions, branch scope, valuation and audit events.
+  - No fixed-asset source change was needed in this slice.
+- Budget form improvement:
+  - Budget target amount validation now mirrors `CreateFinancialBudget` lexical limits: 16 integer digits and 4 decimal places, in addition to the existing positive minimum.
+  - Duplicate submit is blocked while the Inertia form is processing.
+  - Client and server errors now focus the first invalid control inside the budget creation form.
+  - Existing POST route, feature-use event, successful reset, category/branch scoping and server overlap conflict handling remain unchanged.
+- Cash-register operations:
+  - Extended shared `Field` and `SelectField` controls with optional IDs, blur callbacks, invalid-state attributes and inline accessible error rendering. Existing consumers without these props retain their prior behavior.
+  - Added one shared dynamic validator to `OperationsLivePage` for opening a cash shift, recording a cash movement, and closing an open shift:
+    - Open shift: required active financial-account identifier, optional positive branch identifier, and opening amount >= 0 with at most 4 decimals.
+    - Movement: required open-shift identifier, fixed direction selection, positive amount with at most 4 decimals, required three-character uppercase currency, required category ID, and optional reason up to 180 characters.
+    - Close shift: per-open-shift closing amount >= 0 with at most 4 decimals.
+  - Added field-level ARIA associations, first-invalid focus, server field-error recovery and client-side duplicate-submit protection.
+  - Currency input is normalized to three uppercase ASCII letters before submission; fixed direction options remain the existing in/out values.
+  - Generated idempotency key creation remains at submit time and the existing cash movement payload and routes are preserved.
+  - Corrected the shared operation sender's permission gate to honor the server-derived `canManageFinancials` capability for the cash-register section. Inventory and general operation permission checks remain as before; the controller/service still enforce financial permission and workspace/branch constraints.
+  - Existing endpoints are unchanged: open shift, cash movement and close shift remain the same POST routes. Account/branch association, unique open-shift checks, ledger posting, idempotency uniqueness, row locks and audit events remain server-authoritative.
+- Source verification performed:
+  - Re-read OperationsLivePage, its shared field helpers, SharedOperationsController, SharedOperationsService, operations routes, budget page and fixed-asset page from GitHub.
+  - Confirmed field schemas, all three cash forms use the new validator, field-level server errors are wired, the dedicated finance permission is honored, movement idempotency key is retained, original routes and server rules remain intact, budget decimal parity/recovery is present, and fixed-assets still has four shared validation hooks.
+  - The repository Oxfmt commit was reviewed separately; it changed formatting in the operations component after the feature update, and the feature source remained intact.
+  - These are source inspections only; they do not prove TypeScript compilation, browser behavior or database execution.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser checks, accessibility scan, security audit or CI were run. The consolidated verification phase remains deferred until the end as requested.
+- Remaining:
+  - The operations live page is a shared component for several workflows. Only cash-register flows were migrated in this slice; the other parties, catalog, purchasing, sales, inventory and POS flows still need an audited form-by-form review.
+  - Budget status transitions and fixed-asset forms retain their existing shared validation; broader filter/search and data-table accessibility checks remain open.
+  - The comprehensive UX mission remains incomplete.
+- Next action: continue through the remaining OperationsLivePage forms, starting with parties/catalog and then inventory/purchasing/sales/POS, matching each UI flow to its controller/service rules before introducing client validation. Preserve stock, price-list, finance, tenant/branch permissions, idempotency and audit invariants.
