@@ -368,6 +368,12 @@ class ChequeManagementTest extends TestCase
             'exchange_rate' => '1.5000',
         ]);
 
+        $cashChartAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->where('is_active', true)
+            ->value('id');
         $lines = DB::table('ledger_lines as lines')
             ->join('financial_chart_accounts as accounts', function ($join): void {
                 $join->on('accounts.id', '=', 'lines.chart_account_id')
@@ -377,10 +383,10 @@ class ChequeManagementTest extends TestCase
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
             ->where('lines.ledger_entry_id', $payment->journal_entry_id)
-            ->get(['accounts.code', 'lines.side', 'lines.amount']);
+            ->get(['accounts.id as chart_account_id', 'accounts.code', 'lines.side', 'lines.amount']);
 
         $this->assertSame('6.0000', Decimal::add('0.0000', (string) $lines
-            ->first(fn (object $line): bool => $line->code === '1000' && $line->side === 'debit')?->amount));
+            ->first(fn (object $line): bool => (int) $line->chart_account_id === $cashChartAccountId && $line->side === 'debit')?->amount));
         $this->assertSame('5.0000', Decimal::add('0.0000', (string) $lines
             ->first(fn (object $line): bool => $line->code === '1100' && $line->side === 'credit')?->amount));
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $lines
@@ -405,12 +411,15 @@ class ChequeManagementTest extends TestCase
             'status' => 'returned',
             'settlement_revision' => 1,
         ]);
-        $this->assertDatabaseHas('financial_receivable_payments', [
-            'id' => $paymentId,
-            'exchange_rate' => '1.5000',
-            'base_amount' => '6.0000',
-            'reversed_at' => DB::raw('reversed_at'),
-        ]);
+        $reversedPayment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $this->assertSame('1.5000', Decimal::add('0.0000', (string) $reversedPayment->exchange_rate));
+        $this->assertSame('6.0000', Decimal::add('0.0000', (string) $reversedPayment->base_amount));
+        $this->assertNotNull($reversedPayment->reversed_at);
+        $this->assertNotNull($reversedPayment->reversal_journal_entry_id);
     }
 
     public function test_cheque_event_history_is_append_only(): void
