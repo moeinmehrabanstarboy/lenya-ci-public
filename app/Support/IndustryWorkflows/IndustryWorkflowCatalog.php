@@ -865,6 +865,7 @@ final class IndustryWorkflowCatalog
                             'store_sku' => ['label' => 'SKU کالای متصل در Store (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
                             'lot_reference' => ['label' => 'شناسه محموله یا سری ساخت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'supplier_reference' => ['label' => 'مرجع تأمین‌کننده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'supplier_code' => ['label' => 'کد تأمین‌کننده متصل در Operations (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64']],
                             'received_on' => ['label' => 'تاریخ دریافت', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
                             'expires_on' => ['label' => 'تاریخ مصرف/انقضا', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date', 'after_or_equal:details.received_on']],
                             'quantity_received' => ['label' => 'مقدار دریافت‌شده', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
