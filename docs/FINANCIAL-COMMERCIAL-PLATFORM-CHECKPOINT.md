@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `767d6e983ac580bc6a716c6a0fe5c1e8bad9698a`
-- Current observed `development` HEAD: `1bfcc41596e9c4c7cb97d5091bdb507d3756f36c`
+- Latest implementation commit before this checkpoint update: `e1aaadb6879ad41757d4861ee2adf500b31d8210`
+- Current observed `development` HEAD: `2cd77c09b42db2908939e24f5d85e1c58ca09a47`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 400 / behind 408; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 470 / behind 444; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,10 +18,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 45% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
-| Commercial operations | 30% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact replay and changed financial-payload regression coverage added for both return directions; sale posting audit now records discount/approval policy and per-line margin snapshot metadata; additional return-edge and broader concurrency tests remain |
-| External integrations | 41% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and Vandar IPG refund notification reconciliation exist; callback items are correlated against opaque payment tokens, refund transaction IDs and exact amounts; callback replay is idempotent; partial/failed refunds remain in manual review; payment history exposes pending-review states to owners. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
-| Platform management | 29% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
+| Financial platform | 52% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, and cheque FX snapshots implemented; P&L category reporting now includes journals/reversals with line-level category snapshots; Workspace exchange-rate import/export preserves immutable revisions and source references; full reconciliation, legacy conversion and statutory reporting remain |
+| Commercial operations | 35% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export and return idempotency/audit implemented; order lifecycle, remaining procurement/sales/purchase reconciliations and concurrency coverage remain |
+| External integrations | 52% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, and privacy-safe operational status implemented; Data Exchange now includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
+| Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
 
@@ -1310,3 +1310,38 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `619750f0c18ab6ad0505560828a711c7ed988d82` and latest implementation/test commit was `767d6e983ac580bc6a716c6a0fe5c1e8bad9698a`. Current observed `development` HEAD was `1bfcc41596e9c4c7cb97d5091bdb507d3756f36c`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. The comparison before this checkpoint commit was 400 ahead / 408 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit was made to `development` or `main`; `development` continued advancing independently.
 - Next: continue financial cheque/reconciliation and reporting edge cases, then close remaining commercial, external integration and platform lifecycle scope before final consolidated tests and merge-readiness review.
+
+
+## Financial category snapshots and P&L reporting completeness — 2026-12-22
+
+- `PostFinancialJournalEntry` now persists the selected chart account's `financial_category_id` into `ledger_lines.category_id`. It reads and rechecks both financial-account and financial-category mappings after row locks; a mapping race aborts the journal transaction instead of producing a mismatched category snapshot.
+- `BuildFinancialReport` category totals now include double-entry `journal` rows and journal reversals. Income is credit-positive/debit-negative; expense is debit-positive/credit-negative. Reversal entries reduce the original category through their flipped sides.
+- Historical journal rows without a line-level category continue using a non-mutating fallback through the chart-account category mapping.
+- Regression `test_report_category_totals_include_journal_entries_and_their_reversals` covers income, expense, reversal, persisted category snapshots and report totals.
+- Contract documentation updated: `docs/architecture/financial-ledger-contract.md`.
+- Commits: journal snapshot `81333a69d7860bef61ba3150cae16683e24a3254`; category reporting `cdd72abc713335eabbb1875fcfd3ea9cbe5da689`; regression `767d6e983ac580bc6a716c6a0fe5c1e8bad9698a`; contract `619750f0c18ab6ad0505560828a711c7ed988d82`.
+
+## Financial reference Data Exchange and domain permission fencing — 2026-12-22
+
+- Added `PermissionAwareImportAdapter`; finance reference imports require both the standard Data Exchange `operations.manage` permission and `finance.manage`.
+- Financial category, cost center, budget and exchange-rate Import adapters now use this permission contract. The Data Import catalog and history hide inaccessible resources. Permission is checked at upload, detail/status/preview, mapping, confirmation, error-report retrieval and queued execution; upload/mapping/confirm recheck it inside locked transactions. Worker execution rechecks at start and for each individual/grouped processing unit while locking the active membership row.
+- Added a regression proving that a queued finance import, already confirmed while authorized, is failed without creating the financial category after its user loses the finance grant before the worker starts.
+- Financial Categories: import through `CreateFinancialCategory` with duplicate recheck under Workspace lock; export is finance-only and Workspace-wide, never exposed to branch-only roles.
+- Cost Centers: import through `CreateCostCenter`, resolves active branches by code and retains Lenya-generated center codes; apply rechecks stale Dry Run data. Export applies branch restrictions. The Adapter also requires `finance.manage`.
+- Financial Budgets: import through `CreateFinancialBudget`, resolves active expense categories by name, validates amount/currency/dates and rejects active overlapping budget periods; an identical overlap can be skipped, while automatic update of an approved budget is not permitted. Export filters active state, currency, category name, date overlap and permitted branch.
+- Exchange-rate history: Import/Export preserves base/quote currency, rate, effective/expiry dates, immutable revision, operator-declared source and source reference. The Import file must include `base_currency`, which is checked against the current Workspace base currency during both Dry Run and Apply. If that currency changes between the two stages, the row is rejected. Exact duplicate rows are idempotent no-ops; changed rates append a new revision. Import runs through `ManageWorkspaceExchangeRates::record`; no prior rate is updated/deleted and no live rate provider is invoked.
+- Exchange-rate exports are finance-only and Workspace-wide; branch-restricted roles cannot list, create or download them. Direct API requests using a branch filter are rejected. The UI hides unsupported status/date controls for finance reference resources and exposes only the relevant filters.
+- Data Export now validates and persists only resource-specific filters. UI, controller and adapters align for category type/active state, cost-center active state, budget currency/category/date/branch, and exchange-rate base/quote/source/date filters.
+- Documentation added/updated: `docs/integrations/financial-category-import.md`, `docs/integrations/cost-center-import.md`, `docs/integrations/financial-budget-data-exchange.md`, `docs/integrations/financial-budget-export.md`, `docs/integrations/financial-exchange-rates-data-exchange.md`.
+- New/extended regression files: `tests/Feature/DataExchange/FinancialCategoryImportAdapterTest.php`, `CostCenterImportAdapterTest.php`, `FinancialDocumentExportAdapterTest.php`, `FinancialExchangeRateDataExchangeTest.php`, and `DataExchangeWorkflowTest.php`.
+- Source-level verification only: confirmed adapter registration, filter propagation, permission gates, worker fencing and branch-scope filters. PHPUnit/Pest, PHP lint, migrations, frontend TypeScript/build, browser validation and CI have not been run; they remain deferred to the final consolidated validation phase.
+- No live payment, exchange-rate, SMS, email, marketplace or banking-provider connection is claimed from configuration or Import metadata alone.
+
+## Current branch coordination and next steps — 2026-12-22
+
+- Feature branch HEAD before this checkpoint update: `e1aaadb6879ad41757d4861ee2adf500b31d8210`.
+- Current observed `development` HEAD: `2cd77c09b42db2908939e24f5d85e1c58ca09a47`; current `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current GitHub comparison before this checkpoint commit: 470 commits ahead / 444 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch remains intentionally diverged; do not reconcile or rebase it without explicit authorization.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file changes were made to `development` or `main`; `development` advanced independently.
+- No tests, migrations, PHP lint, frontend build or CI were executed in this continuation. No passing result is claimed.
+- Next: continue closing financial bank/cheque/report gaps, commercial lifecycle and return controls, provider-independent integration recovery and platform subscription/backup/retention operations. When implementation scope is complete, run the consolidated test/migration/lint/build/security matrix, correct failures, refresh this checkpoint and only then request the owner's explicit merge permission.
