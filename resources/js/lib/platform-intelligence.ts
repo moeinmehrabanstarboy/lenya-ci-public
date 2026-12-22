@@ -18,7 +18,8 @@ type PlatformModule =
     | 'settings'
     | 'members'
     | 'integrations'
-    | 'flame';
+    | 'flame'
+    | 'experience';
 
 type PlatformEventName = 'module.viewed' | 'feature.used';
 
