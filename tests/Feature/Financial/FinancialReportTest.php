@@ -5,14 +5,17 @@ namespace Tests\Feature\Financial;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -154,6 +157,108 @@ class FinancialReportTest extends TestCase
         $this->assertSame('0.0000', $baseSummary['expenseTotal']);
         $this->assertSame(1, $baseSummary['missingConversionCount']);
         $this->assertSame(1, $baseSummary['assumedBaseCurrencyCount']);
+    }
+
+    public function test_report_category_totals_include_journal_entries_and_their_reversals(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد روزنامه',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه روزنامه',
+        );
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cash->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $incomeCategory->getKey())
+            ->firstOrFail();
+        $expenseChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $expenseCategory->getKey())
+            ->firstOrFail();
+
+        $journal = app(PostFinancialJournalEntry::class);
+        $incomeEntryId = $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ثبت درآمد روزنامه',
+            'idempotency_key' => 'report-journal-income-0001',
+            'lines' => [
+                ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '85.0000'],
+                ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '85.0000'],
+            ],
+        ]);
+
+        $expenseEntryId = $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ثبت هزینه روزنامه',
+            'idempotency_key' => 'report-journal-expense-0001',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '20.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '20.0000'],
+            ],
+        ]);
+
+        $reversedExpenseId = $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ثبت هزینه برگشت‌خورده',
+            'idempotency_key' => 'report-journal-expense-0002',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '5.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '5.0000'],
+            ],
+        ]);
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            LedgerEntry::query()->findOrFail($reversedExpenseId),
+            $owner,
+            'برگشت آزمایشی گزارش',
+        );
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incomeEntryId,
+            'category_id' => $incomeCategory->getKey(),
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $expenseEntryId,
+            'category_id' => $expenseCategory->getKey(),
+        ]);
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+        $categories = collect($report['categories'])->keyBy('id');
+        $summary = collect($report['summary'])->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($summary);
+        $this->assertSame('85.0000', $summary['incomeTotal']);
+        $this->assertSame('20.0000', $summary['expenseTotal']);
+        $this->assertSame('85.0000', $categories[$incomeCategory->getKey()]['total']);
+        $this->assertSame('20.0000', $categories[$expenseCategory->getKey()]['total']);
     }
 
     public function test_report_date_filters_use_the_organization_timezone(): void
