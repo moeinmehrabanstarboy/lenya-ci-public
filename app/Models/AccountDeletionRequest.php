@@ -28,6 +28,7 @@ class AccountDeletionRequest extends Model
             self::STATUS_PENDING_REVIEW,
             self::STATUS_NEEDS_RESOLUTION,
             self::STATUS_APPROVED_FOR_DELETION,
+            self::STATUS_REJECTED,
         ];
     }
 
@@ -40,6 +41,7 @@ class AccountDeletionRequest extends Model
             self::STATUS_PENDING_REVIEW,
             self::STATUS_NEEDS_RESOLUTION,
             self::STATUS_APPROVED_FOR_DELETION,
+            self::STATUS_REJECTED,
         ];
     }
 
@@ -47,6 +49,19 @@ class AccountDeletionRequest extends Model
      * @return array<int, string>
      */
     public static function reviewableStatuses(): array
+    {
+        return [
+            self::STATUS_PENDING_REVIEW,
+            self::STATUS_NEEDS_RESOLUTION,
+            self::STATUS_APPROVED_FOR_DELETION,
+            self::STATUS_REJECTED,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function withdrawableStatuses(): array
     {
         return [
             self::STATUS_PENDING_REVIEW,
