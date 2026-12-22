@@ -854,9 +854,10 @@ function Lines({
                         {weightEnabled ? (
                             <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-4">
                                 <SelectField
+                                    id={'order-' + index + '-weight-method'}
                                     label="روش ثبت وزن"
                                     value={line.weight_method ?? ''}
-                                    onChange={(method) =>
+                                    onChange={(method) => {
                                         changeLine(index, {
                                             weight_method:
                                                 method as DraftLine['weight_method'],
@@ -866,8 +867,30 @@ function Lines({
                                             gross_weight: '',
                                             tare_weight: '',
                                             net_weight: '',
-                                        })
+                                        });
+                                        [
+                                            'weight_method',
+                                            'quantity',
+                                            'weight_unit',
+                                            'gross_weight',
+                                            'tare_weight',
+                                            'net_weight',
+                                        ].forEach((field) =>
+                                            clearFieldError?.(
+                                                'order.items.' + index + '.' + field,
+                                                'items.' + index + '.' + field,
+                                            ),
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        validateField?.(
+                                            'order.items.' + index + '.weight_method',
+                                        )
                                     }
+                                    error={fieldError?.(
+                                        'order.items.' + index + '.weight_method',
+                                        'items.' + index + '.weight_method',
+                                    )}
                                     options={[
                                         { value: '', label: 'بدون ثبت وزن' },
                                         {
@@ -882,13 +905,27 @@ function Lines({
                                 />
                                 {line.weight_method ? (
                                     <SelectField
+                                        id={'order-' + index + '-weight-unit'}
                                         label="واحد وزن"
                                         value={line.weight_unit || productUnit}
-                                        onChange={(unit) =>
+                                        onChange={(unit) => {
                                             changeLine(index, {
                                                 weight_unit: unit,
-                                            })
+                                            });
+                                            clearFieldError?.(
+                                                'order.items.' + index + '.weight_unit',
+                                                'items.' + index + '.weight_unit',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            validateField?.(
+                                                'order.items.' + index + '.weight_unit',
+                                            )
                                         }
+                                        error={fieldError?.(
+                                            'order.items.' + index + '.weight_unit',
+                                            'items.' + index + '.weight_unit',
+                                        )}
                                         options={weightUnitOptions}
                                         required
                                     />
@@ -896,43 +933,85 @@ function Lines({
                                 {line.weight_method === 'gross_tare' ? (
                                     <>
                                         <Field
+                                            id={'order-' + index + '-gross-weight'}
                                             label="وزن ناخالص"
                                             type="number"
                                             min={0.0001}
                                             step="any"
                                             value={line.gross_weight ?? ''}
-                                            onChange={(v) =>
+                                            onChange={(v) => {
                                                 changeLine(index, {
                                                     gross_weight: v,
-                                                })
+                                                });
+                                                clearFieldError?.(
+                                                    'order.items.' + index + '.gross_weight',
+                                                    'items.' + index + '.gross_weight',
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                validateField?.(
+                                                    'order.items.' + index + '.gross_weight',
+                                                )
                                             }
+                                            error={fieldError?.(
+                                                'order.items.' + index + '.gross_weight',
+                                                'items.' + index + '.gross_weight',
+                                            )}
                                             required
                                         />
                                         <Field
+                                            id={'order-' + index + '-tare-weight'}
                                             label="وزن ظرف / بسته"
                                             type="number"
                                             min={0}
                                             step="any"
                                             value={line.tare_weight ?? ''}
-                                            onChange={(v) =>
+                                            onChange={(v) => {
                                                 changeLine(index, {
                                                     tare_weight: v,
-                                                })
+                                                });
+                                                clearFieldError?.(
+                                                    'order.items.' + index + '.tare_weight',
+                                                    'items.' + index + '.tare_weight',
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                validateField?.(
+                                                    'order.items.' + index + '.tare_weight',
+                                                )
                                             }
+                                            error={fieldError?.(
+                                                'order.items.' + index + '.tare_weight',
+                                                'items.' + index + '.tare_weight',
+                                            )}
                                             required
                                         />
                                     </>
                                 ) : null}
                                 {line.weight_method === 'net' ? (
                                     <Field
+                                        id={'order-' + index + '-net-weight'}
                                         label="وزن خالص"
                                         type="number"
                                         min={0.0001}
                                         step="any"
                                         value={line.net_weight ?? ''}
-                                        onChange={(v) =>
-                                            changeLine(index, { net_weight: v })
+                                        onChange={(v) => {
+                                            changeLine(index, { net_weight: v });
+                                            clearFieldError?.(
+                                                'order.items.' + index + '.net_weight',
+                                                'items.' + index + '.net_weight',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            validateField?.(
+                                                'order.items.' + index + '.net_weight',
+                                            )
                                         }
+                                        error={fieldError?.(
+                                            'order.items.' + index + '.net_weight',
+                                            'items.' + index + '.net_weight',
+                                        )}
                                         required
                                     />
                                 ) : null}
