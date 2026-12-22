@@ -63,6 +63,10 @@ const breadcrumbPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/breadcrumb.tsx'),
     'utf8',
 );
+const dialogPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/dialog.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -143,6 +147,18 @@ void test('legacy navigation repository links point to the canonical public Leny
     assert.ok(appHeader.includes(canonicalRepository));
     assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);
     assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
+});
+
+void test('dialog close controls expose a 36px target and visible keyboard focus', () => {
+    const closeControl =
+        dialogPrimitive
+            .split('data-slot="dialog-internal-close"')[1]
+            ?.split('</DialogPrimitive.Close>')[0] ?? '';
+
+    assert.match(closeControl, /size-9/);
+    assert.match(closeControl, /focus-visible:ring-2/);
+    assert.match(closeControl, /sr-only">Close<\/span>/);
+    assert.doesNotMatch(closeControl, /focus:ring-2/);
 });
 
 void test('the current breadcrumb is announced as a page, not a disabled link', () => {
