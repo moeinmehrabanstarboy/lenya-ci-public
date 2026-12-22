@@ -11,6 +11,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -66,19 +67,27 @@ class CreateBusinessWorkspace
             $organizationData,
             $profileId,
         ): Workspace {
-            // Match the subscription-change lock order: membership, then subscription.
-            // This prevents a concurrent role change from racing workspace creation.
-            $membership = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $owner->getKey())
+            // Lock the persisted account before Tenant membership, then
+            // subscription. This serializes account disablement and membership
+            // suspension with direct service invocation as well as HTTP requests.
+            $lockedOwner = User::query()
+                ->whereKey($owner->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            abort_unless(
-                $membership && $membership->role === 'owner',
-                403,
-                'Only a tenant owner can create a business workspace.'
-            );
+            if (! $lockedOwner || $lockedOwner->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot create business Workspaces.');
+            }
+
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $lockedOwner->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $membership || $membership->role !== 'owner' || $membership->status !== 'active') {
+                throw new AuthorizationException('Only an enabled active Tenant owner can create a business Workspace.');
+            }
 
             $this->entitlements->assertCanCreateBusinessWorkspace($tenant);
 
