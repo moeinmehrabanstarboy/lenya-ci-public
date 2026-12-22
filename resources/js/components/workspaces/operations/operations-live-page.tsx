@@ -1720,6 +1720,84 @@ export default function OperationsLivePage({
                     ];
                 }),
             ),
+            ...Object.fromEntries(
+                orderItems.flatMap((line) => {
+                    const entries: [string, unknown][] = [];
+                    const purchaseOrderId = Number(line.purchase_order_id);
+                    if (
+                        Number.isInteger(purchaseOrderId) &&
+                        purchaseOrderId > 0
+                    ) {
+                        const available =
+                            remainingDecimalAmount(
+                                scalarString(line.received_quantity ?? '0'),
+                                scalarString(line.returned_quantity ?? '0'),
+                            ) ?? '0.0000';
+                        const inputPrefix =
+                            'purchase_return_quantity_' +
+                            purchaseOrderId +
+                            '_' +
+                            line.id;
+                        const fieldPrefix =
+                            'operations.purchase-return.' + purchaseOrderId + '.';
+                        entries.push([
+                            fieldPrefix + line.id + '.quantity',
+                            values[inputPrefix] ?? available,
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'reason',
+                            values['purchase_return_reason_' + purchaseOrderId] ?? '',
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'refund_amount',
+                            values['purchase_return_refund_amount_' + purchaseOrderId] ?? '',
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'financial_account_id',
+                            values['purchase_return_account_' + purchaseOrderId] ?? '',
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'category_id',
+                            values['purchase_return_category_' + purchaseOrderId] ?? '',
+                        ]);
+                    }
+
+                    const saleOrderId = Number(line.sale_order_id);
+                    if (Number.isInteger(saleOrderId) && saleOrderId > 0) {
+                        const available =
+                            remainingDecimalAmount(
+                                scalarString(line.quantity ?? '0'),
+                                scalarString(line.returned_quantity ?? '0'),
+                            ) ?? '0.0000';
+                        const inputPrefix =
+                            'sale_return_quantity_' + saleOrderId + '_' + line.id;
+                        const fieldPrefix =
+                            'operations.sale-return.' + saleOrderId + '.';
+                        entries.push([
+                            fieldPrefix + line.id + '.quantity',
+                            values[inputPrefix] ?? available,
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'reason',
+                            values['sale_return_reason_' + saleOrderId] ?? '',
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'refund_amount',
+                            values['sale_return_refund_amount_' + saleOrderId] ?? '',
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'financial_account_id',
+                            values['sale_return_account_' + saleOrderId] ?? '',
+                        ]);
+                        entries.push([
+                            fieldPrefix + 'category_id',
+                            values['sale_return_category_' + saleOrderId] ?? '',
+                        ]);
+                    }
+
+                    return entries;
+                }),
+            ),
         }),
         [
             values,
@@ -2144,6 +2222,104 @@ export default function OperationsLivePage({
         });
 
         orderItems.forEach((line) => {
+            const purchaseOrderId = Number(line.purchase_order_id);
+            if (Number.isInteger(purchaseOrderId) && purchaseOrderId > 0) {
+                const fieldPrefix =
+                    'operations.purchase-return.' + purchaseOrderId + '.';
+                const refundAmount = String(
+                    values['purchase_return_refund_amount_' + purchaseOrderId] ?? '',
+                ).trim();
+                const available =
+                    remainingDecimalAmount(
+                        scalarString(line.received_quantity ?? '0'),
+                        scalarString(line.returned_quantity ?? '0'),
+                    ) ?? '0.0000';
+
+                schema[fieldPrefix + 'reason'] = {
+                    label: 'دلیل مرجوعی خرید',
+                    required: true,
+                    minLength: 2,
+                    maxLength: 180,
+                };
+                schema[fieldPrefix + 'refund_amount'] = {
+                    label: 'مبلغ دریافتی از تأمین‌کننده',
+                    type: 'number',
+                    min: 0.0001,
+                    decimalPlaces: 4,
+                };
+                schema[fieldPrefix + 'financial_account_id'] = {
+                    label: 'حساب دریافت برگشت خرید',
+                    type: 'number',
+                    integer: true,
+                    required: Boolean(canManageFinancials && refundAmount),
+                    min: 1,
+                };
+                schema[fieldPrefix + 'category_id'] = {
+                    label: 'دسته درآمد برگشت خرید',
+                    type: 'number',
+                    integer: true,
+                    required: Boolean(canManageFinancials && refundAmount),
+                    min: 1,
+                };
+                schema[fieldPrefix + line.id + '.quantity'] = {
+                    label: 'مقدار مرجوعی خرید',
+                    type: 'number',
+                    min: 0,
+                    max: Number(available),
+                    decimalPlaces: 4,
+                };
+            }
+
+            const saleOrderId = Number(line.sale_order_id);
+            if (Number.isInteger(saleOrderId) && saleOrderId > 0) {
+                const fieldPrefix =
+                    'operations.sale-return.' + saleOrderId + '.';
+                const refundAmount = String(
+                    values['sale_return_refund_amount_' + saleOrderId] ?? '',
+                ).trim();
+                const available =
+                    remainingDecimalAmount(
+                        scalarString(line.quantity ?? '0'),
+                        scalarString(line.returned_quantity ?? '0'),
+                    ) ?? '0.0000';
+
+                schema[fieldPrefix + 'reason'] = {
+                    label: 'دلیل مرجوعی فروش',
+                    required: true,
+                    minLength: 2,
+                    maxLength: 180,
+                };
+                schema[fieldPrefix + 'refund_amount'] = {
+                    label: 'مبلغ بازپرداخت به مشتری',
+                    type: 'number',
+                    min: 0.0001,
+                    decimalPlaces: 4,
+                };
+                schema[fieldPrefix + 'financial_account_id'] = {
+                    label: 'حساب بازپرداخت فروش',
+                    type: 'number',
+                    integer: true,
+                    required: Boolean(canManageFinancials && refundAmount),
+                    min: 1,
+                };
+                schema[fieldPrefix + 'category_id'] = {
+                    label: 'دسته هزینه برگشت فروش',
+                    type: 'number',
+                    integer: true,
+                    required: Boolean(canManageFinancials && refundAmount),
+                    min: 1,
+                };
+                schema[fieldPrefix + line.id + '.quantity'] = {
+                    label: 'مقدار برگشت فروش',
+                    type: 'number',
+                    min: 0,
+                    max: Number(available),
+                    decimalPlaces: 4,
+                };
+            }
+        });
+
+        orderItems.forEach((line) => {
             const orderId = Number(line.purchase_order_id);
             if (!Number.isInteger(orderId) || orderId < 1) return;
 
@@ -2203,6 +2379,7 @@ export default function OperationsLivePage({
         values.opening_valuation,
         values.opening_unit_cost,
         canManage,
+        canManageFinancials,
         stocktakeLines.length,
         lineItems,
         orderItems,
@@ -7163,7 +7340,10 @@ export default function OperationsLivePage({
                                                 ].includes(
                                                     String(row.status),
                                                 ) ? (
-                                                    <div className="flex min-w-[15rem] flex-col gap-2">
+                                                    <div
+                                                             id={`purchase-return-${row.id}`}
+                                                             className="flex min-w-[15rem] flex-col gap-2"
+                                                         >
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
@@ -7600,7 +7780,10 @@ export default function OperationsLivePage({
                                                 ) : null}
                                                 {!purchase &&
                                                 row.status === 'posted' ? (
-                                                    <div className="flex min-w-[15rem] flex-col gap-2">
+                                                    <div
+                                                             id={`sale-return-${row.id}`}
+                                                             className="flex min-w-[15rem] flex-col gap-2"
+                                                         >
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
