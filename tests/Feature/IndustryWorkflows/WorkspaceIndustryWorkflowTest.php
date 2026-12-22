@@ -5385,6 +5385,127 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_food_retail_report_aggregates_expiry_and_batch_yield_only_for_selected_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.confectionery');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $makeLot = function (string $suffix, ?string $expiresOn) use (
+            $service,
+            $workspace,
+            $branch,
+            $owner,
+            $today,
+        ): IndustryWorkflowItem {
+            $details = [
+                'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                'lot_reference' => 'FOOD-ANALYTICS-LOT-'.$suffix,
+                'received_on' => $today->copy()->subDays(30)->toDateString(),
+                'quantity_received' => 10,
+                'unit' => 'kg',
+            ];
+            if ($expiresOn !== null) {
+                $details['expires_on'] = $expiresOn;
+            }
+
+            return $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله گزارش '.$suffix,
+                'idempotency_key' => 'industry-workflow.food-analytics-lot-'.$suffix.'.0001',
+                'details' => $details,
+            ]);
+        };
+
+        $expiredLot = $makeLot('EXPIRED', $today->copy()->subDay()->toDateString());
+        $qualityHoldLot = $service->transition(
+            $workspace,
+            $branch,
+            $expiredLot,
+            $owner,
+            'quality_hold',
+            1,
+            'industry-workflow.food-analytics-quality-hold.0001',
+        );
+        $this->assertSame('quality_hold', $qualityHoldLot->status);
+
+        $makeLot('SOON', $today->copy()->addDays(3)->toDateString());
+        $makeLot('LATER', $today->copy()->addDays(20)->toDateString());
+        $makeLot('NO-EXPIRY', null);
+
+        $makeBatch = function (
+            string $suffix,
+            string $unit,
+            string $planned,
+            string $actual,
+            string $waste,
+        ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            return $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_batch',
+                'title' => 'بچ گزارش '.$suffix,
+                'idempotency_key' => 'industry-workflow.food-analytics-batch-'.$suffix.'.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                    'batch_reference' => 'FOOD-ANALYTICS-BATCH-'.$suffix,
+                    'planned_quantity' => $planned,
+                    'actual_quantity' => $actual,
+                    'waste_quantity' => $waste,
+                    'unit' => $unit,
+                ],
+            ]);
+        };
+
+        $makeBatch('KG-01', 'kg', '10.0000', '8.0000', '2.0000');
+        $makeBatch('KG-02', 'kg', '20.0000', '17.0000', '3.0000');
+        $makeBatch('PCS-01', 'عدد', '5.0000', '4.0000', '1.0000');
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر مواد غذایی',
+            'code' => 'FOODREPORT02',
+        ]);
+        $otherBranchService = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'food_lot',
+            'title' => 'محموله منقضی شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.food-analytics-other-branch.0001',
+            'details' => [
+                'product_reference' => 'STORE-FOOD-ANALYTICS-001',
+                'lot_reference' => 'FOOD-ANALYTICS-OTHER-BRANCH-001',
+                'received_on' => $today->copy()->subDays(30)->toDateString(),
+                'expires_on' => $today->copy()->subDay()->toDateString(),
+                'quantity_received' => 100,
+                'unit' => 'kg',
+            ],
+        ]);
+        $this->assertSame((int) $otherBranch->getKey(), (int) $otherBranchService->branch_id);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['foodRetailAnalytics'];
+
+        $this->assertNotNull($analytics);
+        $this->assertSame(4, $analytics['lotExpiry']['totalLots']);
+        $this->assertSame(1, $analytics['lotExpiry']['expired']);
+        $this->assertSame(1, $analytics['lotExpiry']['expiresWithin7Days']);
+        $this->assertSame(1, $analytics['lotExpiry']['expiresWithin8To30Days']);
+        $this->assertSame(1, $analytics['lotExpiry']['missingExpiry']);
+        $this->assertSame(1, $analytics['lotExpiry']['qualityHold']);
+        $this->assertSame(0, $analytics['lotExpiry']['invalidExpiry']);
+        $this->assertSame(0, $analytics['invalidBatchCount']);
+
+        $kgTotals = collect($analytics['batchTotals'])->firstWhere('unit', 'kg');
+        $this->assertNotNull($kgTotals);
+        $this->assertSame(2, $kgTotals['records']);
+        $this->assertSame('30.0000', $kgTotals['plannedQuantity']);
+        $this->assertSame('25.0000', $kgTotals['actualQuantity']);
+        $this->assertSame('5.0000', $kgTotals['wasteQuantity']);
+
+        $pieceTotals = collect($analytics['batchTotals'])->firstWhere('unit', 'عدد');
+        $this->assertNotNull($pieceTotals);
+        $this->assertSame(1, $pieceTotals['records']);
+        $this->assertSame('5.0000', $pieceTotals['plannedQuantity']);
+        $this->assertSame('4.0000', $pieceTotals['actualQuantity']);
+        $this->assertSame('1.0000', $pieceTotals['wasteQuantity']);
+    }
+
     public function test_food_retail_pack_settings_enforce_expiry_and_quality_policy_before_release(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.produce_market');
