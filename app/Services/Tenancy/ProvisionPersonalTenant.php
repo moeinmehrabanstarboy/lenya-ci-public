@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\PlatformMissions\MissionEvaluator;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
