@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `8cbd00ce2a8d4aecc22024ef306da45fa21799f5`
-- Current observed `development` HEAD: `28963ffd8bde9b7f43364c3dcbbdc990180eed5b`
+- Latest implementation commit before this checkpoint update: `41342e7ec6400940a2567d2fa6ed3e419e9f8e89`
+- Current observed `development` HEAD: `cab273f5710d954be0c2368115066faba1be21c3`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 540 / behind 494; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 565 / behind 505; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,10 +18,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 61% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting, fixed-asset register import/export, opening balance import/export and privacy-safe financial account directory import/export implemented; opening balances create balanced audited journals with stable reference idempotency; full reconciliation, legacy conversion and statutory reporting remain |
+| Financial platform | 64% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L and category summaries, journal category snapshot/type/normal-side validation, budget actuals including journals and reversals, cheque FX snapshots, fixed-asset register, opening-balance and privacy-safe account/category/cost-center/budget/rate/bank/cheque Data Exchange implemented; general accounting close, legacy conversion and statutory/local reporting policy remain |
 | Commercial operations | 36% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; remaining sales/purchase reconciliation and concurrency coverage remain |
-| External integrations | 60% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque/bank/reconciliation/fixed-asset/financial-account imports/exports and opening-balance exchange implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace/provider delivery verification is claimed |
-| Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
+| External integrations | 62% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, composite mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports, Warehouse/price-list and privacy-safe finance-domain imports/exports implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
+| Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
 
