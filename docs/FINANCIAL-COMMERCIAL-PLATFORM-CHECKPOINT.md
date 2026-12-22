@@ -691,3 +691,28 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature comparison: 192 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue platform control-plane and financial/commercial authorization audits. Preserve the instruction to run the consolidated tests only after implementation of all four domains is complete.
 
+
+
+## Integration health — Import/Export queue visibility and branch-scope protection — 2026-12-22
+
+- Added Workspace-scoped aggregate status counts for `data_imports` and `data_exports` to `WorkspaceIntegrationHealthService`. Responses include only statuses and integer counts; they do not select file names, storage paths, import row payloads, export payloads, Secrets or document contents.
+- Import stalled-worker detection matches the recovery command's one-hour lease window and checks both `processing_at` and the fallback `updated_at` case for stale `validating`/`processing` rows.
+- Export stalled-worker detection matches `RecoverStuckDataExports`: stale unclaimed `queued` rows require `processing_token IS NULL`, and stale `processing` rows use `processing_at` or fallback `updated_at`, all after one hour.
+- Confirmed Scheduler declares both `integrations:recover-stuck-deliveries` (SMS, Webhook, Import and pending SMS delivery reports) and `data-exchange:recover-stuck-exports` every 15 minutes. Runtime execution remains unverified.
+- UI displays Import/Export status aggregates and one-hour stale counters. Recovery controls show the separate commands and declared cadence, while clearly stating that live Scheduler/Queue Worker health is not verified from this screen.
+- Confirmed `WebhookService::assistantDeliveryStatusSummary` and `SmsService::assistantDeliveryStatusSummary` call `WorkspaceWideAccess::assert`. The new Data Exchange aggregates execute only after these context checks; users with active branch-only assignments are denied workspace-wide aggregate views unless their role has owner/admin/manager full-workspace access. This prevents branch-restricted staff from reading cross-branch queue counts.
+
+### Files and commits
+
+- Updated `app/Services/Integrations/WorkspaceIntegrationHealthService.php` — aggregate Import/Export status counts `64ae639a0a392662bf395ae682e0f906ffba19f7`; use the one-hour recovery window `6715270bab4e916972de8846510dd36d5f531b08`; correct nested cutoff capture `4ff7110d91a53c1c0ff64ae32ca4215ec71e4b71`; match export recovery conditions `ad0cc08a2edba67532462c962d25cc3c36a85469`.
+- Updated `resources/js/pages/workspaces/integrations/health.tsx` — Data Exchange panels `d34997284d1c2a8b03303eb873132f7dcc1e16d6`; recovery layout/status labels `8198e35cdf730d3930a08cb98c3e1f7d7b3a6630`; typed props binding `74e1a24bc8440723c6da14226018a22126773bb0`; one-hour threshold labels `ada94b87fdbef797eff3086b26e5785143dfceea`.
+
+### Validation
+
+- Source review confirmed the recovery command and scheduler thresholds and that all new aggregate queries are Tenant+Workspace-scoped.
+- No runtime SQL, automated tests, TypeScript checks, frontend build, browser checks or live Scheduler/Worker verification were run. Final tests should cover no cross-Tenant/Workspace leakage, branch-only access denial, all Import/Export states, one-hour boundaries, null processing timestamps, null export tokens and the exact no-file-content response contract.
+- Latest feature HEAD before this checkpoint update: `cf2db65dd605a0e4089c06b419ba69d4544d25b4`.
+- Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 193 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Next: continue platform subscription/capacity/archival and financial/branch authorization audits, while keeping the consolidated test phase deferred until all four implementation domains are complete.
+
