@@ -78,8 +78,8 @@ final class FinancialBudgetsExportAdapter implements ExportAdapter
                 fn ($builder) => $builder->where('budgets.currency', strtoupper(trim((string) $filters['currency']))),
             )
             ->when(
-                filled($filters['category_id'] ?? null),
-                fn ($builder) => $builder->where('budgets.category_id', (int) $filters['category_id']),
+                filled($filters['category_name'] ?? null),
+                fn ($builder) => $builder->where('categories.name', trim((string) $filters['category_name'])),
             )
             ->when(
                 filled($filters['from'] ?? null),
