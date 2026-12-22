@@ -65,6 +65,68 @@ final class FinancialChequesExportTest extends TestCase
             'reference' => 'SALARY-REF',
         ]);
 
+        $allocationOnlyChequeId = $this->insertCheque($tenant, $workspace, $branch, $account, [
+            'cheque_number' => 'OUT-PAYROLL-ALLOC',
+            'direction' => 'outgoing',
+            'status' => 'issued',
+            'payable_id' => null,
+            'amount' => '900.0000',
+            'currency' => 'USD',
+            'reference' => 'ALLOC-SALARY-REF',
+        ]);
+
+        $journalEntryId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'expense',
+            'amount' => '900.0000',
+            'currency' => 'USD',
+            'description' => 'پرداخت حقوق آزمایشی',
+            'occurred_at' => now(),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $paymentId = (int) DB::table('financial_payable_payments')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payrollPayableId,
+            'financial_account_id' => $account->getKey(),
+            'journal_entry_id' => $journalEntryId,
+            'amount' => '900.0000',
+            'base_amount' => '900.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-export-payroll-payment-01',
+            'payload_hash' => hash('sha256', 'cheque-export-payroll-payment-01'),
+            'note' => null,
+            'created_by' => $owner->getKey(),
+            'paid_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('financial_cheque_settlement_allocations')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_id' => $allocationOnlyChequeId,
+            'settlement_sequence' => 1,
+            'direction' => 'outgoing',
+            'document_type' => 'payable',
+            'payable_id' => $payrollPayableId,
+            'receivable_id' => null,
+            'payment_id' => $paymentId,
+            'journal_entry_id' => $journalEntryId,
+            'amount' => '900.0000',
+            'currency' => 'USD',
+            'created_by' => $owner->getKey(),
+            'settled_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $catalog = app(DataExportService::class)->resourceCatalog();
         $this->assertArrayHasKey('financial_cheques', $catalog);
         $this->assertSame('cheques.view', $catalog['financial_cheques']['permission']);
@@ -80,6 +142,7 @@ final class FinancialChequesExportTest extends TestCase
         $this->assertCount(2, $workspaceRows);
         $this->assertSame(['IN-1001', 'IN-2001'], array_column($workspaceRows, 'cheque_number'));
         $this->assertNotContains('OUT-PAYROLL-01', array_column($workspaceRows, 'cheque_number'));
+        $this->assertNotContains('OUT-PAYROLL-ALLOC', array_column($workspaceRows, 'cheque_number'));
         $this->assertArrayNotHasKey('payable_id', $workspaceRows[0]);
         $this->assertArrayNotHasKey('note', $workspaceRows[0]);
         $this->assertSame('نام حساب بانکی چک', $workspaceRows[0]['account_name']);
