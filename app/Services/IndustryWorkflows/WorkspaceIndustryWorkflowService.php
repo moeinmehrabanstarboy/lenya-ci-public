@@ -718,15 +718,56 @@ final class WorkspaceIndustryWorkflowService
     {
         $tenant = $this->currentTenant->require();
         $shouldLock = $forWrite && DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('حساب فعال برای گردش‌کار تخصصی لازم است.');
+        }
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $tenantMembershipQuery->first(['user_id']);
+        if (! $tenantMembership) {
+            throw new AuthorizationException('عضویت فعال در Tenant برای گردش‌کار تخصصی لازم است.');
+        }
+
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspace->getKey());
-
         if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
-
         $lockedWorkspace = $workspaceQuery->firstOrFail();
+
+        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+            throw new AuthorizationException('گردش‌کار تخصصی فقط در فضای کاری تجاری فعال مجاز است.');
+        }
+
+        $profile = $this->profileAccess->profile($lockedWorkspace);
+        $this->profileAccess->assertSupportsModule($lockedWorkspace, 'industry_workflows');
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
         $branchQuery = Branch::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
@@ -737,15 +778,7 @@ final class WorkspaceIndustryWorkflowService
         }
         $lockedBranch = $branchQuery->firstOrFail();
 
-        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
-            throw new AuthorizationException('گردش‌کار تخصصی فقط در فضای کاری تجاری فعال مجاز است.');
-        }
-
-        $profile = $this->profileAccess->profile($lockedWorkspace);
-        $this->profileAccess->assertSupportsModule($lockedWorkspace, 'industry_workflows');
-        $membership = $this->membership($tenant, $lockedWorkspace, $actor, $shouldLock);
         $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
-
         if ($branchScope !== null && ! in_array((int) $lockedBranch->getKey(), $branchScope, true)) {
             throw new AuthorizationException('این شعبه در محدوده دسترسی شما نیست.');
         }
@@ -785,14 +818,6 @@ final class WorkspaceIndustryWorkflowService
         return [$tenant, $lockedWorkspace, $lockedBranch, $profile, (string) $membership->role, $canManage];
     }
 
-    /**
-     * Prevents double-booking of shared time-bound resources.
-     *
-     * Workspace writes lock the parent Workspace row in context(), so two
-     * concurrent bookings in one Workspace cannot both pass this check.
-     *
-     * @param  array<string, mixed>  $details
-     */
     private function assertScheduleAvailability(
         Tenant $tenant,
         Workspace $workspace,
@@ -1380,43 +1405,7 @@ final class WorkspaceIndustryWorkflowService
         }
     }
 
-    private function membership(Tenant $tenant, Workspace $workspace, User $actor, bool $forWrite = false): object
-    {
-        $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($forWrite && DB::transactionLevel() > 0) {
-            $accountQuery->lockForUpdate();
-        }
-        $account = $accountQuery->first(['disabled_at']);
-        $accountIsEnabled = $account !== null && $account->disabled_at === null;
-
-        $tenantMembershipQuery = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($forWrite && DB::transactionLevel() > 0) {
-            $tenantMembershipQuery->lockForUpdate();
-        }
-        $tenantMembership = $accountIsEnabled
-            && $tenantMembershipQuery->first(['user_id']) !== null;
-
-        $membershipQuery = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($forWrite && DB::transactionLevel() > 0) {
-            $membershipQuery->lockForUpdate();
-        }
-        $membership = $membershipQuery->first(['role']);
-
-        if (! $tenantMembership || ! $membership) {
-            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
-        }
-
-        return $membership;
-    }
-
-    /** @param array<string, mixed> $details */
+    
     private function normalizeDetails(string $domain, string $recordType, array $details): array
     {
         try {
