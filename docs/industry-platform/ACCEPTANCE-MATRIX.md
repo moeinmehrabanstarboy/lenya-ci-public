@@ -209,6 +209,10 @@ Do not mark Rental Goods V1 Passed or merge-ready until exact-head SQLite/PHPUni
 
 - Auto service: configured promised-date, mileage and parts-summary gates are checked at approval/service transitions.
 - Sports facility: instructor requirement and maximum booking duration are checked before confirmation.
+- Native attendance capture is allowed only after a same-branch facility booking reaches `checked_in`; the referenced membership must be active or expired but cover the attendance date, and the attendance date must match the booking date.
+- One member may have only one attendance entry per booking. Entries cannot exceed booking capacity; the booking cannot complete without at least one valid attendance entry, and completion revalidates membership status/date, booking date and capacity.
+- Attendance entries have a server-generated title, prohibit user-supplied title/contact name/contact phone, and are terminal/immutable. Booking details cannot be edited after attendance; membership identity/date changes cannot invalidate saved attendance.
+- Attendance report CSV includes booking reference, date and attendance result but excludes member reference and all personal/contact data. The regression exercises duplicate/mixed-case refs, branch isolation, date validity, capacity, blocked completion, post-attendance immutability and export privacy. Tests are authored but not executed pending the consolidated final validation.
 - Beauty clinic: appointment duration and room/commission-policy requirements are checked before starting service.
 - Each scenario includes a successful transition after the configured evidence is supplied. These regressions are authored but not yet executed.
 
