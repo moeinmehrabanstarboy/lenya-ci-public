@@ -21,6 +21,7 @@ const statusLabels: Record<string, string> = {
 };
 
 const blockerLabels: Record<string, string> = {
+    account_disabled: 'حساب غیرفعال است و امکان تأیید حذف خودکار ندارد',
     tenant_membership_history: 'سابقه عضویت در سازمان',
     workspace_membership_history: 'سابقه عضویت در فضای کاری',
     branch_membership_history: 'سابقه عضویت در شعبه',
