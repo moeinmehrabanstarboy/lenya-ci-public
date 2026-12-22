@@ -17,6 +17,7 @@ final class IndustryWorkflowItem extends Model
         'branch_id',
         'linked_sales_order_id',
         'linked_product_id',
+        'linked_supplier_party_id',
         'domain_key',
         'record_type',
         'reference',
@@ -49,6 +50,7 @@ final class IndustryWorkflowItem extends Model
             'revision' => 'integer',
             'linked_sales_order_id' => 'integer',
             'linked_product_id' => 'integer',
+            'linked_supplier_party_id' => 'integer',
         ];
     }
 
