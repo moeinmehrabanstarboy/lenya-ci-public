@@ -397,3 +397,11 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Create and edit operations recheck the canonical reference under the Workspace write lock; an edit excludes its own record from the duplicate search.
 - The same textual reference may be used by a different branch or by the other record type. A duplicate/mixed-case collision in the same branch returns a field validation error and leaves the record revision/event history unchanged.
 - Regression source covers mixed-case duplicate creates and edits for both record types and confirms the same lot reference is accepted in another branch. Tests remain deferred to exact-head validation.
+
+
+## Food Retail batch production and release integrity
+
+- When Workspace Food Retail settings require an expiry date or minimum remaining shelf life, a food batch must include `best_before`. If `production_date` is present, its best-before date must be at least the configured minimum number of days later.
+- A food batch may not transition to `produced` until `actual_quantity` is present. A value of zero remains valid for a recorded zero-output outcome; numeric validity follows the server-owned field schema.
+- Before transition to `released`, the service rechecks the best-before date against the current minimum remaining shelf life and requires `quality_check_reference` when `require_quality_reference_before_release` is enabled.
+- Tests cover missing and short best-before dates, missing actual output, missing quality reference, and the successful produced/quality-checked/released lifecycle. Regression source is authored but awaits final validation.
