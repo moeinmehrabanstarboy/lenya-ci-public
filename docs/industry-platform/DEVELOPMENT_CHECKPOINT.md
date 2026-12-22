@@ -2033,3 +2033,18 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Test commit: `50f963d7468665424c4ac581d2bc7d1b4a158277`. Test was authored but not executed.
 - Current authored test inventory at this snapshot: 37 Industry Pack registry Unit methods, 18 workflow catalog Unit methods, and 63 Industry Workflow Feature methods. This is a source count, not a passing-test result.
 - No runtime test, formatter/static/frontend/DB/security/browser/WAMP validation was executed.
+
+
+## Distribution per-line fulfilment branch integrity — 2026-12-22
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Starting source head for this increment: `3df1ccbd8922486cf72294a0aca7441f9202c071`; latest feature head before this checkpoint append: `d91acb4c31bd2ce236ef10c70f98eaa6444e8e1b`.
+- Continued the posted Sales order line allocation path. Cross-stop allocation sums, Distribution report detail projections and delivery-transition reconciliation now filter both line rows and parent stop rows by the selected branch and validate the parent's linked Sales order identity.
+- Saved line totals used by detail edits are also branch-scoped. Corrupt legacy cumulative deliveries above an order line quantity fail closed during subsequent allocation updates and delivery transitions.
+- Added migration `2026_12_22_010000_enforce_industry_delivery_stop_branch_scope.php`: preflights existing rows, adds a composite unique parent key and a composite FK requiring each allocation's tenant/Workspace/branch/stop tuple to match the exact parent workflow item. Rollback removes only the constraint/index and preserves allocation data.
+- Added `test_distribution_delivery_line_database_scope_matches_the_parent_stop_branch`, which attempts a cross-branch allocation insert and expects the database FK to reject it.
+- Relevant implementation commits: `008da1b09eb206ee4b3cfb16e46472f92275a93e`, `3df1ccbd8922486cf72294a0aca7441f9202c071`, `64301bb8c64afdd21c06c86989d302347368089f`, `6856c3c45d4e3b7edd204b8f0bb3ef38519d3daf`, `cf31996e5ccb076c75f324d94d1b025768e0a86c`; regression commit `ff354a6933061f7ac8a2f140f22dabaef125edaf`.
+- Updated the Industry Workflow domain specification, feature-gap matrix, implementation roadmap and acceptance matrix. Collection/payment reconciliation, automatic return posting, live routing/mobile integrations and any additional Store/ledger posting remain out of scope until their owning contracts are approved.
+- Current authored test inventory: 37 Industry Pack Registry Unit methods, 18 Industry Workflow Catalog Unit methods and 65 Industry Workflow Feature methods. These are source counts only; none were executed.
+- No PHPUnit, Pint/static, frontend build, MySQL migration/full-suite, dependency/security audit, browser or WAMP validation was run. Consolidated validation remains deferred.
+- `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
