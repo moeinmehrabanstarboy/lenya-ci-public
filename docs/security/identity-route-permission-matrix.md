@@ -438,3 +438,11 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - `CreateWorkspaceInvitation` enforces the same role-delegation ceiling for new and resent invitations and locks the target custom-role row before issuing the invitation.
 - `WorkspacePermission::permissionsFor` supports an explicit Tenant ID so the role lookup remains tenant-scoped even when service calls do not rely on ambient current-Tenant state.
 - Regression tests simulate a legacy/custom permission role above the administrator grant set and verify member assignment/reactivation and invitation creation are rejected. Tests remain unexecuted pending CI/local validation.
+
+
+## 24. Invitation delegation CI parse correction
+
+- CI caught a parse error in `WorkspaceMembershipLifecycleTest.php` line 218 caused by doubled leading namespace separators in the new invitation-delegation test.
+- The `Str::uuid()` and `AuthorizationException` references were corrected to valid single-leading fully qualified names in feature commit `a9cdb81760799f1ac15a83b0d420e00a507dbf18`.
+- The corrected file and related role/member services were fetched again; no remaining doubled namespace patterns or incomplete declarations were found in that reviewed set.
+- New SQLite/MySQL/security workflows for this feature HEAD are running/queued. The prior SQLite/MySQL failure occurred during PHPUnit suite discovery, so assertions were not executed.
