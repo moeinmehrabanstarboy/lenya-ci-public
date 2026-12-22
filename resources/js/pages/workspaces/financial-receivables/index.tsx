@@ -9,6 +9,7 @@ import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Account = {
     id: number;
@@ -188,6 +189,22 @@ export default function FinancialReceivablesPage() {
             return;
         }
 
+        if (
+            !window.confirm(
+                translate(
+                    locale,
+                    'financialPayment.confirm.receiveReceivable',
+                    {
+                        amount,
+                        currency: item.currency,
+                        number: item.number,
+                    },
+                ),
+            )
+        ) {
+            return;
+        }
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -207,6 +224,10 @@ export default function FinancialReceivablesPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.financial_receivable.payment.receive',
+                    );
                     setNotice('دریافت و سند تسویه ثبت شد.');
                     setPaymentErrors((current) => {
                         const next = { ...current };
