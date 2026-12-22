@@ -3,10 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Models\Tenant;
-use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
+use App\Services\Subscriptions\EntitlementService;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Console\Command;
@@ -22,6 +23,7 @@ final class SendFinancialDueReminders extends Command
         private readonly CurrentTenant $currentTenant,
         private readonly SmsService $sms,
         private readonly WebhookService $webhooks,
+        private readonly EntitlementService $entitlements,
     ) {
         parent::__construct();
     }
@@ -65,30 +67,8 @@ final class SendFinancialDueReminders extends Command
                     continue;
                 }
 
-                $membership = DB::table('workspace_user')
-                    ->join('tenant_user', function ($join): void {
-                        $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
-                            ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id')
-                            ->where('tenant_user.status', '=', 'active');
-                    })
-                    ->join('users', 'users.id', '=', 'workspace_user.user_id')
-                    ->whereNull('users.disabled_at')
-                    ->where('workspace_user.tenant_id', $tenant->getKey())
-                    ->where('workspace_user.workspace_id', $workspace->getKey())
-                    ->where('workspace_user.status', 'active')
-                    ->orderByRaw("CASE workspace_user.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END")
-                    ->orderBy('workspace_user.user_id')
-                    ->first(['workspace_user.user_id']);
-
-                if (! $membership) {
-                    continue;
-                }
-
-                $actor = User::query()->find((int) $membership->user_id);
-                if (! $actor) {
-                    continue;
-                }
-
+                // This is a scheduled system-owned reminder, not a user action.
+                // Do not attribute it to an arbitrary current member.
                 $today = now($timezone)->toDateString();
 
                 $receivables = DB::table('financial_receivables')
@@ -115,7 +95,6 @@ final class SendFinancialDueReminders extends Command
                     if ($this->queueReminderEvent(
                         (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
-                        $actor,
                         (int) $invoice->customer_party_id,
                         'financial.receivable.due_reminder',
                         (int) $invoice->id,
@@ -150,7 +129,6 @@ final class SendFinancialDueReminders extends Command
                     if ($this->queueReminderEvent(
                         (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
-                        $actor,
                         (int) $payable->supplier_party_id,
                         'financial.payable.due_reminder',
                         (int) $payable->id,
@@ -178,71 +156,47 @@ final class SendFinancialDueReminders extends Command
      * @param  array<string,mixed>  $payload
      */
     private function queueReminderEvent(
-        int $tenantId,
-        int $workspaceId,
-        User $candidateActor,
+        Tenant $tenant,
+        Workspace $candidateWorkspace,
         int $partyId,
         string $eventKey,
         int $sourceId,
         array $payload,
     ): bool {
         return DB::transaction(function () use (
-            $tenantId,
-            $workspaceId,
-            $candidateActor,
+            $tenant,
+            $candidateWorkspace,
             $partyId,
             $eventKey,
             $sourceId,
             $payload,
         ): bool {
-            $actor = User::query()
-                ->whereKey($candidateActor->getKey())
+            $workspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($candidateWorkspace->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            if (! $actor || $actor->disabled_at !== null) {
+            if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
                 return false;
             }
 
-            $tenantMembership = DB::table('tenant_user')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first(['user_id']);
-
-            if (! $tenantMembership) {
+            // Treat the scheduled workflow as a system actor. The integration
+            // configuration, consent checks and outbox idempotency remain the
+            // authorization boundary; a disabled or unrelated human member is
+            // never recorded as having initiated this reminder.
+            try {
+                $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+            } catch (AuthorizationException) {
                 return false;
             }
 
-            $workspaceMembership = DB::table('workspace_user')
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $workspaceId)
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first(['user_id']);
-
-            if (! $workspaceMembership) {
-                return false;
-            }
-
-            $workspace = DB::table('workspaces')
-                ->where('tenant_id', $tenantId)
-                ->where('id', $workspaceId)
-                ->where('type', 'business')
-                ->whereNull('archived_at')
-                ->lockForUpdate()
-                ->first(['id']);
-
-            if (! $workspace) {
-                return false;
-            }
+            $workspaceId = (int) $workspace->getKey();
 
             $this->sms->queueEvent(
                 $workspaceId,
                 $partyId,
-                $actor,
+                null,
                 $eventKey,
                 $sourceId,
                 $payload,
@@ -251,7 +205,7 @@ final class SendFinancialDueReminders extends Command
 
             $this->webhooks->queueEvent(
                 $workspaceId,
-                $actor,
+                null,
                 $eventKey,
                 $sourceId,
                 $payload,
@@ -261,5 +215,5 @@ final class SendFinancialDueReminders extends Command
             return true;
         }, 3);
     }
-
+}
 }
