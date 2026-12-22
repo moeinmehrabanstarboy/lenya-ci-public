@@ -84,6 +84,46 @@ class WorkspaceInvitationTest extends TestCase
         ]);
     }
 
+    public function test_invitation_acceptance_rejects_when_original_inviter_is_disabled(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create(['email' => 'disabled-inviter-invitee@example.com']);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('An invitation must not be accepted after its original inviter account is disabled.');
+        } catch (AuthorizationException) {
+            // The invitation is invalidated for acceptance while its inviter is disabled.
+        }
+
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->getKey(),
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
+    }
+
     public function test_invitation_acceptance_rechecks_inviter_permission_ceiling_for_legacy_custom_roles(): void
     {
         Notification::fake();
