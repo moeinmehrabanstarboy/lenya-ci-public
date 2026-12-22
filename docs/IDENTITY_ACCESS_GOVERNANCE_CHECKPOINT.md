@@ -1180,3 +1180,47 @@ Continue auditing custom role delegation and permission resolver boundaries on `
 - Added source-level regression tests for owner withdrawal rejection and administrator reopening of a rejected request. Existing regression coverage also covers rejected direct-delete bypass, disabled-subject approval rejection, approved completion persistence and profile state presentation.
 - Source was re-fetched after these edits. The added tests remain unexecuted. No syntax, migration, runtime, static-analysis, build, accessibility or security pass is claimed.
 - Continue the custom-role delegation and effective-permission audit. Runtime route reconciliation and the consolidated final validation phase remain outstanding.
+
+
+---
+
+## Custom-role delegation ceiling and CI syntax remediation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD at checkpoint: `8e8b17e53c364fcd3726d0197f71f1a862e633f8`.
+- Latest observed `origin/development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 362 commits ahead / 151 behind `development`; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge, rebase, cherry-pick, PR action or protected-branch write occurred.
+
+### Delivered
+
+- `ManageWorkspaceRoles` now applies a permission-delegation ceiling inside the create, update and copy transactions. A built-in Workspace admin may grant only permissions its own built-in role can exercise; owner remains the top of the curated custom-role catalog.
+- The service resolves the actor's persisted role after `WorkspaceAuthorization::assertCanManage` and uses the same workspace-scoped permission resolver to reject any requested permission outside that role's grants.
+- Added a Unit regression ensuring every permission in the custom-role catalog remains within the built-in admin grant set. This is a fail-closed tripwire if a future catalog permission is introduced without an explicit admin grant.
+- Added a Feature regression proving that an admin can create a custom role while a manager without `members.manage` cannot call the service to create one.
+- Corrected two test-source parse errors discovered by CI:
+  - `WebhookDeliveryQueueTest.php`: malformed doubled namespace on the Mockery call.
+  - `IntelligenceAnalyticsConsentTest.php`: malformed doubled namespace on the Platform Intelligence service call.
+- Re-fetched all directly edited security/identity feature tests after correction; no remaining doubled namespace patterns or empty method declarations were found in that reviewed set.
+
+### Validation and CI observations
+
+- Latest observed `security-audit` run for this feature branch failed at Composer audit. The locked dependencies include:
+  - `laravel/fortify v1.44.0`, affected by advisory `PKSA-z1cq-bhzt-f8td` (login-throttle bypass; patched range begins at `1.45.0`).
+  - `league/commonmark v2.10.11`, affected by advisory `PKSA-pfdn-kcbw-n4m7` (Markdown parser memory-exhaustion bypass; patched range begins at `2.11.1`).
+- Composer also reports three abandoned packages: `dragon-code/contracts`, `dragon-code/support`, and `laravel-lang/native-currency-names`.
+- The latest observed `tests` and `operations-mysql` runs were still in progress when this checkpoint was written. The preceding CI attempt had failed during PHPUnit suite loading because of the two malformed test namespaces; it did not reach the test assertions. The namespace corrections are in the current feature HEAD, but a passing result is not claimed.
+- The MySQL workflow had completed the new account-deletion migration and its rollback/reapply cycle successfully in that earlier attempt, but PHPUnit then stopped at suite loading. No application test or concurrency pass is claimed.
+- Composer is unavailable in the current editing environment. `composer.lock` was not manually edited: a dependency update must be generated with Composer and validated against the full graph rather than guessed from package versions.
+- No local PHP lint, Pint, PHPStan, TypeScript, frontend build, route-list, browser/accessibility check or security scan has been run.
+
+### Remaining work
+
+1. Regenerate the Composer lockfile with Composer so Fortify and CommonMark resolve to patched versions; then rerun Composer audit and review the three abandoned dependencies.
+2. Check the latest SQLite/MySQL workflow results after the syntax fixes and repair any subsequent test failures.
+3. Continue the broader route/service permission audit and reconcile it against the local runtime `php artisan route:list`.
+4. Run and record the consolidated backend, migration, MySQL concurrency/deadlock, static-analysis, frontend, accessibility and security validation.
+
+### Next exact action
+
+Continue the custom-role and route audit on `feature/lenya-identity-access-governance-v2` only. Keep `development` and `main` untouched; do not merge, rebase, cherry-pick or create/merge a PR without separate explicit authorization.
