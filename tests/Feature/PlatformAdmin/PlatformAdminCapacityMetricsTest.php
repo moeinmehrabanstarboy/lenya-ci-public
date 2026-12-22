@@ -173,10 +173,10 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $groups = collect($payments['by_provider_currency_status'])
             ->keyBy(fn (array $row): string => $row['provider'].'|'.$row['currency'].'|'.$row['status']);
 
-        $this->assertSame(1299, $groups['stripe|EUR|paid']['total_amount_minor']);
-        $this->assertSame(99, $groups['stripe|EUR|paid']['total_tax_minor']);
-        $this->assertSame(250000, $groups['vandar|IRR|pending']['total_amount_minor']);
-        $this->assertSame(250000, $groups['vandar|IRR|refund_failed']['total_amount_minor']);
+        $this->assertSame('1299', $groups['stripe|EUR|paid']['total_amount_minor']);
+        $this->assertSame('99', $groups['stripe|EUR|paid']['total_tax_minor']);
+        $this->assertSame('250000', $groups['vandar|IRR|pending']['total_amount_minor']);
+        $this->assertSame('250000', $groups['vandar|IRR|refund_failed']['total_amount_minor']);
         $this->assertCount(4, $groups);
 
         $this->assertSame([
