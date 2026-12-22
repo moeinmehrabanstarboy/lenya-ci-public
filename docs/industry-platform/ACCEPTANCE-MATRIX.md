@@ -357,6 +357,7 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 
 - Generic Industry Workflow CSV exports are tenant/Workspace/selected-branch scoped, bounded to 5,000 records, streamed, private/no-store, and include `X-Content-Type-Options: nosniff`.
 - Domain detail columns must pass both the central report allowlist and the permission-filtered record schema. Fields removed by a module permission cannot be reintroduced by the controller during serialization.
+- Every registered workflow record type must have a non-empty operational export allowlist, and every included field must exist in its server-owned schema and must not use `textarea`, `richtext` or `file` types.
 - The report query must select only the allowlisted JSON detail paths as individual columns; it must not select the complete `details` JSON payload. Restricted Distribution order-reference paths must be absent from the query for roles without `store.view`.
 - CSV string values beginning with formula-trigger characters (including after leading control/space characters) are neutralized before `fputcsv`.
 - Distribution roles without `store.view` may see operational run/stop state but must not receive order references, manifest content, linked/unlinked reconciliation counts, customer references or driver identity in either the report payload or generic CSV.
