@@ -380,6 +380,101 @@ class KnowledgeLifecycleTest extends TestCase
         $this->assertDatabaseCount('ai_knowledge_chunks', 0);
     }
 
+
+    public function test_archived_workspace_cannot_claim_a_pending_knowledge_document(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        Queue::fake();
+
+        $content = "%PDF-1.7\\narchived workspace claim fixture\\n%%EOF";
+        $parser = Mockery::mock(DocumentParser::class);
+        $parser->shouldNotReceive('parse');
+        $this->app->instance(DocumentParser::class, $parser);
+
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('archived-claim.pdf', $content),
+            'Archived claim source',
+            true,
+        );
+
+        $workspace->forceFill(['archived_at' => now()])->save();
+
+        $attempt = app(KnowledgeDocumentProcessor::class)->claim(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $source->getKey(),
+        );
+
+        $this->assertNull($attempt);
+        $fresh = $source->fresh();
+        $this->assertSame('failed', $fresh->status);
+        $this->assertSame('workspace_unavailable', $fresh->processing_error_code);
+        $this->assertNull($fresh->processing_started_at);
+        $this->assertDatabaseCount('ai_knowledge_chunks', 0);
+    }
+
+    public function test_workspace_archived_during_document_parsing_prevents_chunk_commit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        Queue::fake();
+
+        $content = "%PDF-1.7\\narchive race fixture\\n%%EOF";
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('archive-race.pdf', $content),
+            'Archive race source',
+            true,
+        );
+
+        $processor = app(KnowledgeDocumentProcessor::class);
+        $attempt = $processor->claim(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $source->getKey(),
+        );
+        $this->assertSame(1, $attempt);
+
+        $parser = Mockery::mock(DocumentParser::class);
+        $parser->shouldReceive('parse')
+            ->once()
+            ->andReturnUsing(function () use ($workspace): array {
+                // Simulate the archive operation committing after the worker
+                // claimed the source but before its final chunk transaction.
+                $workspace->forceFill(['archived_at' => now()])->save();
+
+                return [
+                    'pages' => [[
+                        'page_number' => 1,
+                        'text' => 'A valid document page that must not become searchable after archive.',
+                        'extraction_method' => 'pdf_text',
+                        'tables' => [],
+                    ]],
+                    'metadata' => [
+                        'ocr_pages' => 0,
+                        'table_count' => 0,
+                        'extraction_method' => 'pdf_text',
+                    ],
+                ];
+            });
+        $this->app->instance(DocumentParser::class, $parser);
+
+        $processor->processClaimed(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $source->getKey(),
+            $attempt,
+        );
+
+        $fresh = $source->fresh();
+        $this->assertSame('failed', $fresh->status);
+        $this->assertSame('workspace_unavailable', $fresh->processing_error_code);
+        $this->assertNull($fresh->processing_started_at);
+        $this->assertDatabaseCount('ai_knowledge_chunks', 0);
+    }
+
     public function test_file_extension_cannot_override_the_actual_mime_type(): void
     {
         [$owner] = $this->createWorkspaceContext();
