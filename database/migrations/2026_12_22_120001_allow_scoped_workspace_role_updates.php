@@ -90,7 +90,7 @@ return new class extends Migration
                     )
                   )
                 BEGIN
-                    SELECT RAISE(ABORT, 'Workspace role scope and key are immutable');
+                    SELECT RAISE(ABORT, 'Assigned Workspace role permissions must be versioned');
                 END
             SQL);
         }

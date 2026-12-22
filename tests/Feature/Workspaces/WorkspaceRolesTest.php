@@ -602,7 +602,7 @@ class WorkspaceRolesTest extends TestCase
             'role' => $source->role_key,
             'token_hash' => hash('sha256', 'role-version-invite-token'),
             'expires_at' => now()->addDay(),
-            'created_by' => $owner->getKey(),
+            'invited_by' => $owner->getKey(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
