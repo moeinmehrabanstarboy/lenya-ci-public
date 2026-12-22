@@ -94,6 +94,45 @@ class AccountDeletionRequestReviewTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $subject->getKey()]);
     }
 
+    public function test_admin_can_reopen_a_rejected_account_deletion_request_for_resolution(): void
+    {
+        $admin = User::factory()->create();
+        $subject = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $deletionRequest = AccountDeletionRequest::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $subject->getKey(),
+            'status' => AccountDeletionRequest::STATUS_REJECTED,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+            'reviewed_at' => now(),
+            'decision_code' => 'request_rejected',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.identity.deletion-requests.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('requests.0.status', AccountDeletionRequest::STATUS_REJECTED));
+
+        $this->actingAs($admin)
+            ->patch(route('admin.identity.deletion-requests.update', [
+                'publicId' => $deletionRequest->public_id,
+            ]), [
+                'status' => AccountDeletionRequest::STATUS_NEEDS_RESOLUTION,
+                'decision_code' => 'retention_review_required',
+            ])
+            ->assertRedirect(route('admin.identity.deletion-requests.index'));
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $deletionRequest->getKey(),
+            'status' => AccountDeletionRequest::STATUS_NEEDS_RESOLUTION,
+            'reviewed_by' => $admin->getKey(),
+            'decision_code' => 'retention_review_required',
+        ]);
+    }
+
     public function test_admin_cannot_approve_deletion_for_a_disabled_account(): void
     {
         $admin = User::factory()->create();
