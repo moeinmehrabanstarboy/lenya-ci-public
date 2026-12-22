@@ -6437,3 +6437,18 @@ Six tests were added for:
 - Source review confirmed the built-in admin grant set includes the procurement catalog and stays compatible with the custom-role delegation ceiling.
 - Composer security audit remains failing on Fortify v1.44.0 and CommonMark v2.10.11 advisories. The latest SQLite/MySQL tests were in progress when this section was recorded; no pass is claimed. Two previously identified PHPUnit parse errors are corrected in the current source.
 - Continue route/service audit and check the current CI results; final local route-list, test, static/build, concurrency and security verification remain open. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — API token revocation/write serialization — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD: `feb27c68f86d1f1661062ed531a7cec8e38409f8`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 381 ahead / 151 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected-branch write or integration operation occurred.
+- Added transaction-scoped token revalidation for 12 regular token-backed API write routes. The guard locks current user/membership state before the token row, then holds the token lock through the controller/service mutation to serialize with token revocation.
+- Webhook create/enable/disable/secret-rotation/retry recheck and lock the API token inside the service write transaction after DNS preflight where applicable. Browser/session paths remain compatible.
+- Added API Party status and Webhook endpoint token-revocation race regression tests; updated membership-revocation race response to 401 under the mutation guard.
+- Current CI: security audit failed due locked Fortify v1.44.0 and CommonMark v2.10.11 advisories; tests quality job and MySQL job were in progress. Composer is not available for lockfile regeneration; no manual lockfile edit.
+- No passing test/build/static/accessibility/security result is claimed. Local runtime route listing remains pending.
+- Next: review completed CI logs, resolve dependency audit with Composer, then complete remaining service/route audit and final validation. Do not merge/rebase/cherry-pick or change `development`/`main`.
