@@ -51,40 +51,60 @@ final class SmsService
     private function context(int $workspaceId, ?User $actor, bool $write = true, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+        $shouldLock = $write && DB::transactionLevel() > 0;
 
+        if ($actor === null && ! $trustedOperation) {
+            throw new AuthorizationException('برای عملیات کاربرمحور، Actor معتبر لازم است.');
+        }
+
+        if ($actor !== null) {
+            $accountQuery = DB::table('users')->where('id', $actor->getKey());
+            if ($shouldLock) {
+                $accountQuery->lockForUpdate();
+            }
+
+            $account = $accountQuery->first(['disabled_at']);
+            if (! $account || $account->disabled_at !== null) {
+                throw new AuthorizationException('حساب فعال برای این عملیات لازم است.');
+            }
+
+            $tenantMembershipQuery = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active');
+            if ($shouldLock) {
+                $tenantMembershipQuery->lockForUpdate();
+            }
+
+            if (! $tenantMembershipQuery->first(['user_id'])) {
+                throw new AuthorizationException('عضویت فعال در Tenant برای این عملیات لازم است.');
+            }
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+
+        $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         if ($actor === null) {
-            if (! $trustedOperation) {
-                throw new AuthorizationException('برای عملیات کاربرمحور، Actor معتبر لازم است.');
-            }
-
             return [$tenant, $workspace];
         }
 
-        $tenantMember = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
 
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
-
+        $membership = $membershipQuery->first(['role']);
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         }
@@ -101,6 +121,7 @@ final class SmsService
                 (int) $workspace->getKey(),
                 (int) $actor->getKey(),
                 $role,
+                $write,
             );
         }
 
@@ -555,7 +576,16 @@ final class SmsService
         array $variables = [],
         bool $trustedOperation = false,
     ): ?int {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
+        return DB::transaction(function () use (
+            $workspaceId,
+            $partyId,
+            $actor,
+            $eventKey,
+            $sourceId,
+            $variables,
+            $trustedOperation,
+        ): ?int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
         $settings = DB::table('sms_workspace_settings')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -615,6 +645,7 @@ final class SmsService
 
             return null;
         }
+        });
     }
 
     public function sendBulk(int $workspaceId, User $actor, array $partyIds, string $body, string $category, string $batchKey): array
