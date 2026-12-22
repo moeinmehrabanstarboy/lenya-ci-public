@@ -3665,6 +3665,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame('active', $activeMembership->status);
 
+        try {
+            $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+                'record_type' => 'membership',
+                'title' => 'شناسه عضویت تکراری',
+                'idempotency_key' => 'industry-workflow.sport-evidence.membership-duplicate-case.0001',
+                'details' => [
+                    'plan_name' => 'عضویت تکراری',
+                    'start_date' => '2027-01-01',
+                    'end_date' => '2027-12-31',
+                    'member_reference' => 'sport-member-001',
+                ],
+            ]);
+            $this->fail('Sports membership references must be unique without regard to letter case.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
+
         $booking = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
             'record_type' => 'facility_booking',
             'title' => 'رزرو کلاس گروهی',
@@ -3712,6 +3729,25 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.sport-evidence.booking-confirmed.0001',
         );
 
+        try {
+            $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+                'record_type' => 'facility_booking',
+                'title' => 'رزرو با مرجع تکراری',
+                'idempotency_key' => 'industry-workflow.sport-evidence.booking-duplicate-case.0001',
+                'details' => [
+                    'facility_name' => 'سالن شماره دو',
+                    'instructor_name' => 'مربی دوم',
+                    'capacity' => 1,
+                    'scheduled_at' => '2027-01-20 12:00:00',
+                    'duration_minutes' => 60,
+                    'booking_reference' => 'sport-booking-001',
+                ],
+            ]);
+            $this->fail('Sports booking references must be unique without regard to letter case.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.booking_reference', $exception->errors());
+        }
+
         $checkedInBooking = $service->transition(
             $sportWorkspace,
             $sportBranch,
@@ -3755,8 +3791,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'record_type' => 'attendance_entry',
                 'idempotency_key' => 'industry-workflow.sport-evidence.attendance-entry-duplicate.0001',
                 'details' => [
-                    'booking_reference' => 'SPORT-BOOKING-001',
-                    'member_reference' => 'SPORT-MEMBER-001',
+                    'booking_reference' => 'sport-booking-001',
+                    'member_reference' => 'sport-member-001',
                     'attendance_date' => '2027-01-20',
                     'attendance_result' => 'late',
                 ],
