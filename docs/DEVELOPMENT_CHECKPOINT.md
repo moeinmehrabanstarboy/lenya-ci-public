@@ -6704,3 +6704,47 @@ Six tests were added for:
   - Continue the remaining financial workflow audit (sales payments, remaining receivable/payable flows and bank reconciliation edge cases).
   - Complete contextual onboarding, full product adoption coverage, safe bulk action coverage, responsive/performance/offline improvements, date/timezone handling, privacy dashboard, five-locale coverage and WCAG 2.2 AA.
 - Next action: inspect cheque holder transfer, working calendar changes and reminder mutations; continue only on `development` and do not merge.
+
+---
+
+## UX continuation checkpoint — Cheque reminders, holder transfer and calendar safeguards — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation and formatter commit: `e9a13b9b9899396daf7eeccbb645fc2aa3fec6ff`.
+- Previous checkpoint content blob inspected: `d29275c2cc933bb14ee54d58daf6f6fdb936289d`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion occurred.
+- Other concurrent commits were preserved, including the finance contract test for cheque status transition safeguards.
+- Cheque reminders:
+  - Reminder creation retains shared form validation; success/error feedback is now localized and success-only tracking was added.
+  - Completing and cancelling a pending reminder now require localized confirmation; a single-flight guard prevents duplicate requests.
+  - Inbox mark-read now has a single-flight guard, disabled/busy state, success/error feedback and success-only tracking.
+  - Reminder statuses and interactive labels are localized in all five supported locales.
+  - Added structured feature keys for reminder create, complete, cancel and read.
+- Holder transfer:
+  - Existing server validation and eligibility rules remain unchanged.
+  - Before submission, the user now sees cheque number, current holder, destination holder and transfer type in a localized confirmation.
+  - Success/error feedback is surfaced; successful transfers alone emit the consent-gated feature event.
+  - Added the structured feature key `workspace.cheque.holder.transfer`.
+- Working calendar:
+  - Disabling a calendar override now requires confirmation that shows the exception label and date and explains the fallback to the default calendar policy.
+  - Successful disable actions are tracked only after server success and only when analytics consent permits.
+  - Added the structured feature key `workspace.cheque.calendar.override.disable`.
+- Files changed directly in this slice:
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/workspaces/cheques/reminders.tsx`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Current catalog count observed: 60 structured features, including parallel development work; it is not a complete inventory of all Lenya capabilities.
+- Verification:
+  - Re-read current branch, reminder and cheque pages, locale dictionaries, feature catalog and checkpoint.
+  - Verified five-locale confirmation/status/feedback keys for reminder and holder/calendar actions, single-flight state, success-only event keys and corresponding feature catalog entries.
+  - `main` remains unchanged.
+  - Frontend format passed on parent `2cd77c09b42db2908939e24f5d85e1c58ca09a47`; CI for current HEAD `e9a13b9b9899396daf7eeccbb645fc2aa3fec6ff` has security audit and Operations MySQL queued and full tests pending at checkpoint time. No current-HEAD CI pass is claimed.
+  - The earlier full test and Operations MySQL runs were cancelled when newer commits superseded their SHAs; consolidated final regression remains outstanding.
+  - No local PHPUnit, MySQL suite, TypeScript, browser, a11y scan or production build was run in this slice.
+- Remaining:
+  - Continue the remaining financial workflow audit (sales payments, remaining receivable/payable flows and bank reconciliation edge cases).
+  - Continue WCAG 2.2 AA, five-locale coverage, contextual onboarding, full product adoption coverage, safe bulk action coverage, responsive/performance/offline work, date/timezone handling and privacy UX.
+- Next action: review current-HEAD CI, then continue with the remaining financial payment and receivable/payable forms. Keep all work on `development`; do not merge.
