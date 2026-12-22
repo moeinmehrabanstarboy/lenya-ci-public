@@ -466,3 +466,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - No receipt, lot creation, stock movement, reservation, traceability event or journal posting is made. Generic Inventory remains authoritative for all inventory effects.
 - Added regression source for multiple same-branch lot units, exhausted expired trace rows, foreign-branch units with the same product/lot identity, unmatched Food Lots and restricted-role redaction. The tests are authored and remain deferred until the final validation stage.
 - Trusted Industry Pack version advanced from `1.26.8` to `1.26.9`.
+
+
+## Delivered increment — Food Batch branch-scoped Inventory lot reconciliation — 2026-12-22
+
+- Extended the read-only Food Retail Inventory handoff to both linked `food_lot` and linked `food_batch` records.
+- Food Lots resolve `lot_reference` and compare generic trace expiry to `expires_on`; Food Batches resolve `batch_reference` and compare generic trace expiry to `best_before`. Both require the same canonical lot-tracked Store product and are matched case-insensitively against traceability lot numbers in warehouses of the selected branch only.
+- The existing privacy-safe projection and UI are shared: matching unit count, physical remaining, expiry range, expired physical quantity/count and expiry mismatch. It remains explicitly distinct from free/available stock; reservations are not deducted.
+- No Store receipt, production posting, inventory movement, reservation, traceability event, sales, valuation or accounting entry is created. Generic Inventory remains the sole authority for stock effects.
+- Extended the Food Retail link regression with a same-branch traceable production batch and an identical batch reference in another branch; expected output is only the selected-branch trace unit. The test also asserts `best_before` matches the trace expiry and that restricted users receive no traceability summary. Tests are authored but remain deferred to final exact-head validation.
+- Trusted Industry Pack version advanced from `1.26.9` to `1.26.10`.
