@@ -9,6 +9,7 @@ import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -244,6 +245,16 @@ export default function FinancialPayablesPage() {
             return;
         }
 
+        if (
+            !window.confirm(
+                translate(locale, 'financialPayment.confirm.postPayable', {
+                    number: item.number,
+                }),
+            )
+        ) {
+            return;
+        }
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -259,6 +270,10 @@ export default function FinancialPayablesPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.financial_payable.post',
+                    );
                     setNotice('سند ' + item.number + ' در دفترکل ثبت شد.');
                     clearPostingFieldError(item, 'exchange_rate');
                 },
@@ -329,6 +344,18 @@ export default function FinancialPayablesPage() {
             if (firstInvalid) {
                 focusPayableField(item, 'payment', firstInvalid);
             }
+            return;
+        }
+
+        if (
+            !window.confirm(
+                translate(locale, 'financialPayment.confirm.payPayable', {
+                    amount,
+                    currency: item.currency,
+                    number: item.number,
+                }),
+            )
+        ) {
             return;
         }
 
@@ -414,6 +441,10 @@ export default function FinancialPayablesPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.financial_payable.payment.record',
+                    );
                     delete paymentAttempts.current[item.id];
                     setPaymentErrors((current) => {
                         const next = { ...current };
