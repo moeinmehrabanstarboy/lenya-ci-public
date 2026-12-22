@@ -409,6 +409,11 @@ function ItemCard({
                         <p className="mt-1 text-xs text-muted-foreground">
                             موجودی دفتری انبارهای این شعبه: <span className="font-medium tabular-nums">{item.linkedProduct.branchOnHand}</span> {item.linkedProduct.unit}
                         </p>
+                        {item.recordType === 'part_request' && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                این فقط موجودی دفتری است؛ درخواست قطعه هیچ رزرو یا مصرفی در Store ثبت نکرده است.
+                            </p>
+                        )}
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}
@@ -800,6 +805,7 @@ export default function IndustryWorkflowsIndex({
         [definition.recordTypes, firstRecordType, recordType],
     );
     const isSportsAttendanceEntry = definition.key === 'sports_facility' && selectedRecordType?.key === 'attendance_entry';
+    const isAutoServicePartRequest = definition.key === 'auto_service' && selectedRecordType?.key === 'part_request';
     const form = useForm<WorkflowForm>({
         record_type: recordType,
         title: '',
@@ -820,7 +826,10 @@ export default function IndustryWorkflowsIndex({
         setRecordType(value);
         form.setData('record_type', value);
         form.setData('details', {});
-        if (definition.key === 'sports_facility' && value === 'attendance_entry') {
+        if (
+            (definition.key === 'sports_facility' && value === 'attendance_entry')
+            || (definition.key === 'auto_service' && value === 'part_request')
+        ) {
             form.setData('title', '');
             form.setData('contact_name', '');
             form.setData('contact_phone', '');
@@ -1048,6 +1057,10 @@ export default function IndustryWorkflowsIndex({
                                     <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground" role="note">
                                         عنوان حضور به‌صورت خودکار ثبت می‌شود. برای حفظ حریم خصوصی، فقط شناسه عضویت، مرجع رزرو، تاریخ و وضعیت حضور را وارد کنید؛ نام یا شماره تماس ثبت نمی‌شود.
                                     </div>
+                                ) : isAutoServicePartRequest ? (
+                                    <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground" role="note">
+                                        عنوان درخواست قطعه به‌صورت خودکار ثبت می‌شود. این رکورد فقط درخواست عملیاتی است و به‌تنهایی رزرو، خرید، خروج موجودی یا ثبت مالی ایجاد نمی‌کند.
+                                    </div>
                                 ) : (
                                     <Field id="workflow-title" label="عنوان پرونده" required error={form.errors.title}>
                                         <Input
@@ -1059,7 +1072,7 @@ export default function IndustryWorkflowsIndex({
                                         />
                                     </Field>
                                 )}
-                                {definition.privacyMode !== 'administrative_only' && !isSportsAttendanceEntry && (
+                                {definition.privacyMode !== 'administrative_only' && !isSportsAttendanceEntry && !isAutoServicePartRequest && (
                                     <>
                                         <Field id="workflow-contact-name" label="نام مخاطب" error={form.errors.contact_name}>
                                             <Input id="workflow-contact-name" value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} maxLength={180} />
