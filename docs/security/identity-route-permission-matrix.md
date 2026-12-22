@@ -456,3 +456,11 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - Admin inviters may not grant the built-in admin role and may grant custom roles only within their current built-in permission ceiling. Owner inviters retain the curated custom-role catalog ceiling.
 - Custom-role grants used by member assignment, invitation issue and invitation acceptance are read from the same custom-role row held under `lockForUpdate`, through `WorkspacePermission::permissionsFromLockedCustomRole`. This avoids re-reading custom-role JSON from a potentially stale repeatable-read snapshot.
 - Regression tests cover owner-role invitation denial, legacy owner-role acceptance denial, disabled inviter rejection, stale custom-role delegation and the locked custom-role resolver filter. Tests remain unexecuted pending current CI/local validation.
+
+
+## 26. Invitation and ownership-transfer Tenant membership locks
+
+- Invitation acceptance revalidates the original inviter's enabled account and active Tenant/Workspace memberships while locked. The inviter must retain owner/admin authority; an admin cannot grant admin role; any custom role is compared against the inviter's current grants using the locked role record.
+- Built-in `owner` cannot be assigned through invitation creation or acceptance, including legacy invitation rows. Ownership remains on the separate confirmation-based transfer path.
+- `TransferWorkspaceOwnership` now locks the target's active `tenant_user` row after the User and Workspace membership rows are locked. A Workspace member whose Tenant membership is inactive cannot become owner.
+- Regression tests cover disabled inviter, legacy elevated invitation, owner-role invitation, stale custom-role grants and inactive Tenant membership during ownership transfer. Tests remain pending CI completion.
