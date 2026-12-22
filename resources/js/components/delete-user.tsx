@@ -77,7 +77,12 @@ export default function DeleteUser({ canDeleteAccount, deletionRequiresReview, a
                 title={translate(locale, 'security.delete.title')}
                 description={
                     canDeleteAccount
-                        ? translate(locale, 'security.delete.deletionRequiresReview ? 'security.delete.descriptionReview' : 'security.delete.descriptionAllowed')
+                        ? translate(
+                            locale,
+                            deletionRequiresReview
+                                ? 'security.delete.descriptionReview'
+                                : 'security.delete.descriptionAllowed',
+                        )
                         : translate(locale, 'security.delete.descriptionBlocked')
                 }
             />

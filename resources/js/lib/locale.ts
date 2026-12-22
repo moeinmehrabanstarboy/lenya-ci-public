@@ -5208,21 +5208,27 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unavailable':
             '当前环境未使用 Laravel 数据库会话驱动，因此无法管理会话。',
         'security.delete.title': '删除账户',
-        'security.delete.descriptionAllowed': '确认密码后删除您的账户。',
-        'security.delete.descriptionBlocked': '账户仍连接到工作区时无法删除。',
+        'security.delete.descriptionAllowed': '确认密码后，无共享所有权或成员历史的账户可以删除；否则将创建审核请求。',
+        'security.delete.descriptionReview': '由于此账户具有 Tenant 或 Workspace 所有权或成员历史，此操作将创建审核请求，不会自动删除共享数据。',
+        'security.delete.descriptionBlocked': '账户删除请求正在审核中。',
         'security.delete.warningTitle': '警告',
-        'security.delete.warningDescription': '请谨慎操作；此操作无法撤销。',
-        'security.delete.action.open': '删除账户',
-        'security.delete.dialog.title': '确定要删除您的账户吗？',
+        'security.delete.warningDescription': '审核请求不会立即删除数据。财务和共享记录将在形成明确的数据保留审查前保留。',
+        'security.delete.action.open': '申请审核账户删除',
+        'security.delete.dialog.title': '提交账户删除审核请求？',
         'security.delete.dialog.description':
-            '账户删除后，相关信息和资源将被永久删除。请输入密码以确认此操作。',
+            '如果账户具有 Tenant 或 Workspace 历史记录，则只会提交审核请求。此请求不会删除共享或财务记录。请输入密码以确认身份。',
         'security.delete.password': '密码',
         'security.delete.passwordPlaceholder': '密码',
         'security.delete.cancel': '取消',
-        'security.delete.confirm': '删除账户',
-        'security.delete.blocked.title': '目前无法删除账户',
+        'security.delete.confirm': '提交审核请求',
+        'security.delete.blocked.title': '账户删除请求正在审核中',
         'security.delete.blocked.description':
-            '您的账户仍连接到一个或多个工作区。为保护这些工作区的记录，请先转移所有权并处理工作区成员关系，然后再申请删除账户。',
+            '您的请求正在审核中。审核期间，账户访问权限和共享记录保持不变。',
+        'security.delete.request.pending': '账户删除请求已提交，等待审核。',
+        'security.delete.request.review': '账户删除请求正在审核中。',
+        'security.delete.request.approved': '您的请求已获准进入人工处理阶段。',
+        'security.delete.request.noAutomaticRemoval': '此状态不会自动删除账户或共享/财务记录。完成处理前需要审核所有权和数据保留要求。',
+        'security.delete.request.cancel': '取消请求',
         'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
@@ -7208,25 +7214,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La gestion des sessions est indisponible dans cet environnement, car le pilote de session de base de données Laravel n’est pas utilisé.',
         'security.delete.title': 'Supprimer le compte',
         'security.delete.descriptionAllowed':
-            'Supprimez votre compte après avoir confirmé votre mot de passe.',
+            'Après confirmation du mot de passe, un compte sans historique de propriété ou d’adhésion partagé peut être supprimé ; sinon une demande d’examen est créée.',
+        'security.delete.descriptionReview':
+            'En raison de l’historique Tenant ou Workspace de ce compte, cette action crée une demande d’examen et ne supprime pas automatiquement les données partagées.',
         'security.delete.descriptionBlocked':
-            'Votre compte ne peut pas être supprimé tant qu’il est associé à un espace de travail.',
+            'La demande de suppression du compte est en cours d’examen.',
         'security.delete.warningTitle': 'Avertissement',
         'security.delete.warningDescription':
-            'Procédez avec prudence ; cette action est irréversible.',
-        'security.delete.action.open': 'Supprimer le compte',
+            'Une demande d’examen ne supprime pas immédiatement les données. Les données financières et partagées sont conservées jusqu’à un examen documenté.',
+        'security.delete.action.open': 'Demander l’examen de la suppression',
         'security.delete.dialog.title':
-            'Voulez-vous vraiment supprimer votre compte ?',
+            'Soumettre une demande d’examen de suppression du compte ?',
         'security.delete.dialog.description':
-            'Après la suppression, les informations et ressources associées à votre compte seront définitivement supprimées. Saisissez votre mot de passe pour confirmer.',
+            'Si ce compte possède un historique Tenant ou Workspace, seule une demande d’examen sera soumise. Les données partagées ou financières ne seront pas supprimées par cette demande. Saisissez votre mot de passe pour confirmer votre identité.',
         'security.delete.password': 'Mot de passe',
         'security.delete.passwordPlaceholder': 'Mot de passe',
         'security.delete.cancel': 'Annuler',
-        'security.delete.confirm': 'Supprimer le compte',
+        'security.delete.confirm': 'Soumettre la demande d’examen',
         'security.delete.blocked.title':
-            'La suppression du compte est actuellement indisponible',
+            'Votre demande de suppression est en cours d’examen',
         'security.delete.blocked.description':
-            'Votre compte est associé à un ou plusieurs espaces de travail. Pour protéger leurs données, transférez la propriété et réglez les adhésions aux espaces avant de demander la suppression du compte.',
+            'Votre demande est en cours d’examen. L’accès au compte et les données partagées restent inchangés pendant l’examen.',
+        'security.delete.request.pending': 'Votre demande de suppression a été envoyée et attend un examen.',
+        'security.delete.request.review': 'Votre demande de suppression est en cours d’examen.',
+        'security.delete.request.approved': 'Votre demande est approuvée pour un traitement manuel.',
+        'security.delete.request.noAutomaticRemoval': 'Ce statut ne supprime pas automatiquement le compte ni les données financières ou partagées. La finalisation nécessite un examen de la propriété et de la conservation des données.',
+        'security.delete.request.cancel': 'Annuler la demande',
         'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
