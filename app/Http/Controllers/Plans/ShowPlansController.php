@@ -194,6 +194,8 @@ class ShowPlansController extends Controller
                             'processing' => 'در حال پردازش',
                             'failed' => 'ناموفق',
                             'cancelled', 'canceled' => 'لغوشده',
+                            'refund_pending' => 'بازپرداخت در انتظار تأیید',
+                            'refund_failed' => 'بازپرداخت نیازمند بررسی',
                             'refunded' => 'بازپرداخت‌شده',
                             default => 'وضعیت نامشخص',
                         },
