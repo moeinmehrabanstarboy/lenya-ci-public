@@ -753,7 +753,8 @@ final class WebhookService
             [
                 'attempts' => $attempt,
                 'response_status' => $status,
-                'retryable' => $retryable,
+                'retryable' => $canRetry,
+                'provider_retryable' => $retryable,
                 'next_attempt_at' => $nextAttemptAt?->toIso8601String(),
                 'reason' => mb_substr($reason, 0, 250),
             ],
