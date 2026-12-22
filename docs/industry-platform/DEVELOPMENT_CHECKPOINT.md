@@ -1966,3 +1966,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Validation remains deferred: no PHPUnit/Pint/static/frontend/DB parity/security/browser/WAMP checks were run.
 - Next: continue remaining safe specialist handoffs and operational analytics; do not fabricate external integrations or add unapproved financial/legal policy.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge.
+
+
+## Industry CSV export permission-redaction correction — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- The generic Industry Workflow CSV controller previously rebuilt detail fields from the full catalog after the service had removed restricted Distribution order-reference fields. This could have reintroduced order references for users without `store.view`.
+- The controller now intersects the central CSV allowlist with the permission-filtered record schema returned by `reportExportData`. Restricted fields therefore remain excluded at serialization time.
+- Added a regression to the custom-role permission test that requests the actual generic CSV and asserts the private sales-order number is absent. Test is authored, not executed.
+- Also added `X-Content-Type-Options: nosniff` to the generic Industry CSV response and assertions for both the header and formula-leading value neutralization.
+- Commits: `d715a3a7036e34b372ad740a220dafb387448fa6`, `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`.
+- No PHPUnit, Pint/static, frontend, DB parity, dependency/security audit, browser or WAMP validation was run. Consolidated tests remain deferred.
+- Next: continue defensive authorization/data-projection review across specialist report/export endpoints, then complete policy-independent operational gaps.
+- No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge.
