@@ -3391,6 +3391,182 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.sports_facility');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $membership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت سالانه',
+            'idempotency_key' => 'industry.sports-attendance.member.0001',
+            'details' => [
+                'plan_name' => 'عضویت ورزشی',
+                'start_date' => '2027-01-01',
+                'end_date' => '2027-12-31',
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-001',
+            ],
+        ]);
+        $activeMembership = $service->transition(
+            $workspace,
+            $branch,
+            $membership,
+            $owner,
+            'active',
+            1,
+            'industry.sports-attendance.member-active.0001',
+        );
+        $this->assertSame('active', $activeMembership->status);
+
+        $booking = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو کلاس ورزشی',
+            'idempotency_key' => 'industry.sports-attendance.booking.0001',
+            'details' => [
+                'facility_name' => 'سالن اصلی',
+                'instructor_name' => 'مربی نمونه',
+                'capacity' => 20,
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 60,
+                'booking_reference' => 'SPORT-ATTENDANCE-BOOKING-001',
+                'attendance_reference' => 'SPORT-ATTENDANCE-SESSION-001',
+            ],
+        ]);
+        $confirmed = $service->transition(
+            $workspace,
+            $branch,
+            $booking,
+            $owner,
+            'confirmed',
+            1,
+            'industry.sports-attendance.booking-confirmed.0001',
+        );
+        $checkedIn = $service->transition(
+            $workspace,
+            $branch,
+            $confirmed,
+            $owner,
+            'checked_in',
+            2,
+            'industry.sports-attendance.booking-checked-in.0001',
+        );
+        $this->assertSame('checked_in', $checkedIn->status);
+
+        $attendanceData = [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry.sports-attendance.entry.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-ATTENDANCE-BOOKING-001',
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-001',
+                'attendance_date' => '2027-01-20',
+                'attendance_result' => 'present',
+            ],
+        ];
+        $attendance = $service->create($workspace, $branch, $owner, $attendanceData);
+
+        $this->assertSame('attendance_entry', $attendance->record_type);
+        $this->assertSame('recorded', $attendance->status);
+        $this->assertSame('ثبت حضور ورزشی', $attendance->title);
+        $this->assertNull($attendance->contact_name);
+        $this->assertNull($attendance->contact_phone);
+        $this->assertSame('SPORT-ATTENDANCE-MEMBER-001', $attendance->details['member_reference']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                ...$attendanceData,
+                'idempotency_key' => 'industry.sports-attendance.entry-duplicate.0001',
+            ]);
+            $this->fail('The same member must not be checked in twice for one booking.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                ...$attendanceData,
+                'idempotency_key' => 'industry.sports-attendance.entry-wrong-booking.0001',
+                'details' => [
+                    ...$attendanceData['details'],
+                    'booking_reference' => 'SPORT-ATTENDANCE-UNKNOWN-BOOKING',
+                ],
+            ]);
+            $this->fail('An attendance entry must reference a booking in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.booking_reference', $exception->errors());
+        }
+
+        $outOfRangeMembership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت با شروع دیرتر',
+            'idempotency_key' => 'industry.sports-attendance.member-late-start.0001',
+            'details' => [
+                'plan_name' => 'عضویت ورزشی',
+                'start_date' => '2027-01-21',
+                'end_date' => '2027-12-31',
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-002',
+            ],
+        ]);
+        $service->transition(
+            $workspace,
+            $branch,
+            $outOfRangeMembership,
+            $owner,
+            'active',
+            1,
+            'industry.sports-attendance.member-late-start-active.0001',
+        );
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                ...$attendanceData,
+                'idempotency_key' => 'industry.sports-attendance.entry-before-membership.0001',
+                'details' => [
+                    ...$attendanceData['details'],
+                    'member_reference' => 'SPORT-ATTENDANCE-MEMBER-002',
+                ],
+            ]);
+            $this->fail('Attendance cannot be recorded outside the membership validity dates.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.attendance_date', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                ...$attendanceData,
+                'idempotency_key' => 'industry.sports-attendance.entry-spoofed-contact.0001',
+                'title' => 'نام عضو',
+                'contact_name' => 'نام واقعی',
+                'contact_phone' => '+989120000000',
+            ]);
+            $this->fail('Attendance entries must not accept personal names, phone numbers or user-supplied titles.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('title', $exception->errors());
+            $this->assertArrayHasKey('contact_name', $exception->errors());
+            $this->assertArrayHasKey('contact_phone', $exception->errors());
+        }
+
+        $exportFields = IndustryWorkflowCatalog::reportExportFields('sports_facility', 'attendance_entry');
+        $this->assertArrayHasKey('booking_reference', $exportFields);
+        $this->assertArrayHasKey('attendance_date', $exportFields);
+        $this->assertArrayHasKey('attendance_result', $exportFields);
+        $this->assertArrayNotHasKey('member_reference', $exportFields);
+
+        $csvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $csvResponse->assertOk();
+        $csvResponse->assertHeader('Cache-Control', 'private, no-store');
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('SPORT-ATTENDANCE-BOOKING-001', $csv);
+        $this->assertStringContainsString('2027-01-20', $csv);
+        $this->assertStringContainsString('present', $csv);
+        $this->assertStringNotContainsString('SPORT-ATTENDANCE-MEMBER-001', $csv);
+        $this->assertStringNotContainsString('+989120000000', $csv);
+    }
+
     public function test_sports_medical_and_beauty_workflows_require_their_operational_evidence(): void
     {
         $service = app(WorkspaceIndustryWorkflowService::class);
