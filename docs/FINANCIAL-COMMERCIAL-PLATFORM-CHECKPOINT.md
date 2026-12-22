@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `111fff03ebf95232ec4e67a6094fd255ecf63ba0`
-- Current observed `development` HEAD: `27999b07408fcdf8beaadc6061ac4cb80ea20c3d`
+- Latest implementation commit before this checkpoint update: `276f7b4751bac17364c170ac6011be4490266c29`
+- Current observed `development` HEAD: `638a9fe8a3b3842e665880959674c76c9afccedb`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 495 / behind 471; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 502 / behind 476; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 57% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots and journal category reporting implemented; bank statement and immutable period-close snapshot exports now carry branch/tenant scoping and privacy-safe fields; full reconciliation, legacy conversion and statutory reporting remain |
+| Financial platform | 58% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting and fixed-asset register export implemented; bank statement and immutable period-close snapshot exports carry branch/tenant scoping and privacy-safe fields; full reconciliation, legacy conversion and statutory reporting remain |
 | Commercial operations | 35% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export and return idempotency/audit implemented; order lifecycle, remaining procurement/sales/purchase reconciliations and concurrency coverage remain |
-| External integrations | 56% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque, bank transaction and bank period-close snapshot exports implemented; Data Exchange includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
+| External integrations | 57% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque, bank statement, bank period-close and fixed-asset exports implemented; Data Exchange includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
 | Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1392,3 +1392,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before the checkpoint update was `97192d3683f322e9f915b1d5ac2373b9a9e5c8e2`; latest implementation commit was `111fff03ebf95232ec4e67a6094fd255ecf63ba0`. Current observed `development` HEAD was `27999b07408fcdf8beaadc6061ac4cb80ea20c3d`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 495 ahead / 471 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue financial cheque and multi-currency reporting completeness, then remaining commercial lifecycle, integration recovery and platform administration scope before the final consolidated validation and explicit merge-readiness decision.
+
+
+## Fixed asset register Data Exchange export — 2026-12-22
+
+- Added `FixedAssetsExportAdapter` under resource key `fixed_assets`, permission `finance.view`, and registered it in the shared ExportAdapter catalog.
+- Export rows are tenant/workspace-scoped and respect the asset's branch. Branch-restricted users see only assets assigned to their allowed branch IDs; Workspace-wide (`branch_id = null`) assets are not exposed to branch-only users. An empty branch scope returns no rows.
+- Safe fields include asset code, name/category, manufacturer/model/serial, acquisition date/cost/currency, source reference, branch code/name, custodian display name, location, lifecycle status, disposed date, revision and last-update time.
+- Internal database ID, creator ID, numeric custodian ID, private notes and disposal reason text are omitted. Only a boolean `has_disposal_reason` is exported to show whether the disposal record carries a reason without exposing its contents.
+- Added currency and strict lifecycle status filters (`active`, `idle`, `maintenance`, `disposed`), acquisition-date range, branch and server-side search. Data Export history is hidden from users without `finance.view`.
+- Added `tests/Feature/DataExchange/FixedAssetsExportTest.php` for multi-branch register export, disposed lifecycle snapshot, privacy field omission, status/currency/date/search filters, branch-only scope, persisted filter normalization and invalid-filter rejection. Added `docs/integrations/fixed-assets-export.md` with the field, permission and privacy contract.
+- Files changed: `app/Services/DataExchange/FixedAssetsExportAdapter.php`, `app/Providers/AppServiceProvider.php`, `app/Services/DataExchange/DataExportService.php`, `resources/js/pages/workspaces/data-exchange/index.tsx`, `tests/Feature/DataExchange/FixedAssetsExportTest.php`, and `docs/integrations/fixed-assets-export.md`.
+- Source-level verification confirmed adapter registration, `finance.view`, tenant/workspace/branch query predicates, safe export projection, privacy boolean for disposal reason, UI filters and regression definitions. PHPUnit/Pest, PHP lint, migrations, frontend TypeScript/build, browser validation and CI were not run; they remain deferred to the final consolidated validation phase.
+- At this checkpoint, feature HEAD before the checkpoint update was `5f253857cc915128d614e9fa51eaaf07e10cb5c8`; latest implementation commit was `276f7b4751bac17364c170ac6011be4490266c29`. Current observed `development` HEAD was `638a9fe8a3b3842e665880959674c76c9afccedb`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 502 ahead / 476 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue financial cheque/reconciliation and reporting completeness, then close remaining commercial order lifecycle, provider-independent integration recovery and platform subscription/backup/retention tasks before consolidated tests and explicit merge-readiness review.
