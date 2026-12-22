@@ -17,6 +17,7 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Account = {
     id: number;
@@ -805,10 +806,15 @@ export default function WorkspaceChequesPage() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () =>
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.settlement.record',
+                    );
                     setSettlementNotice(
                         'تسویه چک ' + item.cheque_number + ' در دفترکل ثبت شد.',
-                    ),
+                    );
+                },
                 onError: () =>
                     setSettlementNotice(
                         'تسویه انجام نشد؛ وضعیت چک و مجوز مالی را بررسی کنید.',
