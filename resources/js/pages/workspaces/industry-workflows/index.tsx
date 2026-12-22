@@ -275,8 +275,7 @@ function ItemCard({
         )));
     }
 
-    function submitDeliveryLines(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
+    function submitDeliveryLines() {
         if (!canEditDeliveryLines || deliveryLinesForm.processing) return;
 
         deliveryLinesForm.transform((data) => ({
