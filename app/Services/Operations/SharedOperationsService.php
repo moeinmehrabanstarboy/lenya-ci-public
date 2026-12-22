@@ -49,28 +49,51 @@ class SharedOperationsService
         array $requiredProfileModules = ['operations', 'inventory'],
     ): array {
         $tenant = $this->currentTenant->require();
-        $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
-        if ($write) {
+        $shouldLock = $write && DB::transactionLevel() > 0;
+
+        // Use one lock order across service boundaries: actor, Tenant membership,
+        // Workspace, then Workspace membership. This keeps revocation and disable
+        // operations from racing an interactive write and avoids lock inversion
+        // with the integrations and payroll authorization services.
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $actor->id)
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        if (! $tenantMembership) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsAnyModule($workspace, $requiredProfileModules);
-        $tenantMembership = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->id)
-                ->where('user_id', $actor->id)
-                ->where('status', 'active')
-                ->exists();
 
-        $membership = $tenantMembership
-            ? DB::table('workspace_user')->where('tenant_id', $tenant->id)
-                ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
-                ->where('status', 'active')->first()
-            : null;
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('user_id', $actor->id)
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
@@ -162,18 +185,21 @@ class SharedOperationsService
         array $branchIds,
     ): bool {
         foreach (array_unique($branchIds) as $branchId) {
-            $branch = DB::table('branches')
+            $branchQuery = DB::table('branches')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->where('id', $branchId)
-                ->where('status', 'active')
-                ->first(['id', 'organization_id']);
+                ->where('status', 'active');
+            if (DB::transactionLevel() > 0) {
+                $branchQuery->lockForUpdate();
+            }
+            $branch = $branchQuery->first(['id', 'organization_id']);
 
             if (! $branch) {
                 return false;
             }
 
-            $isOrganizationManager = DB::table('branch_memberships as membership')
+            $organizationManagerQuery = DB::table('branch_memberships as membership')
                 ->join('branches', function ($join): void {
                     $join->on('branches.id', '=', 'membership.branch_id')
                         ->on('branches.tenant_id', '=', 'membership.tenant_id')
@@ -185,17 +211,23 @@ class SharedOperationsService
                 ->where('membership.role', 'organization_manager')
                 ->where('membership.status', 'active')
                 ->where('branches.status', 'active')
-                ->where('branches.organization_id', $branch->organization_id)
-                ->exists();
+                ->where('branches.organization_id', $branch->organization_id);
+            if (DB::transactionLevel() > 0) {
+                $organizationManagerQuery->lockForUpdate();
+            }
+            $isOrganizationManager = $organizationManagerQuery->first() !== null;
 
-            $isBranchManager = DB::table('branch_memberships')
+            $branchManagerQuery = DB::table('branch_memberships')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->where('branch_id', $branchId)
                 ->where('user_id', $actorId)
                 ->where('role', 'branch_manager')
-                ->where('status', 'active')
-                ->exists();
+                ->where('status', 'active');
+            if (DB::transactionLevel() > 0) {
+                $branchManagerQuery->lockForUpdate();
+            }
+            $isBranchManager = $branchManagerQuery->first(['user_id']) !== null;
 
             if (! $isOrganizationManager && ! $isBranchManager) {
                 return false;
@@ -221,12 +253,15 @@ class SharedOperationsService
             throw new AuthorizationException('عملیات نوشتن روی منابع مشترک بدون شعبه فقط برای مدیران فضای کاری مجاز است.');
         }
 
-        $branch = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first(['id', 'organization_id']);
+            ->where('status', 'active');
+        if ($write && DB::transactionLevel() > 0) {
+            $branchQuery->lockForUpdate();
+        }
+        $branch = $branchQuery->first(['id', 'organization_id']);
 
         if (! $branch) {
             throw new AuthorizationException('شعبه فعال و متعلق به همین فضای کاری یافت نشد.');
@@ -240,7 +275,7 @@ class SharedOperationsService
             ? ['branch_manager', 'supervisor', 'employee', 'operator']
             : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
 
-        $allowed = DB::table('branch_memberships as memberships')
+        $allowedQuery = DB::table('branch_memberships as memberships')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')
                     ->on('branches.tenant_id', '=', 'memberships.tenant_id')
@@ -259,8 +294,11 @@ class SharedOperationsService
                     $organization->where('memberships.role', 'organization_manager')
                         ->where('branches.organization_id', $branch->organization_id);
                 });
-            })
-            ->exists();
+            });
+        if ($write && DB::transactionLevel() > 0) {
+            $allowedQuery->lockForUpdate();
+        }
+        $allowed = $allowedQuery->first() !== null;
 
         if (! $allowed) {
             throw new AuthorizationException('به انبار یا مرکز تولید این شعبه دسترسی ندارید.');
