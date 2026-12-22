@@ -148,6 +148,40 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function auto_service_part_requests_are_structured_and_do_not_expose_inventory_posting_fields(): void
+    {
+        $record = IndustryWorkflowCatalog::forRecordType('auto_service', 'part_request');
+        $fields = array_keys($record['fields']);
+
+        foreach ([
+            'service_order_reference',
+            'part_reference',
+            'store_sku',
+            'requested_quantity',
+            'unit',
+            'required_by_stage',
+        ] as $field) {
+            $this->assertContains($field, $fields);
+        }
+
+        $this->assertSame('requested', $record['initial_status']);
+        $this->assertSame(['cancelled'], $record['transitions']['requested']);
+        $this->assertSame([], $record['transitions']['cancelled']);
+        $rules = IndustryWorkflowCatalog::createRules('auto_service', 'part_request');
+        $this->assertSame(['prohibited'], $rules['title']);
+        $this->assertSame(['prohibited'], $rules['contact_name']);
+        $this->assertSame(['prohibited'], $rules['contact_phone']);
+
+        $export = IndustryWorkflowCatalog::reportExportFields('auto_service', 'part_request');
+        $this->assertArrayHasKey('service_order_reference', $export);
+        $this->assertArrayHasKey('part_reference', $export);
+        $this->assertArrayHasKey('requested_quantity', $export);
+        $this->assertArrayHasKey('unit', $export);
+        $this->assertArrayHasKey('required_by_stage', $export);
+        $this->assertArrayNotHasKey('store_sku', $export);
+    }
+
+    #[Test]
     public function currency_service_catalog_does_not_expose_exchange_execution_or_settlement(): void
     {
         $definition = IndustryWorkflowCatalog::forRecordType('currency_exchange', 'exchange_service_case');
