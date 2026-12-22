@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\IndustryWorkflowItem;
 use App\Models\Workspace;
+use App\Support\Operations\Decimal;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +71,98 @@ final class WorkspaceIndustryWorkflowController extends Controller
             'workspaces/industry-workflows/reports',
             $service->reportData($workspace, $branch, $request->user()),
         );
+    }
+
+    public function exportDistributionDeliveryLines(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $export = $service->distributionDeliveryLinesExportData(
+            $workspace,
+            $branch,
+            $request->user(),
+        );
+
+        if ($export['count'] > 5000) {
+            throw ValidationException::withMessages([
+                'export' => 'تعداد ردیف‌های تحویل از سقف ۵۰۰۰ مورد بیشتر است؛ گزارش را در محدوده شعبه‌ای کوچک‌تر دریافت کنید.',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($export): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\\\t\\\\r\\\\n ]*[=+\\\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+            $statusLabel = static fn (string $status): string => match ($status) {
+                'arrived' => 'رسیده به مقصد',
+                'partially_delivered' => 'تحویل جزئی',
+                'delivered' => 'تحویل کامل',
+                'returned' => 'برگشت به مبدأ',
+                'failed' => 'ناموفق',
+                'cancelled' => 'لغوشده',
+                default => $status,
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'مرجع سری ارسال',
+                'مرجع توقف',
+                'ترتیب توقف',
+                'وضعیت توقف',
+                'شماره سفارش فروش',
+                'SKU',
+                'کالا',
+                'مقدار سفارش',
+                'تحویل این توقف',
+                'مجموع تحویل همه توقف‌ها',
+                'مرجوعی ثبت‌شده در فروش',
+                'مانده قابل تعیین تکلیف',
+                'واحد پایه کالا',
+            ]);
+
+            foreach ($export['query']->cursor() as $row) {
+                $ordered = Decimal::add((string) $row->ordered_quantity, '0');
+                $delivered = Decimal::add((string) $row->total_delivered_quantity, '0');
+                $returned = Decimal::add((string) $row->returned_quantity, '0');
+                $resolved = Decimal::add($delivered, $returned);
+                $remaining = Decimal::compare($ordered, $resolved) > 0
+                    ? Decimal::subtract($ordered, $resolved)
+                    : '0.0000';
+
+                fputcsv($stream, [
+                    $safe($row->run_reference),
+                    $safe($row->stop_reference),
+                    $safe($row->stop_sequence),
+                    $safe($statusLabel((string) $row->stop_status)),
+                    $safe($row->order_number),
+                    $safe($row->sku),
+                    $safe($row->product_name),
+                    $ordered,
+                    Decimal::add((string) $row->stop_delivered_quantity, '0'),
+                    $delivered,
+                    $returned,
+                    $remaining,
+                    $safe($row->base_unit_symbol ?: $row->base_unit_name),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'distribution-delivery-lines.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function exportDistributionFulfilment(
