@@ -216,7 +216,7 @@ class ProfileController extends Controller
             $deletionRequest = AccountDeletionRequest::query()
                 ->where('user_id', $userId)
                 ->where('public_id', $publicId)
-                ->whereIn('status', AccountDeletionRequest::reviewableStatuses())
+                ->whereIn('status', AccountDeletionRequest::withdrawableStatuses())
                 ->lockForUpdate()
                 ->firstOrFail();
 
