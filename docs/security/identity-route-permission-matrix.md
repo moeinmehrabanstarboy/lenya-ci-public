@@ -446,3 +446,13 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - The `Str::uuid()` and `AuthorizationException` references were corrected to valid single-leading fully qualified names in feature commit `a9cdb81760799f1ac15a83b0d420e00a507dbf18`.
 - The corrected file and related role/member services were fetched again; no remaining doubled namespace patterns or incomplete declarations were found in that reviewed set.
 - New SQLite/MySQL/security workflows for this feature HEAD are running/queued. The prior SQLite/MySQL failure occurred during PHPUnit suite discovery, so assertions were not executed.
+
+
+## 25. Invitation ownership and acceptance-time inviter revalidation
+
+- The Workspace `owner` role is never assignable by invitation issuance or acceptance. Ownership transfer uses its separate password-confirmed transfer workflow.
+- Acceptance rejects legacy owner-role invitations as well as invitations without a valid original inviter.
+- The original inviter must still be an enabled account with active Tenant and Workspace membership and a current owner/admin role at acceptance time.
+- Admin inviters may not grant the built-in admin role and may grant custom roles only within their current built-in permission ceiling. Owner inviters retain the curated custom-role catalog ceiling.
+- Custom-role grants used by member assignment, invitation issue and invitation acceptance are read from the same custom-role row held under `lockForUpdate`, through `WorkspacePermission::permissionsFromLockedCustomRole`. This avoids re-reading custom-role JSON from a potentially stale repeatable-read snapshot.
+- Regression tests cover owner-role invitation denial, legacy owner-role acceptance denial, disabled inviter rejection, stale custom-role delegation and the locked custom-role resolver filter. Tests remain unexecuted pending current CI/local validation.
