@@ -377,3 +377,14 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Distribution report queries select only operational fields required for the aggregate; full run/stop details, customer references and driver identity are not selected. Order manifests are included in the read projection only for Store-authorized users.
 - Generic Industry workflow CSV now includes private/no-store and `nosniff` response headers. Regression coverage includes actual generic CSV output, formula-leading user values and workflow-only Distribution report serialization.
 - The new tests are authored but not executed; exact-head consolidated validation remains a final-stage gate.
+
+
+## Delivered increment — Industry Pack 1.26.3: native sports attendance
+
+- Add the server-owned `sports_facility.attendance_entry` record type with an immutable `recorded` state and fields limited to booking reference, member reference, attendance date and attendance result (`present` / `late`).
+- Require the booking to be in `checked_in` state, the booking to belong to the same tenant/Workspace/branch, and its date to match the attendance date.
+- Require an active or date-valid expired membership in the same branch; reject invalid dates and duplicate member/booking attendance. Enforce booking capacity during attendance creation and again before completion.
+- Require at least one valid attendance entry before a checked-in booking can complete. Revalidate member membership and date validity at completion.
+- Lock booking details and membership identity/validity changes after linked attendance has been recorded. Keep attendance title server-generated and prohibit name/contact fields; omit member reference from report CSV.
+- Add service/UI/schema/CSV regression coverage for check-in lifecycle, missing attendance completion, capacity, duplicate/mixed-case identifiers, other-branch bookings, membership date boundaries, immutable source records and report privacy. Tests are authored but remain unexecuted until the consolidated final validation.
+- Bump the trusted Industry Pack version to `1.26.3`; no database migration or financial posting is required.
