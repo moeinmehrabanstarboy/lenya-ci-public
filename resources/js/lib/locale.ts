@@ -1033,8 +1033,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '۹۹+',
         'notifications.title': 'اعلانات',
         'notifications.action.markAllRead': 'خواندن همه',
-        'notifications.markAllRead.success': 'همه اعلان‌های خوانده‌نشده به‌عنوان خوانده‌شده ثبت شدند.',
-        'notifications.markAllRead.error': 'خوانده‌شده کردن اعلان‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.',
+        'notifications.markAllRead.success':
+            'همه اعلان‌های خوانده‌نشده به‌عنوان خوانده‌شده ثبت شدند.',
+        'notifications.markAllRead.error':
+            'خوانده‌شده کردن اعلان‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.',
         'notifications.empty.title': 'فعلاً اعلانی نداری',
         'notifications.empty.description':
             'اعلان‌های مهم اینجا نمایش داده می‌شوند.',
@@ -1256,7 +1258,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
         'privacy.action.failed':
             'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
-        'privacy.export.confirm': 'نسخه‌ای از داده‌های خصوصی حساب برای دریافت آماده شود؟ ممکن است دوباره رمز عبور حساب را تأیید کنید.',
+        'privacy.export.confirm':
+            'نسخه‌ای از داده‌های خصوصی حساب برای دریافت آماده شود؟ ممکن است دوباره رمز عبور حساب را تأیید کنید.',
         'privacy.export.reauth':
             'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.',
         'privacy.consentDate': 'زمان فعال‌سازی رضایت: {date}',
@@ -1286,10 +1289,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.scope':
             'برای محافظت از دیگر اعضا، محتوای مکالمات AI، سوابق مشترک مالی و عملیاتی، جزئیات رویدادهای ممیزی و اطلاعات ورود یا بازیابی امنیتی در این خروجی قرار نمی‌گیرند.',
         'privacy.sessions.title': 'نشست‌ها و بازیابی حساب',
-        'privacy.sessions.description': 'دستگاه‌های واردشده، نشست‌های فعال، تغییر رمز عبور، احراز هویت دومرحله‌ای و کلیدهای عبور را در تنظیمات امنیت بررسی و مدیریت کنید.',
+        'privacy.sessions.description':
+            'دستگاه‌های واردشده، نشست‌های فعال، تغییر رمز عبور، احراز هویت دومرحله‌ای و کلیدهای عبور را در تنظیمات امنیت بررسی و مدیریت کنید.',
         'privacy.sessions.action': 'مدیریت امنیت و نشست‌ها',
         'privacy.account.title': 'اطلاعات حساب و حذف داده',
-        'privacy.account.description': 'اطلاعات پروفایل و وضعیت امکان حذف حساب را بررسی کنید. حذف فیزیکی فقط در صورت تعیین تکلیف سابقه مالکیت و عضویت‌ها در دسترس است.',
+        'privacy.account.description':
+            'اطلاعات پروفایل و وضعیت امکان حذف حساب را بررسی کنید. حذف فیزیکی فقط در صورت تعیین تکلیف سابقه مالکیت و عضویت‌ها در دسترس است.',
         'privacy.account.action': 'مشاهده تنظیمات حساب',
         'privacy.disableNotice':
             'با خاموش‌کردن این گزینه، رویدادهای تحلیلی قبلی همین حساب حذف می‌شوند و رویداد جدیدی برای آن ثبت نمی‌شود. اطلاعات عملیاتی فضای کاری، سوابق مالی، اشتراک‌ها و مکالمات شعله جزو این حذف نیستند.',
@@ -1368,8 +1373,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'نشانی IP نامشخص',
         'security.sessions.lastActive': 'آخرین فعالیت: {date}',
         'security.sessions.end': 'خاتمه نشست',
-        'security.sessions.confirmEndPrompt': 'این نشست از حساب خارج شود؟ دستگاه مربوط برای ورود دوباره باید احراز هویت کند.',
-        'security.sessions.confirmLogoutAllPrompt': 'همه نشست‌ها، از جمله نشست فعلی، خاتمه یابند؟ پس از انجام عملیات از حساب خارج می‌شوید.',
+        'security.sessions.confirmEndPrompt':
+            'این نشست از حساب خارج شود؟ دستگاه مربوط برای ورود دوباره باید احراز هویت کند.',
+        'security.sessions.confirmLogoutAllPrompt':
+            'همه نشست‌ها، از جمله نشست فعلی، خاتمه یابند؟ پس از انجام عملیات از حساب خارج می‌شوید.',
         'security.sessions.currentPassword': 'رمز عبور فعلی',
         'security.sessions.confirmEnd': 'تأیید خاتمه نشست',
         'security.sessions.empty': 'نشست فعال مبتنی بر پایگاه داده‌ای پیدا نشد.',
@@ -2949,8 +2956,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': 'Notifications',
         'notifications.action.markAllRead': 'Mark all read',
-        'notifications.markAllRead.success': 'All unread notifications were marked as read.',
-        'notifications.markAllRead.error': 'Notifications could not be marked as read. Check your connection and try again.',
+        'notifications.markAllRead.success':
+            'All unread notifications were marked as read.',
+        'notifications.markAllRead.error':
+            'Notifications could not be marked as read. Check your connection and try again.',
         'notifications.empty.title': 'No notifications yet',
         'notifications.empty.description':
             'Important account updates will appear here.',
@@ -3208,7 +3217,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Usage analytics consent was disabled and this account’s analytics history was deleted.',
         'privacy.action.failed':
             'The privacy setting could not be saved. Please try again.',
-        'privacy.export.confirm': 'Prepare a downloadable copy of your private account data? You may be asked to confirm your password again.',
+        'privacy.export.confirm':
+            'Prepare a downloadable copy of your private account data? You may be asked to confirm your password again.',
         'privacy.export.reauth':
             'You may be asked to confirm your account password again before downloading the file.',
         'privacy.consentDate': 'Consent enabled at: {date}',
@@ -3239,10 +3249,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.scope':
             'To protect other members, this export excludes AI conversation content, shared financial and operational records, audit-event details, and sign-in or security recovery secrets.',
         'privacy.sessions.title': 'Sessions and account recovery',
-        'privacy.sessions.description': 'Review signed-in devices and active sessions, change your password, and manage two-factor authentication and passkeys in security settings.',
+        'privacy.sessions.description':
+            'Review signed-in devices and active sessions, change your password, and manage two-factor authentication and passkeys in security settings.',
         'privacy.sessions.action': 'Manage security and sessions',
         'privacy.account.title': 'Account information and data deletion',
-        'privacy.account.description': 'Review your profile information and account deletion eligibility. Permanent deletion is available only when ownership and membership history can be safely resolved.',
+        'privacy.account.description':
+            'Review your profile information and account deletion eligibility. Permanent deletion is available only when ownership and membership history can be safely resolved.',
         'privacy.account.action': 'View account settings',
         'privacy.disableNotice':
             'When this option is turned off, existing analytics events for this account are deleted and no new events are recorded. Workspace operational data, financial records, subscriptions, and Flame conversations are not part of this deletion.',
@@ -3323,8 +3335,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'Unknown IP address',
         'security.sessions.lastActive': 'Last active: {date}',
         'security.sessions.end': 'End session',
-        'security.sessions.confirmEndPrompt': 'End this session? The device will need to sign in again.',
-        'security.sessions.confirmLogoutAllPrompt': 'End every session, including this one? You will be signed out after this action.',
+        'security.sessions.confirmEndPrompt':
+            'End this session? The device will need to sign in again.',
+        'security.sessions.confirmLogoutAllPrompt':
+            'End every session, including this one? You will be signed out after this action.',
         'security.sessions.currentPassword': 'Current password',
         'security.sessions.confirmEnd': 'Confirm end session',
         'security.sessions.empty':
@@ -4846,7 +4860,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.title': '通知',
         'notifications.action.markAllRead': '全部标记为已读',
         'notifications.markAllRead.success': '所有未读通知均已标记为已读。',
-        'notifications.markAllRead.error': '无法将通知标记为已读。请检查网络连接后重试。',
+        'notifications.markAllRead.error':
+            '无法将通知标记为已读。请检查网络连接后重试。',
         'notifications.empty.title': '暂无通知',
         'notifications.empty.description': '重要的账户通知会显示在这里。',
         'notifications.action.viewAll': '查看全部通知',
@@ -5000,7 +5015,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedDisabled':
             '已关闭使用分析授权，并删除此账户的分析记录。',
         'privacy.action.failed': '无法保存隐私设置，请重试。',
-        'privacy.export.confirm': '确认准备一份可下载的账户私人数据副本吗？系统可能会要求再次确认密码。',
+        'privacy.export.confirm':
+            '确认准备一份可下载的账户私人数据副本吗？系统可能会要求再次确认密码。',
         'privacy.export.reauth': '下载文件前，系统可能会要求再次确认账户密码。',
         'privacy.consentDate': '同意启用时间：{date}',
         'privacy.recorded.title': '会记录哪些信息？',
@@ -5026,10 +5042,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.scope':
             '为保护其他成员，此导出不包含 AI 对话内容、共享财务和运营记录、审计事件详情以及登录或安全恢复机密。',
         'privacy.sessions.title': '会话与账户恢复',
-        'privacy.sessions.description': '在安全设置中查看已登录设备和活动会话、更改密码，并管理双重身份验证和通行密钥。',
+        'privacy.sessions.description':
+            '在安全设置中查看已登录设备和活动会话、更改密码，并管理双重身份验证和通行密钥。',
         'privacy.sessions.action': '管理安全与会话',
         'privacy.account.title': '账户信息与数据删除',
-        'privacy.account.description': '查看个人资料信息和账户删除资格。只有在所有权及成员关系历史得到妥善处理后，才可永久删除账户。',
+        'privacy.account.description':
+            '查看个人资料信息和账户删除资格。只有在所有权及成员关系历史得到妥善处理后，才可永久删除账户。',
         'privacy.account.action': '查看账户设置',
         'privacy.disableNotice':
             '关闭此选项后，将删除此账户已有的分析事件，并停止记录新事件。工作区运营数据、财务记录、订阅和 Flame 对话不属于此次删除范围。',
@@ -5108,8 +5126,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': '未知 IP 地址',
         'security.sessions.lastActive': '最后活动：{date}',
         'security.sessions.end': '结束会话',
-        'security.sessions.confirmEndPrompt': '确认结束此会话吗？该设备需要重新登录。',
-        'security.sessions.confirmLogoutAllPrompt': '确认结束包括当前会话在内的所有会话吗？操作完成后您将退出登录。',
+        'security.sessions.confirmEndPrompt':
+            '确认结束此会话吗？该设备需要重新登录。',
+        'security.sessions.confirmLogoutAllPrompt':
+            '确认结束包括当前会话在内的所有会话吗？操作完成后您将退出登录。',
         'security.sessions.currentPassword': '当前密码',
         'security.sessions.confirmEnd': '确认结束会话',
         'security.sessions.empty': '未找到由数据库支持的活动会话。',
@@ -6690,8 +6710,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': 'Notifications',
         'notifications.action.markAllRead': 'Tout marquer comme lu',
-        'notifications.markAllRead.success': 'Toutes les notifications non lues ont été marquées comme lues.',
-        'notifications.markAllRead.error': 'Impossible de marquer les notifications comme lues. Vérifiez votre connexion et réessayez.',
+        'notifications.markAllRead.success':
+            'Toutes les notifications non lues ont été marquées comme lues.',
+        'notifications.markAllRead.error':
+            'Impossible de marquer les notifications comme lues. Vérifiez votre connexion et réessayez.',
         'notifications.empty.title': 'Aucune notification pour le moment',
         'notifications.empty.description':
             'Les informations importantes du compte apparaîtront ici.',
@@ -6962,7 +6984,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
         'privacy.action.failed':
             'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
-        'privacy.export.confirm': 'Préparer une copie téléchargeable de vos données privées ? Il peut vous être demandé de confirmer à nouveau votre mot de passe.',
+        'privacy.export.confirm':
+            'Préparer une copie téléchargeable de vos données privées ? Il peut vous être demandé de confirmer à nouveau votre mot de passe.',
         'privacy.export.reauth':
             'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.',
         'privacy.consentDate': 'Consentement activé le : {date}',
@@ -6994,10 +7017,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.scope':
             'Pour protéger les autres membres, cet export exclut le contenu des conversations IA, les données financières et opérationnelles partagées, les détails des événements d’audit et les secrets de connexion ou de récupération.',
         'privacy.sessions.title': 'Sessions et récupération du compte',
-        'privacy.sessions.description': 'Consultez les appareils connectés et les sessions actives, modifiez votre mot de passe et gérez l’authentification à deux facteurs et les clés d’accès dans les paramètres de sécurité.',
+        'privacy.sessions.description':
+            'Consultez les appareils connectés et les sessions actives, modifiez votre mot de passe et gérez l’authentification à deux facteurs et les clés d’accès dans les paramètres de sécurité.',
         'privacy.sessions.action': 'Gérer la sécurité et les sessions',
-        'privacy.account.title': 'Informations du compte et suppression des données',
-        'privacy.account.description': 'Consultez les informations de votre profil et l’éligibilité à la suppression du compte. La suppression définitive n’est possible que si l’historique de propriété et d’adhésion peut être traité en toute sécurité.',
+        'privacy.account.title':
+            'Informations du compte et suppression des données',
+        'privacy.account.description':
+            'Consultez les informations de votre profil et l’éligibilité à la suppression du compte. La suppression définitive n’est possible que si l’historique de propriété et d’adhésion peut être traité en toute sécurité.',
         'privacy.account.action': 'Afficher les paramètres du compte',
         'privacy.disableNotice':
             'La désactivation de cette option supprime les événements analytiques existants de ce compte et arrête tout nouvel enregistrement. Les données opérationnelles de l’espace, les données financières, les abonnements et les conversations Flame ne sont pas concernés.',
@@ -7079,8 +7105,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'Adresse IP inconnue',
         'security.sessions.lastActive': 'Dernière activité : {date}',
         'security.sessions.end': 'Terminer la session',
-        'security.sessions.confirmEndPrompt': 'Terminer cette session ? L’appareil devra se reconnecter.',
-        'security.sessions.confirmLogoutAllPrompt': 'Terminer toutes les sessions, y compris celle-ci ? Vous serez déconnecté après cette opération.',
+        'security.sessions.confirmEndPrompt':
+            'Terminer cette session ? L’appareil devra se reconnecter.',
+        'security.sessions.confirmLogoutAllPrompt':
+            'Terminer toutes les sessions, y compris celle-ci ? Vous serez déconnecté après cette opération.',
         'security.sessions.currentPassword': 'Mot de passe actuel',
         'security.sessions.confirmEnd': 'Confirmer la fin de session',
         'security.sessions.empty':
@@ -8727,8 +8755,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.counter.overflow': '99+',
         'notifications.title': 'Уведомления',
         'notifications.action.markAllRead': 'Отметить все как прочитанные',
-        'notifications.markAllRead.success': 'Все непрочитанные уведомления отмечены как прочитанные.',
-        'notifications.markAllRead.error': 'Не удалось отметить уведомления как прочитанные. Проверьте подключение и повторите попытку.',
+        'notifications.markAllRead.success':
+            'Все непрочитанные уведомления отмечены как прочитанные.',
+        'notifications.markAllRead.error':
+            'Не удалось отметить уведомления как прочитанные. Проверьте подключение и повторите попытку.',
         'notifications.empty.title': 'Пока нет уведомлений',
         'notifications.empty.description':
             'Важные сообщения аккаунта будут отображаться здесь.',
@@ -8995,7 +9025,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Согласие отключено, а история аналитики этого аккаунта удалена.',
         'privacy.action.failed':
             'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
-        'privacy.export.confirm': 'Подготовить копию личных данных аккаунта для скачивания? Может потребоваться повторно подтвердить пароль.',
+        'privacy.export.confirm':
+            'Подготовить копию личных данных аккаунта для скачивания? Может потребоваться повторно подтвердить пароль.',
         'privacy.export.reauth':
             'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.',
         'privacy.consentDate': 'Согласие включено: {date}',
@@ -9026,10 +9057,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.export.scope':
             'Для защиты других участников экспорт не включает содержимое AI-разговоров, общие финансовые и операционные записи, подробности аудита и секреты входа или восстановления доступа.',
         'privacy.sessions.title': 'Сеансы и восстановление аккаунта',
-        'privacy.sessions.description': 'В настройках безопасности просматривайте устройства и активные сеансы, меняйте пароль и управляйте двухфакторной аутентификацией и ключами доступа.',
+        'privacy.sessions.description':
+            'В настройках безопасности просматривайте устройства и активные сеансы, меняйте пароль и управляйте двухфакторной аутентификацией и ключами доступа.',
         'privacy.sessions.action': 'Управление безопасностью и сеансами',
         'privacy.account.title': 'Сведения об аккаунте и удаление данных',
-        'privacy.account.description': 'Проверьте данные профиля и возможность удаления аккаунта. Полное удаление доступно только после безопасного урегулирования истории владения и членства.',
+        'privacy.account.description':
+            'Проверьте данные профиля и возможность удаления аккаунта. Полное удаление доступно только после безопасного урегулирования истории владения и членства.',
         'privacy.account.action': 'Открыть настройки аккаунта',
         'privacy.disableNotice':
             'При выключении этой настройки существующие аналитические события аккаунта удаляются, а новые перестают записываться. Операционные данные рабочего пространства, финансовые записи, подписки и разговоры Flame не затрагиваются.',
@@ -9109,8 +9142,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'Неизвестный IP-адрес',
         'security.sessions.lastActive': 'Последняя активность: {date}',
         'security.sessions.end': 'Завершить сеанс',
-        'security.sessions.confirmEndPrompt': 'Завершить этот сеанс? Устройству потребуется войти снова.',
-        'security.sessions.confirmLogoutAllPrompt': 'Завершить все сеансы, включая текущий? После этого вы выйдете из аккаунта.',
+        'security.sessions.confirmEndPrompt':
+            'Завершить этот сеанс? Устройству потребуется войти снова.',
+        'security.sessions.confirmLogoutAllPrompt':
+            'Завершить все сеансы, включая текущий? После этого вы выйдете из аккаунта.',
         'security.sessions.currentPassword': 'Текущий пароль',
         'security.sessions.confirmEnd': 'Подтвердить завершение сеанса',
         'security.sessions.empty':
