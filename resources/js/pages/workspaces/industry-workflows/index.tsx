@@ -68,6 +68,13 @@ type WorkflowItem = {
     details: { key: string; label: string; value: string | number | boolean | null }[];
     editableDetails: Record<string, string | number | boolean | null>;
     deliveryLines: DeliveryLine[] | null;
+    collectionSummary: {
+        totalAmount: string;
+        receivedAmount: string;
+        remainingAmount: string;
+        currency: string;
+        status: string;
+    } | null;
     revision: number;
     updatedAt: string | null;
     transitions: WorkflowTransition[];
@@ -361,6 +368,37 @@ function ItemCard({
                             مقدارها بر اساس واحد پایه ثبت می‌شوند. مرجوعی واقعی از ستون مرجوعی فروش خوانده می‌شود؛ این بخش به‌تنهایی موجودی، برگشت فروش یا سند مالی را تغییر نمی‌دهد.
                         </p>
                     </div>
+                    {item.collectionSummary && (
+                        <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-3">
+                            <div>
+                                <p className="text-xs text-muted-foreground">دریافت ثبت‌شده در سند مالی</p>
+                                <p className="mt-1 font-semibold tabular-nums" dir="ltr">
+                                    {item.collectionSummary.receivedAmount} {item.collectionSummary.currency}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">مانده سند دریافت</p>
+                                <p className="mt-1 font-semibold tabular-nums" dir="ltr">
+                                    {item.collectionSummary.remainingAmount} {item.collectionSummary.currency}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">وضعیت وصول مالی</p>
+                                <p className="mt-1 font-semibold">
+                                    {item.collectionSummary.status === 'paid'
+                                        ? 'تسویه‌شده'
+                                        : item.collectionSummary.status === 'partially_paid'
+                                            ? 'دریافت جزئی'
+                                            : item.collectionSummary.status === 'open'
+                                                ? 'در انتظار دریافت'
+                                                : item.collectionSummary.status}
+                                </p>
+                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                    از مجموع {item.collectionSummary.totalAmount} {item.collectionSummary.currency}
+                                </p>
+                            </div>
+                        </div>
+                    )}
                     <div className="space-y-3">
                         {item.deliveryLines!.map((line) => {
                             const current = deliveryLinesForm.data.items.find((entry) => entry.order_item_id === line.orderItemId);
