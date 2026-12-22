@@ -2157,3 +2157,41 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
   - \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
 - Next: inspect and reconcile the concurrent sports attendance increment at the current branch HEAD, then continue the remaining safe Industry Pack/reporting gaps. Actual payment collection at a delivery stop remains gated by payment allocation, receipt and cash-shift contracts.
 - \`development\` and \`main\` remain untouched; PR #174 remains Draft/unmerged.
+
+
+## Sports member attendance — branch validation, capacity and privacy — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`1f24551d935017e8adc81236ef66b818a09d010d\`.
+- Protected refs observed: \`development\` = \`86aa3762671f5a6b6a9c64f0f5db4cb92c188773\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Branch comparison: 1,352 commits ahead / 2,554 behind \`development\`; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open Draft/unmerged and targets \`development\`. No merge/rebase/cherry-pick/force update.
+
+### Delivered sports attendance workflow
+
+- The \`sports_facility\` pack has a dedicated terminal \`attendance_entry\` record. It captures only booking reference, member reference, attendance date and \`present|late\` result; title is system-owned, personal name/phone fields are rejected/hidden, and member reference is omitted from the CSV report allowlist.
+- Attendance can be captured only after the matching booking is checked in, within the same tenant/Workspace/branch. Attendance date must equal the booking's scheduled calendar date and fall within the matching membership start/end dates; the referenced membership must be active or validly expired for historical attendance.
+- Booking and membership references are compared case-insensitively. A member may have only one attendance entry for a booking. Attendance capacity is enforced atomically at capture, using the locked booking, and checked again before session completion.
+- Bookings cannot be completed until at least one valid attendance entry exists and every entry still matches a date-valid membership and the booking date. Booking identity/schedule and membership identity/validity cannot be edited afterwards in ways that invalidate existing attendance.
+- The lifecycle remains intentional: booking is checked in first; actual member attendance entries are then recorded; only then may the booking complete. No clinical/personal contact details are introduced.
+
+### Regression coverage authored (not executed)
+
+- \`test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe\`: same-branch booking/member link, duplicate rejection, cross-branch booking rejection, date-valid membership, personal-data/title rejection, and CSV field privacy.
+- \`test_sports_medical_and_beauty_workflows_require_their_operational_evidence\`: checked-in lifecycle, completion blocked without actual entries, duplicate/capacity rejection, successful completion with valid attendance.
+- Additional recent coverage verifies booking capacity of one and that member references are excluded from the report field allowlist.
+- No PHPUnit, Pint, static analysis, frontend build, MySQL migration/reapply, dependency/security audit, browser or WAMP acceptance was run. All regression sources are authored only; consolidated validation remains deferred until implementation closure.
+
+### Files in this increment
+
+- \`app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php\`
+- \`app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php\`
+- \`resources/js/pages/workspaces/industry-workflows/index.tsx\`
+- \`tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php\`
+- \`docs/industry-platform/INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md\`
+- \`docs/industry-platform/FEATURE-GAP-MATRIX.md\`
+- \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
+- \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
+
+- Remaining sports gaps: overlapping facility/instructor resource-conflict rules and associated tests, membership billing, payroll/commission parity and edition/manual verification. Do not infer financial or clinical policy.
+- Next: continue source-verified safe Industry Pack reporting/resource-conflict gaps, then perform consolidated exact-head tests and browser/WAMP acceptance at the final stage.
+- \`development\` and \`main\` remain untouched; PR #174 remains Draft/unmerged.
