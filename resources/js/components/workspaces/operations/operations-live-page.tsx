@@ -7458,7 +7458,10 @@ export default function OperationsLivePage({
                                                                         );
                                                                     } else {
                                                                         setFeedback(
-                                                                            translate(locale, 'operations.result.receiptMissingAmount'),
+                                                                            translate(
+                                                                                locale,
+                                                                                'operations.result.receiptMissingAmount',
+                                                                            ),
                                                                         );
                                                                     }
                                                                 }}
@@ -7580,7 +7583,10 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.posInvalidAmount'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.posInvalidAmount',
+                                                                        ),
                                                                     );
                                                                     return;
                                                                 }
@@ -8292,7 +8298,10 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.purchaseReturnInvalidQuantity'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.purchaseReturnInvalidQuantity',
+                                                                        ),
                                                                     );
                                                                     return;
                                                                 }
@@ -8343,7 +8352,10 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.purchaseReturnFinancialRequired'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.purchaseReturnFinancialRequired',
+                                                                        ),
                                                                     );
                                                                     return;
                                                                 }
@@ -8408,7 +8420,10 @@ export default function OperationsLivePage({
                                                                     );
                                                                 else
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.purchaseReturnNoItems'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.purchaseReturnNoItems',
+                                                                        ),
                                                                     );
                                                             }}
                                                         >
@@ -9041,7 +9056,10 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.saleReturnInvalidQuantity'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.saleReturnInvalidQuantity',
+                                                                        ),
                                                                     );
                                                                     return;
                                                                 }
@@ -9092,7 +9110,10 @@ export default function OperationsLivePage({
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.saleReturnFinancialRequired'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.saleReturnFinancialRequired',
+                                                                        ),
                                                                     );
                                                                     return;
                                                                 }
@@ -9157,7 +9178,10 @@ export default function OperationsLivePage({
                                                                     );
                                                                 else
                                                                     setFeedback(
-                                                                        translate(locale, 'operations.result.saleReturnNoItems'),
+                                                                        translate(
+                                                                            locale,
+                                                                            'operations.result.saleReturnNoItems',
+                                                                        ),
                                                                     );
                                                             }}
                                                         >
