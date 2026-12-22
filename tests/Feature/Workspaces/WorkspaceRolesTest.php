@@ -572,6 +572,185 @@ class WorkspaceRolesTest extends TestCase
         $this->assertContains('workspace.ownership_transfer.requested', $adminKeys);
     }
 
+    public function test_owner_can_update_and_copy_an_unused_custom_role_through_workspace_routes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'گزارش‌خوان')
+            ->first();
+
+        $this->assertNotNull($role);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.roles.update', [$workspace, $role->role_key]), [
+                'name' => 'گزارش‌خوان و مالی',
+                'permissions' => ['reports.view', 'finance.view'],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $updated = DB::table('workspace_roles')
+            ->where('id', $role->id)
+            ->first();
+
+        $this->assertSame('گزارش‌خوان و مالی', $updated->name);
+        $updatedPermissions = json_decode((string) $updated->permissions, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertContains('reports.view', $updatedPermissions);
+        $this->assertContains('finance.view', $updatedPermissions);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.role.updated',
+            'subject_type' => 'workspace_role',
+            'subject_id' => $role->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.roles.copy', [$workspace, $role->role_key]), [
+                'name' => 'گزارش‌خوان کپی‌شده',
+                'permissions' => ['reports.view'],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $copiedRole = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'گزارش‌خوان کپی‌شده')
+            ->first();
+
+        $this->assertNotNull($copiedRole);
+        $copiedPermissions = json_decode((string) $copiedRole->permissions, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['reports.view'], $copiedPermissions);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.role.copied',
+            'subject_type' => 'workspace_role',
+            'subject_id' => $copiedRole->id,
+        ]);
+    }
+
+    public function test_assigned_custom_role_is_immutable_and_must_be_copied_before_permission_changes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش دارای سابقه',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش دارای سابقه')
+            ->first();
+
+        $this->assertNotNull($role);
+        $member = $this->addMember($tenant, $workspace, 'role-history', (string) $role->role_key);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.roles.update', [$workspace, $role->role_key]), [
+                'name' => 'نقش تغییر یافته',
+                'permissions' => ['finance.view'],
+            ])
+            ->assertSessionHasErrors('role');
+
+        $this->assertDatabaseHas('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $role->id,
+            'name' => 'نقش دارای سابقه',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.roles.copy', [$workspace, $role->role_key]), [
+                'name' => 'نقش جدید مستقل',
+                'permissions' => ['finance.view'],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نقش جدید مستقل',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $role->role_key,
+        ]);
+    }
+
+    public function test_custom_role_management_cannot_access_a_role_from_another_workspace(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش فضای اول',
+            ['reports.view'],
+        );
+
+        $roleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('role_key');
+
+        $anotherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای دوم'],
+            ['name' => 'سازمان دوم', 'business_type' => 'retail'],
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.roles.update', [$anotherWorkspace, $roleKey]), [
+                'name' => 'نقش خارج از محدوده',
+                'permissions' => ['reports.view'],
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'نقش فضای اول',
+        ]);
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
