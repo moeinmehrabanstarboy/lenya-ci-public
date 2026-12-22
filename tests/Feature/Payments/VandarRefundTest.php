@@ -3,6 +3,7 @@
 namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Payments\VandarRefundService;
@@ -66,15 +67,14 @@ class VandarRefundTest extends TestCase
         $this->assertSame('refund-123', $refunds[0]['id']);
         $this->assertSame(300000000, $payment->fresh()->tax_snapshot['refund_provider_total']);
         $this->assertSame('refund_pending', $payment->fresh()->status);
-        $this->assertSame(
-            'LENYA-REFUND-'.$payment->getKey(),
-            $payment->fresh()->tax_snapshot['vandar_refund_payment_number'],
-        );
+        $paymentNumber = (string) $payment->fresh()->tax_snapshot['vandar_refund_payment_number'];
+        $this->assertMatchesRegularExpression('/^LENYA-REFUND-[A-F0-9]{48}$/', $paymentNumber);
 
         Http::assertSent(fn ($request): bool => $request->method() === 'POST'
             && $request->hasHeader('Authorization', 'Bearer vandar_subscription_test')
             && $request->url() === 'https://api.vandar.io/v3/business/lenya/transaction/vandar-transaction-123/refund'
-            && $request['payment_number'] === 'LENYA-REFUND-'.$payment->getKey()
+            && $request['payment_number'] === $paymentNumber
+            && $request['notify_url'] === route('payments.vandar.refund.notify')
             && ! isset($request['amount']));
 
         try {
@@ -83,6 +83,175 @@ class VandarRefundTest extends TestCase
         } catch (ValidationException) {
             Http::assertSentCount(1);
         }
+    }
+
+    public function test_vandar_refund_notifications_complete_all_refund_items_idempotently(): void
+    {
+        config([
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-refund-callback-transaction',
+            'status' => 'paid',
+            'amount' => 300000000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        Http::fake([
+            'api.vandar.io/v3/business/lenya/transaction/vandar-refund-callback-transaction/refund' => Http::response([
+                'status' => 1,
+                'data' => ['results' => [
+                    [
+                        'id' => 'refund-callback-item-1',
+                        'gateway_transaction_id' => '172203075684',
+                        'status' => 'PENDING',
+                        'amount' => '150000000',
+                    ],
+                    [
+                        'id' => 'refund-callback-item-2',
+                        'gateway_transaction_id' => '172203075685',
+                        'status' => 'PENDING',
+                        'amount' => '150000000',
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        app(VandarRefundService::class)->requestFullRefund($payment);
+        $stored = $payment->fresh();
+        $paymentNumber = (string) $stored->tax_snapshot['vandar_refund_payment_number'];
+
+        $firstNotification = [
+            'id' => 'vandar-refund-notification-1',
+            'transaction_id' => '172203075684',
+            'amount' => '150000000',
+            'payment_number' => $paymentNumber,
+            'status' => 'DONE',
+            'ref_code' => 'REF-CODE-001',
+        ];
+
+        $this->post(route('payments.vandar.refund.notify'), $firstNotification)
+            ->assertOk()
+            ->assertJson([
+                'received' => true,
+                'payment_status' => 'refund_pending',
+            ]);
+
+        $afterFirst = $payment->fresh();
+        $this->assertSame('refund_pending', $afterFirst->status);
+        $this->assertSame(150000000, $afterFirst->tax_snapshot['refund_provider_completed_total']);
+        $this->assertSame('DONE', $afterFirst->tax_snapshot['vandar_refund_requests'][0]['status']);
+
+        $this->post(route('payments.vandar.refund.notify'), $firstNotification)
+            ->assertOk()
+            ->assertJson([
+                'received' => true,
+                'payment_status' => 'refund_pending',
+            ]);
+
+        $this->assertSame(1, PaymentEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->where('event_type', 'payment.vandar_refund_item_updated')
+            ->count());
+
+        $secondNotification = [
+            'id' => 'vandar-refund-notification-2',
+            'transaction_id' => '172203075685',
+            'amount' => '150000000',
+            'payment_number' => $paymentNumber,
+            'status' => 'DONE',
+            'ref_code' => 'REF-CODE-002',
+        ];
+
+        $this->post(route('payments.vandar.refund.notify'), $secondNotification)
+            ->assertOk()
+            ->assertJson([
+                'received' => true,
+                'payment_status' => 'refunded',
+            ]);
+
+        $completed = $payment->fresh();
+        $this->assertSame('refunded', $completed->status);
+        $this->assertNotNull($completed->refunded_at);
+        $this->assertSame('completed', $completed->tax_snapshot['refund_provider_status']);
+        $this->assertSame(300000000, $completed->tax_snapshot['refund_provider_completed_total']);
+        $this->assertSame(0, $completed->tax_snapshot['refund_provider_failed_total']);
+        $this->assertSame('DONE', $completed->tax_snapshot['vandar_refund_requests'][1]['status']);
+        $this->assertSame(2, PaymentEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->where('event_type', 'payment.vandar_refund_item_updated')
+            ->count());
+        $this->assertDatabaseHas('payment_events', [
+            'tenant_id' => $tenant->getKey(),
+            'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.status_changed',
+            'from_status' => 'refund_pending',
+            'to_status' => 'refunded',
+        ]);
+        Http::assertSentCount(1);
+    }
+
+    public function test_vandar_refund_notifications_reject_unmatched_transaction_amount_without_changing_payment(): void
+    {
+        config([
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-refund-notify-mismatch',
+            'status' => 'refund_pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'ipg',
+                'vandar_refund_payment_number' => 'LENYA-REFUND-TEST-UNIQUE-001',
+                'refund_provider_status' => 'accepted_pending_bank',
+                'vandar_refund_requests' => [[
+                    'id' => 'refund-mismatch-id',
+                    'gateway_transaction_id' => '172203075699',
+                    'amount' => 1200000,
+                    'status' => 'PENDING',
+                ]],
+            ],
+        ]);
+
+        $this->post(route('payments.vandar.refund.notify'), [
+            'id' => 'vandar-refund-notification-mismatch',
+            'transaction_id' => '172203075699',
+            'amount' => '1199999',
+            'payment_number' => 'LENYA-REFUND-TEST-UNIQUE-001',
+            'status' => 'DONE',
+        ])->assertStatus(422);
+
+        $this->assertSame('refund_pending', $payment->fresh()->status);
+        $this->assertSame('PENDING', $payment->fresh()->tax_snapshot['vandar_refund_requests'][0]['status']);
+        $this->assertSame(0, PaymentEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->where('event_type', 'payment.vandar_refund_item_updated')
+            ->count());
     }
 
     public function test_vandar_refund_with_mismatched_total_stays_pending_and_is_not_resubmitted(): void
