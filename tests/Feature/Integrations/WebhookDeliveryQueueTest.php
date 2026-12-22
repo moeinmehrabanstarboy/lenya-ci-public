@@ -4,6 +4,7 @@ namespace Tests\Feature\Integrations;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Integrations\ApiTokenService;
 use App\Services\Integrations\WebhookService;
 use App\Services\Integrations\WebhookUrlPolicy;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
@@ -597,5 +598,56 @@ final class WebhookDeliveryQueueTest extends TestCase
             $this->assertDatabaseCount('api_webhook_endpoints', 0);
         }
     }
+
+
+    public function test_api_webhook_creation_rejects_a_token_revoked_during_url_resolution(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook token revocation race');
+        $token = app(ApiTokenService::class)->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'Webhook revocation race',
+            ['webhooks:manage'],
+            null,
+        );
+
+        $urlPolicy = \\Mockery::mock(WebhookUrlPolicy::class);
+        $urlPolicy->shouldReceive('resolve')
+            ->once()
+            ->andReturnUsing(function (string $url) use ($token): array {
+                DB::table('api_tokens')
+                    ->where('id', $token['record_id'])
+                    ->update([
+                        'revoked_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                return [
+                    'url' => $url,
+                    'host' => 'trusted.example.test',
+                    'ip' => '203.0.113.10',
+                    'port' => 443,
+                ];
+            });
+        $this->app->instance(WebhookUrlPolicy::class, $urlPolicy);
+
+        $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/webhooks',
+            [
+                'name' => 'Must not be persisted',
+                'url' => 'https://trusted.example.test/events',
+                'events' => ['sale.posted'],
+                'max_attempts' => 6,
+                'timeout_seconds' => 10,
+            ],
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertForbidden();
+
+        $this->assertNotNull(DB::table('api_tokens')
+            ->where('id', $token['record_id'])
+            ->value('revoked_at'));
+        $this->assertDatabaseCount('api_webhook_endpoints', 0);
+    }
+
 
 }
