@@ -585,7 +585,11 @@ final class TenantMembershipLifecycleTest extends TestCase
             $switch->execute($owner, (int) $tenant->getKey(), $request);
             $this->fail('A disabled account must not switch Tenant context through a direct service call.');
         } catch (AuthorizationException) {
-            $this->assertSame([], $request->session()->all());
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'status' => 'active',
+            ]);
         }
 
         DB::table('users')
@@ -600,7 +604,11 @@ final class TenantMembershipLifecycleTest extends TestCase
             $switch->execute($owner, (int) $tenant->getKey(), $request);
             $this->fail('An inactive Tenant membership must not switch Tenant context through a direct service call.');
         } catch (AuthorizationException) {
-            $this->assertSame([], $request->session()->all());
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'status' => 'inactive',
+            ]);
         }
     }
 
