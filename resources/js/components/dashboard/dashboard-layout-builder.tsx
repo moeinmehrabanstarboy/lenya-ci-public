@@ -421,7 +421,10 @@ export default function DashboardLayoutBuilder({
                 preserveScroll: true,
                 onStart: () => setSaving(true),
                 onSuccess: () => {
-                    recordPlatformFeatureUse('dashboard', 'dashboard.layout.save');
+                    recordPlatformFeatureUse(
+                        'dashboard',
+                        'dashboard.layout.save',
+                    );
                     setSavedLayout(nextLayout);
                     undoRedo.reset();
                     setStatusMessage(
