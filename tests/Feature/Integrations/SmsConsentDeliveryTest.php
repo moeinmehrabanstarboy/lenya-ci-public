@@ -209,6 +209,41 @@ final class SmsConsentDeliveryTest extends TestCase
         ]);
     }
 
+    public function test_successful_provider_response_without_message_id_requires_manual_review(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        config(['services.sms.idempotency_supported' => true]);
+
+        $provider = new class implements SmsProvider
+        {
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                return [
+                    'provider_message_id' => null,
+                    'status_code' => 202,
+                ];
+            }
+        };
+
+        $this->app->instance(SmsProvider::class, $provider);
+        app(SmsService::class)->deliver($messageId);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'unknown',
+            'provider_status_code' => 202,
+            'provider_message_id' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.outcome_unknown',
+            'subject_id' => $messageId,
+        ]);
+    }
+
     public function test_revoked_consent_after_queueing_suppresses_delivery(): void
     {
         [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
@@ -327,7 +362,7 @@ final class SmsConsentDeliveryTest extends TestCase
         config(['services.sms.delivery_secret' => $secret]);
 
         DB::table('sms_messages')->where('id', $messageId)->update([
-            'status' => 'sent',
+            'status' => 'unknown',
             'provider_message_id' => $providerMessageId,
             'sent_at' => now(),
             'updated_at' => now(),
@@ -351,7 +386,7 @@ final class SmsConsentDeliveryTest extends TestCase
             'id' => $messageId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'status' => 'sent',
+            'status' => 'unknown',
         ]);
 
         $this->postJson('/api/v1/sms/delivery-report', $payload, [
