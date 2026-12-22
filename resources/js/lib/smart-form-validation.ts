@@ -14,6 +14,7 @@ export type SmartFormFieldRule = {
     minItems?: number;
     maxItems?: number;
     maxItemLength?: number;
+    uniqueBy?: string;
     afterOrEqual?: string;
     equals?: string;
     differentFrom?: string;
@@ -108,7 +109,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                 value.some(
                     (item) =>
                         typeof item === 'string' &&
-                        item.trim().length > rule.maxItemLength!,
+                        item.length > rule.maxItemLength!,
                 )
             ) {
                 errors[field] = formatRuleMessage(
@@ -120,6 +121,37 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                     },
                 );
                 continue;
+            }
+
+            if (rule.uniqueBy) {
+                const seen = new Set<string>();
+                const containsDuplicate = value.some((item) => {
+                    const itemValue =
+                        item && typeof item === 'object'
+                            ? (item as Record<string, unknown>)[rule.uniqueBy!]
+                            : item;
+                    if (
+                        itemValue === null ||
+                        itemValue === undefined ||
+                        String(itemValue).trim() === ''
+                    ) {
+                        return false;
+                    }
+
+                    const normalized = String(itemValue);
+                    if (seen.has(normalized)) return true;
+                    seen.add(normalized);
+                    return false;
+                });
+
+                if (containsDuplicate) {
+                    errors[field] = formatRuleMessage(
+                        locale,
+                        'uniqueItems',
+                        { field: label },
+                    );
+                    continue;
+                }
             }
 
             continue;
