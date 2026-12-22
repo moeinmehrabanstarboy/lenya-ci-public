@@ -112,3 +112,54 @@
 ### Driver-specific migration note
 
 Migration 120001 restores assigned-role update/delete guards on MySQL and MariaDB and keeps SQLite's equivalent guard. Migration 120005 creates/recreates role membership/invitation integrity triggers on both `mysql` and `mariadb` driver names, covering Laravel installations that report a MariaDB PDO server through the `mysql` connection driver. Trigger drops in migrations 120001 and 120004 are guarded by supported driver checks so SQLite/MySQL/MariaDB migrations do not issue vendor-specific DROP TRIGGER syntax on PostgreSQL or SQL Server. Those latter drivers still need dedicated database-trigger implementations before equivalent DB-level enforcement is claimed.
+
+
+---
+
+## Identity & Access Governance update — 2026-12-22 (latest remote sync)
+
+- Dedicated branch: `feature/lenya-identity-access-governance-v4`.
+- Latest code HEAD before this checkpoint update: `5af38e8d991272457c6c1e396624ede716f8e4c7`.
+- Latest observed `origin/development`: `13091597307330980a73b576587b353831e427a6`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d` (left untouched).
+- Comparison to current development: `diverged`, feature ahead 36, behind 72; merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Branch was deliberately not merged, rebased, cherry-picked or synchronized with another branch. No force push.
+- The checkpoint update itself is committed to this feature branch immediately after the recorded code HEAD above. No local working tree is available in this remote-only session; do not claim a clean local Git status.
+
+### Additional completed work since the prior checkpoint
+
+- Fixed the ownership-acceptance guard condition in `RespondToWorkspaceOwnershipTransfer`; acceptance still rechecks the transfer recipient, sender, both account states, and Tenant membership under lock.
+- Added explicit Tenant ID support to `WorkspacePermission::permissionsFor` and used it on role-delegation paths to avoid resolving a custom role using a stale CurrentTenant context.
+- Added `assertCanDelegateRole` and wired it into Workspace member add/update and invitation creation. A manager can no longer assign a role containing permissions they do not hold.
+- Added test coverage for permission delegation and explicit Tenant-scoped permission resolution. Reserved permissions such as `members.manage` and `workspace.manage` remain unavailable to custom roles by design.
+- Custom role editing uses an atomic version replacement when the role has memberships or invitations: dependents move to a new role key in the same transaction, rather than mutating the permissions of an assigned role. Database guards reject direct changes to an assigned permission payload and reject deletion while references remain.
+- Added DB role-key integrity triggers for MySQL/MariaDB role membership and invitation insert/update, while preserving the original guard behavior on rollback.
+- Added a persistent append-only account-deletion request event timeline. MySQL/MariaDB and SQLite guards allow only the actor-FK nullification needed by account deletion; other event fields are immutable. PostgreSQL/SQL Server vendor-specific trigger equivalents are not implemented and are not claimed.
+- Fixed the MySQL foreign-key name length issue in the deletion-event migration. A previous CI MySQL 8.4 migration attempt passed after the FK constraint was shortened; this does not imply the latest HEAD full suite is green.
+
+### Current implementation boundary
+
+- Existing RBAC Resolver, permission catalog, WorkspaceAuthorization and EntitlementService remain the source of truth; no parallel RBAC framework or permission cache was introduced.
+- Plan entitlements and role permissions remain independent gates.
+- Account deletion is physical only for accounts with no retained Tenant/Workspace/Branch membership or Tenant ownership/creator references. Linked accounts receive cancellable review requests; admin approval is manual-review authorization only and does not erase, anonymize or deactivate the account.
+- Workspace closure continues to use archive/restore; no permanent purge is performed. Retention and legal retention schedules remain explicit product/legal decisions.
+- Cross-Tenant ownership transfer and automated disposition of personal Workspace data are not implemented.
+
+### Test and verification status at recorded HEAD
+
+- New/updated tests exist in `WorkspaceRolesTest`, `WorkspaceOwnershipTransferTest`, `WorkspaceInvitationTest`, `TenantMembershipLifecycleTest` and `AccountDeletionRequestTest`.
+- CI status for this exact code HEAD when checkpointing:
+- security-audit: completed / success (run 51171226248)
+- operations-mysql: in_progress (run 51171226279)
+- tests: in_progress (run 51171226163)
+- No local test command was run in this session. Earlier CI runs on older commits are historical evidence only and must not be reported as validation of the current HEAD.
+- Final consolidated PHPUnit, migration up/down, route-list coverage, static analysis, formatter, TypeScript/typecheck/build, Tenant isolation, entitlement and regression checks remain required unless a new run for the final HEAD reports them completed.
+
+### Remaining work / next exact steps
+
+1. Verify the current CI runs for the final branch HEAD; inspect failed job logs, fix failures and repeat until the final code HEAD has a complete successful run.
+2. Review deletion-request eligibility, history retention and frontend status rendering one final time; test active, rejected and cancelled states.
+3. Run/inspect dynamic route inventory and authorization coverage; reconcile every identity route and relevant API route against backend middleware/service/policy checks.
+4. Review Workspace closure, membership and ownership transition edge cases, including last-owner behavior and races.
+5. Update this checkpoint with actual final test results and outstanding limitations, then commit/push only this branch.
+6. Deliver the branch URL for local review. Do not merge it into `development` or `main` without Moein's separate explicit permission.
