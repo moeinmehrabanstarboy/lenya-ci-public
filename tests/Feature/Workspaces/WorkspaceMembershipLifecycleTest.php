@@ -215,7 +215,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         [$owner, $tenant, $workspace, $admin] = $this->createBusinessWorkspaceWithAdmin();
         app(CurrentTenant::class)->set($tenant);
 
-        $roleKey = (string) \\Illuminate\\Support\\Str::uuid();
+        $roleKey = (string) \Illuminate\Support\Str::uuid();
         DB::table('workspace_roles')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -259,7 +259,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
                 $roleKey,
             );
             $this->fail('A Workspace administrator must not invite someone with a role above their own grants.');
-        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
             // Elevated custom-role invitations must fail before a token or row is created.
         }
 
