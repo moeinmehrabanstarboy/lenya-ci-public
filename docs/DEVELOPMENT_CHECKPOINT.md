@@ -3184,3 +3184,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added unexecuted regression assertions for selected SQL columns, restricted order-reference paths and retention of the operational run reference.
 - Commits: `60bab8f247ca7c3714549e6dc022b50a016be858`, `c78e00f54d4810b37d0d8dd03f649dac39b2392c`, `247ecea7117a3608d484fd8581feff34ac6929f0`.
 - No tests/quality/security/browser/WAMP validation was run; consolidated validation remains deferred. `development` and `main` untouched.
+
+
+## Industry Pack — catalogue-wide report allowlist regression — 2026-12-21
+
+- Static inspection confirms all 23 workflow domains and all 36 registered record types have non-empty report export allowlists.
+- Added a Unit regression that ensures every allowlisted field exists in the server-owned record schema and excludes textarea/richtext/file fields.
+- Current authored source inventory: 37 Industry Pack registry Unit tests, 18 workflow catalog Unit tests, 63 Industry Workflow Feature tests. These have not been run on the current branch head.
+- Commit: `50f963d7468665424c4ac581d2bc7d1b4a158277`. Acceptance matrix updated. No testing, formatting, static, frontend, DB or browser validation run; consolidated checks remain deferred.
