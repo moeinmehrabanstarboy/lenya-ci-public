@@ -6297,3 +6297,17 @@ Six tests were added for:
 - Added a regression test for an account disabled between export preflight and insert; added exact coverage notes to the identity checkpoint and route-permission matrix.
 - Source re-read only. The new and existing Data Exchange tests have not been run; no test, build, static analysis, local route-list or security-scan pass is claimed.
 - Next: continue direct-service review, then run the full consolidated verification locally and record exact results. Keep all changes on this feature branch; never merge into `development` or `main` without separate explicit authorization.
+
+
+---
+
+## Identity governance v2 — Tenant members and Workspace switch hardening — 2026-12-22
+
+- Active branch remains `feature/lenya-identity-access-governance-v2`; no writes to `development` or `main`.
+- Feature HEAD before this checkpoint update: `12d8de511fe2d7eccf89cd8dbdf18bc82a41cb3c`.
+- Observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 263 ahead / 90 behind; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No synchronization/merge/rebase/cherry-pick performed.
+- Repaired the class boundary in `ManageTenantMembers`; hardened Workspace context-switch service with transactional account and membership checks plus session ID regeneration on cross-Tenant switching; added an unexecuted membership-revocation race test.
+- Data Export authorization work from the previous checkpoint remains in place.
+- No tests, syntax lint, migrations, static analysis, frontend build, runtime route-list or security scan have been executed. No passing result is claimed.
+- Next: continue direct-service and route review, then perform full consolidated verification locally and document exact results.
