@@ -300,12 +300,17 @@ final class IndustryWorkflowCatalogTest extends TestCase
     {
         $food = IndustryWorkflowCatalog::forRecordType('food_retail', 'food_lot');
         $foodFields = array_keys($food['fields']);
-        foreach (['product_reference', 'store_sku', 'lot_reference', 'received_on', 'expires_on', 'quantity_received'] as $field) {
+        foreach (['product_reference', 'store_sku', 'supplier_code', 'lot_reference', 'received_on', 'expires_on', 'quantity_received'] as $field) {
             $this->assertContains($field, $foodFields);
         }
         $this->assertFalse($food['fields']['store_sku']['required']);
+        $this->assertFalse($food['fields']['supplier_code']['required']);
         $this->assertArrayNotHasKey(
             'store_sku',
+            IndustryWorkflowCatalog::reportExportFields('food_retail', 'food_lot'),
+        );
+        $this->assertArrayNotHasKey(
+            'supplier_code',
             IndustryWorkflowCatalog::reportExportFields('food_retail', 'food_lot'),
         );
 
