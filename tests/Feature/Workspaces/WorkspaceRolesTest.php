@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class WorkspaceRolesTest extends TestCase
@@ -872,14 +873,14 @@ class WorkspaceRolesTest extends TestCase
         $this->actingAs($owner)
             ->get(route('workspaces.members.index', $workspace))
             ->assertOk()
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('roleHistory', 1)
                 ->where('roleHistory.0.nameBefore', 'نقش دارای تاریخچه'));
 
         $this->actingAs($viewer)
             ->get(route('workspaces.members.index', $workspace))
             ->assertOk()
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('roleHistory', 0));
     }
 
