@@ -358,4 +358,18 @@ The repository has two remaining broad lock-order families: actor-first business
 | Profile presentation | The profile page displays pending request state and lets the account owner withdraw it. The account remains active and access is unchanged while pending. |
 | Data retention | `docs/ACCOUNT_DATA_RETENTION_POLICY.md` separates personal account data from shared Tenant/Workspace data and security/audit evidence. No retention durations or jurisdiction-specific legal requirements are inferred. |
 
-Not yet implemented: administrator review UI, approval/rejection/needs-resolution actions, approved deletion execution and record-specific anonymization. The current request workflow is intentionally non-destructive and must not be represented as completed deletion.
+Administrator review UI and approval/rejection/needs-resolution decisions are implemented in section 16. Approval does not execute deletion; only the account owner can continue through password-confirmed self-service after a fresh relationship check. Record-specific anonymization remains unimplemented.
+
+
+## 16. Platform-admin account deletion review and approval gate
+
+| Operation | Authorization / behavior |
+|---|---|
+| Review queue | `GET /admin/identity/deletion-requests` is protected by authentication, `EnsureGrowthPlatformAdmin` and the Growth admin throttle. The controller separately confirms the allowlisted enabled administrator. |
+| Record decision | `PATCH /admin/identity/deletion-requests/{publicId}` is UUID-constrained and throttled. The transaction locks/revalidates the admin, subject account and request, checks the requested status/decision-code pairing, and refuses approval while any Tenant, Workspace, Branch membership or Tenant ownership/creation blocker remains. |
+| Audit | The status transition and `GrowthAuditLog` entry are written in one transaction, with reviewer, subject and before/after decision metadata. |
+| Self-service deletion | A pending or needs-resolution request blocks physical deletion. An approved request allows only the account owner to continue through the password-confirmed self-service delete route; current blockers are recomputed under lock at deletion time. Approval never triggers a job, account disablement or automatic data deletion. |
+| Request history | The request subject FK uses `nullOnDelete`, so the decision record survives account deletion with `user_id = null`; reviewer FK also nulls if the reviewer account is later removed. |
+| Admin UI | The Dashboard links to the review queue. The UI supports pending, needs-resolution, approved and rejected decisions with fixed decision codes and displays the current blocker list. |
+
+Record-specific anonymization, automatic purging and legal retention durations remain intentionally unimplemented. The identity route matrix still requires final reconciliation against the local runtime route list.
