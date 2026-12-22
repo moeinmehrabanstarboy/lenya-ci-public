@@ -1819,7 +1819,7 @@ final class WorkspaceIndustryWorkflowService
                 $lockedWorkspace,
                 $lockedBranch,
                 $lockedItem,
-                $details,
+                $normalizedDetails,
             );
 
             $currentDetails = $lockedItem->details ?? [];
@@ -2897,9 +2897,12 @@ final class WorkspaceIndustryWorkflowService
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'sports_facility')
                 ->where('record_type', 'attendance_entry')
-                ->where('details->booking_reference', $bookingReference)
                 ->lockForUpdate()
-                ->exists();
+                ->get(['details'])
+                ->contains(static fn (IndustryWorkflowItem $attendance): bool =>
+                    Str::lower(trim((string) ($attendance->details['booking_reference'] ?? '')))
+                    === Str::lower($bookingReference)
+                );
 
             if ($hasAttendance) {
                 throw ValidationException::withMessages([
@@ -2925,9 +2928,13 @@ final class WorkspaceIndustryWorkflowService
                     ->where('branch_id', $branch->getKey())
                     ->where('domain_key', 'sports_facility')
                     ->where('record_type', 'attendance_entry')
-                    ->where('details->member_reference', $currentMemberReference)
                     ->lockForUpdate()
-                    ->get(['details']);
+                    ->get(['details'])
+                    ->filter(static fn (IndustryWorkflowItem $attendance): bool =>
+                        Str::lower(trim((string) ($attendance->details['member_reference'] ?? '')))
+                        === Str::lower($currentMemberReference)
+                    )
+                    ->values();
 
             if (! $attendanceEntries->isEmpty()) {
                 if (trim((string) ($details['member_reference'] ?? '')) !== $currentMemberReference) {
