@@ -5331,6 +5331,25 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             static fn (array $detail): bool => $detail['key'] === 'store_sku',
         ));
 
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $lot,
+                $owner,
+                ['store_sku' => ''],
+                1,
+                'industry-workflow.food-lot-unlink-without-operations-view.0001',
+            );
+            $this->fail('Clearing a canonical Store product link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $lot->getKey(),
+                'linked_product_id' => $productId,
+                'revision' => 1,
+            ]);
+        }
+
         $updatedWithoutOperationsView = $service->updateDetails(
             $workspace,
             $branch,
