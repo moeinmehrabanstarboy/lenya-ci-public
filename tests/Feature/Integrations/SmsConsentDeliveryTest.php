@@ -244,6 +244,45 @@ final class SmsConsentDeliveryTest extends TestCase
         ]);
     }
 
+    public function test_workspace_manager_can_manually_resolve_unknown_sms_without_resending(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        $providerMessageId = 'sms-manual-resolution-001';
+
+        DB::table('sms_messages')->where('id', $messageId)->update([
+            'status' => 'unknown',
+            'sending_at' => null,
+            'last_error' => 'نتیجه ارسال نامشخص است.',
+            'updated_at' => now(),
+        ]);
+
+        Bus::fake();
+
+        $this->actingAs($owner)
+            ->patch('/workspaces/'.$workspace->getKey().'/sms/messages/'.$messageId.'/outcome', [
+                'resolution' => 'delivered',
+                'provider_message_id' => $providerMessageId,
+                'reason' => 'تحویل پیام در پنل Provider بررسی و تأیید شد.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'delivered',
+            'provider_message_id' => $providerMessageId,
+        ]);
+        $this->assertNotNull(DB::table('sms_messages')->where('id', $messageId)->value('delivered_at'));
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.outcome_manually_resolved',
+            'subject_id' => $messageId,
+        ]);
+        Bus::assertNotDispatched(\App\Jobs\SendSmsJob::class);
+    }
+
     public function test_revoked_consent_after_queueing_suppresses_delivery(): void
     {
         [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
