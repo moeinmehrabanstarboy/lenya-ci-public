@@ -1537,6 +1537,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ])
             ->assertForbidden();
 
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.distribution-delivery-lines.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertForbidden();
+
         $export = $service->reportExportData($workspace, $branch, $owner);
         $this->assertArrayNotHasKey(
             'order_reference',
@@ -2091,6 +2099,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'distribution-delivery-line-second-delivered-0001',
         );
         $this->assertSame('delivered', $fullyDelivered->status);
+
+        $deliveryLinesCsvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.distribution-delivery-lines.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $deliveryLinesCsvResponse->assertOk();
+        $deliveryLinesCsvResponse->assertHeader('Cache-Control', 'private, no-store');
+        $deliveryLinesCsvResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+        $deliveryLinesCsv = $deliveryLinesCsvResponse->streamedContent();
+        $this->assertStringContainsString('ORDER-LINE-FULFILMENT-001', $deliveryLinesCsv);
+        $this->assertStringContainsString('DIST-LINE-001', $deliveryLinesCsv);
+        $this->assertStringContainsString('6.0000', $deliveryLinesCsv);
+        $this->assertStringContainsString('2.5000', $deliveryLinesCsv);
+        $this->assertStringContainsString('5.0000', $deliveryLinesCsv);
+        $this->assertStringContainsString('1.0000', $deliveryLinesCsv);
+        $this->assertStringContainsString('0.0000', $deliveryLinesCsv);
+        $this->assertStringNotContainsString('3.0000', $deliveryLinesCsv);
+        $this->assertStringNotContainsString('CUSTOMER-FIRST', $deliveryLinesCsv);
+        $this->assertStringNotContainsString('راننده آزمون', $deliveryLinesCsv);
 
         $this->assertSame(
             $movementCountBefore,
