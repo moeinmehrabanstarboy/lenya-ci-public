@@ -501,4 +501,37 @@ class ProfileUpdateTest extends TestCase
             'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
         ]);
     }
+
+    public function test_rejected_account_deletion_request_remains_visible_and_blocks_direct_deletion(): void
+    {
+        $user = User::factory()->create();
+        $request = AccountDeletionRequest::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $user->getKey(),
+            'status' => AccountDeletionRequest::STATUS_REJECTED,
+            'reason_code' => 'workspace_data_preservation',
+            'requested_at' => now(),
+            'reviewed_at' => now(),
+            'decision_code' => 'request_rejected',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('pendingDeletionRequest.status', AccountDeletionRequest::STATUS_REJECTED),
+            );
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasErrors('account');
+
+        $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $request->getKey(),
+            'status' => AccountDeletionRequest::STATUS_REJECTED,
+        ]);
+    }
+
+
 }
