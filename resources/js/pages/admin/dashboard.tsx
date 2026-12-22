@@ -387,8 +387,15 @@ export default function PlatformAdminDashboard({
                                 (overview.retention_runs.tracking.last_run_finished_at
                                     ? ' · ' + new Date(overview.retention_runs.tracking.last_run_finished_at).toLocaleString('fa-IR')
                                     : '') +
+                                ' · آخرین موفقیت: ' +
+                                (overview.retention_runs.tracking.last_success_at
+                                    ? new Date(overview.retention_runs.tracking.last_success_at).toLocaleString('fa-IR')
+                                    : 'ثبت نشده') +
                                 (overview.retention_runs.tracking.last_failure_type
-                                    ? ' · خطای آخر: ' + overview.retention_runs.tracking.last_failure_type
+                                    ? ' · آخرین خطا: ' + overview.retention_runs.tracking.last_failure_type +
+                                        (overview.retention_runs.tracking.last_failure_at
+                                            ? ' · ' + new Date(overview.retention_runs.tracking.last_failure_at).toLocaleString('fa-IR')
+                                            : '')
                                     : '')
                             }
                             icon={<Activity aria-hidden="true" />}
@@ -412,8 +419,15 @@ export default function PlatformAdminDashboard({
                                 (overview.retention_runs.media.last_run_finished_at
                                     ? ' · ' + new Date(overview.retention_runs.media.last_run_finished_at).toLocaleString('fa-IR')
                                     : '') +
+                                ' · آخرین موفقیت: ' +
+                                (overview.retention_runs.media.last_success_at
+                                    ? new Date(overview.retention_runs.media.last_success_at).toLocaleString('fa-IR')
+                                    : 'ثبت نشده') +
                                 (overview.retention_runs.media.last_failure_type
-                                    ? ' · خطای آخر: ' + overview.retention_runs.media.last_failure_type
+                                    ? ' · آخرین خطا: ' + overview.retention_runs.media.last_failure_type +
+                                        (overview.retention_runs.media.last_failure_at
+                                            ? ' · ' + new Date(overview.retention_runs.media.last_failure_at).toLocaleString('fa-IR')
+                                            : '')
                                     : '')
                             }
                             icon={<HardDrive aria-hidden="true" />}
