@@ -2335,6 +2335,7 @@ class StoreCatalogExtensionService
             $existing = DB::table('operations_price_list_items')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('price_list_id', $priceListId)->where('product_id', $productId)->lockForUpdate()->first();
+            $previousUnitPrice = $existing === null ? null : (string) $existing->unit_price;
 
             if ($existing) {
                 DB::table('operations_price_list_items')
@@ -2350,7 +2351,11 @@ class StoreCatalogExtensionService
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.item_set', 'operations_price_list', $priceListId, [
                 'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id,
-                'product_id' => $productId, 'unit_price' => $price, 'currency' => $list->currency,
+                'product_id' => $productId,
+                'previous_unit_price' => $previousUnitPrice,
+                'unit_price' => $price,
+                'change_type' => $existing === null ? 'created' : 'updated',
+                'currency' => $list->currency,
             ]);
         });
     }
