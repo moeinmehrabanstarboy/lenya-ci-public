@@ -2049,11 +2049,17 @@ export default function OperationsLivePage({
             const fieldPrefix =
                 'operations.receipt.' + orderId + '.' + line.id + '.';
             const method = values[inputPrefix + '_method'] ?? '';
+            const remaining =
+                remainingDecimalAmount(
+                    scalarString(line.quantity),
+                    scalarString(line.received_quantity ?? '0'),
+                ) ?? '0.0000';
 
             schema[fieldPrefix + 'quantity'] = {
                 label: 'مقدار دریافت',
                 type: 'number',
                 min: 0,
+                max: Number(remaining),
                 decimalPlaces: 4,
             };
             schema[fieldPrefix + 'method'] = {
