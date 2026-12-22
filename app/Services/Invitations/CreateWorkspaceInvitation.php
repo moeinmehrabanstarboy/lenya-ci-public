@@ -72,6 +72,8 @@ class CreateWorkspaceInvitation
                 ->wherePivot('tenant_id', $tenant->getKey())
                 ->firstOrFail();
 
+            $this->assertCanDelegateRole($tenant, $lockedWorkspace, (string) $actorMembership->pivot->role, $role);
+
             if ($role === 'admin' && $actorMembership->pivot->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can invite an admin.');
             }
@@ -202,5 +204,49 @@ class CreateWorkspaceInvitation
             'invitation' => $invitation,
             'acceptanceUrl' => $acceptanceUrl,
         ];
+    }
+    private function assertCanDelegateRole(
+        Tenant $tenant,
+        Workspace $workspace,
+        string $actorRole,
+        string $targetRole,
+    ): void {
+        if ($actorRole === 'owner') {
+            return;
+        }
+
+        $tenantId = (int) $tenant->getKey();
+        $workspaceId = (int) $workspace->getKey();
+
+        if (! in_array($targetRole, ['owner', 'member', 'manager', 'admin'], true)) {
+            $roleRecord = DB::table('workspace_roles')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('role_key', $targetRole)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($roleRecord === null) {
+                throw ValidationException::withMessages([
+                    'role' => 'نقش سفارشی انتخاب‌شده دیگر در این فضای کاری موجود نیست.',
+                ]);
+            }
+        }
+
+        $actorPermissions = $this->workspacePermissions->permissionsFor(
+            $actorRole,
+            $workspaceId,
+            $tenantId,
+        );
+        $targetPermissions = $this->workspacePermissions->permissionsFor(
+            $targetRole,
+            $workspaceId,
+            $tenantId,
+        );
+        $notDelegable = array_values(array_diff($targetPermissions, $actorPermissions));
+
+        if ($notDelegable !== []) {
+            throw new AuthorizationException('نمی‌توانید نقشی را دعوت کنید که مجوزهای آن از نقش فعلی شما بیشتر است.');
+        }
     }
 }
