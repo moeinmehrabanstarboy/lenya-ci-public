@@ -98,7 +98,7 @@ final class FinancialAccountsDataExchangeTest extends TestCase
         $this->assertSame('skipped', $replay['status']);
         $this->assertSame($accountId, (int) $replay['resource_id']);
 
-        $rejectedUpdate = $adapter->importRow(
+        $separateAccountImport = $adapter->importRow(
             app(SharedOperationsService::class),
             (int) $workspace->getKey(),
             $owner,
@@ -108,8 +108,8 @@ final class FinancialAccountsDataExchangeTest extends TestCase
             'financial-account-import-row-0003',
         );
 
-        $this->assertSame('imported', $rejectedUpdate['status']);
-        $this->assertNotSame($accountId, (int) $rejectedUpdate['resource_id']);
+        $this->assertSame('imported', $separateAccountImport['status']);
+        $this->assertNotSame($accountId, (int) $separateAccountImport['resource_id']);
 
         $rejectedDuplicate = $adapter->importRow(
             app(SharedOperationsService::class),
