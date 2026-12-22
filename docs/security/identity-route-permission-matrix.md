@@ -261,3 +261,24 @@ This applies to shared print-layout and calendar settings, cheque-book creation,
 - A disabled account, suspended Tenant membership, inactive Workspace membership or archived/missing Workspace cannot create or finalize an account-owned upload, even when the caller holds a stale User model or a previously created reservation.
 - System cleanup paths such as releasing expired reservations or releasing a file after deletion are intentionally independent of the original creator's live account status; cleanup must continue after account suspension/deletion.
 - These checks are covered by `TenantStorageQuotaIdentityTest`; the tests are source-added but remain unexecuted until the consolidated final verification stage.
+
+
+## 9. Platform-admin mutation transaction coverage — Growth surfaces
+
+The `admin/growth` route group is protected by `EnsureGrowthPlatformAdmin`, which verifies the configured administrator allow-list and persisted account state. In addition, each interactive write below re-reads and row-locks the persisted administrator through `PlatformAdminAuthorization::assertEnabled($actorId, true)` inside the same transaction as the mutation.
+
+| Area | Protected mutation handlers |
+|---|---|
+| Leads | `GrowthLeadController::assign`, `scheduleFollowUp`, `completeFollowUp`, `markReminderRead`, `updateStage`, `bulkUpdate`, `addNote` |
+| Lead conversions | `GrowthLeadConversionController::store`, `reverse` |
+| Landing-page content | `GrowthContentController::update`, `restoreVersion`, `submitVersion`, `reviewVersion` |
+| Media library | `GrowthMediaController::store`, `update`, `destroy`; private preview rechecks the persisted account before streaming |
+| Experiments and industries | `GrowthExperimentController::store`, `updateStatus`; `GrowthIndustryController::update` |
+| Demo and analysis | `GrowthDemoController::run` rechecks before sandbox execution and in its session transaction; `GrowthMarketingAgentController::__invoke` checks before reading aggregated data and again in its audit transaction. The agent remains read-only and has no action tools. |
+| Lenya Club administration | Level, settings, poster-template, game-scenario and badge create/update handlers share a transaction helper that locks the actor and writes the audit event atomically. Target records are locked on update. |
+| Platform articles | Upload, create, update, draft autosave, publication-state change and revision restore are protected in their write transactions. |
+| Missions and rewards | Mission create/update/status, submission review, point adjustments and reward create/update/status are protected in their write transactions. |
+| Plan and campaign administration | Plan quota/commercial changes, Tenant storage quota changes and campaign/spend/receipt/reversal/status mutations retain their previously implemented transactional actor checks. |
+| Announcements | Announcement publication rechecks and locks the actor in the same transaction that creates the announcement and recipient rows. |
+
+Public lead acquisition, public tracking, public article/landing-page reads and experiment assignment are distinct public workflows rather than platform-admin mutations. Read-only admin routes remain protected by their route middleware. This source-level matrix does not replace final runtime reconciliation against `php artisan route:list`.
