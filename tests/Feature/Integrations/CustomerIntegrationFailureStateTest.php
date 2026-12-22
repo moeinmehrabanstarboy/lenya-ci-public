@@ -165,6 +165,7 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
     public function test_stale_sms_webhook_and_import_workers_are_requeued_without_replaying_fresh_workers(): void
     {
+        config(['services.sms.idempotency_supported' => true]);
         Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Stuck integration recovery');
@@ -311,4 +312,57 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'processing_token' => null,
         ]);
     }
+    public function test_stale_sms_attempts_are_quarantined_when_provider_idempotency_is_not_enabled(): void
+    {
+        config(['services.sms.idempotency_supported' => false]);
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Uncertain SMS outcome recovery');
+        $tenantId = (int) $tenant->getKey();
+        $workspaceId = (int) $workspace->getKey();
+
+        $sendingId = $this->smsMessage($tenantId, $workspaceId, 'sending');
+        DB::table('sms_messages')->where('id', $sendingId)->update([
+            'sending_at' => now()->subMinutes(20),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+
+        $retryingId = $this->smsMessage($tenantId, $workspaceId, 'retrying');
+        DB::table('sms_messages')->where('id', $retryingId)->update([
+            'updated_at' => now()->subMinutes(90),
+        ]);
+
+        $freshSendingId = $this->smsMessage($tenantId, $workspaceId, 'sending');
+        DB::table('sms_messages')->where('id', $freshSendingId)->update([
+            'sending_at' => now()->subMinutes(5),
+            'updated_at' => now()->subMinutes(5),
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')
+            ->assertExitCode(0);
+
+        Bus::assertNotDispatched(SendSmsJob::class);
+
+        foreach ([$sendingId, $retryingId] as $messageId) {
+            $this->assertDatabaseHas('sms_messages', [
+                'id' => $messageId,
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'status' => 'unknown',
+                'sending_at' => null,
+            ]);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'event_key' => 'sms.message.outcome_unknown',
+                'subject_id' => $messageId,
+            ]);
+        }
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $freshSendingId,
+            'status' => 'sending',
+        ]);
+    }
+
 }
