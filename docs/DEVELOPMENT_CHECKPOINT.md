@@ -3311,3 +3311,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Commits and detailed acceptance updates are recorded in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`. Trusted pack version remains `1.26.4`.
 - No local test, formatting/static, frontend, MySQL, browser, security or WAMP validation was performed; final consolidated validation remains deferred.
 - `development` observed at `f47e6bc6030674f97a4902468f937c61bd7d63ca`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — canonical supplier links and Print Service analytics — 2026-12-21
+
+- Work remains only on `feature/lenya-industry-pack-platform`; source/documentation head before this checkpoint: `82ebcf27ed219c2a32696a9e4702993cbb9ca5ca`.
+- Food Retail now links food lots optionally to canonical Operations supplier/both parties through `supplier_code` and nullable `linked_supplier_party_id`. The migration uses a composite tenant/Workspace FK; case-insensitive resolution requires active status for a new link. Supplier metadata and field schema are hidden without `operations.view`; unrelated edits preserve existing hidden links; relinking/unlinking is denied. No procurement or financial side effect is created.
+- Print Service now has selected-branch workload reporting for promised-date status, overdue/upcoming jobs, copies and page impressions split by colour mode, plus malformed/missing legacy-data counts. Report reads only the needed JSON paths and does not access customer/file/payment data or post operational effects.
+- Added supplier-link and print-report Feature/Unit regression source. Authored source inventory: 69 Industry Workflow Feature, 18 Workflow Catalog Unit and 37 Registry Unit methods/attributes; none executed.
+- Trusted pack version is `1.26.6`. No local tests, formatting/static/frontend, MySQL migration, dependency audit, browser or WAMP validation was run; exact-head Actions lookup for the checkpoint head had no workflow runs or commit statuses. Testing remains for the final consolidated phase.
+- Current comparison: 1,455 ahead / 2,644 behind development, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` observed at `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched.
+- PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
