@@ -6369,3 +6369,18 @@ Six tests were added for:
 - Updated account retention policy and identity permission matrix.
 - No PHP lint, migrations, tests, TS/build, runtime route-list, accessibility or security checks executed. No passing result is claimed.
 - Remaining: anonymization/retention schedule needs separate review/authorization; local runtime route reconciliation and consolidated final verification are still pending.
+
+
+---
+
+## Identity governance v2 — Deletion state and rejection-gate correction — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this update: `706351590f7238907a189d9d4fa614be5837b982`.
+- Observed `development`: `a50956cdab1f863565b49ed3437b8df97d8f3d15`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 346 ahead / 115 behind; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Added disabled-account blocker, made rejected requests owner-visible and non-withdrawable, and kept rejected requests in the physical-deletion gate so an administrator decision cannot be bypassed through direct deletion.
+- Approved self-service deletion now records the request as completed before deleting the account; the nullable FK keeps the review history.
+- Added unexecuted regression tests for rejected-request deletion bypass and disabled-subject approval.
+- No test, syntax, migration, TypeScript, build, route-list, accessibility or security check was executed. No passing result is claimed.
+- Next: continue direct-service and route audit; final local runtime reconciliation and consolidated test phase remain pending. No merge/rebase/cherry-pick or protected-branch write.
