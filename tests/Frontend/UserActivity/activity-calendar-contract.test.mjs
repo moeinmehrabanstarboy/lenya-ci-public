@@ -46,6 +46,10 @@ void test('activity graph renders accessible locale-aware five-level calendar co
     assert.match(component, /activityIntensityLabel/);
     assert.match(
         component,
+        /aria-label=\{translate\(locale, 'activity\.stats\.aria'\)\}/,
+    );
+    assert.match(
+        component,
         /function calendarLevel\(\s*count:\s*number,\s*thresholds:/,
     );
     assert.ok(
