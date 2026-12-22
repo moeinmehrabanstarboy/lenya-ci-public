@@ -2279,6 +2279,21 @@ class StoreCatalogExtensionService
                 return (int) $existing->id;
             }
 
+            if ($sourceReference !== null) {
+                $duplicateReference = DB::table('operations_price_lists')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('source_reference', $sourceReference)
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                if ($duplicateReference !== null) {
+                    throw ValidationException::withMessages([
+                        'source_reference' => 'این شناسه فهرست مبدأ قبلاً در همین Workspace ثبت شده است.',
+                    ]);
+                }
+            }
+
             $code = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
