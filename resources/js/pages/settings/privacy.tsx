@@ -260,14 +260,19 @@ export default function PrivacySettings({
                                 id="privacy-export-description"
                                 className="text-sm leading-7 text-muted-foreground"
                             >
-                                {translate(locale, 'privacy.export.description')}
+                                {translate(
+                                    locale,
+                                    'privacy.export.description',
+                                )}
                             </p>
                         </div>
                     </div>
                     <Button
                         type="button"
                         aria-describedby="privacy-export-description privacy-export-scope privacy-export-reauth"
-                        onClick={() => window.location.assign('/settings/privacy/export')}
+                        onClick={() =>
+                            window.location.assign('/settings/privacy/export')
+                        }
                     >
                         <Download className="me-2 size-4" aria-hidden="true" />
                         {translate(locale, 'privacy.export.action')}
@@ -290,20 +295,29 @@ export default function PrivacySettings({
                     <article className="space-y-3 rounded-2xl border bg-card p-5 sm:p-6">
                         <div className="flex items-start gap-3">
                             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
-                                <ShieldCheck className="size-5" aria-hidden="true" />
+                                <ShieldCheck
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <div className="min-w-0 flex-1 space-y-1">
                                 <h2 className="text-base font-bold">
-                                    {translate(locale, 'privacy.sessions.title')}
+                                    {translate(
+                                        locale,
+                                        'privacy.sessions.title',
+                                    )}
                                 </h2>
                                 <p className="text-sm leading-7 text-muted-foreground">
-                                    {translate(locale, 'privacy.sessions.description')}
+                                    {translate(
+                                        locale,
+                                        'privacy.sessions.description',
+                                    )}
                                 </p>
                             </div>
                         </div>
                         <Link
                             href="/settings/security"
-                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             {translate(locale, 'privacy.sessions.action')}
                         </Link>
@@ -312,20 +326,26 @@ export default function PrivacySettings({
                     <article className="space-y-3 rounded-2xl border bg-card p-5 sm:p-6">
                         <div className="flex items-start gap-3">
                             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
-                                <LockKeyhole className="size-5" aria-hidden="true" />
+                                <LockKeyhole
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <div className="min-w-0 flex-1 space-y-1">
                                 <h2 className="text-base font-bold">
                                     {translate(locale, 'privacy.account.title')}
                                 </h2>
                                 <p className="text-sm leading-7 text-muted-foreground">
-                                    {translate(locale, 'privacy.account.description')}
+                                    {translate(
+                                        locale,
+                                        'privacy.account.description',
+                                    )}
                                 </p>
                             </div>
                         </div>
                         <Link
                             href="/settings/profile"
-                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             {translate(locale, 'privacy.account.action')}
                         </Link>
