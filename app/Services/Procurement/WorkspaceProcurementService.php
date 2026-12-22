@@ -1561,16 +1561,6 @@ final class WorkspaceProcurementService
     ): array {
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
-        $workspaceQuery = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspace->getKey());
-        if ($shouldLock) {
-            $workspaceQuery->lockForUpdate();
-        }
-        $lockedWorkspace = $workspaceQuery->firstOrFail();
-        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
-        $this->profileAccess->assertSupportsAnyModule($lockedWorkspace, ['operations', 'inventory']);
-
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
@@ -1584,6 +1574,16 @@ final class WorkspaceProcurementService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey());
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $lockedWorkspace = $workspaceQuery->firstOrFail();
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsAnyModule($lockedWorkspace, ['operations', 'inventory']);
+
         $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
         $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
