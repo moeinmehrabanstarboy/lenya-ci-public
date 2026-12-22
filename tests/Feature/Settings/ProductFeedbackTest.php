@@ -116,4 +116,21 @@ final class ProductFeedbackTest extends TestCase
 
         $this->assertDatabaseCount('platform_product_feedback', 0);
     }
+
+    public function test_disabled_account_cannot_submit_product_feedback(): void
+    {
+        $user = User::factory()->create([
+            'disabled_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post('/settings/feedback', [
+                'rating' => 5,
+                'category' => 'reliability',
+                'module' => 'settings',
+            ]);
+
+        $this->assertDatabaseCount('platform_product_feedback', 0);
+    }
+
 }
