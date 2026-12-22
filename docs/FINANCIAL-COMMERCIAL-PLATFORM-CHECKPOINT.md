@@ -5,7 +5,7 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `3b90b1a40877044f08f63eb1268ebf38e2bb1478`
+- Latest implementation commit before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`
 - Current observed `development` HEAD: `aaff93a0211c7f8b194315702d70cfc986d43121`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
 - Git comparison against current `development`: ahead 174 / behind 326; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
@@ -507,8 +507,8 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No migrations, PHPUnit/Pest, PHP lint/Pint, TypeScript check, frontend build, browser test, concurrency test or security test has been run in this GitHub-only environment. The requested consolidated final test stage remains deferred.
 - Final regression coverage must include: new ledger FX snapshots and reversal parity; old foreign-ledger missing-rate handling; multi-base-currency P&L aggregation and CSV safety; AP/AR original-rate carrying value; finance-only export field visibility; sales discount plus post-discount margin threshold; weighted-average inventory currency mismatch; posting-time margin recheck; reservation-vs-sale stock race; product/warehouse deactivation race; tenant/workspace/branch isolation; and migration rollback protections.
 - Financial import policy remains intentionally conservative: do not import standalone AP/AR documents, payments or posted journal transactions from flat files. The safe current path is source-referenced unposted sales/purchase drafts and bank statement reconciliation under its dedicated guarded workflow. Additional financial import requires a source-linked document contract and duplicate/reversal/approval policy first.
-- Latest feature HEAD before this checkpoint update: `3b90b1a40877044f08f63eb1268ebf38e2bb1478`.
-- Current observed `development`: `aaff93a0211c7f8b194315702d70cfc986d43121`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
+- Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: 160 commits ahead / 319 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The mission branch remains intentionally divergent; no merge, rebase, cherry-pick or PR was performed.
 - Next implementation: audit cross-workspace and branch authorization for margin snapshots and ledger exports; continue provider-neutral integration recovery/health gaps and platform archive lifecycle policy; run the consolidated test stage only after all four mission domains are implemented.
 
@@ -532,7 +532,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Source review confirmed the Growth cleanup Scheduler entry at 03:25. Runtime execution cannot be verified from GitHub source; no live Scheduler/Worker status is claimed.
 - No tests or local runtime checks were run for this privacy hardening. Final regression coverage must include rejected unknown keys, rejected free-form/URL/contact-like metadata, accepted allowlisted tokens, relative-only page paths, HMAC identifiers and retention cutoff boundaries.
 - No telemetry client implementation was found in the current repository tree. Any external client sending properties outside this now-explicit allowlist must be versioned to the token-only contract before production rollout.
-- Latest feature HEAD before this checkpoint update: `3b90b1a40877044f08f63eb1268ebf38e2bb1478`.
+- Latest feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
 - Current observed refs: `development` `0a8cdcbb783e67ff36559d4d9f87f7f66677c0bc`; `main` `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 174 ahead / 326 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue financial/commercial authorization and integration health/reporting review; implement platform archive read-only lifecycle only where schema and ownership rules support it. Keep the consolidated test matrix deferred until implementation across all four domains is complete.
@@ -580,8 +580,8 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Final SMS tests must cover permanent 4xx/configuration/unknown driver (no retry), transient timeout/408/425/429/5xx (retry), repeated idempotency key, exhausted four attempts, stale worker fencing and delivery report reconciliation.
 - Final archive tests must cover direct service writes with a stale model after archive, archived quota counting, explicit owner restore, non-owner denial and invitation/ownership-transfer behavior.
 - Final migration tests must prove rollback is refused after ledger FX/cash shift snapshots exist, and remains possible on a clean empty schema.
-- Current feature HEAD before this checkpoint update: `3b90b1a40877044f08f63eb1268ebf38e2bb1478`.
-- Current observed `development`: `aaff93a0211c7f8b194315702d70cfc986d43121`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
+- Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 174 ahead / 326 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed. No merge, rebase, cherry-pick or PR was made.
 - Next implementation: continue auditing provider-neutral Webhook delivery classification and financial/branch authorization paths; then complete remaining platform archival/read-only behavior. Do not begin the consolidated test phase until the four domains' remaining implementations are complete.
 
@@ -600,8 +600,27 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### Validation state
 
 - Source inspection only. No automated Webhook delivery tests, HTTP fake tests, queue worker or DNS/network tests were executed. Add final regression coverage for 400/401/403/404 permanent, 408/425/429/5xx transient, unsafe DNS/URL permanent, network/TLS transient, manual retry generation fencing, six-attempt endpoint cap and queue recovery.
-- Latest feature HEAD before this checkpoint update: `3b90b1a40877044f08f63eb1268ebf38e2bb1478`.
-- Current observed `development`: `aaff93a0211c7f8b194315702d70cfc986d43121`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 174 ahead / 326 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Latest feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
+- Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 177 ahead / 328 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue reviewing financial/commercial cross-Workspace and branch access plus export/import authorization; complete remaining platform/integration implementation before the consolidated test stage.
+
+
+
+## Webhook retry scheduling audit trail — 2026-12-22
+
+- Extended `WebhookService::recordFailure` to append an Audit event for both retry scheduling and terminal failure. Retry events use `webhook.delivery.retry_scheduled`; terminal events continue to use `webhook.delivery.failed`.
+- Audit metadata records attempt number, HTTP status, whether a retry was actually scheduled, whether the underlying provider response was retryable, the next attempt timestamp and a bounded generic failure reason. The same computed `next_attempt_at` is persisted and audited.
+- This distinguishes a transient Provider error that has reached the Endpoint's maximum attempt limit from a retry that is genuinely scheduled. No payload, endpoint URL, signing secret or raw network exception is added to Audit metadata.
+
+### Files and commits
+
+- Updated `app/Services/Integrations/WebhookService.php` — retry audit event — `bd475e5dabdc6315dff83bb26d9ac1885a29514d`; audit retryability semantics — `7e54e6609e7f69170061f3331f8935e0af089100`.
+
+### Validation
+
+- Source review only. No automated tests or queue runtime executed. Add final cases to assert the audit event name/metadata for scheduled 408/429/5xx/network retries, permanent 4xx/validation failures, and retryable errors at the final configured attempt.
+- Current feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
+- Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 177 ahead / 328 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR was performed.
 
