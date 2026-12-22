@@ -38,3 +38,8 @@ This document describes the current implementation boundary. It is an engineerin
 - No legal retention durations have been approved in this repository. Product/legal owners must supply jurisdiction and record-category requirements before any scheduled purge or irreversible anonymization is implemented.
 - Cross-Tenant ownership transfer and automated handling of personal Workspaces are not part of this flow yet.
 - An approved manual-processing request still requires an operator-led deprovisioning decision; it is not evidence that deletion has completed.
+
+
+## Append-only request evidence
+
+The account deletion review timeline is stored separately in `account_deletion_request_events`. MySQL and SQLite migrations install database triggers that reject ordinary UPDATE and DELETE operations. A narrowly-scoped foreign-key `ON DELETE SET NULL` operation may clear only the actor reference when an actor account is deleted; event identity, request reference, status transition, note and timestamps remain immutable. The request itself cannot be deleted while evidence events reference it. Other database drivers do not receive these vendor-specific triggers yet and require an equivalent implementation before this append-only guarantee can be claimed there.

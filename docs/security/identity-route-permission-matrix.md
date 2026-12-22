@@ -7,7 +7,7 @@ This is the identity-focused route inventory verified from the current routes/we
 | Route | Action | Required boundary |
 |---|---|---|
 | GET /tenant/members | Read Tenant members | Authenticated enabled account; active Tenant context; active Tenant owner |
-| PATCH /tenant/members/{member}/status | Suspend/reactivate a Tenant membership | Active Tenant owner; account and Tenant rows are rechecked under lock; cannot change own or another owner's membership |
+| PATCH /tenant/members/{member}/status | Suspend/reactivate a Tenant membership | Active Tenant owner; account and Tenant rows are rechecked under lock; cannot change own or another owner's membership; suspension is blocked while the member remains the last eligible active owner of any Workspace |
 | GET /workspaces/{workspace}/members | Read members, invitations, custom roles and audit activity | Active Tenant + Workspace membership; members.view |
 | POST /workspaces/{workspace}/members | Invite a member | members.manage; writable business Workspace; current member entitlement/quota; only a role the actor may delegate |
 | PATCH /workspaces/{workspace}/members/{user} | Change a member's role/status | members.manage; enabled account; active Tenant membership; actor may not grant permissions above their own; only owner may grant/manage Admin |
@@ -68,6 +68,8 @@ The public API route group in routes/api.php uses api.token, SetUserLocale and a
 - WorkspaceAuthorization checks active account, Tenant membership, Workspace membership, role permission, read-only Workspace state and write entitlement in the existing order.
 - Permission resolution currently reads the database directly; there is no role-permission cache requiring invalidation. Do not introduce a cache without a measured need and a tenant/workspace-versioned invalidation design.
 - Permission and plan entitlement are independent gates: a permission does not override a plan quota, and an entitlement does not grant a role permission. Writes must pass both.
+
+Tenant membership status changes preserve membership history. Before suspension, every Workspace for which the target is an active owner must retain another enabled user with active Tenant and Workspace membership as owner; otherwise the operation is rejected until ownership is transferred.
 
 ## Known verification boundary
 
