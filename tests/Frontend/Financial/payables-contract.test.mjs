@@ -147,3 +147,70 @@ void test('receivable and payable statuses and payment feedback use all supporte
         }
     }
 });
+
+void test('cash register movements retain retry keys and localize financial confirmations', () => {
+    const source = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const catalog = read(
+        'app/Support/PlatformIntelligence/PlatformFeatureCatalog.php',
+    );
+    const locale = read('resources/js/lib/locale.ts');
+
+    assert.ok(source.includes('lenya:cash-register-movement:'));
+    assert.ok(source.includes('cashMovementIdempotencyKey(val(\\'shift_id\\'))'));
+    assert.ok(source.includes('sessionStorage.getItem(storageKey)'));
+    assert.ok(source.includes('sessionStorage.setItem(storageKey, idempotencyKey)'));
+    assert.ok(source.includes('sessionStorage.removeItem(storageKey)'));
+    assert.ok(source.includes("errors.idempotency_key?.includes('قبلاً ثبت شده')"));
+    assert.ok(source.includes('operations.cash.result.alreadyRecorded'));
+    assert.ok(source.includes('operations.cash.confirm.openShift'));
+    assert.ok(source.includes('operations.cash.confirm.movement.in'));
+    assert.ok(source.includes('operations.cash.confirm.movement.out'));
+    assert.ok(source.includes('operations.cash.confirm.closeShift'));
+
+    const featureKeys = [
+        'operations.cash.shift.open',
+        'operations.cash.shift.movement',
+        'operations.cash.shift.close',
+    ];
+    for (const key of featureKeys) {
+        assert.ok(catalog.includes("'" + key + "'"));
+        assert.ok(source.includes("'" + key + "'"));
+    }
+
+    const localeKeys = [
+        'operations.cash.confirm.openShift',
+        'operations.cash.confirm.movement.in',
+        'operations.cash.confirm.movement.out',
+        'operations.cash.confirm.closeShift',
+        'operations.cash.result.opened',
+        'operations.cash.result.movement.in',
+        'operations.cash.result.movement.out',
+        'operations.cash.result.closed',
+        'operations.cash.result.alreadyRecorded',
+    ];
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0];
+        const dictionary = locale.slice(
+            start,
+            nextLocale === undefined ? locale.length : nextLocale,
+        );
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+        for (const key of localeKeys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
+});
+
