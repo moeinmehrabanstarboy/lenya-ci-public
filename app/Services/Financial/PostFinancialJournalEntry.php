@@ -159,7 +159,7 @@ class PostFinancialJournalEntry
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereIn('id', $accountIds)
-                ->get(['id', 'financial_account_id'])
+                ->get(['id', 'financial_account_id', 'financial_category_id'])
                 ->keyBy('id');
 
             if ($initialMappings->count() !== $accountIds->count()) {
@@ -195,7 +195,7 @@ class PostFinancialJournalEntry
                 ->where('is_active', true)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id', 'financial_account_id'])
+                ->get(['id', 'financial_account_id', 'financial_category_id'])
                 ->keyBy('id');
 
             if ($accounts->count() !== $accountIds->count()) {
@@ -204,8 +204,9 @@ class PostFinancialJournalEntry
 
             foreach ($accounts as $chartAccount) {
                 $initial = $initialMappings[$chartAccount->id];
-                if ((int) ($chartAccount->financial_account_id ?? 0) !== (int) ($initial->financial_account_id ?? 0)) {
-                    throw ValidationException::withMessages(['lines' => 'نگاشت حساب مالی هنگام ثبت سند تغییر کرده است؛ درخواست را دوباره ارسال کنید.']);
+                if ((int) ($chartAccount->financial_account_id ?? 0) !== (int) ($initial->financial_account_id ?? 0)
+                    || (int) ($chartAccount->financial_category_id ?? 0) !== (int) ($initial->financial_category_id ?? 0)) {
+                    throw ValidationException::withMessages(['lines' => 'نگاشت حساب مالی یا دسته‌بندی هنگام ثبت سند تغییر کرده است؛ درخواست را دوباره ارسال کنید.']);
                 }
             }
 
@@ -343,7 +344,7 @@ class PostFinancialJournalEntry
                     'workspace_id' => $lockedWorkspace->getKey(),
                     'ledger_entry_id' => $entryId,
                     'financial_account_id' => $accounts[$line['chart_account_id']]->financial_account_id,
-                    'category_id' => null,
+                    'category_id' => $accounts[$line['chart_account_id']]->financial_category_id,
                     'cost_center_id' => $line['cost_center_id'],
                     'chart_account_id' => $line['chart_account_id'],
                     'line_number' => $line['line_number'],
