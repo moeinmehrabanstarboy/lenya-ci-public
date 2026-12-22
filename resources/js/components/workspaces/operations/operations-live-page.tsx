@@ -1069,6 +1069,7 @@ export default function OperationsLivePage({
     partyKind?: PartyKind;
 }) {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
     const partyTitle =
         partyKind === 'customer'
             ? 'مشتریان'
@@ -1122,6 +1123,9 @@ export default function OperationsLivePage({
         incomeCategories = rows(records.incomeCategories),
         expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
+    const [cashServerErrors, setCashServerErrors] = useState<
+        Record<string, string>
+    >({});
     const [guideTarget, setGuideTarget] =
         useState<OperationsGuideTarget | null>(null);
     const [guideOpen, setGuideOpen] = useState(false);
@@ -1157,6 +1161,188 @@ export default function OperationsLivePage({
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
+
+    const cashValidationValues = useMemo(() => {
+        const current: Record<string, unknown> = {
+            'cash.open.financial_account_id':
+                values.financial_account_id ?? '',
+            'cash.open.branch_id': values.branch_id ?? '',
+            'cash.open.opening_amount': values.opening_amount ?? '',
+            'cash.movement.shift_id': values.shift_id ?? '',
+            'cash.movement.direction': values.direction ?? 'in',
+            'cash.movement.amount': values.amount ?? '',
+            'cash.movement.currency': values.currency ?? '',
+            'cash.movement.category_id': values.category_id ?? '',
+            'cash.movement.reason': values.reason ?? '',
+        };
+
+        shifts.filter((shift) => shift.status === 'open').forEach((shift) => {
+            current[`cash.close.${shift.id}.closing_amount`] =
+                values[`close_${shift.id}`] ?? '';
+        });
+
+        return current;
+    }, [values, shifts]);
+
+    const cashValidationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, unknown>> = {
+            'cash.open.financial_account_id': {
+                label: 'حساب صندوق',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'cash.open.branch_id': {
+                label: 'شعبه صندوق',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            'cash.open.opening_amount': {
+                label: 'موجودی آغازین',
+                type: 'number',
+                required: true,
+                min: 0,
+                decimalPlaces: 4,
+            },
+            'cash.movement.shift_id': {
+                label: 'شیفت باز',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'cash.movement.direction': {
+                label: 'نوع گردش صندوق',
+                required: true,
+                minLength: 2,
+                maxLength: 3,
+            },
+            'cash.movement.amount': {
+                label: 'مبلغ گردش صندوق',
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            'cash.movement.currency': {
+                label: 'واحد پول',
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            'cash.movement.category_id': {
+                label: 'دسته مالی',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            'cash.movement.reason': {
+                label: 'شرح گردش صندوق',
+                maxLength: 180,
+            },
+        };
+
+        shifts.filter((shift) => shift.status === 'open').forEach((shift) => {
+            schema[`cash.close.${shift.id}.closing_amount`] = {
+                label: 'موجودی پایان شیفت',
+                type: 'number',
+                required: true,
+                min: 0,
+                decimalPlaces: 4,
+            };
+        });
+
+        return schema;
+    }, [shifts]);
+
+    const cashValidation = useSmartFormValidation(
+        cashValidationValues,
+        cashValidationSchema,
+        locale,
+    );
+
+    const cashFieldError = (key: string, serverKey: string): string | undefined =>
+        cashServerErrors[serverKey] ?? cashValidation.errors[key];
+
+    const clearCashFieldError = (key: string, serverKey: string): void => {
+        cashValidation.clearFieldError(key);
+        setCashServerErrors((current) => {
+            if (!(serverKey in current)) return current;
+            const next = { ...current };
+            delete next[serverKey];
+            return next;
+        });
+    };
+
+    const focusCashFormError = (formId: string): void => {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    `#${formId} [aria-invalid="true"]:not([disabled])`,
+                )
+                ?.focus();
+        });
+    };
+
+    const submitCashConfirmed =
+        (
+            formId: string,
+            fieldKeys: string[],
+            path: string,
+            build: () => OperationPayload,
+            message: string,
+        ) =>
+        (event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            if (!canManageFinancials || processingRef.current) return;
+
+            const valid = fieldKeys
+                .map((field) => cashValidation.validateField(field))
+                .every(Boolean);
+
+            if (!valid) {
+                setFeedbackType('alert');
+                setFeedback(translate(locale, 'forms.validation.summary'));
+                focusCashFormError(formId);
+                return;
+            }
+
+            if (!window.confirm(message)) return;
+            setCashServerErrors({});
+            send(path, build(), 'post');
+        };
+
+    const closeCashShift = (shiftId: number): void => {
+        if (!canManageFinancials || processingRef.current) return;
+        const field = `cash.close.${shiftId}.closing_amount`;
+        const serverField = 'closing_amount';
+
+        if (!cashValidation.validateField(field)) {
+            setFeedbackType('alert');
+            setFeedback(translate(locale, 'forms.validation.summary'));
+            focusCashFormError(`cash-close-shift-${shiftId}`);
+            return;
+        }
+
+        if (
+            !window.confirm(
+                'شیفت صندوق بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
+            )
+        )
+            return;
+
+        setCashServerErrors({});
+        send(
+            `/cash-register/shifts/${shiftId}/close`,
+            { closing_amount: val(`close_${shiftId}`) },
+            'post',
+            true,
+        );
+    };
+
     const availableUnitOptions = rows(records.units).filter(
         (unit) =>
             unit.status === 'active' ||
@@ -1240,6 +1426,7 @@ export default function OperationsLivePage({
             onSuccess: () => {
                 setFeedbackType('status');
                 setFeedback('عملیات با موفقیت ثبت شد.');
+                if (section === 'cash-register') setCashServerErrors({});
                 if (clearDrafts) {
                     setValues({});
                     setLineItems([
@@ -1257,6 +1444,9 @@ export default function OperationsLivePage({
                 afterSuccess?.();
             },
             onError: (errors: Record<string, string>) => {
+                if (section === 'cash-register') {
+                    setCashServerErrors(errors);
+                }
                 setFeedbackType('alert');
                 setFeedback(
                     Object.values(errors).join(' · ') ||
