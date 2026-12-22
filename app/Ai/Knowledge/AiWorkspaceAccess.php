@@ -42,7 +42,7 @@ final class AiWorkspaceAccess
 
         $workspace = $workspaceQuery->first();
 
-        if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+        if (! $workspace || $workspace->isArchived()) {
             throw new AuthorizationException('The active Workspace is unavailable.');
         }
 
