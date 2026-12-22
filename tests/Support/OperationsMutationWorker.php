@@ -78,6 +78,18 @@ try {
             $actor,
             $payload,
         ),
+        'sale-post' => app(SharedOperationsService::class)->postSale(
+            (int) $workspaceId,
+            (int) $payload['order_id'],
+            $actor,
+            [],
+        ),
+        'purchase-receipt' => app(SharedOperationsService::class)->receivePurchase(
+            (int) $workspaceId,
+            (int) $payload['order_id'],
+            $actor,
+            $payload['receipt'],
+        ),
         'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
             app(ManufacturingService::class)->reserveMaterials(
                 (int) $workspaceId,
