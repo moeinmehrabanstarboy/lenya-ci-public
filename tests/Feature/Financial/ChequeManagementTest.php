@@ -267,6 +267,152 @@ class ChequeManagementTest extends TestCase
             ->count());
     }
 
+    public function test_foreign_currency_cheque_settlement_uses_the_stored_fx_snapshot_for_base_currency_ledger(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تسویه چک با نرخ تاریخی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'EUR',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چک ارزی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-fx-product-0001',
+            'sku' => 'CHQ-FX-001',
+            'name' => 'خدمت چک ارزی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-FX-WH',
+            'name' => 'انبار خدمات ارزی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-fx-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, [
+            'exchange_rate' => '1.2500',
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        $this->assertSame('1.2500', Decimal::add('0.0000', (string) $receivable->exchange_rate));
+        $this->assertSame('12.5000', Decimal::add('0.0000', (string) $receivable->base_total));
+
+        $cheques = app(ChequeManagementService::class);
+        $chequeId = $cheques->register($workspace->getKey(), $owner, [
+            'direction' => 'incoming',
+            'financial_account_id' => $account->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_number' => 'IN-CHQ-FX-0001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'مشتری چک ارزی',
+            'amount' => '4.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.5000',
+            'due_date' => now()->addDays(3)->toDateString(),
+            'receivable_id' => $receivable->id,
+            'idempotency_key' => 'cheque-fx-incoming-0001',
+        ]);
+
+        $cheques->transition($workspace->getKey(), $chequeId, $owner, 'deposited');
+        $paymentId = $cheques->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+        );
+
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payment->amount));
+        $this->assertSame('USD', strtoupper((string) $payment->currency));
+        $this->assertSame('1.5000', Decimal::add('0.0000', (string) $payment->exchange_rate));
+        $this->assertSame('USD', strtoupper((string) $payment->account_currency));
+        $this->assertSame('6.0000', Decimal::add('0.0000', (string) $payment->base_amount));
+
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivable->id,
+            'received_amount' => '4.0000',
+            'status' => 'partially_paid',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'cleared',
+            'exchange_rate' => '1.5000',
+        ]);
+
+        $lines = DB::table('ledger_lines as lines')
+            ->join('financial_chart_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'lines.chart_account_id')
+                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->where('lines.ledger_entry_id', $payment->journal_entry_id)
+            ->get(['accounts.code', 'lines.side', 'lines.amount']);
+
+        $this->assertSame('6.0000', Decimal::add('0.0000', (string) $lines
+            ->first(fn (object $line): bool => $line->code === '1000' && $line->side === 'debit')?->amount));
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $lines
+            ->first(fn (object $line): bool => $line->code === '1100' && $line->side === 'credit')?->amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $lines
+            ->first(fn (object $line): bool => $line->code === '7000' && $line->side === 'credit')?->amount));
+
+        // Reversal must use the recorded settlement, not a newly resolved rate.
+        $reversalId = $cheques->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'برگشت تسویه چک ارزی با نرخ تاریخی',
+        );
+
+        $this->assertGreaterThan(0, $reversalId);
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivable->id,
+            'received_amount' => '0.0000',
+            'status' => 'open',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+            'settlement_revision' => 1,
+        ]);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $paymentId,
+            'exchange_rate' => '1.5000',
+            'base_amount' => '6.0000',
+            'reversed_at' => DB::raw('reversed_at'),
+        ]);
+    }
+
     public function test_cheque_event_history_is_append_only(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
