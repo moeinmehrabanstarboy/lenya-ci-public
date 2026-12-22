@@ -566,4 +566,28 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         IndustryWorkflowCatalog::forRecordType('sports_facility', 'betting_market');
     }
+    #[Test]
+    public function every_registered_record_type_has_a_safe_operational_report_allowlist(): void
+    {
+        foreach (IndustryWorkflowCatalog::domains() as $domainKey => $domain) {
+            foreach ($domain['record_types'] as $recordType => $record) {
+                $fields = IndustryWorkflowCatalog::reportExportFields($domainKey, $recordType);
+
+                $this->assertNotEmpty(
+                    $fields,
+                    'Missing operational report allowlist for '.$domainKey.'/'.$recordType,
+                );
+
+                foreach (array_keys($fields) as $fieldKey) {
+                    $this->assertArrayHasKey($fieldKey, $record['fields']);
+                    $this->assertNotContains(
+                        $record['fields'][$fieldKey]['type'],
+                        ['textarea', 'richtext', 'file'],
+                        'Unsafe report field '.$domainKey.'/'.$recordType.'/'.$fieldKey,
+                    );
+                }
+            }
+        }
+    }
+
 }
