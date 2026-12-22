@@ -16,6 +16,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -257,6 +258,87 @@ class WorkspaceRolesTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
             'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_admin_cannot_assign_or_reactivate_a_custom_role_exceeding_its_own_grants(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $admin = $this->addMember($tenant, $workspace, 'delegation-admin', 'admin');
+        $member = $this->addMember($tenant, $workspace, 'delegation-target', 'member');
+        $roleKey = (string) Str::uuid();
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'Legacy elevated custom role',
+            'permissions' => json_encode([
+                'workspace.view',
+                'members.manage',
+                'subscription.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Simulate a legacy/custom catalog entry that became more privileged
+        // than the built-in admin ceiling after a permission catalog change.
+        $realPermissions = new WorkspacePermission;
+        $permissionResolver = \\Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver->shouldReceive('permissionsFor')
+            ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
+                $roleKey,
+                $realPermissions,
+            ): array {
+                if ($role === 'admin') {
+                    return ['workspace.view', 'members.manage'];
+                }
+
+                if ($role === $roleKey) {
+                    return ['workspace.view', 'members.manage', 'subscription.manage'];
+                }
+
+                return $realPermissions->permissionsFor($role, $workspaceId, $tenantId);
+            });
+        $this->app->instance(WorkspacePermission::class, $permissionResolver);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $admin,
+                (string) $member->email,
+                $roleKey,
+            );
+            $this->fail('An administrator must not assign a role exceeding their own grants.');
+        } catch (AuthorizationException) {
+            // The permission ceiling must be enforced before any membership write.
+        }
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $workspace,
+                $tenant,
+                $admin,
+                $member,
+                $roleKey,
+                'active',
+            );
+            $this->fail('An administrator must not reactivate a member with a role exceeding their own grants.');
+        } catch (AuthorizationException) {
+            // Existing member role/status must remain unchanged.
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
             'status' => 'active',
         ]);
     }
