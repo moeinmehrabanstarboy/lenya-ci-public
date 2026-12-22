@@ -6,15 +6,17 @@ use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Knowledge\DocumentParser;
 use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeDocumentProcessor;
-use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\AiWorkspaceAccess;
+use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\AiConversation;
-use App\Models\Tenant;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,6 +35,24 @@ use Tests\TestCase;
 class KnowledgeLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_knowledge_write_access_respects_read_only_subscription_entitlements(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $access = app(AiWorkspaceAccess::class);
+
+        $this->assertSame(
+            (int) $workspace->getKey(),
+            (int) $access->assertCanView($owner)->getKey(),
+        );
+
+        $tenant->subscription()->firstOrFail()->update([
+            'status' => Subscription::STATUS_SUSPENDED,
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+        $access->assertCanManage($owner);
+    }
 
     public function test_knowledge_write_access_rechecks_account_and_memberships_inside_transaction(): void
     {
@@ -824,17 +844,10 @@ class KnowledgeLifecycleTest extends TestCase
     private function createWorkspaceContext(): array
     {
         $owner = User::factory()->create();
-        $tenant = Tenant::query()->create([
-            'name' => 'AI knowledge tenant',
-            'created_by' => $owner->getKey(),
-        ]);
-
-        DB::table('tenant_user')->insert([
-            'tenant_id' => $tenant->getKey(),
-            'user_id' => $owner->getKey(),
-            'role' => 'owner',
-            'created_at' => now(),
-            'updated_at' => now(),
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
         ]);
 
         app(CurrentTenant::class)->set($tenant);
