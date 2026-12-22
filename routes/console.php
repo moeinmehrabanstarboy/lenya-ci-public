@@ -557,25 +557,95 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->join('workspace_user as workspace_memberships', function ($join): void {
                     $join->on('workspace_memberships.user_id', '=', 'memberships.user_id')
                         ->on('workspace_memberships.tenant_id', '=', 'memberships.tenant_id')
-                        ->on('workspace_memberships.workspace_id', '=', 'memberships.workspace_id');
+                        ->on('workspace_memberships.workspace_id', '=', 'memberships.workspace_id')
+                        ->where('workspace_memberships.status', '=', 'active');
                 })
+                ->join('tenant_user as tenant_memberships', function ($join): void {
+                    $join->on('tenant_memberships.user_id', '=', 'memberships.user_id')
+                        ->on('tenant_memberships.tenant_id', '=', 'memberships.tenant_id')
+                        ->where('tenant_memberships.status', '=', 'active');
+                })
+                ->join('users', 'users.id', '=', 'memberships.user_id')
+                ->whereNull('users.disabled_at')
                 ->where('memberships.tenant_id', $candidate->tenant_id)
                 ->where('memberships.workspace_id', $candidate->workspace_id)
                 ->where('memberships.branch_id', $candidate->branch_id)
                 ->where('memberships.status', 'active')
                 ->whereIn('memberships.role', ['organization_manager', 'branch_manager', 'supervisor', 'employee'])
-                ->where('workspace_memberships.status', 'active')
                 ->pluck('memberships.user_id');
 
-            $workspaceManagerIds = DB::table('workspace_user')
-                ->where('tenant_id', $candidate->tenant_id)
-                ->where('workspace_id', $candidate->workspace_id)
-                ->where('status', 'active')
-                ->whereIn('role', ['owner', 'admin', 'manager'])
-                ->pluck('user_id');
+            $workspaceManagerIds = DB::table('workspace_user as memberships')
+                ->join('tenant_user as tenant_memberships', function ($join): void {
+                    $join->on('tenant_memberships.user_id', '=', 'memberships.user_id')
+                        ->on('tenant_memberships.tenant_id', '=', 'memberships.tenant_id')
+                        ->where('tenant_memberships.status', '=', 'active');
+                })
+                ->join('users', 'users.id', '=', 'memberships.user_id')
+                ->whereNull('users.disabled_at')
+                ->where('memberships.tenant_id', $candidate->tenant_id)
+                ->where('memberships.workspace_id', $candidate->workspace_id)
+                ->where('memberships.status', 'active')
+                ->whereIn('memberships.role', ['owner', 'admin', 'manager'])
+                ->pluck('memberships.user_id');
 
-            $recipientIds = $branchStaffIds->merge($workspaceManagerIds)->unique()->values();
-            $recipients = User::query()->whereIn('id', $recipientIds)->get();
+            $recipientIds = $branchStaffIds->merge($workspaceManagerIds)->unique()->sort()->values();
+            $recipients = collect();
+
+            foreach ($recipientIds as $recipientId) {
+                $recipient = User::query()
+                    ->whereKey($recipientId)
+                    ->whereNull('disabled_at')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $recipient) {
+                    continue;
+                }
+
+                $tenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $candidate->tenant_id)
+                    ->where('user_id', $recipient->getKey())
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first(['user_id']);
+
+                if (! $tenantMembership) {
+                    continue;
+                }
+
+                $workspaceMembership = DB::table('workspace_user')
+                    ->where('tenant_id', $candidate->tenant_id)
+                    ->where('workspace_id', $candidate->workspace_id)
+                    ->where('user_id', $recipient->getKey())
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first(['role']);
+
+                if (! $workspaceMembership) {
+                    continue;
+                }
+
+                $isWorkspaceManager = in_array(
+                    (string) $workspaceMembership->role,
+                    ['owner', 'admin', 'manager'],
+                    true,
+                );
+                $hasActiveBranchRole = DB::table('branch_memberships')
+                    ->where('tenant_id', $candidate->tenant_id)
+                    ->where('workspace_id', $candidate->workspace_id)
+                    ->where('branch_id', $candidate->branch_id)
+                    ->where('user_id', $recipient->getKey())
+                    ->where('status', 'active')
+                    ->whereIn('role', ['organization_manager', 'branch_manager', 'supervisor', 'employee'])
+                    ->lockForUpdate()
+                    ->first(['id']) !== null;
+
+                if (! $isWorkspaceManager && ! $hasActiveBranchRole) {
+                    continue;
+                }
+
+                $recipients->push($recipient);
+            }
 
             if ($recipients->isNotEmpty()) {
                 Notification::send($recipients, new HospitalityCheckoutDueNotification(
