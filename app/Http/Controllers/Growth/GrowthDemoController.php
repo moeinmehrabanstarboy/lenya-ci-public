@@ -74,7 +74,7 @@ class GrowthDemoController extends Controller
             ]);
 
             GrowthAuditLog::query()->create([
-                'actor_id' => $request->user()->id,
+                'actor_id' => $actor->getKey(),
                 'action' => 'demo.sandbox_run',
                 'subject_type' => GrowthDemoSession::class,
                 'subject_id' => $session->id,
