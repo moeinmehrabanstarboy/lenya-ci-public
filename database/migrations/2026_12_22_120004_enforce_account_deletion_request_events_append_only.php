@@ -12,7 +12,7 @@ return new class extends Migration
     {
         $driver = DB::getDriverName();
 
-        if ($driver === 'mysql') {
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
 
