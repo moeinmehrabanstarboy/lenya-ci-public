@@ -416,3 +416,13 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - The canonical supplier card can show active/inactive status for an already-linked party. An existing link is retained if the party later becomes inactive; inactive parties cannot be used for new links.
 - Supplier links are reference-only. They do not create purchase orders, quotes, receipts, stock movements, payables, payments or ledger entries. Procurement remains the authority for purchasing and supplier transactions.
 - Regression source checks case-insensitive code resolution, supplier/both type restrictions, inactive supplier rejection, customer-only rejection, Store/Operations permission redaction, hidden-link preservation, denied unlink/create, and absence from CSV field projections. Tests are authored but remain pending final exact-head validation.
+
+
+## Print Service branch workload analytics
+
+- Print-job analytics are calculated only from the selected tenant/Workspace/branch and the `print_job` record type.
+- The summary counts total jobs, overdue non-terminal jobs, non-terminal jobs due within seven days, missing promised dates and malformed legacy promised dates. Delivered/cancelled work is not counted as overdue.
+- Copies and page impressions are summed separately. Page impressions are `page_count × copy_count` only when both are valid; copies with a missing page count remain in copy totals and increment the missing-page count.
+- Totals are split by `mono`, `color` and unspecified color mode. The report never combines monetary amounts or estimates print pricing/material consumption.
+- Query cursors select only status and the promised-date/page-count/copy-count/color-mode JSON paths; no full details payload, customer identity, file reference/content or financial fields are read.
+- Malformed legacy dates/numeric fields are counted and skipped without failing the report. Tests cover overdue/upcoming/missing dates, exact copies/page impressions, color separation, invalid values and other-branch exclusion. Test source is authored and pending final exact-head validation.
