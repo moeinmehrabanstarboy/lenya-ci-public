@@ -169,7 +169,18 @@ class VandarRefundService
         if ($invalidRefundResult
             || $normalizedRefunds === []
             || $refundedAmount !== (int) $lockedPayment->amount) {
-            DB::transaction(function () use ($lockedPayment, $normalizedRefunds, $refundedAmount): void {
+            $manualReviewReason = $invalidRefundResult
+                ? 'invalid_or_incomplete_provider_result'
+                : ($normalizedRefunds === []
+                    ? 'empty_provider_refund_result'
+                    : 'provider_refund_total_mismatch');
+
+            DB::transaction(function () use (
+                $lockedPayment,
+                $normalizedRefunds,
+                $refundedAmount,
+                $manualReviewReason,
+            ): void {
                 $current = Payment::query()
                     ->whereKey($lockedPayment->getKey())
                     ->lockForUpdate()
@@ -186,6 +197,7 @@ class VandarRefundService
                         'refund_provider_status' => 'manual_review_required',
                         'refund_provider_total' => $refundedAmount,
                         'refund_expected_total' => (int) $current->amount,
+                        'refund_provider_manual_review_reason' => $manualReviewReason,
                         'refund_response_received_at' => now()->toIso8601String(),
                     ],
                 ])->save();
