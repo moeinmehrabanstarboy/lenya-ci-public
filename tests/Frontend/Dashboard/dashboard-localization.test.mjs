@@ -168,11 +168,25 @@ void test('dashboard layout controls announce reorder actions and identify widge
     assert.match(layoutBuilder, /aria-live="polite"/);
     assert.match(
         layoutBuilder,
-        /window\.addEventListener\('keydown', handleHistoryShortcut\)/,
+        /document\.querySelector<HTMLElement>\(\s*'\.dashboard-layout-editor'\s*\)/,
     );
     assert.match(
         layoutBuilder,
+        /editor\.addEventListener\('keydown', handleHistoryShortcut\)/,
+    );
+    assert.match(
+        layoutBuilder,
+        /editor\.removeEventListener\('keydown', handleHistoryShortcut\)/,
+    );
+    assert.match(layoutBuilder, /!event\.altKey/);
+    assert.match(layoutBuilder, /event\.defaultPrevented/);
+    assert.match(
+        layoutBuilder,
         /target\.closest\(\s*'input, textarea, select, \[contenteditable="true"\]'/,
+    );
+    assert.doesNotMatch(
+        layoutBuilder,
+        /window\.addEventListener\('keydown', handleHistoryShortcut\)/,
     );
     assert.match(layoutBuilder, /dashboard\.layout\.moveUp/);
     assert.match(layoutBuilder, /dashboard\.layout\.moveDown/);
