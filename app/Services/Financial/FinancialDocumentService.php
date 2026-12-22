@@ -834,12 +834,12 @@ class FinancialDocumentService
 
     /**
      * Build a full-scope receivable/payable aging summary without loading every
-     * document into PHP. Local balances remain grouped by document currency;
-     * base balances use immutable posted document/payment conversion snapshots.
+     * document into memory. Outstanding base balances are revalued at each
+     * document's immutable original exchange-rate snapshot. Settlement FX
+     * differences are not incorrectly treated as reductions of the document's
+     * carrying amount.
      *
      * @param  'financial_payables'|'financial_receivables'  $documentTable
-     * @param  'financial_payable_payments'|'financial_receivable_payments'  $paymentTable
-     * @param  'payable_id'|'receivable_id'  $documentForeignKey
      * @param  'paid_amount'|'received_amount'  $settledColumn
      * @return array<string, mixed>
      */
@@ -847,29 +847,22 @@ class FinancialDocumentService
         int $tenantId,
         int $workspaceId,
         string $documentTable,
-        string $paymentTable,
-        string $documentForeignKey,
         string $settledColumn,
         ?array $branchScope,
         ?array $payrollBranchScope,
         bool $payrollDocuments,
-        string $baseCurrency,
+        object $organization,
         string $asOfDate,
     ): array {
-        $paymentTotals = DB::table($paymentTable)
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->whereNull('reversed_at')
-            ->select(['tenant_id', 'workspace_id', $documentForeignKey])
-            ->selectRaw('SUM(base_amount) AS base_settled')
-            ->groupBy('tenant_id', 'workspace_id', $documentForeignKey);
+        $baseCurrency = strtoupper((string) $organization->currency);
+        $cutoff30 = CarbonImmutable::parse($asOfDate)->subDays(30)->toDateString();
+        $cutoff60 = CarbonImmutable::parse($asOfDate)->subDays(60)->toDateString();
+        $cutoff90 = CarbonImmutable::parse($asOfDate)->subDays(90)->toDateString();
+        $bucketKeys = ['notDue', 'days1To30', 'days31To60', 'days61To90', 'over90'];
+        $byCurrency = [];
+        $missingBaseCount = 0;
 
         $query = DB::table($documentTable.' as documents')
-            ->leftJoinSub($paymentTotals, 'payment_totals', function ($join) use ($documentForeignKey): void {
-                $join->on('payment_totals.tenant_id', '=', 'documents.tenant_id')
-                    ->on('payment_totals.workspace_id', '=', 'documents.workspace_id')
-                    ->on('payment_totals.'.$documentForeignKey, '=', 'documents.id');
-            })
             ->where('documents.tenant_id', $tenantId)
             ->where('documents.workspace_id', $workspaceId)
             ->whereIn('documents.status', ['open', 'partially_paid'])
@@ -894,66 +887,93 @@ class FinancialDocumentService
             });
         }
 
-        $cutoff30 = CarbonImmutable::parse($asOfDate)->subDays(30)->toDateString();
-        $cutoff60 = CarbonImmutable::parse($asOfDate)->subDays(60)->toDateString();
-        $cutoff90 = CarbonImmutable::parse($asOfDate)->subDays(90)->toDateString();
+        $query->select([
+            'documents.id',
+            'documents.currency',
+            'documents.exchange_rate',
+            'documents.base_total',
+            'documents.total_amount',
+            'documents.'.$settledColumn,
+            'documents.due_date',
+        ]);
 
-        $buckets = [
-            'notDue' => [
-                'condition' => 'documents.due_date >= ?',
-                'bindings' => [$asOfDate],
-            ],
-            'days1To30' => [
-                'condition' => 'documents.due_date < ? AND documents.due_date >= ?',
-                'bindings' => [$asOfDate, $cutoff30],
-            ],
-            'days31To60' => [
-                'condition' => 'documents.due_date < ? AND documents.due_date >= ?',
-                'bindings' => [$cutoff30, $cutoff60],
-            ],
-            'days61To90' => [
-                'condition' => 'documents.due_date < ? AND documents.due_date >= ?',
-                'bindings' => [$cutoff60, $cutoff90],
-            ],
-            'over90' => [
-                'condition' => 'documents.due_date < ?',
-                'bindings' => [$cutoff90],
-            ],
-        ];
+        $query->chunkById(500, function ($documents) use (
+            &$byCurrency,
+            &$missingBaseCount,
+            $bucketKeys,
+            $baseCurrency,
+            $organization,
+            $asOfDate,
+            $cutoff30,
+            $cutoff60,
+            $cutoff90,
+            $settledColumn,
+        ): void {
+            foreach ($documents as $document) {
+                $currency = strtoupper((string) $document->currency);
+                $remaining = Decimal::subtract(
+                    (string) $document->total_amount,
+                    (string) $document->{$settledColumn},
+                );
 
-        $baseRemaining = 'CASE '
-            .'WHEN documents.base_total > COALESCE(payment_totals.base_settled, 0) '
-            .'THEN documents.base_total - COALESCE(payment_totals.base_settled, 0) '
-            .'WHEN documents.currency = ? '
-            .'THEN (documents.total_amount - documents.'.$settledColumn.') '
-            .'ELSE 0 END';
+                if (Decimal::compare($remaining, '0') <= 0) {
+                    continue;
+                }
 
-        $query->select('documents.currency');
+                if (! isset($byCurrency[$currency])) {
+                    $byCurrency[$currency] = [
+                        'local' => array_fill_keys($bucketKeys, '0.0000'),
+                        'base' => array_fill_keys($bucketKeys, '0.0000'),
+                        'missingBaseCount' => 0,
+                    ];
+                }
 
-        foreach ($buckets as $key => $bucket) {
-            $condition = $bucket['condition'];
-            $bindings = $bucket['bindings'];
+                $dueDate = (string) $document->due_date;
+                $bucket = match (true) {
+                    $dueDate >= $asOfDate => 'notDue',
+                    $dueDate >= $cutoff30 => 'days1To30',
+                    $dueDate >= $cutoff60 => 'days31To60',
+                    $dueDate >= $cutoff90 => 'days61To90',
+                    default => 'over90',
+                };
 
-            $query->selectRaw(
-                "SUM(CASE WHEN {$condition} THEN (documents.total_amount - documents.{$settledColumn}) ELSE 0 END) AS local_{$key}",
-                $bindings,
-            );
-            $query->selectRaw(
-                "SUM(CASE WHEN {$condition} THEN ({$baseRemaining}) ELSE 0 END) AS base_{$key}",
-                [...$bindings, strtoupper($baseCurrency)],
-            );
-        }
+                $byCurrency[$currency]['local'][$bucket] = Decimal::add(
+                    $byCurrency[$currency]['local'][$bucket],
+                    $remaining,
+                );
 
-        $rows = $query
-            ->selectRaw(
-                'SUM(CASE WHEN documents.currency <> ? AND COALESCE(documents.base_total, 0) <= 0 THEN 1 ELSE 0 END) AS missing_base_count',
-                [strtoupper($baseCurrency)],
-            )
-            ->groupBy('documents.currency')
-            ->orderBy('documents.currency')
-            ->get();
+                if ($currency === $baseCurrency) {
+                    $baseRemaining = $remaining;
+                } elseif (Decimal::compare((string) $document->base_total, '0') > 0
+                    && Decimal::compare((string) $document->exchange_rate, '0') > 0) {
+                    // Carry the unpaid document amount at the original rate.
+                    // Payment base_amount is the cash/bank settlement value and
+                    // includes realized FX differences, so it is not the
+                    // appropriate amount to subtract from the document balance.
+                    $baseRemaining = $this->baseAmount(
+                        $remaining,
+                        (string) $document->exchange_rate,
+                        $organization,
+                    );
+                } else {
+                    $baseRemaining = '0.0000';
+                    $byCurrency[$currency]['missingBaseCount']++;
+                    $missingBaseCount++;
+                }
 
-        $bucketKeys = array_keys($buckets);
+                $byCurrency[$currency]['base'][$bucket] = Decimal::add(
+                    $byCurrency[$currency]['base'][$bucket],
+                    $baseRemaining,
+                );
+            }
+        }, 'documents.id', 'id');
+
+        ksort($byCurrency);
+
+        $baseTotals = array_fill_keys($bucketKeys, '0.0000');
+        $baseTotals['outstanding'] = '0.0000';
+        $rows = [];
+
         $sumBuckets = static function (array $values) use ($bucketKeys): string {
             $total = '0.0000';
 
@@ -964,41 +984,32 @@ class FinancialDocumentService
             return $total;
         };
 
-        $baseTotals = array_fill_keys($bucketKeys, '0.0000');
-        $baseTotals['outstanding'] = '0.0000';
-        $byCurrency = [];
-        $missingBaseCount = 0;
-
-        foreach ($rows as $row) {
-            $local = [];
-            $base = [];
+        foreach ($byCurrency as $currency => $amounts) {
+            $local = $amounts['local'];
+            $base = $amounts['base'];
+            $local['outstanding'] = $sumBuckets($local);
+            $base['outstanding'] = $sumBuckets($base);
 
             foreach ($bucketKeys as $key) {
-                $local[$key] = Decimal::add('0.0000', (string) ($row->{'local_'.$key} ?? '0'));
-                $base[$key] = Decimal::add('0.0000', (string) ($row->{'base_'.$key} ?? '0'));
                 $baseTotals[$key] = Decimal::add($baseTotals[$key], $base[$key]);
             }
 
-            $local['outstanding'] = $sumBuckets($local);
-            $base['outstanding'] = $sumBuckets($base);
-            $missingForCurrency = (int) ($row->missing_base_count ?? 0);
-            $missingBaseCount += $missingForCurrency;
-            $baseTotals['outstanding'] = $sumBuckets($baseTotals);
-
-            $byCurrency[] = [
-                'currency' => strtoupper((string) $row->currency),
+            $rows[] = [
+                'currency' => $currency,
                 'local' => $local,
                 'base' => $base,
-                'missingBaseCount' => $missingForCurrency,
+                'missingBaseCount' => $amounts['missingBaseCount'],
             ];
         }
 
+        $baseTotals['outstanding'] = $sumBuckets($baseTotals);
+
         return [
             'asOf' => $asOfDate,
-            'baseCurrency' => strtoupper($baseCurrency),
+            'baseCurrency' => $baseCurrency,
             'totalsBase' => $baseTotals,
             'missingBaseCount' => $missingBaseCount,
-            'byCurrency' => $byCurrency,
+            'byCurrency' => $rows,
         ];
     }
 
@@ -1096,13 +1107,11 @@ class FinancialDocumentService
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             'financial_payables',
-            'financial_payable_payments',
-            'payable_id',
             'paid_amount',
             $branchScope,
             $payrollBranchScope,
             true,
-            (string) $organization->currency,
+            $organization,
             $asOfDate,
         );
 
@@ -2071,13 +2080,11 @@ class FinancialDocumentService
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             'financial_receivables',
-            'financial_receivable_payments',
-            'receivable_id',
             'received_amount',
             $branchScope,
             null,
             false,
-            (string) $organization->currency,
+            $organization,
             $asOfDate,
         );
 
