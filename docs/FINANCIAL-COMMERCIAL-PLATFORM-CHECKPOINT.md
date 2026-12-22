@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `061d11d87d7202977044dfa3368cd0cc36c16c89`
-- Current observed `development` HEAD: `249699eddb0dac8040ef5297f6516f10bda7e7a7`
+- Latest implementation commit before this checkpoint update: `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a`
+- Current observed `development` HEAD: `c68dc27f60586a9eb0616b7d853198147b1f0837`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 124 / behind 300; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 157 / behind 316; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,10 +18,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 38% | Effective-dated Workspace FX policy, AP/AR aging and exports, immutable bank periods with import/posting backdate guards, ledger-based cash-shift reconciliation, and advanced-journal P&L summaries/account detail in UI and CSV implemented; cheque regression, multi-currency translation and broader reconciliation coverage remain |
-| Commercial operations | 18% | Existing purchase/sales draft, price-list, reservation and two-level discount approval flows reviewed; policy controls are now exposed in the sales UI with finance-view scoped data, creator self-approval is blocked, inventory reservations lock products, and cash flows enforce account/currency/precision/direction; price-floor/margin controls and concurrency coverage remain |
-| External integrations | 25% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, draft order import/export adapters and hospitality/marketplace provider contract documented; no live OTA/Channel Manager or marketplace provider is connected, further adapters and provider-backed verification remain |
-| Platform management | 22% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and a data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
+| Financial platform | 42% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
+| Commercial operations | 24% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, and minimum gross margin using same-currency weighted-average cost snapshots with posting-time revalidation implemented; returns lifecycle, complete price-list/margin audit and concurrency tests remain |
+| External integrations | 26% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, source-referenced order draft imports, operational export adapters (including base-currency ledger FX snapshots), and hospitality/marketplace provider contracts documented; no live OTA/Channel Manager or marketplace provider is connected, grouped multi-line order import and provider-backed verification remain |
+| Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
 
@@ -400,10 +400,10 @@ No tests have been executed in this session. Final regression coverage still inc
 ## Resume audit — 2026-12-21
 
 - Active branch: `feature/lenya-financial-commercial-platform`.
-- Current feature HEAD: `75cac21caafb1b06975dac6e25ab8e6a786dc1f5`.
-- Current observed development HEAD: `a5937206a5d0b6a86060a818d925a73c55edc9c3`.
+- Current feature HEAD: `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a`.
+- Current observed development HEAD: `c68dc27f60586a9eb0616b7d853198147b1f0837`.
 - Current observed main HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Compare with development: 154 commits ahead / 314 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Compare with development: 157 commits ahead / 316 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - Checkpoint's previously recorded implementation HEAD: `061d11d87d7202977044dfa3368cd0cc36c16c89`.
 - Commits now visible at the feature branch tip:
 - `75cac21caafb` feat(operations): display finance-only cost and margin snapshots
@@ -440,3 +440,74 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - This resume audit does not modify `main`, `development`, or any other branch; no merge, rebase, cherry-pick or PR was performed.
 - Tests remain unexecuted in this GitHub-only environment. Keep the end-stage test matrix deferred until implementation is complete.
 - Next implementation focus: complete only safe, source-linked financial import coverage; do not create standalone receivables or post financial entries directly from external files.
+
+
+## Continuation — ledger FX exports, margin controls and inventory serialization — 2026-12-22
+
+### Financial FX snapshots and reporting
+
+- New migration `database/migrations/2026_12_21_142000_add_ledger_entry_fx_snapshots.php` adds nullable `base_currency`, `exchange_rate` and `base_amount` to `ledger_entries`. Historical rows are left null when their original conversion cannot be proven; no current-rate backfill is fabricated.
+- `RecordFinancialTransaction` now resolves the effective Workspace exchange rate for the transaction's local occurrence date and persists base currency/rate/base amount. Same-currency rows use a 1:1 snapshot.
+- `PostFinancialJournalEntry` stores base-currency journal snapshots; `ReverseFinancialTransaction` preserves the exact original base currency, rate and base amount. Audit metadata carries the same conversion values.
+- `BuildFinancialReport` now provides per-base-currency consolidated P&L summaries from legacy entries with snapshots plus advanced journal income/expense normal-side balances. Reversals are signed against their original transaction type. Old foreign-currency entries without a historical base snapshot are excluded from converted totals and counted; old same-currency amounts are treated as equal to their currency and surfaced as assumed-base-currency records.
+- The financial report UI and CSV include consolidated base-currency totals and missing/assumed conversion counts.
+- `LedgerExportAdapter` now exports `base_currency`, `exchange_rate` and `base_amount` alongside original transaction amount/currency. It remains finance.view-only and keeps tenant/workspace/branch scoping.
+- AP/AR export adapters already export document base totals and document exchange-rate snapshots. Their outstanding base amounts are carried at original document rate; settlement FX differences are not subtracted from document principal.
+
+### Commercial margin and concurrency controls
+
+- New migration `database/migrations/2026_12_21_143000_add_sales_margin_controls.php` adds Workspace minimum gross-margin policy, an order-time policy snapshot, and per-line cost/margin/currency snapshots. Rollback is blocked when retained margin policy or line snapshots exist.
+- Sales policy update now includes a 0–100% minimum gross-margin value, validates it server-side, revisions and audits it, and exposes it only to finance managers in the Operations UI.
+- Sales draft creation loads tracked inventory balances under stable product ordering. For tracked goods with a valid weighted-average cost in the exact order currency, the system snapshots the cost and computes gross margin on net unit price after line discount. When a non-zero minimum margin policy is active, missing/incompatible valuation or a below-threshold margin rejects the draft.
+- Sale posting rechecks the current weighted-average cost/currency against the order's immutable minimum-margin threshold before releasing/consuming reservations and creating financial documents. Updated cost/margin snapshots are retained on the order lines. Services and non-inventory items are intentionally outside this inventory-cost margin policy; no cost is fabricated for them.
+- Product, warehouse and stock-balance locking in order creation, stock reservation and sale posting was aligned to a stable sequence. Reservation audit events retain the resolved branch scope. This is source-level concurrency hardening only; no race test has been run.
+
+### External data exchange
+
+- `LedgerExportAdapter` now includes historical FX snapshots for downstream accounting export.
+- Existing generic Import/Export registries were reviewed. Safe external order import continues to create unposted, one-line drafts with source references and Workspace-local SKU/warehouse/party mapping. It does not create receivables, payments, journal entries or posted inventory transactions directly.
+- Multi-line grouping for repeated external order references remains unimplemented. Existing adapters explicitly treat each input row as one single-line order draft; it must not be advertised as a complete Marketplace/ERP order integration.
+- No OTA, Channel Manager, Marketplace, SMS or email provider is newly connected or verified by this continuation. Provider credentials, sandbox contracts and live delivery confirmation remain external prerequisites.
+
+### Files changed in this continuation
+
+- Updated: `database/migrations/2026_12_21_142000_add_ledger_entry_fx_snapshots.php`
+- Updated: `app/Services/Financial/RecordFinancialTransaction.php`
+- Updated: `app/Services/Financial/PostFinancialJournalEntry.php`
+- Updated: `app/Services/Financial/ReverseFinancialTransaction.php`
+- Updated: `app/Models/LedgerEntry.php`
+- Updated: `app/Services/Financial/BuildFinancialReport.php`
+- Updated: `app/Http/Controllers/Workspaces/WorkspaceFinancialReportController.php`
+- Updated: `resources/js/pages/workspaces/financial-reports/index.tsx`
+- Updated: `app/Services/Operations/SharedOperationsService.php`
+- Updated: `app/Services/Operations/StoreCatalogExtensionService.php`
+- Updated: `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`
+- Updated: `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- Created: `database/migrations/2026_12_21_143000_add_sales_margin_controls.php`
+- Updated: `app/Services/DataExchange/LedgerExportAdapter.php`
+
+### Implementation commits
+
+- Ledger FX export: `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a`
+- Finance-only margin UI type correction: `09d082cef41ea4dc7ccc9e85e0e1b359b73f5d71`
+- Finance-only margin snapshot display: `75cac21caafb1b06975dac6e25ab8e6a786dc1f5`
+- Sales margin policy projection: `f37bf77edaa72c41c3995c9435cb1340733c484d`
+- Reservation branch audit scope: `a61ab2e17d1dd1bfe77c6d07e5c458ed9c18b1b1`
+- Preserve draft cost snapshot when current valuation is absent: `9599247f94f35dcfd97c981ef5e86fbbad032127`
+- Reservation lock sequence: `6740ec15b8a576c02c13b5ec2981873c4caf4f27`
+- Sales order lock sequence: `4e4474cd07e3482c8888ec29dc8852d112286e2f`
+- Margin threshold UI: `84068ba6fa7c4037fbb165cc440cfbd0dcd201ab`
+- Server-side margin policy validation: `f2f368761912c46ff5766dde813d3fa7581aaec5`
+- Posting-time margin validation: `d6487ad3efa4703d6a26ee310d1124e39820d527`
+- Margin enforcement and snapshots: `03a04bd6d28117ea0f24fce2dc4c5797ec22bafe`
+- Margin schema: `e8d6ab6d550427b853b3bd0f947d6d4a157cffb7`
+
+### Validation state and remaining work
+
+- No migrations, PHPUnit/Pest, PHP lint/Pint, TypeScript check, frontend build, browser test, concurrency test or security test has been run in this GitHub-only environment. The requested consolidated final test stage remains deferred.
+- Final regression coverage must include: new ledger FX snapshots and reversal parity; old foreign-ledger missing-rate handling; multi-base-currency P&L aggregation and CSV safety; AP/AR original-rate carrying value; finance-only export field visibility; sales discount plus post-discount margin threshold; weighted-average inventory currency mismatch; posting-time margin recheck; reservation-vs-sale stock race; product/warehouse deactivation race; tenant/workspace/branch isolation; and migration rollback protections.
+- Financial import policy remains intentionally conservative: do not import standalone AP/AR documents, payments or posted journal transactions from flat files. The safe current path is source-referenced unposted sales/purchase drafts and bank statement reconciliation under its dedicated guarded workflow. Additional financial import requires a source-linked document contract and duplicate/reversal/approval policy first.
+- Latest feature HEAD before this checkpoint update: `a5b36182c5f2eb5c6a10de6b30e9d4afea79a91a`.
+- Current observed `development`: `c68dc27f60586a9eb0616b7d853198147b1f0837`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: 157 commits ahead / 316 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The mission branch remains intentionally divergent; no merge, rebase, cherry-pick or PR was performed.
+- Next implementation: audit cross-workspace and branch authorization for margin snapshots and ledger exports; continue provider-neutral integration recovery/health gaps and platform archive lifecycle policy; run the consolidated test stage only after all four mission domains are implemented.
