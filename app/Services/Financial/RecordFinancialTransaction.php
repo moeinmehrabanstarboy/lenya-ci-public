@@ -468,6 +468,7 @@ class RecordFinancialTransaction
                 'type' => $type,
                 'amount' => $amount,
                 'currency' => $currency,
+                'base_currency' => $baseCurrency,
                 'exchange_rate' => $exchangeRate,
                 'base_amount' => $baseAmount,
                 'description' => $description,
