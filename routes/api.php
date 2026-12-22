@@ -30,7 +30,7 @@ Route::prefix('v1')->middleware(['api.token', SetUserLocale::class, 'throttle:12
         ->middleware('api.scope:sales:read');
 
     Route::post('/workspaces/{workspace}/loyalty/members', [PublicApiController::class, 'enrollLoyaltyMember'])
-        ->middleware('api.scope:loyalty:write');
+        ->middleware(['api.scope:loyalty:write', EnsureApiTokenActiveForMutation::class.':loyalty:write']);
 
     Route::patch('/workspaces/{workspace}/loyalty/members/{membership}/status', [PublicApiController::class, 'setLoyaltyMemberStatus'])
         ->middleware(['api.scope:loyalty:write', EnsureApiTokenActiveForMutation::class.':loyalty:write']);
@@ -47,7 +47,7 @@ Route::prefix('v1')->middleware(['api.token', SetUserLocale::class, 'throttle:12
         ->middleware('api.scope:imports:read');
 
     Route::post('/workspaces/{workspace}/imports/{import}/confirm', [PublicApiController::class, 'confirmImport'])
-        ->middleware('api.scope:imports:write');
+        ->middleware(['api.scope:imports:write', EnsureApiTokenActiveForMutation::class.':imports:write']);
     Route::patch('/workspaces/{workspace}/imports/{import}/mapping', [PublicApiController::class, 'updateImportMapping'])
         ->middleware(['api.scope:imports:write', EnsureApiTokenActiveForMutation::class.':imports:write']);
 
