@@ -2945,11 +2945,39 @@ final class WorkspaceIndustryWorkflowService
         }
 
         $sku = trim((string) ($details['store_sku'] ?? ''));
-        if ($sku === '') {
+
+        if ($existingLinkedProductId !== null) {
+            $existingProduct = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $existingLinkedProductId)
+                ->where('type', 'product')
+                ->lockForUpdate()
+                ->first(['id', 'sku']);
+
+            if (
+                $existingProduct
+                && $sku !== ''
+                && Str::lower(trim((string) $existingProduct->sku)) === Str::lower($sku)
+            ) {
+                // A user who may manage this workflow but cannot view Store
+                // data can still edit unrelated lot/batch fields. Preserve an
+                // unchanged canonical link without disclosing the product.
+                return (int) $existingProduct->id;
+            }
+        }
+
+        if ($sku === '' && $existingLinkedProductId === null) {
             return null;
         }
 
+        // Creating, replacing or clearing a Store link is a Store-sensitive
+        // action; only an operations viewer may change that relationship.
         $this->assertOperationsReadPermission($tenant, $workspace, $actor);
+
+        if ($sku === '') {
+            return null;
+        }
 
         $product = DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
@@ -2965,10 +2993,7 @@ final class WorkspaceIndustryWorkflowService
             ]);
         }
 
-        if (
-            $product->status !== 'active'
-            && (int) $product->id !== $existingLinkedProductId
-        ) {
+        if ($product->status !== 'active') {
             throw ValidationException::withMessages([
                 'details.store_sku' => 'اتصال به کالای غیرفعال Store برای محموله یا بچ جدید مجاز نیست.',
             ]);
