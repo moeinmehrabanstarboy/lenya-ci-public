@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `3827fab1c1768128b5c3ba541e2bb5e535b1c9eb`
-- Current observed `development` HEAD: `4e783404856439d8b21b0c62e317bf9d7c4f080e`
+- Latest implementation commit before this checkpoint update: `9755ef024b28cb362b6caa76556e3ea8a99da2fa`
+- Current observed `development` HEAD: `b6f367eb334d606a029fa108dac18cc1d3c3471a`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 262 / behind 371; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 277 / behind 378; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
-| Commercial operations | 26% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item change audit with currency-specific precision and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
-| External integrations | 35% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, and export adapters exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase Import groups rows sharing source_reference into atomic multi-line drafts (max 100 lines, shared order fields, no partial group). No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
+| Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain |
+| Commercial operations | 28% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe return idempotency implemented; full margin audit, return-edge coverage and broader concurrency tests remain |
+| External integrations | 38% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and related contracts exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase and price-list Import groups are bounded and atomic. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
@@ -942,3 +942,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Files changed: `app/Services/Financial/FinancialDocumentService.php`; `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`.
 - Commits: `9f62060aa085673c361f95061d681df65381adf3`, `3827fab1c1768128b5c3ba541e2bb5e535b1c9eb`.
 - Validation remains source-only; PHPUnit/Pest and PHP lint are still deferred to the final consolidated test stage.
+
+
+## Price-list import duplicate-race hardening — 2026-12-22
+
+- Source review found that the duplicate lookup performed during Dry Run could become stale before a grouped price-list Import was processed. A second Import could create the same `source_reference` in the meantime, causing policy handling to be skipped and the unique constraint to fail late.
+- `PriceListImportAdapter::importGroup` now locks the current Workspace and re-queries `operations_price_lists` using the exact Tenant/Workspace/source reference before applying duplicate policy. The current record—not the Dry Run snapshot—drives `skip`, `update` or `reject`.
+- `StoreCatalogExtensionService::createPriceList` now rejects an existing source reference with a field-level validation error before attempting insert; the database unique constraint remains the final integrity guard. Idempotent replay is checked first and remains supported.
+- Added regressions for a stale Dry Run snapshot followed by a newly-created duplicate, including `skip` preserving the prior unit price and `update` changing it; added direct-create duplicate-reference validation. Existing tests also cover branch-scoped price export, supported currency precision, grouped item validation and source-reference round-trip.
+- Added concurrency behavior to `docs/integrations/price-list-import-export.md`.
+- Files changed: `app/Services/Operations/StoreCatalogExtensionService.php`, `app/Services/DataExchange/PriceListImportAdapter.php`, `tests/Feature/DataExchange/PriceListImportAdapterTest.php`, `docs/integrations/price-list-import-export.md`.
+- Commits: `4025c063b5787e4d020df549c01f1b55062452a7`, `29b9cca147734ebbab126624de002e017a92788c`, `ebbe30d36dfffe877556443d4d0281b753e330cd`, `9755ef024b28cb362b6caa76556e3ea8a99da2fa`.
+- Source-level verification only. PHPUnit/Pest, PHP lint, migration execution, TypeScript/build and browser checks remain unexecuted for the requested final validation phase. No CI status is claimed.
+- At the time of this update, feature HEAD was `9755ef024b28cb362b6caa76556e3ea8a99da2fa`, `development` HEAD was `b6f367eb334d606a029fa108dac18cc1d3c3471a`, and `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. The branch compare before this checkpoint commit was 277 ahead / 378 behind with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue financial reconciliation and commercial audit/concurrency gaps; proceed through integration and platform lifecycle work before the consolidated test matrix.
