@@ -1436,6 +1436,28 @@ class EntitlementTest extends TestCase
         ]);
     }
 
+    public function test_suspended_personal_tenant_owner_cannot_use_personal_finance_routes(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('personal');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'inactive',
+        ]);
+    }
+
     private function provisionTenantWithPlan(string $planCode): array
     {
         $user = User::factory()->create();
