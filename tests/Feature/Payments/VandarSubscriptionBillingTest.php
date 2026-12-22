@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -238,6 +239,75 @@ class VandarSubscriptionBillingTest extends TestCase
             $this->assertDatabaseCount('payments', 0);
             $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
             Http::assertNothingSent();
+        }
+    }
+
+    public function test_direct_debit_authorization_rejects_disabled_or_inactive_tenant_owners_at_service_boundary(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill([
+            'price_amount' => 1200000,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'month',
+            'is_active' => true,
+            'is_published' => true,
+        ])->save();
+
+        $billing = app(VandarSubscriptionBillingService::class);
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $billing->beginAuthorization(
+                $tenant,
+                $plan,
+                $user,
+                '012',
+                '09120000000',
+                true,
+                hash('sha256', '127.0.0.1'),
+                hash('sha256', 'test-agent'),
+            );
+            $this->fail('A disabled account must not authorize a direct-debit mandate.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
+        }
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            $billing->beginAuthorization(
+                $tenant,
+                $plan,
+                $user,
+                '012',
+                '09120000000',
+                true,
+                hash('sha256', '127.0.0.1'),
+                hash('sha256', 'test-agent'),
+            );
+            $this->fail('An inactive Tenant owner membership must not authorize a direct-debit mandate.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
         }
     }
 
