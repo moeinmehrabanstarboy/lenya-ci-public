@@ -384,3 +384,10 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - The approved request is changed to `completed` in the same transaction as the owner-confirmed physical account deletion. The nullable subject FK preserves the request and decision record after deletion with `user_id = null`.
 - The profile UI exposes physical deletion only when the current account is eligible and the request is approved (or no review request exists).
 - Regression tests for rejected-request bypass and disabled-subject approval are present but remain unexecuted.
+
+
+## 18. Rejected-request withdrawal and administrator reopening
+
+- Owner-visible, admin-reviewable and deletion-gating states include pending, needs-resolution, approved and rejected.
+- Owner-withdrawable states exclude rejected. A rejected request remains visible and blocks self-service deletion; only a current allowlisted administrator may reopen/change the decision.
+- Regression tests were added for owner withdrawal rejection, admin reopening, and rejected-state physical deletion bypass. Tests remain unexecuted.
