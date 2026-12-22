@@ -86,6 +86,15 @@ type CateringAnalytics = {
     guestCountTotal: number;
     invalidGuestCount: number;
 };
+
+type HvacAnalytics = {
+    totalOrders: number;
+    overdueVisits: number;
+    upcoming7Days: number;
+    missingScheduledAt: number;
+    invalidScheduledAt: number;
+    missingWarrantyReference: number;
+};
 type Item = {
     id: number;
     recordType: string;
@@ -113,6 +122,7 @@ type Props = {
     foodRetailAnalytics: FoodRetailAnalytics | null;
     printAnalytics: PrintAnalytics | null;
     cateringAnalytics: CateringAnalytics | null;
+    hvacAnalytics: HvacAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -169,7 +179,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, printAnalytics, cateringAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -333,6 +343,29 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         {(cateringAnalytics.invalidEventDate > 0 || cateringAnalytics.invalidGuestCount > 0) && (
                             <p className="text-xs text-destructive" role="status">
                                 سوابق قدیمی نامعتبر: {cateringAnalytics.invalidEventDate.toLocaleString('fa-IR')} تاریخ رویداد و {cateringAnalytics.invalidGuestCount.toLocaleString('fa-IR')} مقدار تعداد مهمان.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {hvacAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">برنامه بازدید و خدمات تأسیسات</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط وضعیت زمان‌بندی و کامل‌بودن مرجع ضمانت را از پرونده‌های همین شعبه خلاصه می‌کند؛ محل خدمت، شماره سریال و شرح فنی نمایش داده نمی‌شود.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <Metric label="کل سفارش‌های خدمات" value={hvacAnalytics.totalOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بازدیدهای عقب‌افتاده" value={hvacAnalytics.overdueVisits} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بازدید تا ۷ روز آینده" value={hvacAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="مرحله زمان‌بندی بدون تاریخ" value={hvacAnalytics.missingScheduledAt} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بدون مرجع ضمانت" value={hvacAnalytics.missingWarrantyReference} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {hvacAnalytics.invalidScheduledAt > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {hvacAnalytics.invalidScheduledAt.toLocaleString('fa-IR')} تاریخ زمان‌بندی نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
                     </section>
