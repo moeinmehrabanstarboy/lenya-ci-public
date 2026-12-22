@@ -204,6 +204,7 @@ final class DataExportService
                 'cost_centers',
                 'financial_budgets',
                 'financial_exchange_rates',
+                'financial_bank_transactions',
                 'workspace_bundle',
             ]);
         }
@@ -284,6 +285,7 @@ final class DataExportService
             'financial_budgets' => ['is_active', 'currency', 'category_name'],
             'financial_exchange_rates' => ['base_currency', 'quote_currency', 'source'],
             'financial_cheques' => ['direction', 'currency'],
+            'financial_bank_transactions' => ['currency'],
             default => [],
         };
         $resourceFilters = [];
@@ -306,6 +308,11 @@ final class DataExportService
 
         if (isset($filters['direction']) && ! in_array($filters['direction'], ['incoming', 'outgoing'], true)) {
             throw ValidationException::withMessages(['direction' => 'جهت چک معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_bank_transactions'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['unmatched', 'matched', 'ignored'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت تطبیق تراکنش بانکی معتبر نیست.']);
         }
 
         if (array_key_exists('is_active', $filters)) {
