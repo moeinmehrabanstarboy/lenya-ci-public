@@ -535,7 +535,24 @@ export default function WorkspaceChequesPage() {
         )
             return;
 
+        const override = props.workingCalendar.overrides.find(
+            (item) => item.id === overrideId,
+        );
+        if (!override) return;
+
+        if (
+            !window.confirm(
+                translate(locale, 'cheques.calendar.confirm.disableOverride', {
+                    label: override.label,
+                    date: formatPersianDate(override.calendarDate),
+                }),
+            )
+        ) {
+            return;
+        }
+
         setDisablingCalendarOverrideId(overrideId);
+        setCalendarNotice('');
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -545,10 +562,15 @@ export default function WorkspaceChequesPage() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () =>
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.calendar.override.disable',
+                    );
                     setCalendarNotice(
                         translate(locale, 'cheques.calendar.disabledOverride'),
-                    ),
+                    );
+                },
                 onError: () =>
                     setCalendarNotice(
                         translate(locale, 'cheques.calendar.disableFailed'),
@@ -729,6 +751,28 @@ export default function WorkspaceChequesPage() {
             return;
         }
 
+        const transferType =
+            item.direction === 'outgoing'
+                ? 'endorsement'
+                : holder.data.transfer_type;
+        const transferTypeLabel = translate(
+            locale,
+            'cheques.holder.transferType.' + transferType,
+        );
+        if (
+            !window.confirm(
+                translate(locale, 'cheques.confirm.holderTransfer', {
+                    cheque: item.cheque_number,
+                    from: currentHolder,
+                    to: holder.data.to_holder_name.trim(),
+                    type: transferTypeLabel,
+                }),
+            )
+        ) {
+            return;
+        }
+
+        setSettlementNotice('');
         holder.transform((data) => ({
             ...data,
             transfer_type:
@@ -745,10 +789,24 @@ export default function WorkspaceChequesPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.holder.transfer',
+                    );
+                    setSettlementNotice(
+                        translate(locale, 'cheques.holder.transferred', {
+                            cheque: item.cheque_number,
+                        }),
+                    );
                     holder.reset();
                     holderValidation.clearErrors();
                 },
-                onError: () => focusInvalid(`cheque-holder-form-${item.id}`),
+                onError: () => {
+                    setSettlementNotice(
+                        translate(locale, 'cheques.holder.transferFailed'),
+                    );
+                    focusInvalid(`cheque-holder-form-${item.id}`);
+                },
             },
         );
     }
