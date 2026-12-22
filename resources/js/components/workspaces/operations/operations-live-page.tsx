@@ -3023,34 +3023,49 @@ export default function OperationsLivePage({
                         'برای واحد بسته‌بندی یا محلی، ضریب به تفکیک محصول ثبت می‌شود؛ مثلاً ۱ کارتن از همین کالا = ۲۴ عدد موجودی.',
                         <>
                             <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    send(
-                                        '/catalog/products/' +
-                                            val('conversion_product_id') +
-                                            '/unit-conversions',
-                                        {
-                                            from_unit_id: Number(
-                                                val('conversion_from_unit_id'),
-                                            ),
-                                            purpose: val(
-                                                'conversion_purpose',
-                                                'purchase',
-                                            ),
-                                            factor: val('conversion_factor'),
-                                        },
-                                        'post',
-                                        true,
-                                    );
-                                }}
+                                id="operations-unit-conversion-form"
+                                noValidate
+                                onSubmit={submitOperationsValidated(
+                                    'operations-unit-conversion-form',
+                                    [
+                                        'catalog.conversion.product_id',
+                                        'catalog.conversion.from_unit_id',
+                                        'catalog.conversion.purpose',
+                                        'catalog.conversion.factor',
+                                    ],
+                                    '/catalog/products/' +
+                                        val('conversion_product_id') +
+                                        '/unit-conversions',
+                                    () => ({
+                                        from_unit_id: Number(
+                                            val('conversion_from_unit_id'),
+                                        ),
+                                        purpose: val('conversion_purpose', 'purchase'),
+                                        factor: val('conversion_factor'),
+                                    }),
+                                )}
                                 className="grid gap-3 md:grid-cols-4"
                             >
                                 <SelectField
+                                    id="catalog-conversion-product"
                                     label="کالا"
                                     value={val('conversion_product_id')}
-                                    onChange={(v) =>
-                                        set('conversion_product_id', v)
+                                    onChange={(value) => {
+                                        set('conversion_product_id', value);
+                                        clearOperationFieldError(
+                                            'catalog.conversion.product_id',
+                                            'product_id',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.conversion.product_id',
+                                        )
                                     }
+                                    error={operationFieldError(
+                                        'catalog.conversion.product_id',
+                                        'product_id',
+                                    )}
                                     options={optionRows(
                                         products.filter(
                                             (product) =>
@@ -3061,53 +3076,84 @@ export default function OperationsLivePage({
                                     required
                                 />
                                 <SelectField
+                                    id="catalog-conversion-from-unit"
                                     label="واحد مبدأ"
                                     value={val('conversion_from_unit_id')}
-                                    onChange={(v) =>
-                                        set('conversion_from_unit_id', v)
+                                    onChange={(value) => {
+                                        set('conversion_from_unit_id', value);
+                                        clearOperationFieldError(
+                                            'catalog.conversion.from_unit_id',
+                                            'from_unit_id',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.conversion.from_unit_id',
+                                        )
                                     }
-                                    options={unitSelectOptions(
-                                        availableUnitOptions,
+                                    error={operationFieldError(
+                                        'catalog.conversion.from_unit_id',
+                                        'from_unit_id',
                                     )}
+                                    options={unitSelectOptions(availableUnitOptions)}
                                     required
                                 />
                                 <SelectField
+                                    id="catalog-conversion-purpose"
                                     label="کاربرد"
-                                    value={val(
-                                        'conversion_purpose',
-                                        'purchase',
-                                    )}
-                                    onChange={(v) =>
-                                        set('conversion_purpose', v)
+                                    value={val('conversion_purpose', 'purchase')}
+                                    onChange={(value) => {
+                                        set('conversion_purpose', value);
+                                        clearOperationFieldError(
+                                            'catalog.conversion.purpose',
+                                            'purpose',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.conversion.purpose',
+                                        )
                                     }
+                                    error={operationFieldError(
+                                        'catalog.conversion.purpose',
+                                        'purpose',
+                                    )}
                                     options={[
                                         { value: 'purchase', label: 'خرید' },
                                         { value: 'sales', label: 'فروش' },
                                         { value: 'consumption', label: 'مصرف' },
-                                        {
-                                            value: 'inventory',
-                                            label: 'گردش موجودی',
-                                        },
+                                        { value: 'inventory', label: 'گردش موجودی' },
                                         { value: 'all', label: 'همه فرایندها' },
                                     ]}
                                 />
                                 <Field
+                                    id="catalog-conversion-factor"
                                     label="تعداد واحد پایه در هر واحد مبدأ"
                                     type="number"
                                     min={0.0001}
                                     step="any"
                                     value={val('conversion_factor')}
-                                    onChange={(v) =>
-                                        set('conversion_factor', v)
+                                    onChange={(value) => {
+                                        set('conversion_factor', value);
+                                        clearOperationFieldError(
+                                            'catalog.conversion.factor',
+                                            'factor',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.conversion.factor',
+                                        )
                                     }
+                                    error={operationFieldError(
+                                        'catalog.conversion.factor',
+                                        'factor',
+                                    )}
                                     required
                                 />
                                 <Button
-                                    disabled={
-                                        !canManage ||
-                                        processing ||
-                                        !val('conversion_product_id')
-                                    }
+                                    type="submit"
+                                    disabled={!canManage || processing}
                                 >
                                     ذخیره ضریب
                                 </Button>
