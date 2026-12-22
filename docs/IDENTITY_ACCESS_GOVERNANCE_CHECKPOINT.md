@@ -503,3 +503,48 @@ Continue reviewing remaining interactive Tenant and billing service boundaries w
 
 Continue the remaining direct-service Tenant billing/account and platform-admin audit, then perform the consolidated final verification phase. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+---
+
+## Platform administrator account-state and announcement write hardening — 2026-12-22
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this checkpoint update: 4e051771bcd0c23129acfb9586da66c158fe66e9.
+- Latest observed development: c1478b378b9b276f72e0b46b0377fb523f61d3b9.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 200 commits ahead / 80 behind development, merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- EnsureGrowthPlatformAdmin now checks both the configured platform-admin allowlist and the persisted database state of the account. An allowlisted account with disabled_at set is denied even when the request's already-loaded User model is stale.
+- PlatformAnnouncementController::index revalidates the enabled account and current allowlist before returning platform announcement history.
+- PlatformAnnouncementController::store repeats the same check inside the write transaction and locks the actor's persisted User row before creating the announcement and inserting recipient rows. A concurrent account disablement after middleware authorization aborts publication.
+- Added GrowthAccessTest::test_disabled_allowlisted_admin_is_denied_using_persisted_account_state.
+- Added GrowthAccessTest::test_announcement_write_rechecks_admin_account_after_middleware_authorization. The test changes disabled_at after the allowlist middleware's database query succeeds, then verifies that the controller transaction denies the announcement and inserts no announcement row.
+- Updated docs/security/identity-route-permission-matrix.md with persisted account checks for the platform-admin middleware and write-time enforcement for announcement publishing.
+
+### Files changed in this slice
+
+- app/Http/Middleware/EnsureGrowthPlatformAdmin.php
+- app/Http/Controllers/Growth/PlatformAnnouncementController.php
+- tests/Feature/Growth/GrowthAccessTest.php
+- docs/security/identity-route-permission-matrix.md
+- This checkpoint.
+
+### Validation status
+
+- The two new Growth platform-admin regression tests were source-reviewed only; they have not been run.
+- No PHPUnit, SQLite/MySQL concurrency, formatter, static analysis, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Source review confirms the announcement write revalidates the actor within its transaction, not only in route middleware.
+- Main remains unchanged. Development continued advancing independently; no branch synchronization or integration was attempted.
+
+### Remaining work
+
+1. Continue reviewing remaining platform-admin write controllers and account-owned settings/report paths where authorization may otherwise depend on route middleware.
+2. Generate the actual php artisan route:list output in the local project and reconcile every registered route/middleware/controller/service against the matrix.
+3. Run targeted identity, settings, platform-admin and payment tests, full PHPUnit, SQLite/MySQL concurrency, PHP formatter/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks only at the consolidated final stage; record actual results and remediate confirmed failures.
+
+### Next exact action
+
+Continue auditing platform-admin write controllers for a missing persisted actor check at the transaction boundary. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
