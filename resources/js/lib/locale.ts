@@ -1217,6 +1217,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.097.description':
             'مدیریت کارمندان و دسترسی‌های همان شعبه',
         'workspace.item.098.description': 'پیگیری انتقال کالا میان شعب',
+        'projects.confirm.approveContractRevision': 'اصلاحیه شماره {revision} قرارداد تأیید شود؟ پس از تأیید، نسخه قرارداد مبنای عملیات بعدی خواهد بود.',
+        'projects.confirm.approveProgress': 'گزارش پیشرفت شماره {report} با محاسبه وزنی تأیید شود؟ این تأیید در سابقه پروژه ثبت می‌شود.',
+        'projects.confirm.rejectProgress': 'گزارش پیشرفت {report} برای اصلاح بازگردانده شود؟ دلیل ثبت‌شده: {reason}',
+        'projects.prompt.progressRejectionReason': 'دلیل بازگرداندن گزارش پیشرفت برای اصلاح را وارد کنید:',
+        'projects.validation.progressRejectionReason': 'دلیل باید حداقل ۵ نویسه داشته باشد.',
+        'projects.confirm.approveValuation': 'صورت‌وضعیت {valuation} تأیید و سند حسابداری آن در دفترکل مشترک ثبت شود؟ این عملیات اثر مالی دارد.',
+        'projects.confirm.approveStageWeights': 'وزن‌بندی مراحل پروژه «{project}» نهایی شود؟ پس از تصویب، محاسبات پیشرفت بر اساس همین وزن‌ها انجام می‌شوند.',
         'workspace.item.099.description': 'مرور عملکرد و وضعیت شعب',
         'workspace.item.100.description':
             'ورود به محیط مدیریت اجاره و دارایی‌های قابل اجاره',
@@ -3173,6 +3180,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Manage staff and access within the selected branch',
         'workspace.item.098.description':
             'Track inventory transfers between branches',
+        'projects.confirm.approveContractRevision': 'Approve contract revision {revision}? This revision will become the basis for subsequent project operations.',
+        'projects.confirm.approveProgress': 'Approve progress report {report} using weighted calculations? This approval will be recorded in the project history.',
+        'projects.confirm.rejectProgress': 'Return progress report {report} for correction? Recorded reason: {reason}',
+        'projects.prompt.progressRejectionReason': 'Enter the reason for returning this progress report for correction:',
+        'projects.validation.progressRejectionReason': 'The reason must contain at least 5 characters.',
+        'projects.confirm.approveValuation': 'Approve valuation {valuation} and post its accounting document to the shared ledger? This action has financial impact.',
+        'projects.confirm.approveStageWeights': 'Finalize stage weights for project “{project}”? Progress calculations will use these weights.',
         'workspace.item.099.description':
             'Review branch performance and status',
         'workspace.item.100.description':
@@ -4979,6 +4993,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.096.description': '工作区成员、邀请和角色',
         'workspace.item.097.description': '管理所选分支的员工和访问权限',
         'workspace.item.098.description': '跟踪分支机构之间的库存调拨',
+        'projects.confirm.approveContractRevision': '确认批准合同修订版本 {revision} 吗？批准后，该版本将作为后续项目操作的依据。',
+        'projects.confirm.approveProgress': '确认按加权计算批准进度报告 {report} 吗？此批准将记录在项目历史中。',
+        'projects.confirm.rejectProgress': '确认将进度报告 {report} 退回修改吗？记录的原因：{reason}',
+        'projects.prompt.progressRejectionReason': '请输入退回此进度报告以供修改的原因：',
+        'projects.validation.progressRejectionReason': '原因至少需要 5 个字符。',
+        'projects.confirm.approveValuation': '确认批准计量单 {valuation} 并将其会计凭证记入共享总账吗？此操作会产生财务影响。',
+        'projects.confirm.approveStageWeights': '确认最终确定项目“{project}”的阶段权重吗？进度计算将使用这些权重。',
         'workspace.item.099.description': '查看分支机构表现和状态',
         'workspace.item.100.description': '进入租赁管理工作区',
         'workspace.item.101.description': '管理可出租资产列表',
@@ -6937,6 +6958,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Gérer le personnel et les accès de la succursale sélectionnée',
         'workspace.item.098.description':
             'Suivre les transferts de stock entre succursales',
+        'projects.confirm.approveContractRevision': 'Approuver la révision du contrat {revision} ? Cette version servira de base aux opérations ultérieures du projet.',
+        'projects.confirm.approveProgress': 'Approuver le rapport d’avancement {report} avec le calcul pondéré ? Cette approbation sera enregistrée dans l’historique du projet.',
+        'projects.confirm.rejectProgress': 'Renvoyer le rapport d’avancement {report} pour correction ? Motif enregistré : {reason}',
+        'projects.prompt.progressRejectionReason': 'Indiquez le motif du renvoi du rapport d’avancement pour correction :',
+        'projects.validation.progressRejectionReason': 'Le motif doit contenir au moins 5 caractères.',
+        'projects.confirm.approveValuation': 'Approuver le décompte {valuation} et enregistrer sa pièce comptable dans le grand livre partagé ? Cette opération a un impact financier.',
+        'projects.confirm.approveStageWeights': 'Finaliser les pondérations des étapes du projet « {project} » ? Les calculs d’avancement utiliseront ces pondérations.',
         'workspace.item.099.description':
             'Consulter les performances et l’état des succursales',
         'workspace.item.100.description':
@@ -8977,6 +9005,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Управление сотрудниками и доступом выбранного филиала',
         'workspace.item.098.description':
             'Отслеживание перемещения запасов между филиалами',
+        'projects.confirm.approveContractRevision': 'Утвердить редакцию договора {revision}? После утверждения она станет основанием для дальнейших операций проекта.',
+        'projects.confirm.approveProgress': 'Утвердить отчёт о ходе работ {report} с учётом весовых коэффициентов? Утверждение будет записано в историю проекта.',
+        'projects.confirm.rejectProgress': 'Вернуть отчёт о ходе работ {report} на доработку? Указанная причина: {reason}',
+        'projects.prompt.progressRejectionReason': 'Укажите причину возврата отчёта о ходе работ на доработку:',
+        'projects.validation.progressRejectionReason': 'Причина должна содержать не менее 5 символов.',
+        'projects.confirm.approveValuation': 'Утвердить акт выполненных работ {valuation} и записать бухгалтерский документ в общую главную книгу? Это повлияет на финансовый учёт.',
+        'projects.confirm.approveStageWeights': 'Утвердить веса этапов проекта «{project}»? Расчёт выполнения будет использовать эти веса.',
         'workspace.item.099.description': 'Анализ работы и состояния филиалов',
         'workspace.item.100.description':
             'Переход в рабочую среду управления арендой',
