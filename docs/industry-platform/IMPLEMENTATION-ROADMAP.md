@@ -413,3 +413,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Create and edit validation runs under the existing Workspace write lock; updates exclude the current record from their duplicate query.
 - Other branches and the alternate record type remain independent namespaces.
 - Added regression assertions for mixed-case duplicate creates and edits and for same lot reference reuse in another branch. Tests are authored but remain unexecuted.
+
+
+## Delivered increment — Food Retail batch quality and output gates
+
+- Food-batch creation applies the configured `require_expiry_date` and minimum remaining shelf-life policy to `best_before`, relative to `production_date` when present.
+- Transition to `produced` now requires an explicit actual-output quantity. Transition to `released` rechecks minimum remaining shelf life against the current date and requires the configured quality-check reference.
+- Added regression source for missing/short best-before date, missing actual quantity, missing release quality reference and the successful production/quality/release path. Tests remain deferred to the final run.
