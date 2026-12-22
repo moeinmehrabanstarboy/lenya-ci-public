@@ -56,6 +56,8 @@ type Overview = {
             latest_paid_at: string | null;
             latest_created_at: string | null;
         }>;
+        unprocessed_webhook_events_older_than_15m: number;
+        unprocessed_webhook_events_by_provider: Array<{ provider: string; event_count: number }>;
     };
     storage: {
         total_used_bytes: number;
@@ -367,6 +369,17 @@ export default function PlatformAdminDashboard({
                             detail="براساس آخرین تغییر وضعیت سند پرداخت"
                             icon={<Activity aria-hidden="true" />}
                             tone="slate"
+                        />
+                        <MetricCard
+                            label="Webhook پرداخت معطل"
+                            value={overview.payments.unprocessed_webhook_events_older_than_15m}
+                            detail={
+                                overview.payments.unprocessed_webhook_events_by_provider
+                                    .map((item) => item.provider.toUpperCase() + ': ' + number(item.event_count))
+                                    .join(' · ') || 'هیچ رخداد پردازش‌نشده‌ای ثبت نشده است'
+                            }
+                            icon={<Activity aria-hidden="true" />}
+                            tone="amber"
                         />
                         <MetricCard
                             label="بازپرداخت نیازمند بررسی"
