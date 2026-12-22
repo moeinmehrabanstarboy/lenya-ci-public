@@ -4,6 +4,7 @@ namespace App\Services\Operations;
 
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Support\Financial\CurrencyPolicy;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -21,6 +22,7 @@ class StoreCatalogExtensionService
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
+        private readonly CurrencyPolicy $currencyPolicy,
     ) {}
 
     /**
@@ -2327,6 +2329,18 @@ class StoreCatalogExtensionService
             if ($list->branch_id !== null) {
                 $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $list->branch_id, $actor);
             }
+
+            $currencyPrecision = $this->currencyPolicy->precision((string) $list->currency);
+            $normalizedPrice = $this->currencyPolicy->normalize($price, $currencyPrecision);
+            if (Decimal::compare($price, $normalizedPrice) !== 0) {
+                throw ValidationException::withMessages([
+                    'unit_price' => 'دقت قیمت با ارز فهرست سازگار نیست؛ برای '
+                        .strtoupper((string) $list->currency)
+                        .' حداکثر '.$currencyPrecision.' رقم اعشار مجاز است.',
+                ]);
+            }
+            $price = $normalizedPrice;
+
             $product = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $productId)->where('status', 'active')->lockForUpdate()->first();
@@ -2336,6 +2350,10 @@ class StoreCatalogExtensionService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('price_list_id', $priceListId)->where('product_id', $productId)->lockForUpdate()->first();
             $previousUnitPrice = $existing === null ? null : (string) $existing->unit_price;
+
+            if ($existing !== null && Decimal::compare($previousUnitPrice, $price) === 0) {
+                return;
+            }
 
             if ($existing) {
                 DB::table('operations_price_list_items')
