@@ -2338,60 +2338,85 @@ export default function OperationsLivePage({
                                       'ویرایش طرف تجاری',
                                       'تغییرات با کنترل نسخه و کلید جلوگیری از ثبت تکراری در سرور ذخیره می‌شوند.',
                                       <form
-                                          onSubmit={(event) => {
-                                              event.preventDefault();
-                                              send(
-                                                  `/parties/${editingPartyId}`,
-                                                  {
-                                                      name: val(
-                                                          'edit_party_name',
-                                                      ),
-                                                      type: val(
-                                                          'edit_party_type',
-                                                      ),
-                                                      phone: val(
-                                                          'edit_party_phone',
-                                                      ),
-                                                      email: val(
-                                                          'edit_party_email',
-                                                      ),
-                                                      expected_revision: Number(
-                                                          val(
-                                                              'edit_party_revision',
-                                                          ),
-                                                      ),
-                                                      idempotency_key: val(
-                                                          'edit_party_idempotency_key',
-                                                      ),
-                                                  },
-                                                  'patch',
-                                                  false,
-                                                  () => {
-                                                      setEditingPartyId(null);
-                                                      setValues({});
-                                                  },
-                                              );
-                                          }}
+                                          id="operations-party-edit-form"
+                                          noValidate
+                                          onSubmit={submitOperationsValidated(
+                                              'operations-party-edit-form',
+                                              [
+                                                  'party.edit.name',
+                                                  'party.edit.type',
+                                                  'party.edit.phone',
+                                                  'party.edit.email',
+                                                  'party.edit.expected_revision',
+                                                  'party.edit.idempotency_key',
+                                              ],
+                                              `/parties/${editingPartyId}`,
+                                              () => ({
+                                                  name: val('edit_party_name'),
+                                                  type: val('edit_party_type'),
+                                                  phone: val('edit_party_phone'),
+                                                  email: val('edit_party_email'),
+                                                  expected_revision: Number(
+                                                      val('edit_party_revision'),
+                                                  ),
+                                                  idempotency_key: val(
+                                                      'edit_party_idempotency_key',
+                                                  ),
+                                              }),
+                                              'patch',
+                                              false,
+                                              () => {
+                                                  setEditingPartyId(null);
+                                                  setValues({});
+                                              },
+                                          )}
                                           className="grid gap-3 md:grid-cols-3"
                                       >
                                           <Field
+                                              id="party-edit-name"
                                               label="نام"
                                               value={val('edit_party_name')}
-                                              onChange={(value) =>
-                                                  set('edit_party_name', value)
+                                              onChange={(value) => {
+                                                  set('edit_party_name', value);
+                                                  clearOperationFieldError(
+                                                      'party.edit.name',
+                                                      'name',
+                                                  );
+                                              }}
+                                              onBlur={() =>
+                                                  operationsValidation.validateField(
+                                                      'party.edit.name',
+                                                  )
                                               }
+                                              error={operationFieldError(
+                                                  'party.edit.name',
+                                                  'name',
+                                              )}
                                               required
                                           />
-
                                           <SelectField
+                                              id="party-edit-type"
                                               label="نوع"
                                               value={val(
                                                   'edit_party_type',
                                                   defaultPartyType,
                                               )}
-                                              onChange={(value) =>
-                                                  set('edit_party_type', value)
+                                              onChange={(value) => {
+                                                  set('edit_party_type', value);
+                                                  clearOperationFieldError(
+                                                      'party.edit.type',
+                                                      'type',
+                                                  );
+                                              }}
+                                              onBlur={() =>
+                                                  operationsValidation.validateField(
+                                                      'party.edit.type',
+                                                  )
                                               }
+                                              error={operationFieldError(
+                                                  'party.edit.type',
+                                                  'type',
+                                              )}
                                               options={[
                                                   {
                                                       value: 'customer',
@@ -2408,19 +2433,47 @@ export default function OperationsLivePage({
                                               ]}
                                           />
                                           <Field
+                                              id="party-edit-phone"
                                               label="تلفن"
                                               value={val('edit_party_phone')}
-                                              onChange={(value) =>
-                                                  set('edit_party_phone', value)
+                                              onChange={(value) => {
+                                                  set('edit_party_phone', value);
+                                                  clearOperationFieldError(
+                                                      'party.edit.phone',
+                                                      'phone',
+                                                  );
+                                              }}
+                                              onBlur={() =>
+                                                  operationsValidation.validateField(
+                                                      'party.edit.phone',
+                                                  )
                                               }
+                                              error={operationFieldError(
+                                                  'party.edit.phone',
+                                                  'phone',
+                                              )}
                                           />
                                           <Field
+                                              id="party-edit-email"
                                               label="ایمیل"
                                               type="email"
                                               value={val('edit_party_email')}
-                                              onChange={(value) =>
-                                                  set('edit_party_email', value)
+                                              onChange={(value) => {
+                                                  set('edit_party_email', value);
+                                                  clearOperationFieldError(
+                                                      'party.edit.email',
+                                                      'email',
+                                                  );
+                                              }}
+                                              onBlur={() =>
+                                                  operationsValidation.validateField(
+                                                      'party.edit.email',
+                                                  )
                                               }
+                                              error={operationFieldError(
+                                                  'party.edit.email',
+                                                  'email',
+                                              )}
                                           />
                                           <div className="flex flex-wrap items-end gap-2">
                                               <Button
@@ -2438,6 +2491,8 @@ export default function OperationsLivePage({
                                                   onClick={() => {
                                                       setEditingPartyId(null);
                                                       setValues({});
+                                                      setOperationServerErrors({});
+                                                      operationsValidation.clearErrors();
                                                   }}
                                               >
                                                   انصراف
