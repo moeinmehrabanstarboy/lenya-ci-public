@@ -3146,3 +3146,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Commits: `d715a3a7036e34b372ad740a220dafb387448fa6`, `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`.
 - No tests/format/static/frontend/DB/security/browser/WAMP checks were run; final validation remains deferred.
 - `development` and `main` remain untouched; no merge/rebase/PR merge.
+
+
+## Industry Pack — Distribution report data minimization — 2026-12-21
+
+- Still working only on `feature/lenya-industry-pack-platform`.
+- Fixed generic CSV export to honor the service's permission-filtered record schema after applying the central export allowlist, preventing Store order references from reappearing for roles without `store.view`.
+- Reduced Distribution dashboard/report queries from full details JSON to the minimum operational projection. Workflow-only roles receive only route name, stop count, stop references/sequences; order manifests are selected only for Store-authorized roles. Driver/customer fields are no longer selected for this report.
+- Added regression assertions for private order/customer/driver data in the serialized workflow report and actual generic CSV response. These tests are authored, not executed.
+- Implementation: `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `f7b7d0674f89c802e65f24352b817fd0bee2e0d1`, `e2e97a38c0531571f9ea938d082cc66edb217a66`; tests: `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
+- No tests/format/static/frontend/DB/security/browser/WAMP checks were run. `development` and `main` remain untouched; no merge/rebase/PR merge.
