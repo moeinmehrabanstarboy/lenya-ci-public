@@ -8,6 +8,8 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,7 @@ class VandarSubscriptionBillingService
 
     public function __construct(
         private readonly VandarDirectDebitService $directDebit,
+        private readonly CurrentTenant $currentTenant,
     ) {}
 
     public function beginAuthorization(
@@ -49,6 +52,10 @@ class VandarSubscriptionBillingService
             ]);
         }
 
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('The active Tenant context does not match the subscription owner.');
+        }
+
         $payment = DB::transaction(function () use (
             $tenant,
             $plan,
@@ -58,7 +65,29 @@ class VandarSubscriptionBillingService
             $ipHash,
             $userAgentHash,
         ): Payment {
-            Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
+            // Keep account and Tenant ownership stable before recording payment
+            // consent. This protects direct service calls as well as the route.
+            $account = DB::table('users')
+                ->where('id', $user->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'disabled_at']);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $user->getKey())
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+
+            if ($account === null || $account->disabled_at !== null || ! $tenantMembership) {
+                throw new AuthorizationException('An enabled active Tenant owner is required to authorize direct debit.');
+            }
+
+            Tenant::query()
+                ->whereKey($tenant->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $hasPendingAuthorization = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
