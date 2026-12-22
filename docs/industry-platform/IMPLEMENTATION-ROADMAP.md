@@ -446,3 +446,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The service cursor selects only status, event date, guest count and food-safety-check reference. It does not fetch service location, customer/contact identity, menu details, full JSON payloads or financial fields.
 - Added a Persian branch-scoped report panel and Feature regression source for date windows, planned guests, branch exclusion and corrupt historic values. Tests remain authored and unexecuted pending final validation.
 - No food preparation, procurement, stock, sales or financial side effect is introduced by reporting.
+
+
+## Delivered increment — HVAC Service visit and warranty analytics
+
+- Added branch-scoped HVAC metrics for total service orders, overdue scheduled-stage visits, upcoming visits within seven days, missing scheduled timestamps, invalid legacy timestamps and missing warranty references.
+- Received requests are not treated as overdue or missing scheduled visits until they enter the scheduled/later lifecycle. Completed/cancelled orders are excluded from overdue/upcoming metrics.
+- The report cursor selects only status, scheduled timestamp and warranty-reference JSON path. Serial numbers, equipment IDs, site locations, technician names, service descriptions, customer identity and financial fields are not read.
+- Added a Persian report panel and Feature regression source for deadline windows, missing schedule, warranty completeness, other-branch exclusion and privacy of serial/location fields. Tests remain authored and unexecuted.
+- No hardware control, equipment configuration, installation instructions or service execution is introduced.
