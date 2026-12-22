@@ -51,6 +51,170 @@ class OperationsConcurrencyTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_concurrent_sale_posting_depletes_inventory_and_posts_cost_once(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, , , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-sale-opening-stock',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-sale-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+
+        $logs = $this->runWorkers(
+            'sale-post',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['order_id' => $saleId],
+                ['order_id' => $saleId],
+            ],
+        );
+
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))),
+            'Exactly one concurrent sale posting must succeed:'.implode('---', $logs),
+        );
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))),
+            'The losing sale posting must observe the already-posted order:'.implode('---', $logs),
+        );
+
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $saleId,
+            'status' => 'posted',
+        ]);
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale')
+            ->where('reference_type', 'sale_order')
+            ->where('reference_id', $saleId)
+            ->count());
+        $this->assertSame(1, DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'sale_cogs')
+            ->where('source_id', $saleId)
+            ->count());
+        $this->assertSame('3.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity'));
+    }
+
+    public function test_concurrent_purchase_receipt_does_not_duplicate_receipt_stock_or_payable(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, , , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent receipt supplier',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-purchase-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $receiptPayload = [
+            'idempotency_key' => 'concurrent-purchase-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ];
+
+        $logs = $this->runWorkers(
+            'purchase-receipt',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['order_id' => $purchaseOrderId, 'receipt' => $receiptPayload],
+                ['order_id' => $purchaseOrderId, 'receipt' => $receiptPayload],
+            ],
+        );
+
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))),
+            'Exactly one concurrent receipt must succeed:'.implode('---', $logs),
+        );
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))),
+            'The losing receipt must observe the completed order:'.implode('---', $logs),
+        );
+
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $purchaseOrderId,
+            'status' => 'received',
+        ]);
+        $this->assertSame(1, DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->count());
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertSame(1, DB::table('operations_purchase_receipt_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receipt_id', $receiptId)
+            ->count());
+        $this->assertSame(1, DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $receiptId)
+            ->count());
+        $this->assertSame('2.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity'));
+    }
+
     public function test_concurrent_inventory_adjustments_preserve_both_stock_movements(): void
     {
         [$owner, $tenant, $workspace, $branch, $productId, $warehouseId] = $this->createScenario();
