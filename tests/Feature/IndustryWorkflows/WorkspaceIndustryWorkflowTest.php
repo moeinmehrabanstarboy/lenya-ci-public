@@ -3481,16 +3481,51 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.member_reference', $exception->errors());
         }
 
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه ورزشی دوم',
+            'code' => 'SPORT-ATTENDANCE-BR02',
+        ]);
+        $otherBranchBooking = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو شعبه دوم',
+            'idempotency_key' => 'industry.sports-attendance.other-branch-booking.0001',
+            'details' => [
+                'facility_name' => 'سالن شعبه دوم',
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 60,
+                'booking_reference' => 'SPORT-ATTENDANCE-OTHER-BRANCH-BOOKING',
+                'attendance_reference' => 'SPORT-ATTENDANCE-OTHER-BRANCH-SESSION',
+            ],
+        ]);
+        $otherBranchConfirmed = $service->transition(
+            $workspace,
+            $otherBranch,
+            $otherBranchBooking,
+            $owner,
+            'confirmed',
+            1,
+            'industry.sports-attendance.other-branch-confirmed.0001',
+        );
+        $service->transition(
+            $workspace,
+            $otherBranch,
+            $otherBranchConfirmed,
+            $owner,
+            'checked_in',
+            2,
+            'industry.sports-attendance.other-branch-checked-in.0001',
+        );
+
         try {
             $service->create($workspace, $branch, $owner, [
                 ...$attendanceData,
-                'idempotency_key' => 'industry.sports-attendance.entry-wrong-booking.0001',
+                'idempotency_key' => 'industry.sports-attendance.entry-other-branch-booking.0001',
                 'details' => [
                     ...$attendanceData['details'],
-                    'booking_reference' => 'SPORT-ATTENDANCE-UNKNOWN-BOOKING',
+                    'booking_reference' => 'SPORT-ATTENDANCE-OTHER-BRANCH-BOOKING',
                 ],
             ]);
-            $this->fail('An attendance entry must reference a booking in the same branch.');
+            $this->fail('An attendance entry must not link to a booking from another branch.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.booking_reference', $exception->errors());
         }
