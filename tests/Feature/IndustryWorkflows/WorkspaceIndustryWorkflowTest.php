@@ -7974,6 +7974,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'require_warranty_reference_before_triage' => true,
             'require_inspection_summary_before_service' => true,
             'require_resolution_type_before_ready' => true,
+            'require_rma_reference_and_supplier_before_replacement' => true,
+        ]);
+
+        $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AFTER-SALES-POLICY-RMA-001',
+            'name' => 'مرکز خدمات مجاز برای تعویض',
+            'type' => 'supplier',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
@@ -8039,11 +8054,45 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $withResolution = $service->updateDetails(
             $workspace, $branch, $inService, $owner,
-            ['resolution_type' => 'repair'],
+            ['resolution_type' => 'replacement'],
             5, 'industry-workflow.after-sales-settings.resolution.0001',
         );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withResolution, $owner, 'ready', 6,
+                'industry-workflow.after-sales-settings.missing-rma-reference.0001',
+            );
+            $this->fail('A configured external RMA reference must block replacement readiness.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.rma_reference', $exception->errors());
+        }
+
+        $withRmaReference = $service->updateDetails(
+            $workspace, $branch, $withResolution, $owner,
+            ['rma_reference' => 'RMA-REPLACEMENT-2026-001'],
+            6, 'industry-workflow.after-sales-settings.rma-reference.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withRmaReference, $owner, 'ready', 7,
+                'industry-workflow.after-sales-settings.missing-rma-supplier.0001',
+            );
+            $this->fail('A canonical active RMA provider link must block replacement readiness.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.rma_supplier_code', $exception->errors());
+        }
+
+        $withRmaSupplier = $service->updateDetails(
+            $workspace, $branch, $withRmaReference, $owner,
+            ['rma_supplier_code' => 'AFTER-SALES-POLICY-RMA-001'],
+            7, 'industry-workflow.after-sales-settings.rma-supplier.0001',
+        );
+        $this->assertSame($rmaSupplierId, (int) $withRmaSupplier->linked_supplier_party_id);
+
         $ready = $service->transition(
-            $workspace, $branch, $withResolution, $owner, 'ready', 6,
+            $workspace, $branch, $withRmaSupplier, $owner, 'ready', 8,
             'industry-workflow.after-sales-settings.ready.0001',
         );
 

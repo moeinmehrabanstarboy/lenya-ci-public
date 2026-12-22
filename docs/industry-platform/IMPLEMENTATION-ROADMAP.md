@@ -599,3 +599,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The card identifies a reference-only service center/RMA relationship. It does not submit a request to an external provider, verify purchase or warranty, authorize repair, reserve/consume parts, or create inventory, payment or ledger entries. Generic report export excludes both RMA fields.
 - Extended the existing After-sales Feature regression method with a same-Workspace active supplier fixture, RMA reference, supplier link, redaction, safe hidden-link preservation and denied unlink assertions. Feature source count remains 77. Tests remain unexecuted pending final validation.
 - Trusted Industry Pack version advanced from `1.26.22` to `1.26.23`; 22 settings schemas retained.
+
+
+## After-sales — optional RMA evidence gate for replacement readiness — 2026-12-22
+
+- Added `require_rma_reference_and_supplier_before_replacement` to the server-owned `after_sales.operations` settings schema, with a backward-compatible default of `false`.
+- When enabled, a support case whose `resolution_type` is `replacement` cannot move to `ready` unless it has an external `rma_reference` and `rma_supplier_code` matching an active canonical Operations supplier/both party linked to that same case in the same Workspace.
+- The policy is enforced in the service transition boundary, not just UI. The linked provider is re-read under lock and must still be active and match the supplied code. Missing RMA reference and missing/inactive/mismatched provider produce field-level validation errors.
+- The setting does not submit an RMA request, establish warranty or purchase proof, approve the provider's decision, or reserve/consume replacement parts. Existing installations retain the disabled default; other support-case resolutions are unaffected.
+- Added regression source to the existing After-sales settings Feature method for the two missing-evidence cases and successful completion with a valid active provider. Added a unit default assertion. Tests remain unexecuted pending final consolidated validation.
+- Trusted Industry Pack version advanced from `1.26.23` to `1.26.24`; 22 bounded settings schemas remain.

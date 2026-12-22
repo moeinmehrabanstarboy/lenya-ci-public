@@ -145,3 +145,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Support cases may capture an externally issued RMA reference and optionally link to an active canonical Operations supplier/service center using `rma_supplier_code`.
 - The relationship reuses the existing Workspace-scoped supplier identity and is hidden with the `operations.view` permission. Generic reports do not export either RMA field or the linked party identity.
 - This is reference capture only: no external provider request, warranty validation/approval, customer purchase proof, parts reservation/consumption, inventory movement, payment or journal entry occurs. Actual provider RMA/SLA and warranty APIs remain out of scope until supported contracts are available.
+
+
+## After-sales replacement readiness policy — 2026-12-22
+
+- `after_sales.operations` now supports optional `require_rma_reference_and_supplier_before_replacement` (default `false`). When enabled, a replacement support case cannot enter `ready` without an external RMA reference and a matching active canonical Operations supplier/both party link in the same Workspace.
+- The transition service revalidates the linked provider's active status and identity; the policy does not submit external requests, verify warranty, or create parts/inventory/financial postings.
+- Existing Workspace settings remain backward-compatible. Feature regression source now checks missing RMA reference, missing provider and valid completion; unit regression checks the safe default. No tests have been executed.

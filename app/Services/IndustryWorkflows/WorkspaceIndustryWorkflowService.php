@@ -5393,6 +5393,42 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if (
+            $item->domain_key === 'after_sales'
+            && $item->record_type === 'support_case'
+            && $toStatus === 'ready'
+            && ($settings['require_rma_reference_and_supplier_before_replacement'] ?? false) === true
+            && ($details['resolution_type'] ?? null) === 'replacement'
+        ) {
+            if (trim((string) ($details['rma_reference'] ?? '')) === '') {
+                throw ValidationException::withMessages([
+                    'details.rma_reference' => 'طبق سیاست خدمات پس از فروش این فضای کاری، مرجع RMA پیش از آماده‌تحویل تعویض الزامی است.',
+                ]);
+            }
+
+            $rmaSupplierCode = trim((string) ($details['rma_supplier_code'] ?? ''));
+            $linkedRmaSupplier = $item->linked_supplier_party_id === null
+                ? null
+                : DB::table('operations_parties')
+                    ->where('tenant_id', (int) $item->tenant_id)
+                    ->where('workspace_id', (int) $item->workspace_id)
+                    ->where('id', (int) $item->linked_supplier_party_id)
+                    ->whereIn('type', ['supplier', 'both'])
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first(['id', 'code']);
+
+            if (
+                $rmaSupplierCode === ''
+                || ! $linkedRmaSupplier
+                || Str::lower(trim((string) $linkedRmaSupplier->code)) !== Str::lower($rmaSupplierCode)
+            ) {
+                throw ValidationException::withMessages([
+                    'details.rma_supplier_code' => 'طبق سیاست خدمات پس از فروش این فضای کاری، مرکز خدمات فعال و متصل از فهرست Operations پیش از آماده‌تحویل تعویض الزامی است.',
+                ]);
+            }
+        }
+
         if ($item->domain_key === 'car_wash' && $item->record_type === 'service_order') {
             if (
                 $toStatus === 'assigned'

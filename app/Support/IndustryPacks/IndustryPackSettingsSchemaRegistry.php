@@ -423,6 +423,11 @@ final class IndustryPackSettingsSchemaRegistry
                     'label' => 'الزام ثبت نوع نتیجه پیش از آماده تحویل',
                     'default' => false,
                 ],
+                'require_rma_reference_and_supplier_before_replacement' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام مرجع RMA و مرکز خدمات پیش از آماده‌تحویل تعویض',
+                    'default' => false,
+                ],
             ],
         ],
         'stone_processing.operations' => [

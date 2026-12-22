@@ -709,6 +709,7 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_warranty_reference_before_triage']);
         $this->assertFalse($defaults['require_inspection_summary_before_service']);
         $this->assertFalse($defaults['require_resolution_type_before_ready']);
+        $this->assertFalse($defaults['require_rma_reference_and_supplier_before_replacement']);
     }
 
 
