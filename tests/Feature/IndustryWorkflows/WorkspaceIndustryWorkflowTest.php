@@ -1332,6 +1332,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $workflowReport = $service->reportData($workspace, $branch, $owner);
         $this->assertSame(1, $workflowReport['summary']['total']);
         $this->assertArrayNotHasKey('linkedOrderReferences', $workflowReport['summary']);
+        $workflowReportJson = json_encode($workflowReport, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('ORDER-STORE-PERMISSION-001', $workflowReportJson);
+        $this->assertStringNotContainsString('CUSTOMER-STORE-PERMISSION-VALID', $workflowReportJson);
 
         try {
             $service->create($workspace, $branch, $owner, [
