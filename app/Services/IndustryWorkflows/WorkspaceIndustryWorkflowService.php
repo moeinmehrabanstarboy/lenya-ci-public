@@ -1324,10 +1324,14 @@ final class WorkspaceIndustryWorkflowService
             }
 
             ksort($batchTotalsByUnit, SORT_NATURAL);
+            $validBatchTotals = array_filter(
+                $batchTotalsByUnit,
+                static fn (array $totals): bool => $totals['records'] > 0,
+            );
 
             $foodRetailAnalytics = [
                 'lotExpiry' => $lotExpiry,
-                'batchTotals' => array_values($batchTotalsByUnit),
+                'batchTotals' => array_values($validBatchTotals),
                 'invalidBatchCount' => $invalidBatchCount,
             ];
         }
