@@ -212,6 +212,34 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        $linkedSuppliersById = [];
+        if ($canViewOperations) {
+            $linkedSupplierPartyIds = $items
+                ->pluck('linked_supplier_party_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($linkedSupplierPartyIds !== []) {
+                $linkedSuppliersById = DB::table('operations_parties')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereIn('id', $linkedSupplierPartyIds)
+                    ->whereIn('type', ['supplier', 'both'])
+                    ->get(['id', 'code', 'name', 'status'])
+                    ->keyBy('id')
+                    ->map(static fn ($supplier): array => [
+                        'id' => (int) $supplier->id,
+                        'code' => (string) ($supplier->code ?? ''),
+                        'name' => (string) $supplier->name,
+                        'status' => (string) $supplier->status,
+                    ])
+                    ->all();
+            }
+        }
+
         $statusCounts = (clone $baseQuery)
             ->select('status')
             ->selectRaw('COUNT(*) AS total')
@@ -511,6 +539,7 @@ final class WorkspaceIndustryWorkflowService
             $sportsAttendanceSummaryLimited,
             $canViewOperations,
             $linkedProductsById,
+            $linkedSuppliersById,
         ): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
@@ -522,7 +551,7 @@ final class WorkspaceIndustryWorkflowService
             foreach ($details as $key => $value) {
                 if (
                     (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true))
-                    || (! $canViewOperations && $key === 'store_sku')
+                    || (! $canViewOperations && in_array($key, ['store_sku', 'supplier_code'], true))
                 ) {
                     continue;
                 }
@@ -547,7 +576,7 @@ final class WorkspaceIndustryWorkflowService
                 }
             }
             if (! $canViewOperations) {
-                unset($editableDetails['store_sku']);
+                unset($editableDetails['store_sku'], $editableDetails['supplier_code']);
             }
 
             return [
@@ -570,6 +599,9 @@ final class WorkspaceIndustryWorkflowService
                 'editableDetails' => $editableDetails,
                 'linkedProduct' => $canViewOperations && $item->linked_product_id !== null
                     ? ($linkedProductsById[(int) $item->linked_product_id] ?? null)
+                    : null,
+                'linkedSupplier' => $canViewOperations && $item->linked_supplier_party_id !== null
+                    ? ($linkedSuppliersById[(int) $item->linked_supplier_party_id] ?? null)
                     : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
                     && $canViewStoreOrders
@@ -666,7 +698,7 @@ final class WorkspaceIndustryWorkflowService
                                     && $fieldKey === 'order_references') {
                                     return null;
                                 }
-                                if (! $canViewOperations && $fieldKey === 'store_sku') {
+                                if (! $canViewOperations && in_array($fieldKey, ['store_sku', 'supplier_code'], true)) {
                                     return null;
                                 }
 
