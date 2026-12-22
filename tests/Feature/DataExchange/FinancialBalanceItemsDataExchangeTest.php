@@ -78,12 +78,14 @@ final class FinancialBalanceItemsDataExchangeTest extends TestCase
         $journal = DB::table('ledger_entries')->where('id', $balance->journal_entry_id)->first();
         $this->assertNotNull($journal);
         $this->assertSame('journal', $journal->type);
-        $this->assertSame('balance_item', DB::table('audit_events')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('event_key', 'financial.balance_item.created')
-            ->where('subject_id', $balanceId)
-            ->value('metadata->source_type') ?? 'balance_item');
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.balance_item.created',
+            'subject_type' => 'financial_balance_item',
+            'subject_id' => $balanceId,
+            'actor_user_id' => $owner->getKey(),
+        ]);
 
         $lines = DB::table('ledger_lines')
             ->where('tenant_id', $tenant->getKey())
