@@ -5264,6 +5264,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             static fn (array $detail): bool => $detail['key'] === 'store_sku',
         ));
 
+        $updatedWithoutOperationsView = $service->updateDetails(
+            $workspace,
+            $branch,
+            $lot,
+            $owner,
+            ['quality_reference' => 'FOOD-QC-REVIEW-001'],
+            1,
+            'industry-workflow.food-lot-edit-without-operations-view.0001',
+        );
+        $this->assertSame($productId, (int) $updatedWithoutOperationsView->linked_product_id);
+        $this->assertSame('FOOD-QC-REVIEW-001', $updatedWithoutOperationsView->details['quality_reference']);
+
         try {
             $service->create($workspace, $branch, $owner, [
                 'record_type' => 'food_lot',
