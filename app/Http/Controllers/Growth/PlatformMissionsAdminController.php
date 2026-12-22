@@ -13,6 +13,7 @@ use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,7 +93,7 @@ final class PlatformMissionsAdminController extends Controller
         ]);
     }
 
-    public function storeMission(Request $request): RedirectResponse
+    public function storeMission(Request $request, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
@@ -138,23 +139,27 @@ final class PlatformMissionsAdminController extends Controller
         $requirements = $this->buildMissionRequirements($data);
         unset($data['instructions'], $data['evidence_title'], $data['evidence_hint'], $data['evidence_types']);
 
-        $mission = PlatformMission::query()->create([
-            ...$data,
-            'requirements' => $requirements,
-            'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
-            'target_user_ids' => $data['target_user_ids'] ?? null,
-            'per_user_limit' => (int) ($data['per_user_limit'] ?? ($data['recurrence'] === 'once' ? 1 : 0)),
-            'published_at' => $data['status'] === 'active' ? now() : null,
-            'created_by' => $request->user()->getKey(),
-            'updated_by' => $request->user()->getKey(),
-        ]);
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $data, $requirements, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $mission = PlatformMission::query()->create([
+                ...$data,
+                'requirements' => $requirements,
+                'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
+                'target_user_ids' => $data['target_user_ids'] ?? null,
+                'per_user_limit' => (int) ($data['per_user_limit'] ?? ($data['recurrence'] === 'once' ? 1 : 0)),
+                'published_at' => $data['status'] === 'active' ? now() : null,
+                'created_by' => $actor->getKey(),
+                'updated_by' => $actor->getKey(),
+            ]);
 
-        $this->audit($request, 'mission.created', $mission, ['status' => $mission->status]);
+            $this->audit($request, 'mission.created', $mission, ['status' => $mission->status]);
+        }, 3);
 
         return back()->with('success', 'مأموریت ایجاد شد.');
     }
 
-    public function updateMission(Request $request, PlatformMission $mission): RedirectResponse
+    public function updateMission(Request $request, PlatformMission $mission, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
@@ -180,46 +185,68 @@ final class PlatformMissionsAdminController extends Controller
             'target_user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
 
-        if ($mission->mission_type === 'event' && $data['recurrence'] !== 'once') {
-            return back()->withErrors(['recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.']);
-        }
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $mission, $data, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $lockedMission = PlatformMission::query()->lockForUpdate()->findOrFail($mission->getKey());
 
-        $requirements = $this->buildMissionRequirements($data, $mission->requirements ?? []);
-        unset($data['instructions'], $data['evidence_title'], $data['evidence_hint'], $data['evidence_types']);
-        $targetUserIds = array_key_exists('target_user_ids', $data) ? $data['target_user_ids'] : $mission->target_user_ids;
-        $mission->fill([...$data, 'requirements' => $requirements, 'target_user_ids' => $targetUserIds, 'updated_by' => $request->user()->getKey()]);
-        $mission->save();
-        $this->audit($request, 'mission.updated', $mission);
+            if ($lockedMission->mission_type === 'event' && $data['recurrence'] !== 'once') {
+                throw ValidationException::withMessages([
+                    'recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.',
+                ]);
+            }
+
+            $requirements = $this->buildMissionRequirements($data, $lockedMission->requirements ?? []);
+            unset($data['instructions'], $data['evidence_title'], $data['evidence_hint'], $data['evidence_types']);
+            $targetUserIds = array_key_exists('target_user_ids', $data) ? $data['target_user_ids'] : $lockedMission->target_user_ids;
+            $lockedMission->fill([
+                ...$data,
+                'requirements' => $requirements,
+                'target_user_ids' => $targetUserIds,
+                'updated_by' => $actor->getKey(),
+            ]);
+            $lockedMission->save();
+            $this->audit($request, 'mission.updated', $lockedMission);
+        }, 3);
 
         return back()->with('success', 'مأموریت به‌روزرسانی شد.');
     }
 
-    public function missionStatus(Request $request, PlatformMission $mission): RedirectResponse
+    public function missionStatus(Request $request, PlatformMission $mission, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(['draft', 'active', 'paused', 'completed', 'archived'])]]);
-        $mission->forceFill([
-            'status' => $data['status'],
-            'published_at' => $data['status'] === 'active' ? ($mission->published_at ?? now()) : $mission->published_at,
-            'updated_by' => $request->user()->getKey(),
-        ])->save();
-        $this->audit($request, 'mission.status_changed', $mission, $data);
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $mission, $data, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $lockedMission = PlatformMission::query()->lockForUpdate()->findOrFail($mission->getKey());
+            $lockedMission->forceFill([
+                'status' => $data['status'],
+                'published_at' => $data['status'] === 'active' ? ($lockedMission->published_at ?? now()) : $lockedMission->published_at,
+                'updated_by' => $actor->getKey(),
+            ])->save();
+            $this->audit($request, 'mission.status_changed', $lockedMission, $data);
+        }, 3);
 
         return back()->with('success', 'وضعیت مأموریت تغییر کرد.');
     }
 
-    public function review(Request $request, UserMissionProgress $submission, MissionSubmissionService $service): RedirectResponse
+    public function review(Request $request, UserMissionProgress $submission, MissionSubmissionService $service, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'reason' => ['nullable', 'string', 'max:2000', 'required_if:decision,reject'],
         ]);
 
-        $service->review($submission, $request->user(), $data['decision'], $data['reason'] ?? null);
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($service, $submission, $request, $data, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $service->review($submission, $actor, $data['decision'], $data['reason'] ?? null);
+        }, 3);
 
         return back()->with('success', $data['decision'] === 'approve' ? 'مأموریت تأیید و امتیاز ثبت شد.' : 'درخواست مأموریت رد شد.');
     }
 
-    public function adjustPoints(Request $request, User $user, PointsLedgerService $points): RedirectResponse
+    public function adjustPoints(Request $request, User $user, PointsLedgerService $points, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate([
             'points' => ['required', 'integer', 'not_in:0', 'between:-100000000,100000000'],
@@ -228,7 +255,9 @@ final class PlatformMissionsAdminController extends Controller
             'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $recorded = DB::transaction(function () use ($request, $user, $points, $data): bool {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $recorded = DB::transaction(function () use ($request, $user, $points, $data, $platformAdmins, $actorId): bool {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
             User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             $existing = UserPointsLedger::query()
@@ -245,7 +274,7 @@ final class PlatformMissionsAdminController extends Controller
                     && $existing->every(fn (UserPointsLedger $entry): bool => $entry->entry_type === $entryType
                         && $entry->source_type === 'admin_adjustment'
                         && $entry->source_id === null
-                        && (int) $entry->actor_user_id === (int) $request->user()->getKey()
+                        && (int) $entry->actor_user_id === (int) $actor->getKey()
                         && $entry->reason === $data['reason']);
 
                 if ($matches && $isCredit) {
@@ -285,7 +314,7 @@ final class PlatformMissionsAdminController extends Controller
                     $data['operation_key'],
                     'admin_adjustment',
                     null,
-                    $request->user(),
+                    $actor,
                     $expiresAt,
                     'manual_credit',
                     ['expires_at_explicit' => $explicitExpiry],
@@ -298,13 +327,13 @@ final class PlatformMissionsAdminController extends Controller
                     $data['operation_key'],
                     'admin_adjustment',
                     null,
-                    $request->user(),
+                    $actor,
                     'manual_debit',
                 );
             }
 
             PlatformMissionAuditEvent::query()->create([
-                'actor_user_id' => $request->user()->getKey(),
+                'actor_user_id' => $actor->getKey(),
                 'subject_user_id' => $user->getKey(),
                 'event_key' => 'points.manually_adjusted',
                 'subject_type' => User::class,
@@ -322,7 +351,7 @@ final class PlatformMissionsAdminController extends Controller
         );
     }
 
-    public function storeReward(Request $request): RedirectResponse
+    public function storeReward(Request $request, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
@@ -337,24 +366,31 @@ final class PlatformMissionsAdminController extends Controller
             'status' => ['required', Rule::in(['draft', 'active', 'paused'])],
         ]);
 
-        $plan = Plan::query()->findOrFail($data['target_plan_id']);
-        if (! $plan->is_active || ! $plan->entitlements()->exists()) {
-            return back()->withErrors(['target_plan_id' => 'پلن هدف باید فعال و دارای دست‌کم یک قابلیت معتبر باشد.']);
-        }
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $data, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $plan = Plan::query()->whereKey($data['target_plan_id'])->lockForUpdate()->firstOrFail();
 
-        $reward = PlatformReward::query()->create([
-            ...$data,
-            'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
-            'reward_type' => 'temporary_plan',
-            'created_by' => $request->user()->getKey(),
-            'updated_by' => $request->user()->getKey(),
-        ]);
-        $this->audit($request, 'reward.created', $reward);
+            if (! $plan->is_active || ! $plan->entitlements()->exists()) {
+                throw ValidationException::withMessages([
+                    'target_plan_id' => 'پلن هدف باید فعال و دارای دست‌کم یک قابلیت معتبر باشد.',
+                ]);
+            }
+
+            $reward = PlatformReward::query()->create([
+                ...$data,
+                'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
+                'reward_type' => 'temporary_plan',
+                'created_by' => $actor->getKey(),
+                'updated_by' => $actor->getKey(),
+            ]);
+            $this->audit($request, 'reward.created', $reward);
+        }, 3);
 
         return back()->with('success', 'پاداش ایجاد شد.');
     }
 
-    public function updateReward(Request $request, PlatformReward $reward): RedirectResponse
+    public function updateReward(Request $request, PlatformReward $reward, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
@@ -368,23 +404,39 @@ final class PlatformMissionsAdminController extends Controller
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
         ]);
 
-        $plan = Plan::query()->findOrFail($data['target_plan_id']);
-        if (! $plan->is_active || ! $plan->entitlements()->exists()) {
-            return back()->withErrors(['target_plan_id' => 'پلن هدف باید فعال و دارای دست‌کم یک قابلیت معتبر باشد.']);
-        }
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $reward, $data, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $lockedReward = PlatformReward::query()->lockForUpdate()->findOrFail($reward->getKey());
+            $plan = Plan::query()->whereKey($data['target_plan_id'])->lockForUpdate()->firstOrFail();
 
-        $reward->fill([...$data, 'updated_by' => $request->user()->getKey()]);
-        $reward->save();
-        $this->audit($request, 'reward.updated', $reward);
+            if (! $plan->is_active || ! $plan->entitlements()->exists()) {
+                throw ValidationException::withMessages([
+                    'target_plan_id' => 'پلن هدف باید فعال و دارای دست‌کم یک قابلیت معتبر باشد.',
+                ]);
+            }
+
+            $lockedReward->fill([...$data, 'updated_by' => $actor->getKey()]);
+            $lockedReward->save();
+            $this->audit($request, 'reward.updated', $lockedReward);
+        }, 3);
 
         return back()->with('success', 'پاداش به‌روزرسانی شد.');
     }
 
-    public function updateRewardStatus(Request $request, PlatformReward $reward): RedirectResponse
+    public function updateRewardStatus(Request $request, PlatformReward $reward, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(['draft', 'active', 'paused', 'archived'])]]);
-        $reward->forceFill(['status' => $data['status'], 'updated_by' => $request->user()->getKey()])->save();
-        $this->audit($request, 'reward.status_changed', $reward, $data);
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $reward, $data, $platformAdmins, $actorId): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            $lockedReward = PlatformReward::query()->lockForUpdate()->findOrFail($reward->getKey());
+            $lockedReward->forceFill([
+                'status' => $data['status'],
+                'updated_by' => $actor->getKey(),
+            ])->save();
+            $this->audit($request, 'reward.status_changed', $lockedReward, $data);
+        }, 3);
 
         return back()->with('success', 'وضعیت پاداش تغییر کرد.');
     }
