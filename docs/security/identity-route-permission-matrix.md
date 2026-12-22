@@ -248,3 +248,13 @@ This applies to shared print-layout and calendar settings, cheque-book creation,
 - The copy endpoint is `POST /workspaces/{workspace}/roles/{roleKey}/copy`. It rechecks current Tenant/Workspace authority, write entitlement, source role scope, role name uniqueness, permission allow-list and the per-Workspace custom-role limit in the service transaction.
 - The final reconciliation must run `php artisan route:list` on the target local environment and compare every registered route/middleware/controller/service with this matrix. No runtime route-list verification is claimed in this checkpoint.
 - Test execution, type analysis, formatting, migrations, browser checks, CI and production build are intentionally deferred to the consolidated final validation phase.
+
+
+
+### Storage and account-owned upload boundary
+
+- `TenantStorageQuotaService::reserve` now locks and revalidates the file creator's enabled User, active Tenant membership, exact non-archived Workspace and active Workspace membership before cleaning expired reservations, checking quota or creating a reservation.
+- `commitReservation` reloads the reservation's persisted Tenant, Workspace and `created_by` identity, then repeats the same locked account/membership/Workspace checks before converting the reservation to a stored-file record.
+- A disabled account, suspended Tenant membership, inactive Workspace membership or archived/missing Workspace cannot create or finalize an account-owned upload, even when the caller holds a stale User model or a previously created reservation.
+- System cleanup paths such as releasing expired reservations or releasing a file after deletion are intentionally independent of the original creator's live account status; cleanup must continue after account suspension/deletion.
+- These checks are covered by `TenantStorageQuotaIdentityTest`; the tests are source-added but remain unexecuted until the consolidated final verification stage.
