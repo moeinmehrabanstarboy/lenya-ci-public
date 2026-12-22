@@ -33,6 +33,15 @@ type CategoryTotal = {
     total: string;
 };
 
+type ChartAccountTotal = {
+    id: number;
+    code: string;
+    name: string;
+    type: 'income' | 'expense';
+    currency: string;
+    total: string;
+};
+
 type Props = {
     workspace: {
         id: number;
@@ -47,6 +56,7 @@ type Props = {
     branches: Branch[];
     summary: Summary[];
     categories: CategoryTotal[];
+    chartAccounts: ChartAccountTotal[];
 };
 
 export default function WorkspaceFinancialReport({
@@ -55,6 +65,7 @@ export default function WorkspaceFinancialReport({
     branches,
     summary,
     categories,
+    chartAccounts,
 }: Props) {
     const exportQuery = new URLSearchParams({
         from: filters.from,
@@ -261,7 +272,7 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="flex items-center justify-between gap-4 border-t pt-3">
                                                 <dt className="font-semibold">
-                                                    خالص درآمد
+                                                    سود / زیان خالص
                                                 </dt>
                                                 <dd className="font-bold tabular-nums">
                                                     {formatCurrencyAmount(
@@ -273,6 +284,81 @@ export default function WorkspaceFinancialReport({
                                         </dl>
                                     </article>
                                 ))}
+                            </div>
+                        </>
+                    )}
+                </section>
+
+                <section className="space-y-3">
+                    <div className="space-y-1">
+                        <h2 className="font-semibold">
+                            عملکرد حساب‌های درآمد و هزینه در دفترکل
+                        </h2>
+                        <p className="text-xs text-muted-foreground">
+                            ثبت‌های روزنامه‌ای دوطرفه و برگشت‌های آن‌ها بر اساس ماهیت بدهکار/بستانکار حساب محاسبه شده‌اند؛ هر ارز جداگانه نمایش داده می‌شود.
+                        </p>
+                    </div>
+                    {chartAccounts.length === 0 ? (
+                        <div className="rounded-xl border p-5 text-sm text-muted-foreground">
+                            در این بازه ثبت روزنامه‌ای درآمد یا هزینه‌ای برای نمایش وجود ندارد.
+                        </div>
+                    ) : (
+                        <>
+                            <div className="space-y-3 md:hidden">
+                                {chartAccounts.map((item) => (
+                                    <article
+                                        key={item.id + '-' + item.currency}
+                                        className="rounded-xl border p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {item.code}
+                                                </p>
+                                                <h3 className="mt-1 font-semibold">
+                                                    {item.name}
+                                                </h3>
+                                            </div>
+                                            <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs">
+                                                {item.type === 'income' ? 'درآمد' : 'هزینه'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-3 font-semibold tabular-nums">
+                                            {formatCurrencyAmount(item.total, item.currency)}
+                                        </p>
+                                    </article>
+                                ))}
+                            </div>
+                            <div className="hidden overflow-x-auto rounded-xl border md:block">
+                                <table className="w-full min-w-[620px] text-right text-sm">
+                                    <thead className="bg-muted/50">
+                                        <tr>
+                                            <th scope="col" className="p-3">کد حساب</th>
+                                            <th scope="col" className="p-3">عنوان حساب</th>
+                                            <th scope="col" className="p-3">ماهیت</th>
+                                            <th scope="col" className="p-3">واحد پول</th>
+                                            <th scope="col" className="p-3">مانده خالص دوره</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {chartAccounts.map((item) => (
+                                            <tr
+                                                key={item.id + '-' + item.currency}
+                                                className="border-t"
+                                            >
+                                                <td className="p-3 font-mono">{item.code}</td>
+                                                <td className="p-3 font-medium">{item.name}</td>
+                                                <td className="p-3">
+                                                    {item.type === 'income' ? 'درآمد' : 'هزینه'}
+                                                </td>
+                                                <td className="p-3">{item.currency}</td>
+                                                <td className="p-3 font-semibold tabular-nums">
+                                                    {formatCurrencyAmount(item.total, item.currency)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
                         </>
                     )}
