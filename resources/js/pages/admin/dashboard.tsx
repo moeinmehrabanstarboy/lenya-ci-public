@@ -371,12 +371,12 @@ export default function PlatformAdminDashboard({
                             tone="slate"
                         />
                         <MetricCard
-                            label="Webhook پرداخت معطل"
+                            label="رکورد Webhook بدون نشانگر"
                             value={overview.payments.unprocessed_webhook_events_older_than_15m}
                             detail={
                                 overview.payments.unprocessed_webhook_events_by_provider
                                     .map((item) => item.provider.toUpperCase() + ': ' + number(item.event_count))
-                                    .join(' · ') || 'هیچ رخداد پردازش‌نشده‌ای ثبت نشده است'
+                                    .join(' · ') || 'رکورد پردازش‌نشده‌ای وجود ندارد'
                             }
                             icon={<Activity aria-hidden="true" />}
                             tone="amber"
