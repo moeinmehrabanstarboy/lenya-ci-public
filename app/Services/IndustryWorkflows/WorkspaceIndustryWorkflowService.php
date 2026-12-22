@@ -3630,6 +3630,7 @@ final class WorkspaceIndustryWorkflowService
             return null;
         }
 
+        $skuWasSubmitted = array_key_exists($skuField, $details);
         $sku = trim((string) ($details[$skuField] ?? ''));
 
         if ($existingLinkedProductId !== null) {
@@ -3639,16 +3640,28 @@ final class WorkspaceIndustryWorkflowService
                 ->where('id', $existingLinkedProductId)
                 ->where('type', 'product')
                 ->lockForUpdate()
-                ->first(['id', 'sku']);
+                ->first(['id', 'sku', 'unit']);
 
-            if (
-                $existingProduct
-                && $sku !== ''
-                && Str::lower(trim((string) $existingProduct->sku)) === Str::lower($sku)
-            ) {
-                // A user who may manage this workflow but cannot view Store
-                // data can still edit unrelated fields while preserving the
-                // unchanged canonical product relationship.
+            $skuUnchanged = $existingProduct
+                && (
+                    ! $skuWasSubmitted
+                    || ($sku !== '' && Str::lower(trim((string) $existingProduct->sku)) === Str::lower($sku))
+                );
+
+            if ($skuUnchanged) {
+                if (
+                    $domain === 'auto_service'
+                    && $recordType === 'part_request'
+                    && Str::lower(trim((string) $existingProduct->unit)) !== Str::lower(trim((string) ($details['unit'] ?? '')))
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.unit' => 'واحد درخواست قطعه باید با واحد پایه کالای متصل در Store یکسان بماند.',
+                    ]);
+                }
+
+                // An omitted sensitive field means the actor could not see
+                // it. Preserve the canonical link for unrelated edits; an
+                // explicit blank still clears it through the permission gate.
                 return (int) $existingProduct->id;
             }
         }
