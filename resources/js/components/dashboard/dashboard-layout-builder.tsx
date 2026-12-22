@@ -195,6 +195,7 @@ export default function DashboardLayoutBuilder({
         useState<DashboardLayoutValue>(normalizedInitial);
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [statusMessage, setStatusMessage] = useState('');
     const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(null);
     const [dropTargetId, setDropTargetId] =
         useState<DashboardWidgetId | null>(null);
@@ -288,24 +289,22 @@ export default function DashboardLayoutBuilder({
     ) => {
         if (sourceId === targetId) return;
 
-        updateActiveProfile({
-            order: (() => {
-                const order = [...activeProfile.order];
-                const sourceIndex = order.indexOf(sourceId);
-                const targetIndex = order.indexOf(targetId);
+        const order = [...activeProfile.order];
+        const sourceIndex = order.indexOf(sourceId);
+        const targetIndex = order.indexOf(targetId);
+        if (sourceIndex < 0 || targetIndex < 0) return;
 
-                if (sourceIndex < 0 || targetIndex < 0) return order;
-
-                order.splice(sourceIndex, 1);
-                const insertionIndex =
-                    sourceIndex < targetIndex
-                        ? targetIndex - 1
-                        : targetIndex;
-                order.splice(insertionIndex, 0, sourceId);
-
-                return order;
-            })(),
-        });
+        order.splice(sourceIndex, 1);
+        const insertionIndex =
+            sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+        order.splice(insertionIndex, 0, sourceId);
+        updateActiveProfile({ order });
+        setStatusMessage(
+            translate(locale, 'dashboard.layout.widgetMoved', {
+                title: itemById.get(sourceId)?.label ?? sourceId,
+                position: insertionIndex + 1,
+            }),
+        );
     };
 
     const moveBy = (id: DashboardWidgetId, offset: -1 | 1) => {
@@ -320,16 +319,32 @@ export default function DashboardLayoutBuilder({
         const [item] = order.splice(index, 1);
         order.splice(nextIndex, 0, item);
         updateActiveProfile({ order });
+        setStatusMessage(
+            translate(locale, 'dashboard.layout.widgetMoved', {
+                title: itemById.get(id)?.label ?? id,
+                position: nextIndex + 1,
+            }),
+        );
     };
 
     const toggleHidden = (id: DashboardWidgetId) => {
         if (!HIDEABLE_WIDGETS.includes(id)) return;
 
+        const willHide = !activeProfile.hidden.includes(id);
         updateActiveProfile({
-            hidden: activeProfile.hidden.includes(id)
-                ? activeProfile.hidden.filter((item) => item !== id)
-                : [...activeProfile.hidden, id],
+            hidden: willHide
+                ? [...activeProfile.hidden, id]
+                : activeProfile.hidden.filter((item) => item !== id),
         });
+        setStatusMessage(
+            translate(
+                locale,
+                willHide
+                    ? 'dashboard.layout.widgetHidden'
+                    : 'dashboard.layout.widgetShown',
+                { title: itemById.get(id)?.label ?? id },
+            ),
+        );
     };
 
     const addProfile = () => {
@@ -560,6 +575,14 @@ export default function DashboardLayoutBuilder({
                         </p>
                     ) : null}
 
+                    <p
+                        className="sr-only"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
+                        {statusMessage}
+                    </p>
                     <div className="dashboard-layout-editor-heading">
                         <p>{translate(locale, 'dashboard.layout.editorHint')}</p>
                         <div className="flex flex-wrap gap-2">
@@ -611,12 +634,18 @@ export default function DashboardLayoutBuilder({
                                 variant="outline"
                                 size="sm"
                                 disabled={saving}
-                                onClick={() =>
+                                onClick={() => {
                                     updateActiveProfile({
                                         order: [...DEFAULT_WIDGET_ORDER],
                                         hidden: [],
-                                    })
-                                }
+                                    });
+                                    setStatusMessage(
+                                        translate(
+                                            locale,
+                                            'dashboard.layout.layoutReset',
+                                        ),
+                                    );
+                                }}
                             >
                                 {translate(locale, 'dashboard.layout.reset')}
                             </Button>
