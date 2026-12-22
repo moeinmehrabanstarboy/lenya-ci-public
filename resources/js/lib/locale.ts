@@ -1428,6 +1428,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.request.approved': 'درخواست برای رسیدگی دستی تأیید شده است.',
         'security.delete.request.noAutomaticRemoval': 'این وضعیت به معنی حذف خودکار حساب یا داده‌های مالی و مشترک نیست؛ پایان فرایند به بررسی مالکیت و سیاست نگهداری داده نیاز دارد.',
         'security.delete.request.cancel': 'لغو درخواست',
+        'security.delete.request.reference': 'شناسه درخواست',
         'security.delete.blocked.title': 'درخواست حذف حساب در حال بررسی است',
         'security.delete.blocked.description':
             'درخواست حذف حساب شما در جریان بررسی است. تا پایان رسیدگی، دسترسی حساب و سوابق مشترک تغییر داده نمی‌شود.',
@@ -3416,6 +3417,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.request.approved': 'Your request has been approved for manual processing.',
         'security.delete.request.noAutomaticRemoval': 'This status does not automatically delete the account or shared/financial records. Completion requires an ownership and data-retention review.',
         'security.delete.request.cancel': 'Cancel request',
+        'security.delete.request.reference': 'Request reference',
         'security.delete.blocked.title':
             'Your account-deletion request is under review',
         'security.delete.blocked.description':
@@ -5229,6 +5231,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.request.approved': '您的请求已获准进入人工处理阶段。',
         'security.delete.request.noAutomaticRemoval': '此状态不会自动删除账户或共享/财务记录。完成处理前需要审核所有权和数据保留要求。',
         'security.delete.request.cancel': '取消请求',
+        'security.delete.request.reference': '请求编号',
         'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
@@ -7240,6 +7243,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.request.approved': 'Votre demande est approuvée pour un traitement manuel.',
         'security.delete.request.noAutomaticRemoval': 'Ce statut ne supprime pas automatiquement le compte ni les données financières ou partagées. La finalisation nécessite un examen de la propriété et de la conservation des données.',
         'security.delete.request.cancel': 'Annuler la demande',
+        'security.delete.request.reference': 'Référence de la demande',
         'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
@@ -9306,6 +9310,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.request.noAutomaticRemoval':
             'Этот статус не приводит к автоматическому удалению аккаунта или общих/финансовых записей. Для завершения необходима проверка владения и правил хранения данных.',
         'security.delete.request.cancel': 'Отменить запрос',
+        'security.delete.request.reference': 'Номер запроса',
         'security.twoFactor.title': 'Двухфакторная аутентификация',
         'security.twoFactor.description':
             'Управление настройками двухфакторного входа в аккаунт.',
