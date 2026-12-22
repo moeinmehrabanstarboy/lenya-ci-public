@@ -222,7 +222,7 @@ final class WorkspaceIndustryWorkflowService
             $lotPairs = [];
             foreach ($items as $workflowItem) {
                 if (
-                    $workflowItem->record_type !== 'food_lot'
+                    ! in_array($workflowItem->record_type, ['food_lot', 'food_batch'], true)
                     || $workflowItem->linked_product_id === null
                 ) {
                     continue;
@@ -231,7 +231,13 @@ final class WorkspaceIndustryWorkflowService
                 $productId = (int) $workflowItem->linked_product_id;
                 $product = $linkedProductsById[$productId] ?? null;
                 $details = is_array($workflowItem->details) ? $workflowItem->details : [];
-                $lotNumber = trim((string) ($details['lot_reference'] ?? ''));
+                $referenceKey = $workflowItem->record_type === 'food_batch'
+                    ? 'batch_reference'
+                    : 'lot_reference';
+                $expiryKey = $workflowItem->record_type === 'food_batch'
+                    ? 'best_before'
+                    : 'expires_on';
+                $lotNumber = trim((string) ($details[$referenceKey] ?? ''));
 
                 if (! $product || $product['trackingMode'] !== 'lot' || $lotNumber === '') {
                     continue;
@@ -240,9 +246,9 @@ final class WorkspaceIndustryWorkflowService
                 $normalizedLot = Str::lower($lotNumber);
                 $pairKey = $productId.'|'.$normalizedLot;
                 $expectedExpiry = null;
-                if (isset($details['expires_on'])) {
+                if (isset($details[$expiryKey])) {
                     try {
-                        $expectedExpiry = CarbonImmutable::parse((string) $details['expires_on'])->toDateString();
+                        $expectedExpiry = CarbonImmutable::parse((string) $details[$expiryKey])->toDateString();
                     } catch (\Throwable) {
                         // Malformed legacy JSON must not break the workflow page.
                         $expectedExpiry = null;
@@ -744,7 +750,8 @@ final class WorkspaceIndustryWorkflowService
                 'linkedSupplier' => $canViewOperations && $item->linked_supplier_party_id !== null
                     ? ($linkedSuppliersById[(int) $item->linked_supplier_party_id] ?? null)
                     : null,
-                'linkedInventoryLot' => $canViewOperations && $item->record_type === 'food_lot'
+                'linkedInventoryLot' => $canViewOperations
+                    && in_array($item->record_type, ['food_lot', 'food_batch'], true)
                     ? ($linkedInventoryLotsByItemId[(int) $item->getKey()] ?? null)
                     : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
