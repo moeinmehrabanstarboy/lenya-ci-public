@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -17,6 +18,18 @@ return new class extends Migration
 
     public function down(): void
     {
+        $hasLedgerFxSnapshots = DB::table('ledger_entries')
+            ->whereNotNull('base_currency')
+            ->orWhereNotNull('exchange_rate')
+            ->orWhereNotNull('base_amount')
+            ->exists();
+
+        if ($hasLedgerFxSnapshots) {
+            throw new RuntimeException(
+                'Persisted ledger FX snapshots are accounting records; export or migrate them before rolling back this migration.',
+            );
+        }
+
         Schema::table('ledger_entries', function (Blueprint $table): void {
             $table->dropColumn(['base_currency', 'exchange_rate', 'base_amount']);
         });
