@@ -9,6 +9,7 @@ use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\AccountDeletionRequest;
 use App\Models\User;
+use App\Services\Identity\AccountDeletionEligibility;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -34,7 +35,7 @@ class ProfileController extends Controller
             'canDeleteAccount' => $this->canDeleteAccount($request->user()),
             'pendingDeletionRequest' => AccountDeletionRequest::query()
                 ->where('user_id', $request->user()->getAuthIdentifier())
-                ->where('status', AccountDeletionRequest::STATUS_PENDING_REVIEW)
+                ->whereIn('status', AccountDeletionRequest::ownerVisibleStatuses())
                 ->latest('requested_at')
                 ->first(['public_id', 'requested_at'])
                 ?->only(['public_id', 'requested_at']),
@@ -171,7 +172,7 @@ class ProfileController extends Controller
 
             $existing = AccountDeletionRequest::query()
                 ->where('user_id', $userId)
-                ->where('status', AccountDeletionRequest::STATUS_PENDING_REVIEW)
+                ->whereIn('status', AccountDeletionRequest::reviewableStatuses())
                 ->lockForUpdate()
                 ->first();
 
@@ -215,7 +216,7 @@ class ProfileController extends Controller
             $deletionRequest = AccountDeletionRequest::query()
                 ->where('user_id', $userId)
                 ->where('public_id', $publicId)
-                ->where('status', AccountDeletionRequest::STATUS_PENDING_REVIEW)
+                ->whereIn('status', AccountDeletionRequest::reviewableStatuses())
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -274,27 +275,5 @@ class ProfileController extends Controller
 
     private function canDeleteAccount(User $user): bool
     {
-        $userId = (int) $user->getKey();
-
-        $hasTenantMembershipHistory = DB::table('tenant_user')
-            ->where('user_id', $userId)
-            ->exists();
-        $hasWorkspaceMembershipHistory = DB::table('workspace_user')
-            ->where('user_id', $userId)
-            ->exists();
-        $hasBranchMembershipHistory = DB::table('branch_memberships')
-            ->where('user_id', $userId)
-            ->exists();
-        $ownsOrCreatedTenant = DB::table('tenants')
-            ->where(static function ($query) use ($userId): void {
-                $query->where('created_by', $userId)
-                    ->orWhere('personal_owner_id', $userId);
-            })
-            ->exists();
-
-        return ! $hasTenantMembershipHistory
-            && ! $hasWorkspaceMembershipHistory
-            && ! $hasBranchMembershipHistory
-            && ! $ownsOrCreatedTenant;
-    }
-}
+        return app(AccountDeletionEligibility::class)->isEligible($user);
+    }}
