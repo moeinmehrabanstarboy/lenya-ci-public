@@ -40,6 +40,7 @@ type Props = {
         messages_30d: number;
         by_status: StatusCount[];
         queue: QueueHealth;
+        idempotency_supported: boolean;
         delivery_verified: boolean;
     };
     email: {
@@ -90,6 +91,7 @@ const statusLabels: Record<string, string> = {
     delivered: 'تحویل‌شده',
     sent: 'پذیرفته‌شده توسط Provider',
     failed: 'ناموفق',
+    unknown: 'نتیجه ارسال نامشخص؛ نیازمند بررسی Provider',
     other: 'سایر',
 };
 
@@ -180,7 +182,8 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
     const smsWarnings =
         Number(sms.queue.stale_queued ?? 0) +
         Number(sms.queue.stale_sending ?? 0) +
-        Number(sms.queue.stale_retrying ?? 0);
+        Number(sms.queue.stale_retrying ?? 0) +
+        Number(sms.queue.unknown_outcome ?? 0);
 
     return (
         <>
@@ -254,6 +257,14 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             </p>
                             <p className="text-xs text-muted-foreground">
                                 {smsIssueLabels[sms.configuration_issue ?? ''] ?? (sms.environment_configured ? 'اطلاعات پیکربندی وجود دارد؛ اتصال واقعی آزمایش نشده است.' : 'تنظیمات Provider را بررسی کنید.')}
+                            </p>
+                            <Status
+                                ok={sms.idempotency_supported}
+                                good="پشتیبانی Idempotency توسط تنظیمات اعلام شده"
+                                bad="پشتیبانی Provider تأیید نشده؛ نتیجه مبهم خودکار ارسال مجدد نمی‌شود"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                این گزینه صرفاً اعلام پیکربندی مالک است و جایگزین تأیید قرارداد واقعی Provider یا آزمون Sandbox نیست.
                             </p>
                             <Status
                                 ok={sms.delivery_verified}
@@ -333,11 +344,12 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             { key: 'stale_queued', label: 'صف قدیمی‌تر از ۱۵ دقیقه' },
                             { key: 'stale_sending', label: 'ارسال متوقف‌شده بیش از ۱۵ دقیقه' },
                             { key: 'stale_retrying', label: 'تلاش مجدد قدیمی‌تر از ۸۰ دقیقه' },
+                            { key: 'unknown_outcome', label: 'نتیجه نامشخص؛ نیازمند بررسی Provider' },
                         ]}
                     />
                     {smsWarnings > 0 ? (
                         <p className="text-sm text-amber-700 dark:text-amber-300">
-                            پیام‌های معطل‌شده مشاهده شده‌اند؛ صف و Worker را بررسی کنید.
+                            پیام‌های معطل‌شده یا دارای نتیجه نامشخص مشاهده شده‌اند؛ پیش از تلاش مجدد، وضعیت آن‌ها را در Provider بررسی کنید.
                         </p>
                     ) : null}
                 </section>
