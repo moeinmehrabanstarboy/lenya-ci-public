@@ -16,6 +16,22 @@ class PersonalFinanceWorkspaceScope
      */
     public function resolve(Tenant $tenant, User $actor): array
     {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+        $hasActiveTenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $accountIsEnabled || ! $hasActiveTenantMembership) {
+            throw new \\Illuminate\\Auth\\Access\\AuthorizationException(
+                'عضویت فعال در Tenant برای مشاهده اطلاعات مالی شخصی لازم است.',
+            );
+        }
+
         $personal = $tenant->personalWorkspace()->firstOrFail();
 
         $businesses = DB::table('workspaces')
@@ -24,6 +40,11 @@ class PersonalFinanceWorkspaceScope
                     ->on('memberships.tenant_id', '=', 'workspaces.tenant_id');
             })
             ->where('workspaces.tenant_id', $tenant->getKey())
+            ->join('tenant_user as tenant_memberships', function ($join): void {
+                $join->on('tenant_memberships.tenant_id', '=', 'workspaces.tenant_id')
+                    ->on('tenant_memberships.user_id', '=', 'memberships.user_id');
+            })
+            ->where('tenant_memberships.status', 'active')
             ->where('workspaces.type', 'business')
             ->where('memberships.user_id', $actor->getKey())
             ->where('memberships.status', 'active')
