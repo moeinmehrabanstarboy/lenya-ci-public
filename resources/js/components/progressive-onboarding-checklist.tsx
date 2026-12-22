@@ -17,6 +17,7 @@ import { forgetOnboardingStepCompletion } from '@/lib/onboarding-progress';
 type StepId = 'profile' | 'appearance' | 'workspace' | 'learning';
 type StepState = 'completed' | 'skipped';
 type StepStatus = Partial<Record<StepId, StepState>>;
+const EMPTY_STEP_STATUS: StepStatus = {};
 
 type PreferencePageProps = {
     uxPreferences?: {
@@ -73,18 +74,24 @@ export default function ProgressiveOnboardingChecklist() {
         locale === 'fa' ? 'fa-IR' : locale,
         { style: 'percent', maximumFractionDigits: 0 },
     );
-    const serverStatuses = props.uxPreferences?.onboardingChecklist ?? {};
-    const lastServerStatuses = useRef(serverStatuses);
+    const serverStatuses =
+        props.uxPreferences?.onboardingChecklist ?? EMPTY_STEP_STATUS;
+    const serverStatusesSignature = STEPS.map(
+        ({ id }) => id + ':' + (serverStatuses[id] ?? ''),
+    ).join('|');
+    const lastServerStatusesSignature = useRef(serverStatusesSignature);
     const [statuses, setStatuses] = useState<StepStatus>(serverStatuses);
     const [pendingStep, setPendingStep] = useState<StepId | null>(null);
     const [message, setMessage] = useState('');
 
     useEffect(() => {
-        if (lastServerStatuses.current === serverStatuses) {
+        if (
+            lastServerStatusesSignature.current === serverStatusesSignature
+        ) {
             return;
         }
 
-        lastServerStatuses.current = serverStatuses;
+        lastServerStatusesSignature.current = serverStatusesSignature;
         setStatuses((current) => {
             const next = { ...serverStatuses };
 
@@ -98,7 +105,7 @@ export default function ProgressiveOnboardingChecklist() {
 
             return next;
         });
-    }, [serverStatuses, pendingStep]);
+    }, [serverStatuses, serverStatusesSignature, pendingStep]);
 
     useEffect(() => {
         const handleCompleted = (event: Event) => {
