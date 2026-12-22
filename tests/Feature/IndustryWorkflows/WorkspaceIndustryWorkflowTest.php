@@ -3904,6 +3904,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details', $exception->errors());
         }
 
+        $expiredMembership = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $activeMembership,
+            $sportOwner,
+            'expired',
+            3,
+            'industry-workflow.sport-evidence.membership-expired-after-attendance.0001',
+        );
+        $this->assertSame('expired', $expiredMembership->status);
+
         $completedBooking = $service->transition(
             $sportWorkspace,
             $sportBranch,
