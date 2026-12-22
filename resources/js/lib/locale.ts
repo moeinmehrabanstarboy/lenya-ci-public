@@ -428,7 +428,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.save': 'ذخیره چیدمان',
         'dashboard.layout.saved': 'چیدمان داشبورد ذخیره شد.',
         'dashboard.layout.saveError': 'ذخیره چیدمان انجام نشد.',
-        'dashboard.layout.widgetMoved': '{title} به جایگاه {position} منتقل شد.',
+        'dashboard.layout.widgetMoved':
+            '{title} به جایگاه {position} منتقل شد.',
         'dashboard.layout.widgetShown': 'نمایش {title} فعال شد.',
         'dashboard.layout.widgetHidden': 'نمایش {title} غیرفعال شد.',
         'dashboard.layout.layoutReset': 'چیدمان به حالت پیش‌فرض بازنشانی شد.',
@@ -1042,7 +1043,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.markAllRead.error':
             'خوانده‌شده کردن اعلان‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.',
         'notifications.markRead.success': 'اعلان به‌عنوان خوانده‌شده ثبت شد.',
-        'notifications.markRead.error': 'ثبت وضعیت خوانده‌شده انجام نشد. دوباره تلاش کنید.',
+        'notifications.markRead.error':
+            'ثبت وضعیت خوانده‌شده انجام نشد. دوباره تلاش کنید.',
         'notifications.empty.title': 'فعلاً اعلانی نداری',
         'notifications.empty.description':
             'اعلان‌های مهم اینجا نمایش داده می‌شوند.',
@@ -2350,7 +2352,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.widgetMoved': '{title} moved to position {position}.',
         'dashboard.layout.widgetShown': '{title} is now visible.',
         'dashboard.layout.widgetHidden': '{title} is now hidden.',
-        'dashboard.layout.layoutReset': 'The layout was reset to its default arrangement.',
+        'dashboard.layout.layoutReset':
+            'The layout was reset to its default arrangement.',
         'dashboard.layout.moveUp': 'Move {title} up',
         'dashboard.layout.moveDown': 'Move {title} down',
         'dashboard.layout.show': 'Show',
@@ -2985,7 +2988,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.markAllRead.error':
             'Notifications could not be marked as read. Check your connection and try again.',
         'notifications.markRead.success': 'Notification marked as read.',
-        'notifications.markRead.error': 'The notification could not be marked as read. Please try again.',
+        'notifications.markRead.error':
+            'The notification could not be marked as read. Please try again.',
         'notifications.empty.title': 'No notifications yet',
         'notifications.empty.description':
             'Important account updates will appear here.',
@@ -6113,10 +6117,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La disposition du tableau de bord a été enregistrée.',
         'dashboard.layout.saveError':
             'Impossible d’enregistrer la disposition du tableau de bord.',
-        'dashboard.layout.widgetMoved': '{title} a été déplacé à la position {position}.',
+        'dashboard.layout.widgetMoved':
+            '{title} a été déplacé à la position {position}.',
         'dashboard.layout.widgetShown': '{title} est maintenant visible.',
         'dashboard.layout.widgetHidden': '{title} est maintenant masqué.',
-        'dashboard.layout.layoutReset': 'La disposition a été réinitialisée à sa configuration par défaut.',
+        'dashboard.layout.layoutReset':
+            'La disposition a été réinitialisée à sa configuration par défaut.',
         'dashboard.layout.moveUp': 'Déplacer {title} vers le haut',
         'dashboard.layout.moveDown': 'Déplacer {title} vers le bas',
         'dashboard.layout.show': 'Afficher',
@@ -6779,7 +6785,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'notifications.markAllRead.error':
             'Impossible de marquer les notifications comme lues. Vérifiez votre connexion et réessayez.',
         'notifications.markRead.success': 'Notification marquée comme lue.',
-        'notifications.markRead.error': 'Impossible de marquer la notification comme lue. Veuillez réessayer.',
+        'notifications.markRead.error':
+            'Impossible de marquer la notification comme lue. Veuillez réessayer.',
         'notifications.empty.title': 'Aucune notification pour le moment',
         'notifications.empty.description':
             'Les informations importantes du compte apparaîtront ici.',
@@ -8204,10 +8211,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.save': 'Сохранить макет',
         'dashboard.layout.saved': 'Макет панели сохранён.',
         'dashboard.layout.saveError': 'Не удалось сохранить макет панели.',
-        'dashboard.layout.widgetMoved': '{title} перемещён на позицию {position}.',
+        'dashboard.layout.widgetMoved':
+            '{title} перемещён на позицию {position}.',
         'dashboard.layout.widgetShown': '{title} теперь отображается.',
         'dashboard.layout.widgetHidden': '{title} теперь скрыт.',
-        'dashboard.layout.layoutReset': 'Макет восстановлен до расположения по умолчанию.',
+        'dashboard.layout.layoutReset':
+            'Макет восстановлен до расположения по умолчанию.',
         'dashboard.layout.moveUp': 'Переместить «{title}» вверх',
         'dashboard.layout.moveDown': 'Переместить «{title}» вниз',
         'dashboard.layout.show': 'Показать',
@@ -8843,8 +8852,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Все непрочитанные уведомления отмечены как прочитанные.',
         'notifications.markAllRead.error':
             'Не удалось отметить уведомления как прочитанные. Проверьте подключение и повторите попытку.',
-        'notifications.markRead.success': 'Уведомление отмечено как прочитанное.',
-        'notifications.markRead.error': 'Не удалось отметить уведомление как прочитанное. Повторите попытку.',
+        'notifications.markRead.success':
+            'Уведомление отмечено как прочитанное.',
+        'notifications.markRead.error':
+            'Не удалось отметить уведомление как прочитанное. Повторите попытку.',
         'notifications.empty.title': 'Пока нет уведомлений',
         'notifications.empty.description':
             'Важные сообщения аккаунта будут отображаться здесь.',
