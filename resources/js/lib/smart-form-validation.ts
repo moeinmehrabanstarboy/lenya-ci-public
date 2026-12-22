@@ -13,6 +13,7 @@ export type SmartFormFieldRule = {
     max?: number;
     minItems?: number;
     maxItems?: number;
+    maxItemLength?: number;
     afterOrEqual?: string;
     equals?: string;
 };
@@ -98,6 +99,25 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                     field: label,
                     max: rule.maxItems,
                 });
+                continue;
+            }
+
+            if (
+                rule.maxItemLength !== undefined &&
+                value.some(
+                    (item) =>
+                        typeof item === 'string' &&
+                        item.trim().length > rule.maxItemLength!,
+                )
+            ) {
+                errors[field] = formatRuleMessage(
+                    locale,
+                    'maxItemLength',
+                    {
+                        field: label,
+                        max: rule.maxItemLength,
+                    },
+                );
                 continue;
             }
 
