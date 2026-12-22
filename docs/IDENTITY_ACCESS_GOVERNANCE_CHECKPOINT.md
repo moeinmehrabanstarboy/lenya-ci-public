@@ -548,3 +548,57 @@ Continue the remaining direct-service Tenant billing/account and platform-admin 
 
 Continue auditing platform-admin write controllers for a missing persisted actor check at the transaction boundary. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+
+
+---
+
+## Growth platform-admin transaction coverage continuation — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Branch HEAD before this documentation update: `b824b14be39d34439acba7905a451dea03b505df`.
+- Latest observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Comparison at this checkpoint: 228 commits ahead / 87 behind `development`, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. The branch remains intentionally diverged; no merge, rebase, cherry-pick, PR operation or protected-branch write occurred.
+
+### Delivered
+
+- Growth lead operations now re-read and row-lock the enabled allowlisted platform administrator inside each mutation transaction: assignment, follow-up scheduling/completion, reminder-read state, stage changes, bulk updates and notes.
+- Growth lead conversion recording and reversals now perform the same actor check before locking the lead/conversion rows.
+- Growth landing-page content edits, version restore, submit-for-review and review decisions now revalidate the actor under lock at the start of their mutation transactions.
+- Growth media upload, metadata update and deletion now revalidate the actor in their transactions. Preview also rechecks persisted admin state before streaming; the upload actor ID is captured before entering its transaction.
+- Growth experiments and Growth industry updates now lock and revalidate the actor before mutation.
+- Demo-sandbox runs recheck the enabled actor before execution and again in the session/audit transaction. The read-only Growth marketing agent rechecks before reading aggregated admin data and before writing its audit event; its system prompt continues to prohibit execution of actions or external contact.
+- Lenya Club settings, levels, poster templates, game scenarios and badges now use a shared transaction helper that locks the persisted actor and keeps the audit event in the same transaction. Update operations lock their target rows before checking state and persisting changes.
+- Source review confirmed the existing Platform Article and Platform Mission admin mutation handlers also have actor row-lock checks inside their transactions. Plan catalog, campaign spend and announcement writes retain their previously documented checks.
+
+### Files changed in this continuation
+
+- `app/Http/Controllers/Growth/GrowthLeadController.php`
+- `app/Http/Controllers/Growth/GrowthLeadConversionController.php`
+- `app/Http/Controllers/Growth/GrowthContentController.php`
+- `app/Http/Controllers/Growth/GrowthMediaController.php`
+- `app/Http/Controllers/Growth/GrowthExperimentController.php`
+- `app/Http/Controllers/Growth/GrowthIndustryController.php`
+- `app/Http/Controllers/Growth/GrowthDemoController.php`
+- `app/Http/Controllers/Growth/GrowthMarketingAgentController.php`
+- `app/Http/Controllers/Growth/LenyaClubAdminController.php`
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- This checkpoint.
+
+### Validation status
+
+- The changed PHP files and related handlers were re-read from the feature branch for source-level inspection.
+- No PHPUnit, migration, formatter/Pint, PHPStan, TypeScript, frontend build, browser/accessibility check, security scan or local `php artisan route:list` run was performed for this slice. The final consolidated test stage remains intentionally deferred; no passing result is claimed.
+- CI results for the new branch head have not been treated as validation. Previous CI failures remain unresolved until their logs and final reruns are examined.
+
+### Remaining work
+
+1. Continue the pending direct-service review for interactive Tenant billing/account management and user-attributed integrations. Preserve system-owned payment callbacks, reconciliation, outbox delivery and cleanup operations.
+2. Complete route inventory using the target local Laravel `route:list` output and reconcile every route, middleware, controller and service with the matrix.
+3. Add/finish any remaining concurrency regression coverage, then run the consolidated identity, Workspace lifecycle, Tenant isolation, authorization, payment, migration, static-analysis, frontend, accessibility and security suites. Record exact outputs and remediate failures.
+
+### Next exact action
+
+Continue the direct-service audit and check for user-attributed writes that bypass controller-level platform-admin checks. Remain on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, create/merge a PR or write to `development` or `main` without separate explicit authorization.
