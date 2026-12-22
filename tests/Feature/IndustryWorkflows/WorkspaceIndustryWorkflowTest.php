@@ -5649,6 +5649,26 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $otherWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'FOOD-BATCH-LINK-001',
+                'serial_number' => null,
+                'expires_on' => '2027-01-20',
+                'received_quantity' => '90.0000',
+                'remaining_quantity' => '90.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'production_output',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
