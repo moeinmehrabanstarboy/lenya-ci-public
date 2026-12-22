@@ -2,6 +2,8 @@
 
 این منبع در Data Exchange با کلید `financial_categories` نمایش داده می‌شود و فقط دسته‌های درآمد و هزینه را وارد می‌کند.
 
+خروجی متناظر نیز با کلید `financial_categories` در Export catalog ثبت شده و فقط با مجوز `finance.view` قابل استفاده است. خروجی به Tenant/Workspace محدود می‌شود و برای کاربران branch-only به‌دلیل Workspace-wide بودن دسته‌ها، فهرست کامل را افشا نمی‌کند.
+
 ## نگاشت فایل
 
 | فیلد | الزامی | توضیح |
@@ -28,4 +30,4 @@
 - رنگ فقط در قالب `#RRGGBB` پذیرفته می‌شود.
 - شناسه Workspace از نشست فعال و Tenant سمت سرور محدود می‌شود؛ شناسه فایل مرز دسترسی نیست.
 
-آزمون رگرسیون: `tests/Feature/DataExchange/FinancialCategoryImportAdapterTest.php`. این آزمون به مرحله نهایی اجرای تست‌های یکپارچه موکول شده است.
+آزمون‌های رگرسیون Import/Export در `tests/Feature/DataExchange/FinancialCategoryImportAdapterTest.php` نوشته شده‌اند و به مرحله نهایی اجرای تست‌های یکپارچه موکول شده‌اند.
