@@ -328,6 +328,13 @@ class BranchOperationTransferTest extends TestCase
             ->update(['disabled_at' => now()]);
 
         try {
+            $service->pageData($source, $owner);
+            $this->fail('A disabled account must not view branch operation transfers.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
+
+        try {
             $service->createDraft($source, $owner, $data);
             $this->fail('A disabled account must not create a branch operation transfer.');
         } catch (AuthorizationException) {
@@ -341,6 +348,13 @@ class BranchOperationTransferTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['status' => 'inactive']);
+
+        try {
+            $service->pageData($source, $owner);
+            $this->fail('An inactive Tenant membership must not view branch operation transfers.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
 
         try {
             $service->createDraft($source, $owner, $data);
