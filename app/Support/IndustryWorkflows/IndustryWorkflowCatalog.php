@@ -862,6 +862,7 @@ final class IndustryWorkflowCatalog
                         'transitions' => ['received' => ['inspected', 'quality_hold', 'withdrawn'], 'inspected' => ['available', 'quality_hold', 'withdrawn'], 'available' => ['quality_hold', 'expired', 'sold_out', 'withdrawn'], 'quality_hold' => ['available', 'withdrawn'], 'expired' => ['withdrawn'], 'sold_out' => [], 'withdrawn' => []],
                         'fields' => [
                             'product_reference' => ['label' => 'مرجع کالا در Store', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'store_sku' => ['label' => 'SKU کالای متصل در Store (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
                             'lot_reference' => ['label' => 'شناسه محموله یا سری ساخت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'supplier_reference' => ['label' => 'مرجع تأمین‌کننده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'received_on' => ['label' => 'تاریخ دریافت', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
@@ -878,6 +879,7 @@ final class IndustryWorkflowCatalog
                         'transitions' => ['planned' => ['preparing', 'withdrawn'], 'preparing' => ['produced', 'withdrawn'], 'produced' => ['quality_hold', 'released'], 'quality_hold' => ['released', 'withdrawn'], 'released' => ['withdrawn'], 'withdrawn' => []],
                         'fields' => [
                             'product_reference' => ['label' => 'مرجع محصول در Store', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'store_sku' => ['label' => 'SKU محصول متصل در Store (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
                             'recipe_reference' => ['label' => 'مرجع دستور تهیه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'batch_reference' => ['label' => 'شناسه بچ', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'planned_quantity' => ['label' => 'مقدار برنامه‌ریزی‌شده', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
