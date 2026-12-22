@@ -37,6 +37,26 @@ type DistributionFulfilment = {
     stopCounts: Record<string, number>;
     recentRuns: DistributionRunSummary[];
 };
+
+type FoodRetailAnalytics = {
+    lotExpiry: {
+        totalLots: number;
+        expired: number;
+        expiresWithin7Days: number;
+        expiresWithin8To30Days: number;
+        missingExpiry: number;
+        qualityHold: number;
+        invalidExpiry: number;
+    };
+    batchTotals: {
+        unit: string;
+        records: number;
+        plannedQuantity: string;
+        actualQuantity: string;
+        wasteQuantity: string;
+    }[];
+    invalidBatchCount: number;
+};
 type Item = {
     id: number;
     recordType: string;
@@ -61,6 +81,7 @@ type Props = {
         quantityTotals: QuantitySummary[];
     };
     distributionFulfilment: DistributionFulfilment | null;
+    foodRetailAnalytics: FoodRetailAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -117,7 +138,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -258,6 +279,58 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                 </p>
                             </div>
                         )}
+                    </section>
+                ) : null}
+
+                {foodRetailAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">سلامت محموله‌ها و عملکرد بچ تولید</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                آمار فقط از پرونده‌های همین شعبه محاسبه شده است؛ این اعداد گزارش عملیاتی‌اند و موجودی قابل فروش یا سند مالی ایجاد نمی‌کنند.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل محموله‌ها" value={foodRetailAnalytics.lotExpiry.totalLots} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="منقضی‌شده" value={foodRetailAnalytics.lotExpiry.expired} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="انقضا تا ۷ روز آینده" value={foodRetailAnalytics.lotExpiry.expiresWithin7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="انقضا طی ۸ تا ۳۰ روز" value={foodRetailAnalytics.lotExpiry.expiresWithin8To30Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بدون تاریخ انقضا" value={foodRetailAnalytics.lotExpiry.missingExpiry} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="توقف کنترل کیفیت" value={foodRetailAnalytics.lotExpiry.qualityHold} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تاریخ نامعتبر" value={foodRetailAnalytics.lotExpiry.invalidExpiry} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {foodRetailAnalytics.batchTotals.length > 0 ? (
+                            <div className="overflow-x-auto">
+                                <h3 className="mb-2 text-sm font-semibold">جمع بچ‌های تولید به تفکیک واحد</h3>
+                                <table className="w-full min-w-[36rem] text-sm">
+                                    <thead>
+                                        <tr className="border-b text-right text-muted-foreground">
+                                            <th className="py-2">واحد</th>
+                                            <th className="py-2">تعداد بچ</th>
+                                            <th className="py-2">برنامه‌ریزی‌شده</th>
+                                            <th className="py-2">تولید واقعی</th>
+                                            <th className="py-2">پرت ثبت‌شده</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {foodRetailAnalytics.batchTotals.map((row) => (
+                                            <tr key={row.unit} className="border-b last:border-0">
+                                                <td className="py-3 font-medium">{row.unit}</td>
+                                                <td className="py-3 tabular-nums">{row.records.toLocaleString('fa-IR')}</td>
+                                                <td className="py-3 tabular-nums">{formatExactQuantity(row.plannedQuantity)}</td>
+                                                <td className="py-3 tabular-nums">{formatExactQuantity(row.actualQuantity)}</td>
+                                                <td className="py-3 tabular-nums">{formatExactQuantity(row.wasteQuantity)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : null}
+                        {foodRetailAnalytics.invalidBatchCount > 0 ? (
+                            <p className="text-xs text-destructive" role="status">
+                                {foodRetailAnalytics.invalidBatchCount.toLocaleString('fa-IR')} بچ به دلیل داده عددی نامعتبر از جمع مقادیر کنار گذاشته شده است.
+                            </p>
+                        ) : null}
                     </section>
                 ) : null}
 
