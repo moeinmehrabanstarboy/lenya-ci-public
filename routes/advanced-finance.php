@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
+use App\Http\Controllers\Workspaces\WorkspaceAccountingPeriodController;
 use App\Http\Controllers\Workspaces\WorkspaceExchangeRateController;
 use App\Http\Controllers\Workspaces\WorkspaceFixedAssetController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
@@ -230,6 +231,13 @@ Route::middleware($dashboardMiddleware)
         Route::get('/financial-analytics/cash-flow/export', [AdvancedFinancialController::class, 'exportCashFlowForecast'])
             ->middleware('throttle:10,1')
             ->name('workspaces.financial-analytics.cash-flow.export');
+
+        Route::get('/financial-periods', [WorkspaceAccountingPeriodController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.financial-periods.index');
+        Route::post('/financial-periods', [WorkspaceAccountingPeriodController::class, 'store'])
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.financial-periods.store');
 
         Route::get('/exchange-rates', [WorkspaceExchangeRateController::class, 'index'])
             ->middleware('workspace.module:finance')
