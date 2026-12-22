@@ -165,6 +165,10 @@ final class IndustryWorkflowCatalogTest extends TestCase
         }
 
         $this->assertSame('requested', $record['initial_status']);
+        $this->assertSame(
+            ['required', 'numeric', 'gt:0', 'decimal:0,4', 'max:1000000'],
+            $record['fields']['requested_quantity']['rules'],
+        );
         $this->assertSame(['cancelled'], $record['transitions']['requested']);
         $this->assertSame([], $record['transitions']['cancelled']);
         $this->assertSame(['in_service', 'quality_check'], $record['fields']['required_by_stage']['options']);
