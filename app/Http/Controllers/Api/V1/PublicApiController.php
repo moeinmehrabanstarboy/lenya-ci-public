@@ -112,6 +112,10 @@ final class PublicApiController extends Controller
         $payloadHash = hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
         $result = DB::transaction(function () use ($request, $operations, $workspace, $data, $key, $tenantId, $token, $payloadHash): array {
+            // Lock effective actor and Workspace access before the API token row;
+            // ApiTokenService::revoke uses the same order before revoking it.
+            $operations->lockApiPartyWriteContext($workspace, $request->user());
+
             $lockedToken = DB::table('api_tokens')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspace)
@@ -362,6 +366,9 @@ final class PublicApiController extends Controller
             $token,
             $payloadHash,
         ): array {
+            // Stabilize actor and Workspace access before locking the API token.
+            $loyalty->lockApiEnrollmentContext($workspace, $request->user());
+
             $lockedToken = DB::table('api_tokens')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspace)
