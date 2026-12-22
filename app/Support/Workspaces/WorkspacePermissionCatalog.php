@@ -200,6 +200,12 @@ final class WorkspacePermissionCatalog
             }
         }
 
+        foreach (['procurement.request', 'procurement.approve', 'procurement.evaluate'] as $procurementAction) {
+            if (in_array($procurementAction, $normalized, true)) {
+                $normalized[] = 'procurement.view';
+            }
+        }
+
         if (in_array('gaming.payments.receive', $normalized, true)
             && ! in_array('gaming.manage', $normalized, true)) {
             throw ValidationException::withMessages([
