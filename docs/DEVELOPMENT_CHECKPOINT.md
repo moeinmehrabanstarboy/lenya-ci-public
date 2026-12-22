@@ -6257,3 +6257,43 @@ Six tests were added for:
   - Other finance workflows (fixed-asset filters, budgets and other ledger/operations forms) remain to be reviewed.
   - The comprehensive UX mission remains incomplete.
 - Next action: locate and audit cheque working-calendar and override pages against their controller rules; add shared validation only where not already present, and keep schedule adjustments, audit history and server-side workspace authorization intact.
+
+
+---
+
+## UX continuation checkpoint — cheque working calendar UI and audited history — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation HEAD before this Checkpoint documentation update: `7f90d7e61dc81563f195bd4fd88724ef24070a06`.
+- Previous Checkpoint blob read: `bda1ccc9cc9ea42f2858ca1b98ca2b85aca1b5fb`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3619 commits ahead and 0 behind at this review.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `app/Services/Financial/ChequeManagementService.php`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - The existing workspace working-calendar payload is now included in the cheque index page data. It exposes the configured flag, ISO weekday numbers, active date overrides, up to 100 audit events, last-updated time and a server-derived workspace-manager capability.
+  - The cheque page now displays the shared working-day policy, weekly day selection, date override creation, active override list, and recent calendar audit history.
+  - Weekly working-day form uses shared validation and the existing POST `/cheques/working-calendar`; the UI offers only the seven valid ISO weekday values and requires at least one.
+  - Date override form uses shared validation for valid `Y-m-d` date and label (required, max 120), and posts to the existing `/cheques/working-calendar/overrides` endpoint.
+  - An override can be disabled through the existing `/cheques/working-calendar/overrides/{id}/disable` route. The existing backend records a separate event and preserves history; the UI surfaces success/failure feedback.
+  - Calendar editing is displayed only when the server-derived `workingCalendar.canManage` is true (workspace finance manager with no branch-scoped restriction). Other users receive a read-only notice. Creating a date exception is only offered after the weekly calendar has been configured.
+  - The initial unconfigured behavior is explained: all seven calendar days remain working days until the calendar is configured. The existing next-working-day adjustment policy is also described.
+  - Calendar event names, weekdays, policy copy, form actions and feedback were translated into Persian, English, Chinese, French and Russian.
+  - Existing server routes, strict manager authorization, database locks, audit event writes, date validation, and event history service were reused; no controller rule, schema or migration was changed.
+- Source verification performed:
+  - Re-read the cheque page, ChequeManagementService, WorkspaceChequeController and locale dictionary from GitHub after writes.
+  - Confirmed the page consumes `workingCalendar` from the service payload; payload manager capability is derived server-side; event history is limited to 100; both existing POST routes and the disable route are used; forms have shared validation; initial-day and override gating are represented; button props match the actual shared Button component; and all 31 new calendar translation keys have exactly five locale entries each.
+  - Locale scan found no adjacent translation entries missing a comma.
+  - These are source inspection checks only, not compilation or runtime proof.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser checks, accessibility scan, security audit or CI were run for this slice. Keep the consolidated verification phase for the end as requested.
+- Remaining:
+  - Cheque workflow forms were audited and the main create/book/print/holder/reversal/allocation forms already had shared validation. The separate reminder form and bank reconciliation actions are also now covered.
+  - Other finance workflows (fixed-asset forms, budgets, bank reconciliation filters and other ledger/operations forms) remain for review.
+  - The comprehensive UX mission remains incomplete.
+- Next action: continue auditing fixed assets, budgets and other workspace operational forms against their server validation rules; prioritize forms lacking shared validation, and preserve ledger posting, branch scope, audit and idempotency behavior.
