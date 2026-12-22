@@ -29,6 +29,8 @@ final class PlatformFeatureCatalog
         ['key' => 'projects.project.create', 'module' => 'projects', 'label' => 'ایجاد پروژه پیمانکاری'],
         ['key' => 'store.purchase.payment.record', 'module' => 'store', 'label' => 'ثبت پرداخت خرید فروشگاه'],
         ['key' => 'workspace.cheque.settlement.record', 'module' => 'workspace', 'label' => 'ثبت تسویه چک در دفترکل'],
+        ['key' => 'workspace.cheque.settlement.allocate', 'module' => 'workspace', 'label' => 'تسویه چندسندی چک'],
+        ['key' => 'workspace.cheque.settlement.reverse', 'module' => 'workspace', 'label' => 'برگشت سند تسویه چک'],
         ['key' => 'operations.inventory.adjustment', 'module' => 'operations', 'label' => 'ثبت تعدیل موجودی'],
         ['key' => 'operations.inventory.transfer', 'module' => 'operations', 'label' => 'انتقال موجودی بین انبارها'],
         ['key' => 'operations.inventory.stocktake', 'module' => 'operations', 'label' => 'ثبت موجودی‌گیری'],
