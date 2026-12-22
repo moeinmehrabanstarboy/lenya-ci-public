@@ -50,18 +50,6 @@ final class ProjectAccountingService
     {
         $tenant = $this->currentTenant->require();
         $shouldLock = ($write || $finance) && DB::transactionLevel() > 0;
-        $query = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId);
-
-        if ($shouldLock) {
-            $query->lockForUpdate();
-        }
-
-        $workspace = $query->first();
-        abort_unless($workspace && $workspace->isBusiness() && ! $workspace->isArchived(), 404);
-        $this->profileAccess->assertSupportsModule($workspace, 'projects');
-
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
@@ -75,6 +63,18 @@ final class ProjectAccountingService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
+        $query = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+
+        if ($shouldLock) {
+            $query->lockForUpdate();
+        }
+
+        $workspace = $query->first();
+        abort_unless($workspace && $workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsModule($workspace, 'projects');
+
         $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
 
         $membershipQuery = DB::table('workspace_user')
