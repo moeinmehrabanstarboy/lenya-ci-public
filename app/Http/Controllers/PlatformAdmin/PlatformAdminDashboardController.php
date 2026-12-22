@@ -103,6 +103,7 @@ final class PlatformAdminDashboardController extends Controller
                 'workspace_memberships' => $capacity['workspace_memberships'],
                 'workspace_capacity' => $capacity['workspace_capacity'],
                 'growth_retention' => $capacity['growth_retention'],
+                'retention_runs' => $capacity['retention_runs'],
             ],
             'recentUsers' => $recentUsers,
             'recentWorkspaces' => $recentWorkspaces,
