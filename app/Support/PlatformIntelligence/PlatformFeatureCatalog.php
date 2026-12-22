@@ -27,6 +27,16 @@ final class PlatformFeatureCatalog
         ['key' => 'personal-finance.saving-goal.create', 'module' => 'personal-finance', 'label' => 'ایجاد هدف پس‌انداز'],
         ['key' => 'gaming.payment.receive', 'module' => 'gaming', 'label' => 'ثبت دریافت وجه نشست گیمینگ'],
         ['key' => 'projects.project.create', 'module' => 'projects', 'label' => 'ایجاد پروژه پیمانکاری'],
+        ['key' => 'store.purchase.payment.record', 'module' => 'store', 'label' => 'ثبت پرداخت خرید فروشگاه'],
+        ['key' => 'workspace.cheque.settlement.record', 'module' => 'workspace', 'label' => 'ثبت تسویه چک در دفترکل'],
+        ['key' => 'operations.inventory.adjustment', 'module' => 'operations', 'label' => 'ثبت تعدیل موجودی'],
+        ['key' => 'operations.inventory.transfer', 'module' => 'operations', 'label' => 'انتقال موجودی بین انبارها'],
+        ['key' => 'operations.inventory.stocktake', 'module' => 'operations', 'label' => 'ثبت موجودی‌گیری'],
+        ['key' => 'operations.purchase.receive', 'module' => 'operations', 'label' => 'دریافت محموله خرید'],
+        ['key' => 'operations.purchase.return', 'module' => 'operations', 'label' => 'ثبت مرجوعی خرید'],
+        ['key' => 'operations.sale.return', 'module' => 'operations', 'label' => 'ثبت مرجوعی فروش'],
+        ['key' => 'operations.sale.finalize', 'module' => 'operations', 'label' => 'نهایی‌سازی فروش'],
+        ['key' => 'operations.pos.finalize', 'module' => 'operations', 'label' => 'نهایی‌سازی فروش POS'],
     ];
 
     /**
