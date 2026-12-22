@@ -66,6 +66,8 @@ const workspaceWideExportResources = new Set([
     'products',
     'loyalty_members',
     'loyalty_points_ledger',
+    'financial_categories',
+    'financial_exchange_rates',
     'workspace_bundle',
 ]);
 
