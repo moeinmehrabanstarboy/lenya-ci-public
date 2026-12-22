@@ -39,6 +39,7 @@ final class ImportAdapterRegistry
                     'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',
                     'purchase_order_drafts' => 'پیش‌نویس سفارش‌های خرید',
                     'warehouses' => 'انبارها و محدوده شعبه',
+                    'price_lists' => 'فهرست قیمت و اقلام آن',
                     default => $adapter->key(),
                 },
                 'fields' => $adapter->fields(),
