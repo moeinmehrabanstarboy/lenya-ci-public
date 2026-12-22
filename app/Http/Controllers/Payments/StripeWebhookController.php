@@ -29,7 +29,13 @@ class StripeWebhookController extends Controller
 
         $event = json_decode($payload, true);
 
-        if (is_array($event) === false || is_string($event['id'] ?? null) === false || is_string($event['type'] ?? null) === false) {
+        if (is_array($event) === false
+            || is_string($event['id'] ?? null) === false
+            || trim($event['id']) === ''
+            || strlen($event['id']) > 255
+            || is_string($event['type'] ?? null) === false
+            || trim($event['type']) === ''
+            || strlen($event['type']) > 120) {
             return response()->json(['message' => 'Invalid event.'], 400);
         }
 
@@ -65,7 +71,20 @@ class StripeWebhookController extends Controller
                         if ($payment !== null) {
                             $invoiceId = $invoice['id'] ?? null;
 
-                            if (is_string($invoiceId) && $invoiceId !== '') {
+                            $invoiceAmount = filter_var(
+                                $invoice['amount_due'] ?? $invoice['total'] ?? null,
+                                FILTER_VALIDATE_INT,
+                            );
+                            $invoiceCurrency = strtoupper((string) ($invoice['currency'] ?? ''));
+                            $invoiceIdentityIsValid = is_string($invoiceId)
+                                && $invoiceId !== ''
+                                && strlen($invoiceId) <= 255;
+                            $invoiceFinancialDataIsValid = $invoiceAmount !== false
+                                && $invoiceAmount > 0
+                                && preg_match('/^[A-Z]{3}$/', $invoiceCurrency) === 1
+                                && $invoiceCurrency === strtoupper((string) $payment->currency);
+
+                            if ($invoiceIdentityIsValid && $invoiceFinancialDataIsValid) {
                                 Payment::query()->firstOrCreate(
                                     ['provider_invoice_id' => $invoiceId],
                                     [
@@ -75,8 +94,8 @@ class StripeWebhookController extends Controller
                                         'provider' => 'stripe',
                                         'provider_subscription_id' => $stripeSubscriptionId,
                                         'status' => 'failed',
-                                        'amount' => (int) ($invoice['amount_due'] ?? $invoice['total'] ?? 0),
-                                        'currency' => strtoupper((string) ($invoice['currency'] ?? $payment->currency)),
+                                        'amount' => (int) $invoiceAmount,
+                                        'currency' => $invoiceCurrency,
                                         'billing_interval' => $payment->billing_interval,
                                         'provider_invoice_number' => $invoice['number'] ?? null,
                                         'hosted_invoice_url' => $invoice['hosted_invoice_url'] ?? null,
@@ -90,6 +109,10 @@ class StripeWebhookController extends Controller
                                         ],
                                     ],
                                 );
+                            } else {
+                                report(new \\RuntimeException(
+                                    'Stripe failed invoice data does not match the stored payment currency or required amount/identifier bounds.',
+                                ));
                             }
 
                             $subscription = Subscription::withoutGlobalScopes()
