@@ -27,6 +27,7 @@ class RecordFinancialTransaction
         private readonly RecordAuditEvent $auditEvents,
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
+        private readonly AssertFinancialAccountingPeriodOpen $accountingPeriodGuard,
         private readonly ChartOfAccounts $chart,
         private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
     ) {}
@@ -318,6 +319,13 @@ class RecordFinancialTransaction
                     ]);
                 }
             }
+
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
 
             $this->bankPeriodGuard->assertOpen(
                 (int) $tenant->getKey(),
