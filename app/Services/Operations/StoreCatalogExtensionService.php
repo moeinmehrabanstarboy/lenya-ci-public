@@ -2369,6 +2369,7 @@ class StoreCatalogExtensionService
                 ->where('orders.tenant_id', $tenant->getKey())
                 ->where('orders.workspace_id', $workspaceId)
                 ->where('orders.id', $orderId)
+                ->where('warehouses.status', 'active')
                 ->lockForUpdate()
                 ->first([
                     'orders.id', 'orders.status', 'orders.warehouse_id',
@@ -2398,11 +2399,23 @@ class StoreCatalogExtensionService
             $quantities = [];
             foreach ($lines as $line) {
                 $product = DB::table('operations_products')
-                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                    ->where('id', $line->product_id)->where('status', 'active')->first();
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $line->product_id)
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first();
+
                 if (! $product) {
                     throw ValidationException::withMessages(['product' => 'کالای سفارش فعال نیست.']);
                 }
+
+                if ($product->type === 'service' && $product->track_inventory) {
+                    throw ValidationException::withMessages([
+                        'product' => 'خدمت سفارش نمی‌تواند موجودی انبار داشته باشد.',
+                    ]);
+                }
+
                 if (! $product->track_inventory) {
                     continue;
                 }
