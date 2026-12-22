@@ -44,9 +44,7 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
     const source = read(
         'resources/js/pages/workspaces/financial-receivables/index.tsx',
     );
-    const service = read(
-        'app/Services/Financial/FinancialDocumentService.php',
-    );
+    const service = read('app/Services/Financial/FinancialDocumentService.php');
     const methodStart = service.indexOf('public function receiveReceivable');
     const nextMethod = service.indexOf(
         '\n    public function ',
@@ -63,7 +61,9 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
     assert.ok(source.includes("'SHA-256'"));
     assert.ok(source.includes('lenya:financial-receivable-payment:'));
     assert.ok(source.includes('sessionStorage.getItem(sessionKey)'));
-    assert.ok(source.includes('storedAttempt?.signatureHash === signatureHash'));
+    assert.ok(
+        source.includes('storedAttempt?.signatureHash === signatureHash'),
+    );
     assert.ok(source.includes('sessionStorage.setItem('));
     assert.ok(source.includes('idempotency_key: idempotencyKey'));
     assert.ok(source.includes('sessionStorage.removeItem(sessionKey)'));
@@ -73,7 +73,9 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
         /sessionStorage\.setItem\([^;]*(?:payloadSignature|amount|note)/s,
     );
 
-    assert.ok(receiveMethod.includes("where('idempotency_key', $idempotencyKey)"));
+    assert.ok(
+        receiveMethod.includes("where('idempotency_key', $idempotencyKey)"),
+    );
     assert.ok(receiveMethod.includes('hash_equals('));
     assert.ok(receiveMethod.includes('return (int) $existingPayment->id;'));
 });
