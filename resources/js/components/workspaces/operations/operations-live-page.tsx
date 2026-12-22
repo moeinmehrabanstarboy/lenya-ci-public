@@ -1426,7 +1426,13 @@ export default function OperationsLivePage({
                 }),
             ),
         }),
-        [values, defaultPartyType, stocktakeLines, lineItems, props.workspace.currency],
+        [
+            values,
+            defaultPartyType,
+            stocktakeLines,
+            lineItems,
+            props.workspace.currency,
+        ],
     );
 
     const operationsValidationSchema = useMemo(() => {
@@ -5722,61 +5728,68 @@ export default function OperationsLivePage({
                                         'order.items.' + index + '.unit_id',
                                         'order.items.' + index + '.quantity',
                                         'order.items.' + index + '.unit_price',
-                                        'order.items.' + index + '.weight_method',
+                                        'order.items.' +
+                                            index +
+                                            '.weight_method',
                                         'order.items.' + index + '.weight_unit',
-                                        'order.items.' + index + '.gross_weight',
+                                        'order.items.' +
+                                            index +
+                                            '.gross_weight',
                                         'order.items.' + index + '.tare_weight',
                                         'order.items.' + index + '.net_weight',
                                     ]),
                                 ],
                                 createPath,
                                 () => ({
-                                party_id: val('party_id')
-                                    ? Number(val('party_id'))
-                                    : null,
-                                warehouse_id: Number(val('warehouse_id')),
-                                currency: val(
-                                    'currency',
-                                    props.workspace.currency,
-                                ).toUpperCase(),
-                                ...(section === 'pos' && selectedPosPriceList
-                                    ? {
-                                          price_list_id:
-                                              Number(selectedPosPriceList),
-                                      }
-                                    : {}),
-                                idempotency_key: key(),
-                                items: lineItems.map((line) => ({
-                                    product_id: Number(line.product_id),
-                                    unit_id: line.unit_id
-                                        ? Number(line.unit_id)
+                                    party_id: val('party_id')
+                                        ? Number(val('party_id'))
                                         : null,
-                                    quantity: line.weight_method
-                                        ? null
-                                        : line.quantity,
-                                    unit_price: line.unit_price,
-                                    ...(line.weight_method
+                                    warehouse_id: Number(val('warehouse_id')),
+                                    currency: val(
+                                        'currency',
+                                        props.workspace.currency,
+                                    ).toUpperCase(),
+                                    ...(section === 'pos' &&
+                                    selectedPosPriceList
                                         ? {
-                                              weight_method: line.weight_method,
-                                              weight_unit: line.weight_unit,
-                                              gross_weight:
-                                                  line.weight_method ===
-                                                  'gross_tare'
-                                                      ? line.gross_weight
-                                                      : null,
-                                              tare_weight:
-                                                  line.weight_method ===
-                                                  'gross_tare'
-                                                      ? line.tare_weight
-                                                      : null,
-                                              net_weight:
-                                                  line.weight_method === 'net'
-                                                      ? line.net_weight
-                                                      : null,
+                                              price_list_id:
+                                                  Number(selectedPosPriceList),
                                           }
                                         : {}),
-                                })),
-                            }),
+                                    idempotency_key: key(),
+                                    items: lineItems.map((line) => ({
+                                        product_id: Number(line.product_id),
+                                        unit_id: line.unit_id
+                                            ? Number(line.unit_id)
+                                            : null,
+                                        quantity: line.weight_method
+                                            ? null
+                                            : line.quantity,
+                                        unit_price: line.unit_price,
+                                        ...(line.weight_method
+                                            ? {
+                                                  weight_method:
+                                                      line.weight_method,
+                                                  weight_unit: line.weight_unit,
+                                                  gross_weight:
+                                                      line.weight_method ===
+                                                      'gross_tare'
+                                                          ? line.gross_weight
+                                                          : null,
+                                                  tare_weight:
+                                                      line.weight_method ===
+                                                      'gross_tare'
+                                                          ? line.tare_weight
+                                                          : null,
+                                                  net_weight:
+                                                      line.weight_method ===
+                                                      'net'
+                                                          ? line.net_weight
+                                                          : null,
+                                              }
+                                            : {}),
+                                    })),
+                                }),
                                 'post',
                                 true,
                             )}
