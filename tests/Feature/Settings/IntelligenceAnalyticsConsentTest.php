@@ -234,12 +234,31 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame('lenya.account-identity-export', $payload['format']);
         $this->assertSame($user->email, $payload['account']['email']);
         $this->assertTrue($payload['account']['two_factor_enabled'] === false);
-        $this->assertSame(1, count($payload['tenant_memberships']));
-        $this->assertSame('inactive', $payload['tenant_memberships'][0]['status']);
+        $tenantMemberships = collect($payload['tenant_memberships']);
+        $this->assertCount(2, $tenantMemberships);
+        $this->assertSame(
+            'inactive',
+            $tenantMemberships->firstWhere('tenant_id', $tenant->getKey())['status'],
+        );
+        $this->assertSame(
+            'active',
+            $tenantMemberships->firstWhere('tenant_id', $personalTenant->getKey())['status'],
+        );
         $this->assertSame(1, count($payload['personal_tenant_ownerships']));
         $this->assertSame($personalTenant->getKey(), $payload['personal_tenant_ownerships'][0]['id']);
-        $this->assertSame(1, count($payload['workspace_memberships']));
-        $this->assertSame('active', $payload['workspace_memberships'][0]['status']);
+
+        $workspaceMemberships = collect($payload['workspace_memberships']);
+        $this->assertCount(2, $workspaceMemberships);
+        $this->assertSame(
+            'active',
+            $workspaceMemberships->firstWhere('workspace_id', $workspace->getKey())['status'],
+        );
+        $personalWorkspaceId = $personalTenant->personalWorkspace()->value('id');
+        $this->assertNotNull($personalWorkspaceId);
+        $this->assertSame(
+            'active',
+            $workspaceMemberships->firstWhere('workspace_id', $personalWorkspaceId)['status'],
+        );
         $this->assertSame(1, count($payload['branch_memberships']));
         $this->assertSame('inactive', $payload['branch_memberships'][0]['status']);
         $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
