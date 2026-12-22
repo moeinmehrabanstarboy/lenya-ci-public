@@ -16,6 +16,13 @@ return new class extends Migration
             );
         });
 
+        Schema::table('industry_workflow_items', function (Blueprint $table): void {
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'branch_id', 'id'],
+                'industry_workflow_items_branch_scope_id_uq',
+            );
+        });
+
         Schema::create('industry_delivery_stop_lines', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -35,8 +42,11 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('branches')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'delivery_stop_id'], 'industry_delivery_lines_stop_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])
+            $table->foreign(
+                ['tenant_id', 'workspace_id', 'branch_id', 'delivery_stop_id'],
+                'industry_delivery_lines_stop_fk',
+            )
+                ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
                 ->on('industry_workflow_items')
                 ->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'sales_order_id'], 'industry_delivery_lines_order_fk')
@@ -83,6 +93,10 @@ return new class extends Migration
         }
 
         Schema::dropIfExists('industry_delivery_stop_lines');
+
+        Schema::table('industry_workflow_items', function (Blueprint $table): void {
+            $table->dropUnique('industry_workflow_items_branch_scope_id_uq');
+        });
 
         Schema::table('operations_sales_order_items', function (Blueprint $table): void {
             $table->dropUnique('ops_soi_order_scope_id_uq');
