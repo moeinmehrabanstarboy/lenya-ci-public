@@ -7504,10 +7504,32 @@ export default function OperationsLivePage({
                                                                     از
                                                                     تأمین‌کننده
                                                                     <MoneyInput
-id={`purchase-return-${row.id}-refund-amount`}
-                                                                        aria-invalid={Boolean(operationFieldError('operations.purchase-return.' + row.id + '.refund_amount', 'refund_amount'))}
-                                                                        aria-describedby={operationFieldError('operations.purchase-return.' + row.id + '.refund_amount', 'refund_amount') ? `purchase-return-${row.id}-refund-amount-error` : undefined}
-                                                                        onBlur={() => operationsValidation.validateField('operations.purchase-return.' + row.id + '.refund_amount')}
+                                                                        id={`purchase-return-${row.id}-refund-amount`}
+                                                                        aria-invalid={Boolean(
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            ),
+                                                                        )}
+                                                                        aria-describedby={
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            )
+                                                                                ? `purchase-return-${row.id}-refund-amount-error`
+                                                                                : undefined
+                                                                        }
+                                                                        onBlur={() =>
+                                                                            operationsValidation.validateField(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                            )
+                                                                        }
                                                                         value={val(
                                                                             `purchase_return_refund_amount_${row.id}`,
                                                                         )}
@@ -7528,19 +7550,55 @@ id={`purchase-return-${row.id}-refund-amount`}
                                                                         min="0"
                                                                         density="compact"
                                                                     />
-                                                                    {operationFieldError('operations.purchase-return.' + row.id + '.refund_amount', 'refund_amount') ? (
-                                                                        <p id={`purchase-return-${row.id}-refund-amount-error`} role="alert" className="text-xs text-destructive">
-                                                                            {operationFieldError('operations.purchase-return.' + row.id + '.refund_amount', 'refund_amount')}
+                                                                    {operationFieldError(
+                                                                        'operations.purchase-return.' +
+                                                                            row.id +
+                                                                            '.refund_amount',
+                                                                        'refund_amount',
+                                                                    ) ? (
+                                                                        <p
+                                                                            id={`purchase-return-${row.id}-refund-amount-error`}
+                                                                            role="alert"
+                                                                            className="text-xs text-destructive"
+                                                                        >
+                                                                            {operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            )}
                                                                         </p>
                                                                     ) : null}
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
                                                                     حساب مالی
                                                                     <select
-id={`purchase-return-${row.id}-account`}
-                                                                        aria-invalid={Boolean(operationFieldError('operations.purchase-return.' + row.id + '.financial_account_id', 'financial_account_id'))}
-                                                                        aria-describedby={operationFieldError('operations.purchase-return.' + row.id + '.financial_account_id', 'financial_account_id') ? `purchase-return-${row.id}-account-error` : undefined}
-                                                                        onBlur={() => operationsValidation.validateField('operations.purchase-return.' + row.id + '.financial_account_id')}
+                                                                        id={`purchase-return-${row.id}-account`}
+                                                                        aria-invalid={Boolean(
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            ),
+                                                                        )}
+                                                                        aria-describedby={
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            )
+                                                                                ? `purchase-return-${row.id}-account-error`
+                                                                                : undefined
+                                                                        }
+                                                                        onBlur={() =>
+                                                                            operationsValidation.validateField(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                            )
+                                                                        }
                                                                         aria-label={`حساب دریافت برگشت خرید ${display(row.number)}`}
                                                                         value={val(
                                                                             `purchase_return_account_${row.id}`,
@@ -7594,19 +7652,55 @@ id={`purchase-return-${row.id}-account`}
                                                                                 ),
                                                                             )}
                                                                     </select>
-                                                                    {operationFieldError('operations.purchase-return.' + row.id + '.financial_account_id', 'financial_account_id') ? (
-                                                                        <p id={`purchase-return-${row.id}-account-error`} role="alert" className="text-xs text-destructive">
-                                                                            {operationFieldError('operations.purchase-return.' + row.id + '.financial_account_id', 'financial_account_id')}
+                                                                    {operationFieldError(
+                                                                        'operations.purchase-return.' +
+                                                                            row.id +
+                                                                            '.financial_account_id',
+                                                                        'financial_account_id',
+                                                                    ) ? (
+                                                                        <p
+                                                                            id={`purchase-return-${row.id}-account-error`}
+                                                                            role="alert"
+                                                                            className="text-xs text-destructive"
+                                                                        >
+                                                                            {operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            )}
                                                                         </p>
                                                                     ) : null}
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
                                                                     دسته درآمد
                                                                     <select
-id={`purchase-return-${row.id}-category`}
-                                                                        aria-invalid={Boolean(operationFieldError('operations.purchase-return.' + row.id + '.category_id', 'category_id'))}
-                                                                        aria-describedby={operationFieldError('operations.purchase-return.' + row.id + '.category_id', 'category_id') ? `purchase-return-${row.id}-category-error` : undefined}
-                                                                        onBlur={() => operationsValidation.validateField('operations.purchase-return.' + row.id + '.category_id')}
+                                                                        id={`purchase-return-${row.id}-category`}
+                                                                        aria-invalid={Boolean(
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            ),
+                                                                        )}
+                                                                        aria-describedby={
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            )
+                                                                                ? `purchase-return-${row.id}-category-error`
+                                                                                : undefined
+                                                                        }
+                                                                        onBlur={() =>
+                                                                            operationsValidation.validateField(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                            )
+                                                                        }
                                                                         aria-label={`دسته درآمد برگشت خرید ${display(row.number)}`}
                                                                         value={val(
                                                                             `purchase_return_category_${row.id}`,
@@ -7646,9 +7740,23 @@ id={`purchase-return-${row.id}-category`}
                                                                             ),
                                                                         )}
                                                                     </select>
-                                                                    {operationFieldError('operations.purchase-return.' + row.id + '.category_id', 'category_id') ? (
-                                                                        <p id={`purchase-return-${row.id}-category-error`} role="alert" className="text-xs text-destructive">
-                                                                            {operationFieldError('operations.purchase-return.' + row.id + '.category_id', 'category_id')}
+                                                                    {operationFieldError(
+                                                                        'operations.purchase-return.' +
+                                                                            row.id +
+                                                                            '.category_id',
+                                                                        'category_id',
+                                                                    ) ? (
+                                                                        <p
+                                                                            id={`purchase-return-${row.id}-category-error`}
+                                                                            role="alert"
+                                                                            className="text-xs text-destructive"
+                                                                        >
+                                                                            {operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            )}
                                                                         </p>
                                                                     ) : null}
                                                                 </label>
@@ -8127,10 +8235,32 @@ id={`purchase-return-${row.id}-category`}
                                                                     بازپرداخت به
                                                                     مشتری
                                                                     <MoneyInput
-id={`sale-return-${row.id}-refund-amount`}
-                                                                        aria-invalid={Boolean(operationFieldError('operations.sale-return.' + row.id + '.refund_amount', 'refund_amount'))}
-                                                                        aria-describedby={operationFieldError('operations.sale-return.' + row.id + '.refund_amount', 'refund_amount') ? `sale-return-${row.id}-refund-amount-error` : undefined}
-                                                                        onBlur={() => operationsValidation.validateField('operations.sale-return.' + row.id + '.refund_amount')}
+                                                                        id={`sale-return-${row.id}-refund-amount`}
+                                                                        aria-invalid={Boolean(
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            ),
+                                                                        )}
+                                                                        aria-describedby={
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            )
+                                                                                ? `sale-return-${row.id}-refund-amount-error`
+                                                                                : undefined
+                                                                        }
+                                                                        onBlur={() =>
+                                                                            operationsValidation.validateField(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                            )
+                                                                        }
                                                                         value={val(
                                                                             `sale_return_refund_amount_${row.id}`,
                                                                         )}
@@ -8151,19 +8281,55 @@ id={`sale-return-${row.id}-refund-amount`}
                                                                         min="0"
                                                                         density="compact"
                                                                     />
-                                                                    {operationFieldError('operations.sale-return.' + row.id + '.refund_amount', 'refund_amount') ? (
-                                                                        <p id={`sale-return-${row.id}-refund-amount-error`} role="alert" className="text-xs text-destructive">
-                                                                            {operationFieldError('operations.sale-return.' + row.id + '.refund_amount', 'refund_amount')}
+                                                                    {operationFieldError(
+                                                                        'operations.sale-return.' +
+                                                                            row.id +
+                                                                            '.refund_amount',
+                                                                        'refund_amount',
+                                                                    ) ? (
+                                                                        <p
+                                                                            id={`sale-return-${row.id}-refund-amount-error`}
+                                                                            role="alert"
+                                                                            className="text-xs text-destructive"
+                                                                        >
+                                                                            {operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            )}
                                                                         </p>
                                                                     ) : null}
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
                                                                     حساب مالی
                                                                     <select
-id={`sale-return-${row.id}-account`}
-                                                                        aria-invalid={Boolean(operationFieldError('operations.sale-return.' + row.id + '.financial_account_id', 'financial_account_id'))}
-                                                                        aria-describedby={operationFieldError('operations.sale-return.' + row.id + '.financial_account_id', 'financial_account_id') ? `sale-return-${row.id}-account-error` : undefined}
-                                                                        onBlur={() => operationsValidation.validateField('operations.sale-return.' + row.id + '.financial_account_id')}
+                                                                        id={`sale-return-${row.id}-account`}
+                                                                        aria-invalid={Boolean(
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            ),
+                                                                        )}
+                                                                        aria-describedby={
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            )
+                                                                                ? `sale-return-${row.id}-account-error`
+                                                                                : undefined
+                                                                        }
+                                                                        onBlur={() =>
+                                                                            operationsValidation.validateField(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                            )
+                                                                        }
                                                                         aria-label={`حساب بازپرداخت فروش ${display(row.number)}`}
                                                                         value={val(
                                                                             `sale_return_account_${row.id}`,
@@ -8217,19 +8383,55 @@ id={`sale-return-${row.id}-account`}
                                                                                 ),
                                                                             )}
                                                                     </select>
-                                                                    {operationFieldError('operations.sale-return.' + row.id + '.financial_account_id', 'financial_account_id') ? (
-                                                                        <p id={`sale-return-${row.id}-account-error`} role="alert" className="text-xs text-destructive">
-                                                                            {operationFieldError('operations.sale-return.' + row.id + '.financial_account_id', 'financial_account_id')}
+                                                                    {operationFieldError(
+                                                                        'operations.sale-return.' +
+                                                                            row.id +
+                                                                            '.financial_account_id',
+                                                                        'financial_account_id',
+                                                                    ) ? (
+                                                                        <p
+                                                                            id={`sale-return-${row.id}-account-error`}
+                                                                            role="alert"
+                                                                            className="text-xs text-destructive"
+                                                                        >
+                                                                            {operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            )}
                                                                         </p>
                                                                     ) : null}
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs">
                                                                     دسته هزینه
                                                                     <select
-id={`sale-return-${row.id}-category`}
-                                                                        aria-invalid={Boolean(operationFieldError('operations.sale-return.' + row.id + '.category_id', 'category_id'))}
-                                                                        aria-describedby={operationFieldError('operations.sale-return.' + row.id + '.category_id', 'category_id') ? `sale-return-${row.id}-category-error` : undefined}
-                                                                        onBlur={() => operationsValidation.validateField('operations.sale-return.' + row.id + '.category_id')}
+                                                                        id={`sale-return-${row.id}-category`}
+                                                                        aria-invalid={Boolean(
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            ),
+                                                                        )}
+                                                                        aria-describedby={
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            )
+                                                                                ? `sale-return-${row.id}-category-error`
+                                                                                : undefined
+                                                                        }
+                                                                        onBlur={() =>
+                                                                            operationsValidation.validateField(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                            )
+                                                                        }
                                                                         aria-label={`دسته هزینه برگشت فروش ${display(row.number)}`}
                                                                         value={val(
                                                                             `sale_return_category_${row.id}`,
@@ -8269,9 +8471,23 @@ id={`sale-return-${row.id}-category`}
                                                                             ),
                                                                         )}
                                                                     </select>
-                                                                    {operationFieldError('operations.sale-return.' + row.id + '.category_id', 'category_id') ? (
-                                                                        <p id={`sale-return-${row.id}-category-error`} role="alert" className="text-xs text-destructive">
-                                                                            {operationFieldError('operations.sale-return.' + row.id + '.category_id', 'category_id')}
+                                                                    {operationFieldError(
+                                                                        'operations.sale-return.' +
+                                                                            row.id +
+                                                                            '.category_id',
+                                                                        'category_id',
+                                                                    ) ? (
+                                                                        <p
+                                                                            id={`sale-return-${row.id}-category-error`}
+                                                                            role="alert"
+                                                                            className="text-xs text-destructive"
+                                                                        >
+                                                                            {operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            )}
                                                                         </p>
                                                                     ) : null}
                                                                 </label>
