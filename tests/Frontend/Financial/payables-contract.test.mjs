@@ -217,3 +217,49 @@ void test('cash register movements retain retry keys and localize financial conf
         }
     }
 });
+
+
+void test('store purchase payment confirmation and feedback use all supported locales', () => {
+    const source = read(
+        'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+    );
+    const locale = read('resources/js/lib/locale.ts');
+
+    assert.match(
+        source,
+        /financialPayment\.purchase\.confirm/,
+    );
+    assert.match(source, /financialPayment\.purchase\.result\.saved/);
+    assert.match(source, /financialPayment\.purchase\.result\.failed/);
+    assert.match(source, /window\.confirm\(/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+
+    const keys = [
+        'financialPayment.purchase.confirm',
+        'financialPayment.purchase.result.saved',
+        'financialPayment.purchase.result.failed',
+    ];
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0];
+        const dictionary = locale.slice(
+            start,
+            nextLocale === undefined ? locale.length : nextLocale,
+        );
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
+});
