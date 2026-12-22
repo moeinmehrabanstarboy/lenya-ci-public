@@ -79,6 +79,8 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->name('personal-account.open');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/features', fn () => Inertia::render('features/index'))
+        ->name('features.index');
     Route::get('/workspaces', fn () => Inertia::render('workspaces/index'))
         ->name('workspaces.index');
 
