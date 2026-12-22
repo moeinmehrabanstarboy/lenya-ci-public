@@ -430,22 +430,26 @@ class ManageWorkspaceMembers
                 ->where('workspace_id', $workspaceId)
                 ->where('role_key', $targetRole)
                 ->lockForUpdate()
-                ->first(['id']);
+                ->first(['id', 'permissions']);
 
             if ($roleRecord === null) {
                 throw ValidationException::withMessages([
                     'role' => 'نقش سفارشی انتخاب‌شده دیگر در این فضای کاری موجود نیست.',
                 ]);
             }
+
+            $targetPermissions = $this->workspacePermissions
+                ->permissionsFromLockedCustomRole($roleRecord);
+        } else {
+            $targetPermissions = $this->workspacePermissions->permissionsFor(
+                $targetRole,
+                $workspaceId,
+                $tenantId,
+            );
         }
 
         $actorPermissions = $this->workspacePermissions->permissionsFor(
             $actorRole,
-            $workspaceId,
-            $tenantId,
-        );
-        $targetPermissions = $this->workspacePermissions->permissionsFor(
-            $targetRole,
             $workspaceId,
             $tenantId,
         );
