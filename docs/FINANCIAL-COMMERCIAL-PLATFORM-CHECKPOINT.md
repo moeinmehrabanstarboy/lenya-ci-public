@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `9e0e1695a669c7b0a4a44b55eb4b84a1475b2650`
-- Current observed `development` HEAD: `151d6c75194a1079f219c94f91e36967cb116197`
+- Latest implementation commit before this checkpoint update: `3af03c14680792bbbb900a829240b16d6acb1a9f`
+- Current observed `development` HEAD: `a58c52b5bda57c96c8ddb829d261b3eb20485a7e`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 298 / behind 390; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 301 / behind 391; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1064,3 +1064,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `9e0e1695a669c7b0a4a44b55eb4b84a1475b2650`; `development` HEAD was `151d6c75194a1079f219c94f91e36967cb116197`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 298 ahead / 390 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue integration retry/audit gaps and platform lifecycle controls, retaining all database, PHP and browser checks for the final validation stage.
+
+
+## Webhook DNS pinning hostname canonicalization — 2026-12-22
+
+- Hardened `WebhookUrlPolicy::resolve` so the normalized hostname is used both in the final HTTPS request URL and the `CURLOPT_RESOLVE` pin. The request path is retained, and an empty path is normalized to `/`.
+- This closes a hostname-normalization mismatch for fully-qualified hostnames written with a trailing dot: the host checked against the allowlist and resolved to a public IPv4 address now matches the host actually passed to libcurl.
+- Added `test_trailing_dot_host_is_canonicalized_to_the_dns_pinned_hostname`, using a local hostname and a controlled public-address predicate to assert the canonical URL, pinned host and port.
+- Files changed: `app/Services/Integrations/WebhookUrlPolicy.php`, `tests/Unit/Integrations/WebhookUrlPolicyTest.php`.
+- Commits: `dd1425311ae2a0e4d5c615dd7ea421495baf20ac`, `3af03c14680792bbbb900a829240b16d6acb1a9f`.
+- Source inspection only; PHPUnit/Pest and PHP lint remain deferred to final consolidated validation. No CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `3af03c14680792bbbb900a829240b16d6acb1a9f`; `development` HEAD was `a58c52b5bda57c96c8ddb829d261b3eb20485a7e`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 301 ahead / 391 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue integration recovery/error-state audit and platform lifecycle controls before final consolidated tests.
