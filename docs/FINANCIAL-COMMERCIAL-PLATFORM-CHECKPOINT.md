@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `cce94f3a93e55fb22f15cf73fe39de6241f67a11`
-- Current observed `development` HEAD: `b1492c57417eb785f23aeda8f03610291b8d3415`
+- Latest implementation commit before this checkpoint update: `767d6e983ac580bc6a716c6a0fe5c1e8bad9698a`
+- Current observed `development` HEAD: `1bfcc41596e9c4c7cb97d5091bdb507d3756f36c`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 395 / behind 400; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 400 / behind 408; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1297,3 +1297,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current comparison before this checkpoint update: 395 commits ahead / 400 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No work has been pushed to or committed on `main` or `development` by this mission.
 - No implementation files changed in this refresh; no tests were run. Continue on the dedicated feature branch without integrating the independently moving `development` ref.
+
+
+## Journal category snapshots and complete P&L category reporting — 2026-12-22
+
+- `PostFinancialJournalEntry` now stores the mapped `financial_category_id` into each newly posted `ledger_lines.category_id`. The chart-account category mapping is read before locking and rechecked after locking; a concurrent mapping change rejects the full journal transaction rather than recording an inconsistent category snapshot.
+- `BuildFinancialReport` now includes double-entry `journal` entries and reversals in category totals. Income uses credit-positive/debit-negative and expense uses debit-positive/credit-negative; because reversal lines swap their original sides, reversed journal values reduce the same category total.
+- Historical journal rows with a null line-level category retain a non-mutating fallback through their chart account's current category mapping. New entries no longer depend on a future chart-account remapping for their category identity.
+- Added `test_report_category_totals_include_journal_entries_and_their_reversals` with income/expense journal postings and a reversed expense journal. It asserts persisted category snapshots and the final category totals alongside the existing currency summary.
+- Files changed: `app/Services/Financial/PostFinancialJournalEntry.php`, `app/Services/Financial/BuildFinancialReport.php`, `tests/Feature/Financial/FinancialReportTest.php`, `docs/architecture/financial-ledger-contract.md`, and this checkpoint.
+- Source-level verification confirmed mapping snapshot persistence, revalidation under lock, journal/reversal branches in category aggregation, category fallback for prior entries, and the new regression definition. No PHPUnit/Pest, PHP lint, migration, frontend build or browser test was run; consolidated validation remains deferred until all four mission domains are implemented.
+- At this checkpoint, feature HEAD before this checkpoint commit was `619750f0c18ab6ad0505560828a711c7ed988d82` and latest implementation/test commit was `767d6e983ac580bc6a716c6a0fe5c1e8bad9698a`. Current observed `development` HEAD was `1bfcc41596e9c4c7cb97d5091bdb507d3756f36c`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. The comparison before this checkpoint commit was 400 ahead / 408 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit was made to `development` or `main`; `development` continued advancing independently.
+- Next: continue financial cheque/reconciliation and reporting edge cases, then close remaining commercial, external integration and platform lifecycle scope before final consolidated tests and merge-readiness review.
