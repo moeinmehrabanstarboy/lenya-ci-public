@@ -4933,12 +4933,13 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->id)
                 ->where('id', $data['warehouse_id'])
                 ->where('status', 'active')
-                ->lockForUpdate()
                 ->first();
 
             if (! $warehouse) {
                 throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
             }
+
+            $warehouseBranchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
 
             $priceList = null;
             $priceListItems = collect();
@@ -5037,6 +5038,25 @@ class SharedOperationsService
             if ($products->count() !== $productIds->count()) {
                 throw ValidationException::withMessages([
                     'items' => 'یکی از کالاها یا خدمات غیرفعال است یا به این Workspace تعلق ندارد.',
+                ]);
+            }
+
+            $lockedWarehouseQuery = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $data['warehouse_id'])
+                ->where('status', 'active');
+
+            if ($warehouseBranchId === null) {
+                $lockedWarehouseQuery->whereNull('branch_id');
+            } else {
+                $lockedWarehouseQuery->where('branch_id', $warehouseBranchId);
+            }
+
+            $warehouse = $lockedWarehouseQuery->lockForUpdate()->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار در زمان ایجاد سفارش غیرفعال شده یا به شعبه دیگری منتقل شده است.',
                 ]);
             }
 
@@ -5985,7 +6005,6 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $order->warehouse_id)
                 ->where('status', 'active')
-                ->lockForUpdate()
                 ->first();
 
             if (! $warehouse) {
@@ -5994,6 +6013,7 @@ class SharedOperationsService
                 ]);
             }
 
+            $warehouseBranchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
             $lines = DB::table('operations_sales_order_items')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -6025,6 +6045,25 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+
+            $lockedWarehouseQuery = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->where('status', 'active');
+
+            if ($warehouseBranchId === null) {
+                $lockedWarehouseQuery->whereNull('branch_id');
+            } else {
+                $lockedWarehouseQuery->where('branch_id', $warehouseBranchId);
+            }
+
+            $warehouse = $lockedWarehouseQuery->lockForUpdate()->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار در زمان نهایی‌سازی فروش غیرفعال شده یا به شعبه دیگری منتقل شده است.',
+                ]);
+            }
 
             $minimumMarginPercent = Decimal::add((string) ($order->minimum_margin_percent ?? '0.00'), '0');
             $trackedProductIds = $products
