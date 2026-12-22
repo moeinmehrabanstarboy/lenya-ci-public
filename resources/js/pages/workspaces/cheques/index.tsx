@@ -177,6 +177,10 @@ export default function WorkspaceChequesPage() {
     const [transitioningChequeId, setTransitioningChequeId] = useState<
         number | null
     >(null);
+    const [settlingChequeId, setSettlingChequeId] = useState<number | null>(
+        null,
+    );
+    const [settlementNotice, setSettlementNotice] = useState('');
     const [disablingCalendarOverrideId, setDisablingCalendarOverrideId] =
         useState<number | null>(null);
     const [calendarNotice, setCalendarNotice] = useState('');
@@ -773,6 +777,44 @@ export default function WorkspaceChequesPage() {
             },
         );
     }
+
+    function settleCheque(item: Cheque): void {
+        if (!props.canManage || settlingChequeId !== null) return;
+
+        const directionLabel =
+            item.direction === 'incoming' ? 'وصول چک دریافتی' : 'پرداخت چک صادره';
+        if (
+            !window.confirm(
+                directionLabel +
+                    ' با ثبت سند در دفترکل نهایی شود؟ این عملیات اثر مالی دارد.',
+            )
+        ) {
+            return;
+        }
+
+        setSettlingChequeId(item.id);
+        setSettlementNotice('');
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheques/' +
+                item.id +
+                '/settle',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setSettlementNotice(
+                        'تسویه چک ' + item.cheque_number + ' در دفترکل ثبت شد.',
+                    ),
+                onError: () =>
+                    setSettlementNotice(
+                        'تسویه انجام نشد؛ وضعیت چک و مجوز مالی را بررسی کنید.',
+                    ),
+                onFinish: () => setSettlingChequeId(null),
+            },
+        );
+    }
     const errorList = [
         ...Object.values(book.errors),
         ...Object.values(cheque.errors),
@@ -824,6 +866,15 @@ export default function WorkspaceChequesPage() {
                         تاریخچه وضعیت.
                     </p>
                 </header>
+
+                {settlementNotice ? (
+                    <p
+                        role="status"
+                        className="rounded-lg border p-3 text-sm"
+                    >
+                        {settlementNotice}
+                    </p>
+                ) : null}
 
                 <Card className="min-w-0">
                     <CardHeader>
@@ -3422,20 +3473,15 @@ export default function WorkspaceChequesPage() {
                                         (item.direction === 'outgoing' &&
                                             item.status === 'issued')) && (
                                         <button
-                                            onClick={() =>
-                                                router.post(
-                                                    '/workspaces/' +
-                                                        props.workspace.id +
-                                                        '/cheques/' +
-                                                        item.id +
-                                                        '/settle',
-                                                    {},
-                                                    { preserveScroll: true },
-                                                )
-                                            }
-                                            className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+                                            type="button"
+                                            disabled={settlingChequeId !== null}
+                                            aria-busy={settlingChequeId === item.id}
+                                            onClick={() => settleCheque(item)}
+                                            className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                                         >
-                                            ثبت تسویه در دفترکل
+                                            {settlingChequeId === item.id
+                                                ? 'در حال ثبت تسویه…'
+                                                : 'ثبت تسویه در دفترکل'}
                                         </button>
                                     )}
                                 {props.canManage &&
