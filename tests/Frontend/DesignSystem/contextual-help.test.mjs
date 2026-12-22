@@ -76,20 +76,20 @@ void test('every contextual guide and control is translated in all supported loc
     ];
 
     for (const key of requiredCommonKeys) {
-        const occurrences = localeMessages.split(
-            "'contextualHelp." + key + "':",
-        ).length - 1;
+        const occurrences =
+            localeMessages.split("'contextualHelp." + key + "':").length - 1;
         assert.equal(
             occurrences,
             supportedLocales.length,
-            "Expected contextualHelp." + key + " in every supported locale",
+            'Expected contextualHelp.' + key + ' in every supported locale',
         );
     }
 
     for (const id of guideIds) {
         for (const suffix of requiredGuideSuffixes) {
             const key = 'contextualHelp.' + id + '.' + suffix;
-            const occurrences = localeMessages.split("'" + key + "':").length - 1;
+            const occurrences =
+                localeMessages.split("'" + key + "':").length - 1;
             assert.equal(
                 occurrences,
                 supportedLocales.length,
@@ -116,10 +116,7 @@ void test('contextual guides provide an accessible short tour and remain manuall
 });
 
 void test('help dismissal is persisted with CSRF and account-scoped backend preferences', () => {
-    assert.match(
-        guide,
-        /fetch\(\s*'\/settings\/preferences\/contextual-help'/,
-    );
+    assert.match(guide, /fetch\(\s*'\/settings\/preferences\/contextual-help'/);
     assert.match(guide, /X-CSRF-TOKEN/);
     assert.match(preferenceService, /setContextualHelpDismissed/);
     assert.match(preferenceService, /contextual_help_dismissed\./);
