@@ -192,7 +192,7 @@ export default function FinancialReceivablesPage() {
                     <div className="space-y-1">
                         <h2 id="receivable-aging-title" className="font-semibold">گزارش سنی مطالبات</h2>
                         <p className="text-xs text-muted-foreground">
-                            به تاریخ {formatPersianDate(props.agingSummary.asOf)} · جمع مبنا بر اساس نرخ ثبت‌شده
+                            به تاریخ {formatPersianDate(props.agingSummary.asOf)} · ارزش مبنای مانده بر پایه نرخ تاریخی سند
                         </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
