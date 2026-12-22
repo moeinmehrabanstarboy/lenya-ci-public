@@ -116,6 +116,8 @@ class ReverseFinancialTransaction
                 'type' => 'reversal',
                 'amount' => $original->amount,
                 'currency' => $original->currency,
+                'exchange_rate' => $original->exchange_rate,
+                'base_amount' => $original->base_amount,
                 'description' => $description,
                 'occurred_at' => $timestamp,
                 'created_by' => $actor->getKey(),
