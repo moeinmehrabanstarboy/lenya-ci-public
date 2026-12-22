@@ -141,7 +141,7 @@ Continue the source review of remaining queued identity/knowledge and direct-ser
 ### Delivered
 
 - `KnowledgeDocumentProcessor::claim` now locks the exact Tenant/Workspace row before the knowledge source row, matching the Workspace archive transaction's Workspace-first lock order.
-- A pending knowledge source is not claimed when the Workspace is missing, not a business Workspace, or already archived. The source is moved to a terminal failed state with `processing_error_code=workspace_unavailable` and its processing timestamp cleared.
+- A pending knowledge source is not claimed when the Workspace is missing or archived. Active personal and business Workspaces remain supported. The source is moved to a terminal failed state with `processing_error_code=workspace_unavailable` and its processing timestamp cleared.
 - The final chunk-persistence transaction now re-locks and rechecks the Workspace before touching chunks. If the Workspace became unavailable while extraction/parsing was running, the source is marked failed and no new chunks are published.
 - Existing per-source attempt fencing, content checksum, file decryption, page provenance, untrusted-source metadata, encrypted chunk content, chunk limits, and source retention checks remain intact.
 - Added `KnowledgeLifecycleTest` coverage for (a) not claiming an already archived Workspace source and (b) an archive committing during parser execution before final chunk persistence.
@@ -214,4 +214,52 @@ Continue auditing any remaining direct-service or background operations that can
 ### Next exact action
 
 Continue auditing the remaining direct-service write paths outside the AI Knowledge module. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
+---
+
+## AI Knowledge write entitlement and transactional identity boundaries — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Branch HEAD before this checkpoint update: `1b8fb679d97cc7c404f219c5ce2ce771d7584f2d`.
+- Latest observed `development`: `249699eddb0dac8040ef5297f6516f10bda7e7a7`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison: branch 151 commits ahead / 57 behind `development`, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- Split `AiWorkspaceAccess` management capability from write entitlement:
+  - `assertCanManage` remains a capability check for authorized management/catalog reads, so authorized users can still inspect knowledge when the Workspace is read-only.
+  - New `assertCanWrite` also invokes the shared `WorkspacePermission::assert('workspace.manage')`, which enforces the existing business-Workspace plan quota and subscription lock.
+- `KnowledgeSourceManager` now uses `assertCanWrite` for uploads, text replacement, title changes, reprocessing, version promotion/restoration and deletion. It repeats that write check inside the final transaction, after locking the Workspace and actor/membership chain, and verifies that the active Tenant and Workspace IDs have not changed.
+- Read/list/version-history operations continue using the management capability without requiring a writable plan, preserving visibility in read-only Workspaces.
+- The test Workspace helper now provisions a real Tenant subscription and upgrades it to the Growth plan rather than constructing an unsubscribed business Workspace.
+- Added a regression test proving that a suspended subscription preserves authorized knowledge read/management access but denies AI knowledge writes through the plan entitlement.
+- Existing transactional revalidation test now exercises the write guard after account disablement, Tenant suspension and Workspace membership deactivation.
+- Corrected the AI Knowledge archive checkpoint wording: active personal Workspaces remain supported; only missing or archived Workspace contexts are rejected.
+
+### Files changed in this slice
+
+- `app/Ai/Knowledge/AiWorkspaceAccess.php`
+- `app/Ai/Knowledge/KnowledgeSourceManager.php`
+- `app/Ai/Knowledge/KnowledgeDocumentProcessor.php`
+- `tests/Feature/Ai/KnowledgeLifecycleTest.php`
+- `docs/security/identity-route-permission-matrix.md`
+- This checkpoint.
+
+### Validation status
+
+- The new read-only-entitlement, transactional identity, archived-claim and archive-during-parsing regression tests have been added and source-reviewed only; they have not been run.
+- No PHPUnit suites, SQLite/MySQL concurrency, migrations, PHP formatter, PHPStan, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Source review confirms all KnowledgeSourceManager write paths use the write-entitlement guard at preflight and transaction boundaries, while read/list paths remain capability-only.
+
+### Remaining work
+
+1. Continue auditing remaining direct-service write paths outside AI Knowledge and distinguish writable-plan checks from read-only management access.
+2. At final local validation, generate `php artisan route:list` and reconcile the full route/middleware/controller/service inventory against the source-level matrix.
+3. Run targeted identity/AI tests, full PHPUnit, SQLite/MySQL concurrency, formatting/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks; record exact outputs and remediate confirmed failures.
+
+### Next exact action
+
+Continue reviewing remaining direct-service boundaries for missing account, membership, or write-entitlement revalidation. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
 
