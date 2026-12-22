@@ -4,7 +4,7 @@ namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
 use App\Models\Plan;
-use App\Models\Tenant;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Models\User;
 use App\Services\Payments\StripeCheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,10 +28,7 @@ class StripeCheckoutTest extends TestCase
         config(['services.stripe.secret' => 'sk_test_fake']);
 
         $user = User::factory()->create();
-        $tenant = Tenant::query()->create([
-            'name' => 'Billing tenant',
-            'created_by' => $user->getKey(),
-        ]);
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
         $plan = Plan::query()->where('code', 'business')->firstOrFail();
         $plan->forceFill([
             'price_amount' => 3800000,
@@ -64,8 +61,8 @@ class StripeCheckoutTest extends TestCase
         ]);
 
         $service = app(StripeCheckoutService::class);
-        $url = $service->create($tenant, $plan, $user->email);
-        $retryUrl = $service->create($tenant, $plan, $user->email);
+        $url = $service->create($tenant, $plan, $user, $user->email);
+        $retryUrl = $service->create($tenant, $plan, $user, $user->email);
         $payment = Payment::query()->sole();
 
         $this->assertSame('https://checkout.stripe.com/c/pay/cs_test_checkout', $url);
@@ -117,7 +114,7 @@ class StripeCheckoutTest extends TestCase
         ]);
 
         try {
-            app(StripeCheckoutService::class)->create($tenant, $plan, $user->email, 'month');
+            app(StripeCheckoutService::class)->create($tenant, $plan, $user, $user->email, 'month');
             $this->fail('A yearly Stripe Price must not be used for monthly checkout.');
         } catch (ValidationException) {
             $this->assertDatabaseCount('payments', 0);
@@ -143,7 +140,7 @@ class StripeCheckoutTest extends TestCase
         Http::preventStrayRequests();
 
         try {
-            app(StripeCheckoutService::class)->create($tenant, $plan, $user->email);
+            app(StripeCheckoutService::class)->create($tenant, $plan, $user, $user->email);
             $this->fail('An unpublished plan must not create a Stripe checkout.');
         } catch (ValidationException) {
             $this->assertDatabaseCount('payments', 0);
@@ -169,6 +166,6 @@ class StripeCheckoutTest extends TestCase
         Http::preventStrayRequests();
 
         $this->expectException(ValidationException::class);
-        app(StripeCheckoutService::class)->create($tenant, $plan, $user->email);
+        app(StripeCheckoutService::class)->create($tenant, $plan, $user, $user->email);
     }
 }
