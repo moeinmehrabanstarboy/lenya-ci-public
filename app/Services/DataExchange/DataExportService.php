@@ -251,13 +251,53 @@ final class DataExportService
             $this->assertBundlePermissions($role, (int) $workspace->getKey());
         }
 
+        $resourceFilterKeys = match ($resourceKey) {
+            'financial_categories' => ['type', 'is_active'],
+            'cost_centers' => ['is_active'],
+            'financial_budgets' => ['is_active', 'currency', 'category_name'],
+            default => [],
+        };
+        $resourceFilters = [];
+        foreach ($resourceFilterKeys as $filterKey) {
+            $resourceFilters[$filterKey] = $filters[$filterKey] ?? null;
+        }
+
         $filters = array_filter([
             'from' => $filters['from'] ?? null,
             'to' => $filters['to'] ?? null,
             'status' => $filters['status'] ?? null,
             'branch_id' => $filters['branch_id'] ?? null,
             'search' => $filters['search'] ?? null,
+            ...$resourceFilters,
         ], static fn ($value): bool => $value !== null && $value !== '');
+
+        if (isset($filters['type']) && ! in_array($filters['type'], ['income', 'expense'], true)) {
+            throw ValidationException::withMessages(['type' => 'نوع دسته مالی معتبر نیست.']);
+        }
+
+        if (array_key_exists('is_active', $filters)) {
+            $isActive = filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isActive === null) {
+                throw ValidationException::withMessages(['is_active' => 'فیلتر وضعیت فعال بودن معتبر نیست.']);
+            }
+            $filters['is_active'] = $isActive;
+        }
+
+        if (isset($filters['currency'])) {
+            $currency = strtoupper(trim((string) $filters['currency']));
+            if (preg_match('/^[A-Z]{3}$/D', $currency) !== 1) {
+                throw ValidationException::withMessages(['currency' => 'کد ارز باید سه حرفی باشد.']);
+            }
+            $filters['currency'] = $currency;
+        }
+
+        if (isset($filters['category_name'])) {
+            $categoryName = trim((string) $filters['category_name']);
+            if ($categoryName === '' || mb_strlen($categoryName) > 180) {
+                throw ValidationException::withMessages(['category_name' => 'نام دسته هزینه معتبر نیست.']);
+            }
+            $filters['category_name'] = $categoryName;
+        }
 
         if (isset($filters['from'], $filters['to']) && $filters['to'] < $filters['from']) {
             throw ValidationException::withMessages(['to' => 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.']);
