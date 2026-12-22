@@ -395,3 +395,48 @@ No tests have been executed in this session. Final regression coverage still inc
 - Feature compare: 124 commits ahead / 300 behind development; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
 - Branch remains intentionally divergent. No merge, rebase, cherry-pick, PR, push to a protected branch or change to `main`/`development` was performed.
 - Next: verify pricing/margin controls and order accounting snapshots; then expand remaining integration adapters, recovery, platform archive lifecycle and the final consolidated test matrix.
+
+
+## Resume audit — 2026-12-21
+
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Current feature HEAD: `75cac21caafb1b06975dac6e25ab8e6a786dc1f5`.
+- Current observed development HEAD: `a5937206a5d0b6a86060a818d925a73c55edc9c3`.
+- Current observed main HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare with development: 154 commits ahead / 314 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Checkpoint's previously recorded implementation HEAD: `061d11d87d7202977044dfa3368cd0cc36c16c89`.
+- Commits now visible at the feature branch tip:
+- `75cac21caafb` feat(operations): display finance-only cost and margin snapshots
+- `f37bf77edaa7` feat(operations): scope sales margin snapshots to finance views
+- `a61ab2e17d1d` fix(store): retain branch scope in stock reservation audit
+- `9599247f94f3` fix(operations): preserve valuation snapshots when current cost is absent
+- `6740ec15b8a5` fix(store): align stock reservation locks with inventory posting
+- `4e4474cd07e3` fix(operations): align order stock lock ordering
+- `84068ba6fa7c` feat(operations): expose gross margin threshold in sales policy UI
+- `f2f368761912` feat(operations): validate minimum margin policy input
+- `d6487ad3efa4` fix(operations): revalidate discounted gross margin before sale posting
+- `03a04bd6d281` feat(operations): enforce minimum margin on inventory sales
+- `e8d6ab6d5504` feat(operations): add minimum gross margin snapshots
+- `a0d6ca36aeb5` fix(operations): lock catalog and warehouse rows for sales orders
+- `963591daf81b` feat(finance): audit preserved FX snapshots on reversals
+- `7d2713017bf8` feat(finance): audit journal base currency snapshot
+- `38bf2ace3d69` feat(finance): audit ledger FX conversion snapshots
+- `78200ecf34fc` fix(finance): include legacy journal FX assumptions in reports
+- Changed files since the recorded implementation HEAD:
+modified: `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php` (+2/-1)
+modified: `app/Http/Controllers/Workspaces/WorkspaceFinancialReportController.php` (+8/-0)
+modified: `app/Models/LedgerEntry.php` (+5/-0)
+modified: `app/Services/Financial/BuildFinancialReport.php` (+122/-0)
+modified: `app/Services/Financial/PostFinancialJournalEntry.php` (+6/-0)
+modified: `app/Services/Financial/RecordFinancialTransaction.php` (+25/-0)
+modified: `app/Services/Financial/ReverseFinancialTransaction.php` (+6/-0)
+modified: `app/Services/Operations/SharedOperationsService.php` (+252/-2)
+modified: `app/Services/Operations/StoreCatalogExtensionService.php` (+64/-25)
+added: `database/migrations/2026_12_21_142000_add_ledger_entry_fx_snapshots.php` (+24/-0)
+added: `database/migrations/2026_12_21_143000_add_sales_margin_controls.php` (+63/-0)
+modified: `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` (+58/-10)
+modified: `resources/js/components/workspaces/operations/operations-live-page.tsx` (+60/-2)
+modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
+- This resume audit does not modify `main`, `development`, or any other branch; no merge, rebase, cherry-pick or PR was performed.
+- Tests remain unexecuted in this GitHub-only environment. Keep the end-stage test matrix deferred until implementation is complete.
+- Next implementation focus: complete only safe, source-linked financial import coverage; do not create standalone receivables or post financial entries directly from external files.
