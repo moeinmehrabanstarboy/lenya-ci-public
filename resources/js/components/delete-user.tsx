@@ -54,6 +54,10 @@ export default function DeleteUser({
         },
         locale,
     );
+    const canSubmitDeletion =
+        canDeleteAccount &&
+        (!pendingDeletionRequest ||
+            pendingDeletionRequest.status === 'approved_for_deletion');
     const accountError = (deleteForm.errors as Record<string, string | undefined>)
         .account;
 
@@ -65,7 +69,7 @@ export default function DeleteUser({
 
     function submitDeletion(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
-        if (!canDeleteAccount || deleteForm.processing) return;
+        if (!canSubmitDeletion || deleteForm.processing) return;
 
         if (!validation.validate()) {
             window.requestAnimationFrame(() => passwordInput.current?.focus());
@@ -128,7 +132,7 @@ export default function DeleteUser({
                 }
             />
 
-            {canDeleteAccount ? (
+            {canSubmitDeletion ? (
                 <div className="space-y-4">
                     {pendingDeletionRequest?.status === 'approved_for_deletion' && (
                         <div className="rounded-lg border bg-muted/40 p-3" role="status" aria-live="polite">
