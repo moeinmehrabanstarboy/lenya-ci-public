@@ -6322,3 +6322,18 @@ Six tests were added for:
 - Added explicit transactional preauthorization methods to SharedOperationsService and LoyaltyService. Public API idempotent create/enrollment now locks effective actor and Workspace access before locking API token/idempotency rows; ApiTokenService revoke follows the same actor-first context before token-row lock.
 - This removes the direct token-first versus actor/workspace-first inversion between the idempotent API writers and token revocation. Other actor-first versus Workspace-first service families remain a concurrency risk to validate with MySQL deadlock/retry tests.
 - No PHP or database test was executed. Active branch remains `feature/lenya-identity-access-governance-v2`; `development` and `main` untouched; no merge/rebase/cherry-pick.
+
+
+---
+
+## Identity governance v2 — API token/idempotency lock ordering — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; no protected branch was written.
+- Feature HEAD before this documentation update: `fcf8dd9a545af181232ee94658603b37314d7bc3`.
+- Observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 284 ahead / 90 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Public API idempotent party creation and loyalty enrollment now invoke transaction-scoped actor/Workspace authorization before locking API token/idempotency rows. Token revocation uses the matching actor-first context.
+- Added an unexecuted Public API regression for Workspace membership revocation after token middleware authentication and before the idempotent controller mutation.
+- Existing source-level audit found actor-first and Workspace-first lock-order families still coexist across the wider codebase; MySQL cross-family deadlock/retry tests remain required.
+- No tests, PHP syntax lint, runtime route list, migration check, static analysis, frontend build, accessibility review or security scan has been executed. No successful result is claimed.
+- Next: continue the financial/Payroll and account-data retention audit, then reconcile local routes and execute the consolidated final validation.
