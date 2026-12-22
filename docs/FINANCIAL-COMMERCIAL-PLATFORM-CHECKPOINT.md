@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `4ccc3d34964db8e4c68c408da3da999476190508`
-- Current observed `development` HEAD: `aaff93a0211c7f8b194315702d70cfc986d43121`
+- Latest implementation commit before this checkpoint update: `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`
+- Current observed `development` HEAD: `96f0c501fe05f650dbc23b50f427153a7721f0b8`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 174 / behind 326; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 199 / behind 333; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 43% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
-| Commercial operations | 24% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, and minimum gross margin using same-currency weighted-average cost snapshots with posting-time revalidation implemented; returns lifecycle, complete price-list/margin audit and concurrency tests remain |
+| Commercial operations | 25% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item price-change audit and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
 | External integrations | 28% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, source-referenced order draft imports, operational export adapters (including base-currency ledger FX snapshots), and hospitality/marketplace provider contracts documented; no live OTA/Channel Manager or marketplace provider is connected, grouped multi-line order import and provider-backed verification remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
@@ -731,7 +731,31 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### Validation
 
 - Source inspection only. Add a final Feature test asserting that a configured tenant's workspace quota metrics are present in the Admin Dashboard response and grouped by plan; add cases for unconfigured entitlement, no active subscription, archived Workspace quota counting and reward-grant exclusion.
-- Latest feature HEAD before this checkpoint update: `70af72a14facfd3466c1aec46190dbfaa573882a`.
+- Latest feature HEAD before this checkpoint update: `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`.
 - Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 195 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Feature comparison: 199 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+
+
+
+## Purchase/sales return payload idempotency — 2026-12-22
+
+- Existing purchase/sales return endpoints rejected every repeated idempotency key, even when the client was retrying the exact same request after an uncertain network outcome. They also did not persist a request fingerprint, so the service could not distinguish an exact retry from a changed request reusing the key.
+- Added nullable `request_payload_hash` snapshots to both return headers in an additive migration. Existing historical return rows remain intact and are not assigned invented hashes.
+- Added a canonical request hash that includes order, actor, reason, sorted order-item IDs and normalized quantities, optional refund amount, financial account and category. Reordering identical item lines does not change the fingerprint; changing any stock or financial effect changes it.
+- Purchase and sales return services now lock and inspect an existing idempotency record. An exact matching request is treated as an already-committed success with no second stock movement, refund posting, loyalty reversal, webhook or SMS event. Reuse with a different payload is rejected. A legacy return whose hash is null is also rejected for replay, requiring a new key rather than guessing what the original payload contained.
+- The existing Tenant/Workspace context, branch permission, order and order-line locks remain in place; the unique scoped idempotency constraint remains the database backstop.
+
+### Files and commits
+
+- Created `database/migrations/2026_12_21_150000_add_request_payload_hash_to_operations_returns.php` — `48296cc5c2b22d3586d283208a7f31a0e6665a9c`.
+- Updated `app/Services/Operations/SharedOperationsService.php` — `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`.
+
+### Validation
+
+- Source-level review confirmed both return services store and compare request fingerprints and that the migration only adds nullable columns. No automated test, PHP lint, database migration, concurrency test or browser test was run; those remain deferred to the final consolidated test phase.
+- Add final tests for exact repeated purchase/sales return retry (single header, item, stock movement, journal/refund, loyalty/webhook/SMS side effects), changed quantity/reason/refund/account/category with same key (rejected), reordered identical lines (accepted), concurrent identical submissions (single committed result), and legacy null-hash rows (safe conflict).
+- Latest feature HEAD before this checkpoint update: `dfa6e0882c1ee3ec9ea5473e1f9c7bbd9b61e179`.
+- Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 199 commits ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR has been performed; `development` and `main` remain untouched.
+- Next: continue financial multi-branch/reconciliation authorization and integration-provider lifecycle audits; then complete remaining platform retention/account lifecycle work before the final test matrix.
 
