@@ -903,7 +903,7 @@ final class DataImportService
             DB::table('data_import_rows')->upsert(
                 $batch,
                 ['tenant_id', 'workspace_id', 'import_id', 'row_number'],
-                ['source_data', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
+                ['source_data', 'group_key', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
             );
 
             return $this->touchImportLease($tenant, $workspace, $importId, 'validating', $processingToken);
@@ -976,11 +976,16 @@ final class DataImportService
                     $status = 'invalid';
                 }
 
+                $groupKey = $adapter instanceof BatchImportAdapter
+                    ? $adapter->groupKey($mapped)
+                    : null;
+
                 $batch[] = [
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'import_id' => $importId,
                     'row_number' => $total + 1,
+                    'group_key' => $groupKey,
                     'source_data' => json_encode($mapped, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'errors' => $errors === [] ? null : json_encode($errors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'status' => $status,
@@ -1143,13 +1148,28 @@ final class DataImportService
             $options = json_decode((string) $import->options, true) ?: [];
             $policy = (string) ($options['duplicate_policy'] ?? 'reject');
 
-            DB::table('data_import_rows')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('import_id', $importId)
-                ->whereIn('status', ['valid', 'duplicate'])
-                ->orderBy('id')
-                ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
+            if ($adapter instanceof BatchImportAdapter) {
+                $this->processGroupedImportRows(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    $importId,
+                    $adapter,
+                    $policy,
+                    $processingToken,
+                    $leaseLost,
+                );
+            }
+
+            if (! $leaseLost) {
+                DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('import_id', $importId)
+                    ->whereNull('group_key')
+                    ->whereIn('status', ['valid', 'duplicate'])
+                    ->orderBy('id')
+                    ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
                             app(EntitlementService::class)
@@ -1238,8 +1258,9 @@ final class DataImportService
                         return false;
                     }
 
-                    return true;
-                });
+                        return true;
+                    });
+            }
 
             if ($leaseLost || ! $this->hasImportLease($tenant, $workspace, $importId, 'processing', $processingToken)) {
                 return;
@@ -1326,6 +1347,187 @@ final class DataImportService
         } finally {
             $this->currentTenant->set(null);
         }
+    }
+
+    /**
+     * Process grouped order-import rows as a single document transaction.
+     * Legacy rows without group_key continue through the original per-row path.
+     */
+    private function processGroupedImportRows(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $importId,
+        BatchImportAdapter $adapter,
+        string $policy,
+        string $processingToken,
+        bool &$leaseLost,
+    ): void {
+        do {
+            $groupKeys = DB::table('data_import_rows')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('import_id', $importId)
+                ->whereNotNull('group_key')
+                ->whereIn('status', ['valid', 'duplicate', 'invalid'])
+                ->select('group_key')
+                ->groupBy('group_key')
+                ->orderByRaw('MIN(id)')
+                ->limit(100)
+                ->pluck('group_key');
+
+            if ($groupKeys->isEmpty()) {
+                break;
+            }
+
+            foreach ($groupKeys as $groupKey) {
+                $owned = DB::transaction(function () use (
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    $importId,
+                    $adapter,
+                    $policy,
+                    $processingToken,
+                    $groupKey,
+                ): bool {
+                    app(EntitlementService::class)
+                        ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
+                    $lockedImport = DB::table('data_imports')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $importId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $lockedImport
+                        || $lockedImport->status !== 'processing'
+                        || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
+                        return false;
+                    }
+
+                    $rows = DB::table('data_import_rows')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('import_id', $importId)
+                        ->where('group_key', $groupKey)
+                        ->whereIn('status', ['valid', 'duplicate', 'invalid'])
+                        ->orderBy('row_number')
+                        ->lockForUpdate()
+                        ->get();
+
+                    $pendingRows = $rows->whereIn('status', ['valid', 'duplicate'])->values();
+                    if ($pendingRows->isEmpty()) {
+                        return true;
+                    }
+
+                    $containsInvalidSibling = $rows->contains(
+                        static fn (object $row): bool => $row->status === 'invalid',
+                    );
+
+                    $mappedRows = [];
+                    $errorsByRow = [];
+                    foreach ($pendingRows as $row) {
+                        $mapped = json_decode((string) $row->source_data, true) ?: [];
+                        $rowErrors = $adapter->validateRow(
+                            $mapped,
+                            (int) $tenant->getKey(),
+                            (int) $workspace->getKey(),
+                        );
+                        $mappedRows[] = $mapped;
+                        $errorsByRow[(int) $row->id] = $rowErrors;
+                    }
+
+                    $groupErrors = $adapter->validateGroup(
+                        $mappedRows,
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                    );
+
+                    $hasRowErrors = collect($errorsByRow)->contains(
+                        static fn (array $errors): bool => $errors !== [],
+                    );
+
+                    if ($containsInvalidSibling || $hasRowErrors || $groupErrors !== []) {
+                        $fallback = $containsInvalidSibling
+                            ? ['group' => ['حداقل یک قلم این سفارش در Dry Run نامعتبر بوده است؛ برای جلوگیری از ایجاد سفارش ناقص، کل سفارش رد شد.']]
+                            : $groupErrors;
+
+                        foreach ($pendingRows as $row) {
+                            $rowErrors = $errorsByRow[(int) $row->id] ?? [];
+                            if ($rowErrors === []) {
+                                $rowErrors = $fallback !== []
+                                    ? $fallback
+                                    : ['group' => ['یکی از اقلام سفارش در زمان تأیید نامعتبر شده است؛ کل سفارش رد شد.']];
+                            }
+
+                            DB::table('data_import_rows')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('import_id', $importId)
+                                ->where('id', $row->id)
+                                ->whereIn('status', ['valid', 'duplicate'])
+                                ->update([
+                                    'status' => 'rejected',
+                                    'errors' => json_encode($rowErrors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                    'updated_at' => now(),
+                                ]);
+                        }
+
+                        return true;
+                    }
+
+                    $duplicate = $adapter->findDuplicate(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $mappedRows[0],
+                    );
+                    $idempotencyKey = 'data-import:'.$importId.':group:'.(string) $groupKey;
+                    $result = $adapter->importGroup(
+                        $this->operations,
+                        (int) $workspace->getKey(),
+                        $actor,
+                        $mappedRows,
+                        $duplicate,
+                        $policy,
+                        $idempotencyKey,
+                    );
+
+                    foreach ($pendingRows as $row) {
+                        DB::table('data_import_rows')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('import_id', $importId)
+                            ->where('id', $row->id)
+                            ->whereIn('status', ['valid', 'duplicate'])
+                            ->update([
+                                'status' => $result['status'],
+                                'resource_type' => $adapter->key(),
+                                'resource_id' => $result['resource_id'],
+                                'errors' => $result['errors'] === []
+                                    ? null
+                                    : json_encode($result['errors'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+                    }
+
+                    return true;
+                }, attempts: 1);
+
+                if (! $owned) {
+                    $leaseLost = true;
+
+                    return;
+                }
+            }
+
+            if (! $this->touchImportLease($tenant, $workspace, $importId, 'processing', $processingToken)) {
+                $leaseLost = true;
+
+                return;
+            }
+        } while (! $leaseLost);
     }
 
     public function errorReport(int $workspaceId, int $importId, User $actor): string
