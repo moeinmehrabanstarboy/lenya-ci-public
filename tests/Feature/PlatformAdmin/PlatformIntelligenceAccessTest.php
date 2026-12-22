@@ -425,6 +425,8 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
                     $this->assertNotNull($financialUsage);
                     $this->assertSame(1, $financialUsage['uses']);
+
+                    return true;
                 })
                 ->where('data.unknown_features.0.feature_key', 'workspace.experimental.unlisted')
                 ->where('data.unknown_features.0.uses', 1));
