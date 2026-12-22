@@ -1184,7 +1184,8 @@ export default function WorkspaceChequesPage() {
                                         </Button>
                                     </div>
                                 </form>
-                            ) : !props.workingCalendar.configured ? (
+                            ) : props.workingCalendar.canManage &&
+                              !props.workingCalendar.configured ? (
                                 <p
                                     role="status"
                                     className="text-sm text-muted-foreground"
@@ -1225,15 +1226,10 @@ export default function WorkspaceChequesPage() {
                                                     .canManage ? (
                                                     <Button
                                                         type="button"
-                                                        color="danger"
-                                                        variant="outline"
+                                                        variant="destructive"
                                                         disabled={
                                                             disablingCalendarOverrideId !==
                                                             null
-                                                        }
-                                                        loading={
-                                                            disablingCalendarOverrideId ===
-                                                            override.id
                                                         }
                                                         onClick={() =>
                                                             disableCalendarException(
@@ -1241,10 +1237,13 @@ export default function WorkspaceChequesPage() {
                                                             )
                                                         }
                                                     >
-                                                        {translate(
-                                                            locale,
-                                                            'cheques.calendar.disableOverride',
-                                                        )}
+                                                        {disablingCalendarOverrideId ===
+                                                        override.id
+                                                            ? '…'
+                                                            : translate(
+                                                                  locale,
+                                                                  'cheques.calendar.disableOverride',
+                                                              )}
                                                     </Button>
                                                 ) : null}
                                             </li>
