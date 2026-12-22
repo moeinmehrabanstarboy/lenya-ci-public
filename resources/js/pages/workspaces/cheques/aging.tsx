@@ -178,9 +178,7 @@ export default function ChequeAgingPage() {
     function focusInvalid(formId: string): void {
         window.requestAnimationFrame(() => {
             document
-                .querySelector<HTMLElement>(
-                    `#${formId} [aria-invalid="true"]`,
-                )
+                .querySelector<HTMLElement>(`#${formId} [aria-invalid="true"]`)
                 ?.focus();
         });
     }
@@ -220,7 +218,9 @@ export default function ChequeAgingPage() {
 
         const selectedDays = workingDaysForm.data.working_days.map(Number);
         if (
-            selectedDays.some((day) => !Number.isInteger(day) || day < 1 || day > 7) ||
+            selectedDays.some(
+                (day) => !Number.isInteger(day) || day < 1 || day > 7,
+            ) ||
             new Set(selectedDays).size !== selectedDays.length
         ) {
             workingDaysForm.setError(
@@ -350,23 +350,29 @@ export default function ChequeAgingPage() {
                                 className="space-y-3"
                             >
                                 <p className="text-sm font-medium">
-                                    {translate(locale, 'cheques.field.workingDays')}
+                                    {translate(
+                                        locale,
+                                        'cheques.field.workingDays',
+                                    )}
                                 </p>
                                 <fieldset
                                     id="cheque-working-days-group"
                                     tabIndex={
                                         workingDaysForm.errors.working_days ||
-                                        workingDaysValidation.errors.working_days
+                                        workingDaysValidation.errors
+                                            .working_days
                                             ? -1
                                             : undefined
                                     }
                                     aria-invalid={Boolean(
                                         workingDaysForm.errors.working_days ??
-                                            workingDaysValidation.errors.working_days,
+                                        workingDaysValidation.errors
+                                            .working_days,
                                     )}
                                     aria-describedby={
                                         workingDaysForm.errors.working_days ||
-                                        workingDaysValidation.errors.working_days
+                                        workingDaysValidation.errors
+                                            .working_days
                                             ? 'cheque-working-days-error'
                                             : undefined
                                     }
@@ -404,7 +410,8 @@ export default function ChequeAgingPage() {
                                     role="alert"
                                     message={
                                         workingDaysForm.errors.working_days ??
-                                        workingDaysValidation.errors.working_days
+                                        workingDaysValidation.errors
+                                            .working_days
                                     }
                                 />
                                 <button
@@ -426,7 +433,10 @@ export default function ChequeAgingPage() {
                             >
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
-                                        {translate(locale, 'cheques.field.calendarDate')}
+                                        {translate(
+                                            locale,
+                                            'cheques.field.calendarDate',
+                                        )}
                                     </span>
                                     <PersianDateInput
                                         id="cheque-calendar-override-date"
@@ -434,18 +444,31 @@ export default function ChequeAgingPage() {
                                         required
                                         value={overrideForm.data.calendar_date}
                                         onChange={(event) => {
-                                            overrideForm.setData('calendar_date', event.target.value);
-                                            overrideForm.clearErrors('calendar_date');
-                                            overrideValidation.clearFieldError('calendar_date');
+                                            overrideForm.setData(
+                                                'calendar_date',
+                                                event.target.value,
+                                            );
+                                            overrideForm.clearErrors(
+                                                'calendar_date',
+                                            );
+                                            overrideValidation.clearFieldError(
+                                                'calendar_date',
+                                            );
                                         }}
-                                        onBlur={() => overrideValidation.validateField('calendar_date')}
+                                        onBlur={() =>
+                                            overrideValidation.validateField(
+                                                'calendar_date',
+                                            )
+                                        }
                                         aria-invalid={Boolean(
                                             overrideForm.errors.calendar_date ??
-                                                overrideValidation.errors.calendar_date,
+                                            overrideValidation.errors
+                                                .calendar_date,
                                         )}
                                         aria-describedby={
                                             overrideForm.errors.calendar_date ||
-                                            overrideValidation.errors.calendar_date
+                                            overrideValidation.errors
+                                                .calendar_date
                                                 ? 'cheque-calendar-override-date-error'
                                                 : undefined
                                         }
@@ -456,13 +479,17 @@ export default function ChequeAgingPage() {
                                         role="alert"
                                         message={
                                             overrideForm.errors.calendar_date ??
-                                            overrideValidation.errors.calendar_date
+                                            overrideValidation.errors
+                                                .calendar_date
                                         }
                                     />
                                 </label>
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
-                                        {translate(locale, 'cheques.field.calendarLabel')}
+                                        {translate(
+                                            locale,
+                                            'cheques.field.calendarLabel',
+                                        )}
                                     </span>
                                     <input
                                         id="cheque-calendar-override-label"
@@ -470,14 +497,23 @@ export default function ChequeAgingPage() {
                                         maxLength={120}
                                         value={overrideForm.data.label}
                                         onChange={(event) => {
-                                            overrideForm.setData('label', event.target.value);
+                                            overrideForm.setData(
+                                                'label',
+                                                event.target.value,
+                                            );
                                             overrideForm.clearErrors('label');
-                                            overrideValidation.clearFieldError('label');
+                                            overrideValidation.clearFieldError(
+                                                'label',
+                                            );
                                         }}
-                                        onBlur={() => overrideValidation.validateField('label')}
+                                        onBlur={() =>
+                                            overrideValidation.validateField(
+                                                'label',
+                                            )
+                                        }
                                         aria-invalid={Boolean(
                                             overrideForm.errors.label ??
-                                                overrideValidation.errors.label,
+                                            overrideValidation.errors.label,
                                         )}
                                         aria-describedby={
                                             overrideForm.errors.label ||
@@ -499,7 +535,10 @@ export default function ChequeAgingPage() {
                                 </label>
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
-                                        {translate(locale, 'cheques.field.calendarStatus')}
+                                        {translate(
+                                            locale,
+                                            'cheques.field.calendarStatus',
+                                        )}
                                     </span>
                                     <select
                                         id="cheque-calendar-override-status"
@@ -514,17 +553,29 @@ export default function ChequeAgingPage() {
                                                 'is_working_day',
                                                 event.target.value === 'true',
                                             );
-                                            overrideForm.clearErrors('is_working_day');
-                                            overrideValidation.clearFieldError('is_working_day');
+                                            overrideForm.clearErrors(
+                                                'is_working_day',
+                                            );
+                                            overrideValidation.clearFieldError(
+                                                'is_working_day',
+                                            );
                                         }}
-                                        onBlur={() => overrideValidation.validateField('is_working_day')}
+                                        onBlur={() =>
+                                            overrideValidation.validateField(
+                                                'is_working_day',
+                                            )
+                                        }
                                         aria-invalid={Boolean(
-                                            overrideForm.errors.is_working_day ??
-                                                overrideValidation.errors.is_working_day,
+                                            overrideForm.errors
+                                                .is_working_day ??
+                                            overrideValidation.errors
+                                                .is_working_day,
                                         )}
                                         aria-describedby={
-                                            overrideForm.errors.is_working_day ||
-                                            overrideValidation.errors.is_working_day
+                                            overrideForm.errors
+                                                .is_working_day ||
+                                            overrideValidation.errors
+                                                .is_working_day
                                                 ? 'cheque-calendar-override-status-error'
                                                 : undefined
                                         }
@@ -541,15 +592,24 @@ export default function ChequeAgingPage() {
                                         id="cheque-calendar-override-status-error"
                                         role="alert"
                                         message={
-                                            overrideForm.errors.is_working_day ??
-                                            overrideValidation.errors.is_working_day
+                                            overrideForm.errors
+                                                .is_working_day ??
+                                            overrideValidation.errors
+                                                .is_working_day
                                         }
                                     />
                                 </label>
                                 {(Object.keys(overrideForm.errors).length > 0 ||
-                                    Object.keys(overrideValidation.errors).length > 0) && (
-                                    <p role="alert" className="text-xs text-destructive md:col-span-4">
-                                        {translate(locale, 'forms.validation.summary')}
+                                    Object.keys(overrideValidation.errors)
+                                        .length > 0) && (
+                                    <p
+                                        role="alert"
+                                        className="text-xs text-destructive md:col-span-4"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'forms.validation.summary',
+                                        )}
                                     </p>
                                 )}
                                 <button

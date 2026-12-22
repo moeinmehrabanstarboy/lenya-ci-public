@@ -1400,7 +1400,6 @@
     }
 }
 
-
 /* Per-user dashboard layout builder */
 .dashboard-layout-builder {
     display: grid;
@@ -1604,7 +1603,6 @@
         transition: none;
     }
 }
-
 
 .dashboard-layout-profile-controls {
     display: flex;

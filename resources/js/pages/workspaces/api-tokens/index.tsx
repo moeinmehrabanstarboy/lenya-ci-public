@@ -81,7 +81,9 @@ export default function ApiTokensIndex({
     );
     const scopesError =
         form.errors.scopes ??
-        Object.entries(form.errors).find(([key]) => key.startsWith('scopes.'))?.[1] ??
+        Object.entries(form.errors).find(([key]) =>
+            key.startsWith('scopes.'),
+        )?.[1] ??
         validation.errors.scopes;
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -185,18 +187,25 @@ export default function ApiTokensIndex({
                                     id="token-name"
                                     value={form.data.name}
                                     onChange={(event) => {
-                                        form.setData('name', event.target.value);
+                                        form.setData(
+                                            'name',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('name');
                                         validation.clearFieldError('name');
                                     }}
-                                    onBlur={() => validation.validateField('name')}
+                                    onBlur={() =>
+                                        validation.validateField('name')
+                                    }
                                     required
                                     maxLength={100}
                                     aria-invalid={Boolean(
-                                        form.errors.name ?? validation.errors.name,
+                                        form.errors.name ??
+                                        validation.errors.name,
                                     )}
                                     aria-describedby={
-                                        form.errors.name || validation.errors.name
+                                        form.errors.name ||
+                                        validation.errors.name
                                             ? 'token-name-error'
                                             : undefined
                                     }
@@ -204,26 +213,40 @@ export default function ApiTokensIndex({
                                 <InputError
                                     id="token-name-error"
                                     role="alert"
-                                    message={form.errors.name ?? validation.errors.name}
+                                    message={
+                                        form.errors.name ??
+                                        validation.errors.name
+                                    }
                                 />
                             </div>
                             <div>
                                 <Label htmlFor="token-expiry">
-                                    {translate(locale, 'apiTokens.field.expiresAt')} (اختیاری)
+                                    {translate(
+                                        locale,
+                                        'apiTokens.field.expiresAt',
+                                    )}{' '}
+                                    (اختیاری)
                                 </Label>
                                 <Input
                                     id="token-expiry"
                                     type="datetime-local"
                                     value={form.data.expires_at}
                                     onChange={(event) => {
-                                        form.setData('expires_at', event.target.value);
+                                        form.setData(
+                                            'expires_at',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('expires_at');
-                                        validation.clearFieldError('expires_at');
+                                        validation.clearFieldError(
+                                            'expires_at',
+                                        );
                                     }}
-                                    onBlur={() => validation.validateField('expires_at')}
+                                    onBlur={() =>
+                                        validation.validateField('expires_at')
+                                    }
                                     aria-invalid={Boolean(
                                         form.errors.expires_at ??
-                                            validation.errors.expires_at,
+                                        validation.errors.expires_at,
                                     )}
                                     aria-describedby={
                                         form.errors.expires_at ||
@@ -242,13 +265,18 @@ export default function ApiTokensIndex({
                                 />
                             </div>
                             <fieldset
-                                tabIndex={validation.errors.scopes ? -1 : undefined}
+                                tabIndex={
+                                    validation.errors.scopes ? -1 : undefined
+                                }
                                 aria-invalid={Boolean(scopesError)}
                                 aria-describedby="token-scopes-error"
                                 className="grid gap-3 sm:grid-cols-2"
                             >
                                 <legend className="mb-2 text-sm font-medium">
-                                    {translate(locale, 'apiTokens.field.scopes')}
+                                    {translate(
+                                        locale,
+                                        'apiTokens.field.scopes',
+                                    )}
                                 </legend>
                                 {availableScopes.map((scope) => (
                                     <label
@@ -264,11 +292,21 @@ export default function ApiTokensIndex({
                                                 form.setData(
                                                     'scopes',
                                                     event.target.checked
-                                                        ? [...form.data.scopes, scope]
-                                                        : form.data.scopes.filter((value) => value !== scope),
+                                                        ? [
+                                                              ...form.data
+                                                                  .scopes,
+                                                              scope,
+                                                          ]
+                                                        : form.data.scopes.filter(
+                                                              (value) =>
+                                                                  value !==
+                                                                  scope,
+                                                          ),
                                                 );
                                                 form.clearErrors('scopes');
-                                                validation.clearFieldError('scopes');
+                                                validation.clearFieldError(
+                                                    'scopes',
+                                                );
                                             }}
                                         />
                                         <span>

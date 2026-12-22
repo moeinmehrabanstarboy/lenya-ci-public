@@ -140,9 +140,7 @@ export default function WorkspaceMembers({
     canInviteMembers,
     isReadOnly,
 }: Props) {
-    const locale = normalizeLocale(
-        usePage<{ locale?: string }>().props.locale,
-    );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({ email: '', role: 'member' });
     const invitationErrors = form.errors as typeof form.errors & {
         plan?: string;
@@ -255,7 +253,10 @@ export default function WorkspaceMembers({
                     options,
                 ),
             () => {
-                recordPlatformFeatureUse('workspace', 'workspace.member.update');
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.member.update',
+                );
                 clearSelectedMembers();
             },
         );
@@ -285,9 +286,7 @@ export default function WorkspaceMembers({
             'لغو گروهی دعوت‌نامه‌ها کامل نشد. وضعیت هر دعوت را بررسی کنید.',
             (options) =>
                 router.post(
-                    '/workspaces/' +
-                        workspace.id +
-                        '/invitations/bulk-revoke',
+                    '/workspaces/' + workspace.id + '/invitations/bulk-revoke',
                     { invitation_ids: invitationIds },
                     options,
                 ),
@@ -328,7 +327,9 @@ export default function WorkspaceMembers({
 
         if (!invitationValidation.validate()) {
             document
-                .querySelector<HTMLElement>('#member-email[aria-invalid="true"]')
+                .querySelector<HTMLElement>(
+                    '#member-email[aria-invalid="true"]',
+                )
                 ?.focus();
             return;
         }
@@ -448,7 +449,10 @@ export default function WorkspaceMembers({
                     options,
                 ),
             () =>
-                recordPlatformFeatureUse('workspace', 'workspace.member.update'),
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.member.update',
+                ),
         );
     }
 
@@ -470,7 +474,10 @@ export default function WorkspaceMembers({
                     options,
                 ),
             () =>
-                recordPlatformFeatureUse('workspace', 'workspace.member.remove'),
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.member.remove',
+                ),
         );
     }
 
@@ -753,12 +760,19 @@ export default function WorkspaceMembers({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        invitationValidation.validateField('email')
+                                        invitationValidation.validateField(
+                                            'email',
+                                        )
                                     }
                                     onChange={(event) => {
-                                        form.setData('email', event.target.value);
+                                        form.setData(
+                                            'email',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('email');
-                                        invitationValidation.clearFieldError('email');
+                                        invitationValidation.clearFieldError(
+                                            'email',
+                                        );
                                     }}
                                     required
                                 />
@@ -781,12 +795,19 @@ export default function WorkspaceMembers({
                                         form.errors.role,
                                     )}
                                     onBlur={() =>
-                                        invitationValidation.validateField('role')
+                                        invitationValidation.validateField(
+                                            'role',
+                                        )
                                     }
                                     onChange={(event) => {
-                                        form.setData('role', event.target.value);
+                                        form.setData(
+                                            'role',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('role');
-                                        invitationValidation.clearFieldError('role');
+                                        invitationValidation.clearFieldError(
+                                            'role',
+                                        );
                                     }}
                                 >
                                     <option value="member">عضو</option>
@@ -860,7 +881,9 @@ export default function WorkspaceMembers({
                                                 event.target.value,
                                             );
                                             roleForm.clearErrors('name');
-                                            roleValidation.clearFieldError('name');
+                                            roleValidation.clearFieldError(
+                                                'name',
+                                            );
                                         }}
                                         maxLength={100}
                                         required
@@ -981,14 +1004,14 @@ export default function WorkspaceMembers({
                             onToggleAll={toggleAllInvitations}
                             onClear={clearSelectedInvitations}
                             selectionLabel={
-                                selectedInvitationCount.toLocaleString('fa-IR') +
-                                ' دعوت انتخاب شده'
+                                selectedInvitationCount.toLocaleString(
+                                    'fa-IR',
+                                ) + ' دعوت انتخاب شده'
                             }
                             totalLabel={
                                 selectableInvitationIds.length.toLocaleString(
                                     'fa-IR',
-                                ) +
-                                ' دعوت قابل لغو · سقف ۵۰ مورد در هر عملیات'
+                                ) + ' دعوت قابل لغو · سقف ۵۰ مورد در هر عملیات'
                             }
                             clearLabel="پاک‌کردن انتخاب"
                         >
@@ -1002,7 +1025,10 @@ export default function WorkspaceMembers({
                                 }
                                 onClick={prepareBulkRevokeInvitations}
                             >
-                                <Trash2 aria-hidden="true" className="ml-1 size-4" />
+                                <Trash2
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
                                 لغو دعوت‌های انتخاب‌شده
                             </Button>
                         </BulkActionToolbar>
@@ -1010,7 +1036,11 @@ export default function WorkspaceMembers({
 
                     {invitationBulkResult ? (
                         <div
-                            role={invitationBulkResult.failed > 0 ? 'alert' : 'status'}
+                            role={
+                                invitationBulkResult.failed > 0
+                                    ? 'alert'
+                                    : 'status'
+                            }
                             className="workspace-members-bulk-result rounded-xl border p-4"
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1018,12 +1048,25 @@ export default function WorkspaceMembers({
                                     نتیجه لغو گروهی دعوت‌ها
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {invitationBulkResult.requested.toLocaleString('fa-IR')} مورد بررسی شد
+                                    {invitationBulkResult.requested.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    مورد بررسی شد
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
-                                <span>لغوشده: {invitationBulkResult.revoked.toLocaleString('fa-IR')}</span>
-                                <span>ناموفق: {invitationBulkResult.failed.toLocaleString('fa-IR')}</span>
+                                <span>
+                                    لغوشده:{' '}
+                                    {invitationBulkResult.revoked.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </span>
+                                <span>
+                                    ناموفق:{' '}
+                                    {invitationBulkResult.failed.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </span>
                             </div>
                             <ul className="mt-3 grid gap-2 text-sm">
                                 {invitationBulkResult.items.map((item) => (
@@ -1031,7 +1074,10 @@ export default function WorkspaceMembers({
                                         key={item.invitationId}
                                         className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
                                     >
-                                        <span dir="ltr" className="text-left font-medium">
+                                        <span
+                                            dir="ltr"
+                                            className="text-left font-medium"
+                                        >
                                             {item.email}
                                         </span>
                                         <span className="text-muted-foreground">
@@ -1055,11 +1101,15 @@ export default function WorkspaceMembers({
                         >
                             <div className="flex min-w-0 items-start gap-3">
                                 <Checkbox
-                                    checked={selectedInvitationIds.includes(invitation.id)}
+                                    checked={selectedInvitationIds.includes(
+                                        invitation.id,
+                                    )}
                                     disabled={
                                         !canInviteMembers ||
                                         (invitationSelectionLimitReached &&
-                                            !selectedInvitationIds.includes(invitation.id)) ||
+                                            !selectedInvitationIds.includes(
+                                                invitation.id,
+                                            )) ||
                                         pendingMutation !== null
                                     }
                                     onCheckedChange={(checked) =>
@@ -1068,11 +1118,16 @@ export default function WorkspaceMembers({
                                             checked === true,
                                         )
                                     }
-                                    aria-label={'انتخاب دعوت ' + invitation.email}
+                                    aria-label={
+                                        'انتخاب دعوت ' + invitation.email
+                                    }
                                     className="mt-1"
                                 />
                                 <div className="min-w-0">
-                                    <p dir="ltr" className="text-left font-medium">
+                                    <p
+                                        dir="ltr"
+                                        className="text-left font-medium"
+                                    >
                                         {invitation.email}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
@@ -1243,13 +1298,27 @@ export default function WorkspaceMembers({
                                     نتیجه عملیات گروهی
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {bulkResult.requested.toLocaleString('fa-IR')} مورد بررسی شد
+                                    {bulkResult.requested.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    مورد بررسی شد
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
-                                <span>موفق: {bulkResult.updated.toLocaleString('fa-IR')}</span>
-                                <span>بدون تغییر: {bulkResult.unchanged.toLocaleString('fa-IR')}</span>
-                                <span>ناموفق: {bulkResult.failed.toLocaleString('fa-IR')}</span>
+                                <span>
+                                    موفق:{' '}
+                                    {bulkResult.updated.toLocaleString('fa-IR')}
+                                </span>
+                                <span>
+                                    بدون تغییر:{' '}
+                                    {bulkResult.unchanged.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </span>
+                                <span>
+                                    ناموفق:{' '}
+                                    {bulkResult.failed.toLocaleString('fa-IR')}
+                                </span>
                             </div>
                             <ul className="mt-3 grid gap-2 text-sm">
                                 {bulkResult.items.map((item) => (
@@ -1281,13 +1350,17 @@ export default function WorkspaceMembers({
                         >
                             <div className="flex min-w-0 items-start gap-3">
                                 <Checkbox
-                                    checked={selectedMemberIds.includes(member.id)}
+                                    checked={selectedMemberIds.includes(
+                                        member.id,
+                                    )}
                                     disabled={
                                         !member.canBulkManage ||
                                         member.role === 'owner' ||
                                         member.isCurrentUser ||
                                         (memberSelectionLimitReached &&
-                                            !selectedMemberIds.includes(member.id)) ||
+                                            !selectedMemberIds.includes(
+                                                member.id,
+                                            )) ||
                                         pendingMutation !== null
                                     }
                                     onCheckedChange={(checked) =>
@@ -1300,22 +1373,22 @@ export default function WorkspaceMembers({
                                     className="mt-1"
                                 />
                                 <div className="min-w-0">
-                                <p className="font-medium">{member.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                    {member.email}
-                                </p>
-                                {member.role === 'owner' && (
-                                    <>
-                                        <span className="mt-1 inline-block text-xs text-primary">
-                                            مالک فضای کاری
-                                        </span>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            نقش مالک اصلی قابل تغییر یا حذف
-                                            نیست؛ برای خروج ابتدا مالکیت را
-                                            منتقل کنید.
-                                        </p>
-                                    </>
-                                )}
+                                    <p className="font-medium">{member.name}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {member.email}
+                                    </p>
+                                    {member.role === 'owner' && (
+                                        <>
+                                            <span className="mt-1 inline-block text-xs text-primary">
+                                                مالک فضای کاری
+                                            </span>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                نقش مالک اصلی قابل تغییر یا حذف
+                                                نیست؛ برای خروج ابتدا مالکیت را
+                                                منتقل کنید.
+                                            </p>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -1570,7 +1643,10 @@ export default function WorkspaceMembers({
                         : []
                 }
                 warning="مالک فضای کاری و حساب کاربری خودتان قابل تغییر از طریق این عملیات نیستند. نتیجه هر عضو به‌صورت مستقل گزارش می‌شود."
-                pending={pendingMutation === 'bulk-member-status:active' || pendingMutation === 'bulk-member-status:inactive'}
+                pending={
+                    pendingMutation === 'bulk-member-status:active' ||
+                    pendingMutation === 'bulk-member-status:inactive'
+                }
                 onConfirm={confirmBulkUpdateStatus}
             />
             <Dialog

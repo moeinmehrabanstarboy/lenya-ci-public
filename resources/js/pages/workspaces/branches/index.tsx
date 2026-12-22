@@ -86,9 +86,19 @@ const textFields: {
     required?: boolean;
     maxLength?: number;
 }[] = [
-    { key: 'name', labelKey: 'branch.field.name', required: true, maxLength: 150 },
+    {
+        key: 'name',
+        labelKey: 'branch.field.name',
+        required: true,
+        maxLength: 150,
+    },
     { key: 'phone', labelKey: 'branch.field.phone', maxLength: 30 },
-    { key: 'email', labelKey: 'branch.field.email', type: 'email', maxLength: 150 },
+    {
+        key: 'email',
+        labelKey: 'branch.field.email',
+        type: 'email',
+        maxLength: 150,
+    },
     { key: 'country_code', labelKey: 'branch.field.countryCode', maxLength: 2 },
     { key: 'province', labelKey: 'branch.field.province', maxLength: 100 },
     { key: 'city', labelKey: 'branch.field.city', maxLength: 100 },
@@ -317,7 +327,9 @@ export default function WorkspaceBranches({
             });
             window.requestAnimationFrame(() => {
                 document
-                    .querySelector<HTMLElement>('#branch-form [aria-invalid="true"]')
+                    .querySelector<HTMLElement>(
+                        '#branch-form [aria-invalid="true"]',
+                    )
                     ?.focus();
             });
             return;
@@ -346,7 +358,10 @@ export default function WorkspaceBranches({
                     return;
                 }
 
-                recordPlatformFeatureUse('workspace', 'workspace.branch.create');
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.branch.create',
+                );
                 setIsFormOpen(false);
                 setFeedback(null);
                 toastSequenceRef.current += 1;
@@ -648,7 +663,11 @@ export default function WorkspaceBranches({
                                 }
                                 description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
                             >
-                                <form noValidate onSubmit={submit} className="space-y-5">
+                                <form
+                                    noValidate
+                                    onSubmit={submit}
+                                    className="space-y-5"
+                                >
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         {textFields.map(
                                             ({
@@ -667,39 +686,66 @@ export default function WorkspaceBranches({
                                                             'branch-' + key
                                                         }
                                                     >
-                                                        {translate(locale, labelKey)}
+                                                        {translate(
+                                                            locale,
+                                                            labelKey,
+                                                        )}
                                                         {required ? ' *' : ''}
                                                     </Label>
                                                     <Input
                                                         id={'branch-' + key}
                                                         type={type ?? 'text'}
-                                                        dir={key === 'email' ? 'ltr' : direction}
+                                                        dir={
+                                                            key === 'email'
+                                                                ? 'ltr'
+                                                                : direction
+                                                        }
                                                         required={required}
                                                         maxLength={maxLength}
                                                         value={form.data[key]}
                                                         onChange={(event) => {
                                                             form.setData(
                                                                 key,
-                                                                event.target.value,
+                                                                event.target
+                                                                    .value,
                                                             );
-                                                            form.clearErrors(key);
-                                                            validation.clearFieldError(key);
+                                                            form.clearErrors(
+                                                                key,
+                                                            );
+                                                            validation.clearFieldError(
+                                                                key,
+                                                            );
                                                         }}
-                                                        onBlur={() => validation.validateField(key)}
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                key,
+                                                            )
+                                                        }
                                                         aria-invalid={Boolean(
-                                                            form.errors[key] ?? validation.errors[key],
+                                                            form.errors[key] ??
+                                                            validation.errors[
+                                                                key
+                                                            ],
                                                         )}
                                                         className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
                                                     />
                                                     <InputError
-                                                        message={form.errors[key] ?? validation.errors[key]}
+                                                        message={
+                                                            form.errors[key] ??
+                                                            validation.errors[
+                                                                key
+                                                            ]
+                                                        }
                                                     />
                                                 </div>
                                             ),
                                         )}
                                         <div className="space-y-2 sm:col-span-2">
                                             <Label htmlFor="branch-address">
-                                                {translate(locale, 'branch.field.address')}
+                                                {translate(
+                                                    locale,
+                                                    'branch.field.address',
+                                                )}
                                             </Label>
                                             <textarea
                                                 id="branch-address"
@@ -708,18 +754,31 @@ export default function WorkspaceBranches({
                                                 maxLength={1000}
                                                 value={form.data.address}
                                                 onChange={(event) => {
-                                                    form.setData('address', event.target.value);
+                                                    form.setData(
+                                                        'address',
+                                                        event.target.value,
+                                                    );
                                                     form.clearErrors('address');
-                                                    validation.clearFieldError('address');
+                                                    validation.clearFieldError(
+                                                        'address',
+                                                    );
                                                 }}
-                                                onBlur={() => validation.validateField('address')}
+                                                onBlur={() =>
+                                                    validation.validateField(
+                                                        'address',
+                                                    )
+                                                }
                                                 aria-invalid={Boolean(
-                                                    form.errors.address ?? validation.errors.address,
+                                                    form.errors.address ??
+                                                    validation.errors.address,
                                                 )}
                                                 className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                             />
                                             <InputError
-                                                message={form.errors.address ?? validation.errors.address}
+                                                message={
+                                                    form.errors.address ??
+                                                    validation.errors.address
+                                                }
                                             />
                                         </div>
                                     </div>
@@ -802,12 +861,17 @@ export default function WorkspaceBranches({
                                             </Button>
                                         </div>
                                     </div>
-                                    {(Object.keys(form.errors).length > 0 || Object.keys(validation.errors).length > 0) && (
+                                    {(Object.keys(form.errors).length > 0 ||
+                                        Object.keys(validation.errors).length >
+                                            0) && (
                                         <p
                                             role="alert"
                                             className="text-sm text-destructive"
                                         >
-                                            {translate(locale, 'branch.validation.fixErrors')}
+                                            {translate(
+                                                locale,
+                                                'branch.validation.fixErrors',
+                                            )}
                                         </p>
                                     )}
                                 </form>

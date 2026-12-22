@@ -514,9 +514,16 @@ export default function ProjectsIndex() {
                                     id="project-title"
                                     label="عنوان پروژه"
                                     value={form.data.title}
-                                    onChange={(v) => setProjectField('title', v)}
-                                    onBlur={() => smartValidation.validateField('title')}
-                                    error={smartValidation.errors.title ?? form.errors.title}
+                                    onChange={(v) =>
+                                        setProjectField('title', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField('title')
+                                    }
+                                    error={
+                                        smartValidation.errors.title ??
+                                        form.errors.title
+                                    }
                                     required
                                 />
                                 <SelectField
@@ -524,9 +531,18 @@ export default function ProjectsIndex() {
                                     label="شعبه"
                                     required={!props.canViewPartnerDirectory}
                                     value={form.data.branch_id}
-                                    onChange={(v) => setProjectField('branch_id', v)}
-                                    onBlur={() => smartValidation.validateField('branch_id')}
-                                    error={smartValidation.errors.branch_id ?? form.errors.branch_id}
+                                    onChange={(v) =>
+                                        setProjectField('branch_id', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'branch_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.branch_id ??
+                                        form.errors.branch_id
+                                    }
                                     options={props.branches.map((branch) => ({
                                         value: String(branch.id),
                                         label:
@@ -537,9 +553,19 @@ export default function ProjectsIndex() {
                                     id="project-client"
                                     label="کارفرما"
                                     value={form.data.client_party_id}
-                                    onChange={(v) => setProjectField('client_party_id', v)}
-                                    onBlur={() => smartValidation.validateField('client_party_id')}
-                                    error={smartValidation.errors.client_party_id ?? form.errors.client_party_id}
+                                    onChange={(v) =>
+                                        setProjectField('client_party_id', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'client_party_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors
+                                            .client_party_id ??
+                                        form.errors.client_party_id
+                                    }
                                     options={clientOptions}
                                     emptyLabel="کارفرمایی ثبت نشده · مشاهده راهنمای ایجاد"
                                     onEmptyClick={() =>
@@ -550,9 +576,22 @@ export default function ProjectsIndex() {
                                     id="project-contractor"
                                     label="پیمانکار اصلی"
                                     value={form.data.contractor_party_id}
-                                    onChange={(v) => setProjectField('contractor_party_id', v)}
-                                    onBlur={() => smartValidation.validateField('contractor_party_id')}
-                                    error={smartValidation.errors.contractor_party_id ?? form.errors.contractor_party_id}
+                                    onChange={(v) =>
+                                        setProjectField(
+                                            'contractor_party_id',
+                                            v,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'contractor_party_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors
+                                            .contractor_party_id ??
+                                        form.errors.contractor_party_id
+                                    }
                                     options={contractorOptions}
                                     emptyLabel="پیمانکار اصلی ثبت نشده · مشاهده راهنمای ایجاد"
                                     onEmptyClick={() =>
@@ -563,9 +602,18 @@ export default function ProjectsIndex() {
                                     id="project-cost-center"
                                     label="مرکز هزینه"
                                     value={form.data.cost_center_id}
-                                    onChange={(v) => setProjectField('cost_center_id', v)}
-                                    onBlur={() => smartValidation.validateField('cost_center_id')}
-                                    error={smartValidation.errors.cost_center_id ?? form.errors.cost_center_id}
+                                    onChange={(v) =>
+                                        setProjectField('cost_center_id', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'cost_center_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.cost_center_id ??
+                                        form.errors.cost_center_id
+                                    }
                                     options={visibleCostCenters.map(
                                         (center) => ({
                                             value: String(center.id),
@@ -584,9 +632,18 @@ export default function ProjectsIndex() {
                                     id="project-location"
                                     label="محل پروژه"
                                     value={form.data.location}
-                                    onChange={(v) => setProjectField('location', v)}
-                                    onBlur={() => smartValidation.validateField('location')}
-                                    error={smartValidation.errors.location ?? form.errors.location}
+                                    onChange={(v) =>
+                                        setProjectField('location', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'location',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.location ??
+                                        form.errors.location
+                                    }
                                 />
                                 <Field
                                     id="project-starts-on"
@@ -595,19 +652,35 @@ export default function ProjectsIndex() {
                                     value={form.data.starts_on}
                                     onChange={(v) => {
                                         setProjectField('starts_on', v);
-                                        smartValidation.clearFieldError('ends_on');
+                                        smartValidation.clearFieldError(
+                                            'ends_on',
+                                        );
                                     }}
-                                    onBlur={() => smartValidation.validateField('starts_on')}
-                                    error={smartValidation.errors.starts_on ?? form.errors.starts_on}
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'starts_on',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.starts_on ??
+                                        form.errors.starts_on
+                                    }
                                 />
                                 <Field
                                     id="project-ends-on"
                                     label="تاریخ پایان"
                                     type="date"
                                     value={form.data.ends_on}
-                                    onChange={(v) => setProjectField('ends_on', v)}
-                                    onBlur={() => smartValidation.validateField('ends_on')}
-                                    error={smartValidation.errors.ends_on ?? form.errors.ends_on}
+                                    onChange={(v) =>
+                                        setProjectField('ends_on', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField('ends_on')
+                                    }
+                                    error={
+                                        smartValidation.errors.ends_on ??
+                                        form.errors.ends_on
+                                    }
                                 />
                                 {props.canManageFinance && (
                                     <Field
@@ -619,9 +692,19 @@ export default function ProjectsIndex() {
                                         min="0"
                                         step="0.0001"
                                         value={form.data.budget_amount}
-                                        onChange={(v) => setProjectField('budget_amount', v)}
-                                        onBlur={() => smartValidation.validateField('budget_amount')}
-                                        error={smartValidation.errors.budget_amount ?? form.errors.budget_amount}
+                                        onChange={(v) =>
+                                            setProjectField('budget_amount', v)
+                                        }
+                                        onBlur={() =>
+                                            smartValidation.validateField(
+                                                'budget_amount',
+                                            )
+                                        }
+                                        error={
+                                            smartValidation.errors
+                                                .budget_amount ??
+                                            form.errors.budget_amount
+                                        }
                                         required
                                     />
                                 )}

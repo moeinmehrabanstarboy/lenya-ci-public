@@ -403,7 +403,9 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                             <Clock3 className="size-3.5 shrink-0" />
                                                             پایان:
                                                             <span className="font-medium text-foreground">
-                                                                {formatEventDateTime(session.endedAt)}
+                                                                {formatEventDateTime(
+                                                                    session.endedAt,
+                                                                )}
                                                             </span>
                                                         </p>
                                                         <p className="flex items-center gap-2">
@@ -523,7 +525,9 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                         )}
                                                     </p>
                                                     <p className="mt-1 text-muted-foreground">
-                                                        {formatEventDateTime(event.occurredAt)}
+                                                        {formatEventDateTime(
+                                                            event.occurredAt,
+                                                        )}
                                                         {' · '}
                                                         {event.actorName ??
                                                             'کاربر'}
@@ -570,7 +574,9 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                     )}
                                                 </p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {formatEventDateTime(event.occurredAt)}
+                                                    {formatEventDateTime(
+                                                        event.occurredAt,
+                                                    )}
                                                     {' · '}
                                                     {event.actorName ?? 'کاربر'}
                                                 </p>

@@ -105,9 +105,7 @@ export default function BranchMembersPage({
         status: 'active' | 'inactive';
         userIds: number[];
     } | null>(null);
-    const locale = normalizeLocale(
-        usePage<{ locale?: string }>().props.locale,
-    );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const addValidation = useSmartFormValidation(
         addForm.data,
@@ -139,9 +137,7 @@ export default function BranchMembersPage({
         (canAssignElevatedRoles ||
             !['organization_manager', 'branch_manager'].includes(member.role));
     const selectableMembers = members.data.filter(
-        (member) =>
-            canManageMember(member) &&
-            member.user_id !== currentUserId,
+        (member) => canManageMember(member) && member.user_id !== currentUserId,
     );
     const selectableMemberIds = selectableMembers.map(
         (member) => member.user_id,
@@ -416,7 +412,9 @@ export default function BranchMembersPage({
                                             Number(event.target.value),
                                         );
                                         addForm.clearErrors('user_id');
-                                        addValidation.clearFieldError('user_id');
+                                        addValidation.clearFieldError(
+                                            'user_id',
+                                        );
                                     }}
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     required
@@ -613,8 +611,7 @@ export default function BranchMembersPage({
                             totalLabel={
                                 selectableMemberIds.length.toLocaleString(
                                     'fa-IR',
-                                ) +
-                                ' عضو قابل مدیریت در این صفحه · سقف ۵۰ مورد'
+                                ) + ' عضو قابل مدیریت در این صفحه · سقف ۵۰ مورد'
                             }
                             clearLabel="پاک‌کردن انتخاب"
                         >
@@ -668,13 +665,27 @@ export default function BranchMembersPage({
                                     نتیجه عملیات گروهی
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {bulkResult.requested.toLocaleString('fa-IR')} مورد بررسی شد
+                                    {bulkResult.requested.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    مورد بررسی شد
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
-                                <span>موفق: {bulkResult.updated.toLocaleString('fa-IR')}</span>
-                                <span>بدون تغییر: {bulkResult.unchanged.toLocaleString('fa-IR')}</span>
-                                <span>ناموفق: {bulkResult.failed.toLocaleString('fa-IR')}</span>
+                                <span>
+                                    موفق:{' '}
+                                    {bulkResult.updated.toLocaleString('fa-IR')}
+                                </span>
+                                <span>
+                                    بدون تغییر:{' '}
+                                    {bulkResult.unchanged.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </span>
+                                <span>
+                                    ناموفق:{' '}
+                                    {bulkResult.failed.toLocaleString('fa-IR')}
+                                </span>
                             </div>
                             <ul className="mt-3 grid gap-2 text-sm">
                                 {bulkResult.items.map((item) => (
@@ -718,12 +729,17 @@ export default function BranchMembersPage({
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                         <div className="flex min-w-0 items-start gap-3">
                                             <Checkbox
-                                                checked={selectedMemberIds.includes(member.user_id)}
+                                                checked={selectedMemberIds.includes(
+                                                    member.user_id,
+                                                )}
                                                 disabled={
                                                     !canManageMember(member) ||
-                                                    member.user_id === currentUserId ||
+                                                    member.user_id ===
+                                                        currentUserId ||
                                                     (branchSelectionLimitReached &&
-                                                        !selectedMemberIds.includes(member.user_id)) ||
+                                                        !selectedMemberIds.includes(
+                                                            member.user_id,
+                                                        )) ||
                                                     bulkProcessing
                                                 }
                                                 onCheckedChange={(checked) =>
@@ -732,31 +748,34 @@ export default function BranchMembersPage({
                                                         checked === true,
                                                     )
                                                 }
-                                                aria-label={'انتخاب ' + member.name}
+                                                aria-label={
+                                                    'انتخاب ' + member.name
+                                                }
                                                 className="mt-1"
                                             />
                                             <div className="min-w-0">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="font-semibold">
-                                                    {member.name}
-                                                </h3>
-                                                {member.is_default && (
-                                                    <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
-                                                        شعبه پیش‌فرض
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="font-semibold">
+                                                        {member.name}
+                                                    </h3>
+                                                    {member.is_default && (
+                                                        <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
+                                                            شعبه پیش‌فرض
+                                                        </span>
+                                                    )}
+                                                    <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
+                                                        {member.status ===
+                                                        'active'
+                                                            ? 'فعال'
+                                                            : 'غیرفعال'}
                                                     </span>
-                                                )}
-                                                <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-                                                    {member.status === 'active'
-                                                        ? 'فعال'
-                                                        : 'غیرفعال'}
-                                                </span>
-                                            </div>
-                                            <p
-                                                dir="ltr"
-                                                className="mt-1 text-right text-sm text-muted-foreground"
-                                            >
-                                                {member.email}
-                                            </p>
+                                                </div>
+                                                <p
+                                                    dir="ltr"
+                                                    className="mt-1 text-right text-sm text-muted-foreground"
+                                                >
+                                                    {member.email}
+                                                </p>
                                             </div>
                                         </div>
                                         <div className="flex flex-wrap items-end gap-2">
@@ -941,7 +960,9 @@ export default function BranchMembersPage({
                     bulkActionPreview
                         ? members.data
                               .filter((member) =>
-                                  bulkActionPreview.userIds.includes(member.user_id),
+                                  bulkActionPreview.userIds.includes(
+                                      member.user_id,
+                                  ),
                               )
                               .map((member) => ({
                                   id: member.user_id,

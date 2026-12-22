@@ -304,7 +304,10 @@ export default function DataExchangeIndex({
                     >
                         <div>
                             <Label htmlFor="import-resource">
-                                {translate(locale, 'dataExchange.field.resource')}
+                                {translate(
+                                    locale,
+                                    'dataExchange.field.resource',
+                                )}
                             </Label>
                             <select
                                 id="import-resource"
