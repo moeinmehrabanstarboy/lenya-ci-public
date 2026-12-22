@@ -375,10 +375,15 @@ class BuildFinancialReport
                     ->on('entries.workspace_id', '=', 'lines.workspace_id')
                     ->on('entries.id', '=', 'lines.ledger_entry_id');
             })
+            ->leftJoin('financial_chart_accounts as chart_accounts', function ($join): void {
+                $join->on('chart_accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('chart_accounts.workspace_id', '=', 'lines.workspace_id')
+                    ->on('chart_accounts.id', '=', 'lines.chart_account_id');
+            })
             ->join('financial_categories as categories', function ($join): void {
                 $join->on('categories.tenant_id', '=', 'lines.tenant_id')
                     ->on('categories.workspace_id', '=', 'lines.workspace_id')
-                    ->on('categories.id', '=', 'lines.category_id');
+                    ->whereRaw('categories.id = COALESCE(lines.category_id, chart_accounts.financial_category_id)');
             })
             ->leftJoin('ledger_entries as original', function ($join): void {
                 $join->on('original.tenant_id', '=', 'entries.tenant_id')
@@ -387,7 +392,7 @@ class BuildFinancialReport
             })
             ->where('entries.tenant_id', $tenant->getKey())
             ->whereIn('entries.workspace_id', $workspaceIds)
-            ->whereIn('entries.type', ['income', 'expense', 'reversal']);
+            ->whereIn('entries.type', ['income', 'expense', 'journal', 'reversal']);
 
         $applyFilters($categoryQuery);
 
@@ -413,6 +418,30 @@ class BuildFinancialReport
                             AND lines.side = 'debit' THEN -lines.amount
                         WHEN entries.type = 'reversal'
                             AND original.type = 'expense'
+                            AND categories.type = 'expense'
+                            AND lines.side = 'credit' THEN -lines.amount
+                        WHEN (
+                            entries.type = 'journal'
+                            OR (entries.type = 'reversal' AND original.type = 'journal')
+                        )
+                            AND categories.type = 'income'
+                            AND lines.side = 'credit' THEN lines.amount
+                        WHEN (
+                            entries.type = 'journal'
+                            OR (entries.type = 'reversal' AND original.type = 'journal')
+                        )
+                            AND categories.type = 'income'
+                            AND lines.side = 'debit' THEN -lines.amount
+                        WHEN (
+                            entries.type = 'journal'
+                            OR (entries.type = 'reversal' AND original.type = 'journal')
+                        )
+                            AND categories.type = 'expense'
+                            AND lines.side = 'debit' THEN lines.amount
+                        WHEN (
+                            entries.type = 'journal'
+                            OR (entries.type = 'reversal' AND original.type = 'journal')
+                        )
                             AND categories.type = 'expense'
                             AND lines.side = 'credit' THEN -lines.amount
                         ELSE 0
