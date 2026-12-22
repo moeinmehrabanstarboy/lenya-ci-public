@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 
 class SwitchCurrentTenant
@@ -22,6 +23,15 @@ class SwitchCurrentTenant
         int $tenantId,
         Request $request
     ): Tenant {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot switch Tenant context.');
+        }
+
         $tenant = $user->tenants()
             ->whereKey($tenantId)
             ->first();
