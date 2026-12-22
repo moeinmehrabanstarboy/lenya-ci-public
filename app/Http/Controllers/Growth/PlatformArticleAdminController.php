@@ -179,7 +179,8 @@ final class PlatformArticleAdminController extends Controller
         $this->assertValidCoverMedia($data['cover_media_asset_id'] ?? null);
 
         $actorId = (int) $request->user()->getAuthIdentifier();
-        DB::transaction(function () use ($request, $data, $platformAdmins = $this->platformAdmins, $actorId): void {
+        $platformAdmins = $this->platformAdmins;
+        DB::transaction(function () use ($request, $data, $platformAdmins, $actorId): void {
             $actor = $platformAdmins->assertEnabled($actorId, true);
             $article = new PlatformArticle;
             $article->fill($this->articleAttributes($data, $article));
