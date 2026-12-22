@@ -173,9 +173,9 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
                 'updated_at' => $webhookNow->copy()->subMinutes(20),
             ],
             [
-                'provider' => 'vandar',
+                'provider' => 'stripe',
                 'event_id' => 'evt-unprocessed-recent',
-                'event_type' => 'payment.succeeded',
+                'event_type' => 'customer.subscription.updated',
                 'processed_at' => null,
                 'created_at' => $webhookNow->copy()->subMinutes(5),
                 'updated_at' => $webhookNow->copy()->subMinutes(5),
@@ -199,8 +199,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertNotNull($payments['last_paid_at']);
         $this->assertSame(1, $payments['unprocessed_webhook_events_older_than_15m']);
         $this->assertSame([
-            ['provider' => 'stripe', 'event_count' => 1],
-            ['provider' => 'vandar', 'event_count' => 1],
+            ['provider' => 'stripe', 'event_count' => 2],
         ], $payments['unprocessed_webhook_events_by_provider']);
 
         $groups = collect($payments['by_provider_currency_status'])
