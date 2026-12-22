@@ -313,6 +313,7 @@ class VandarRefundService
                 ? 'completed'
                 : ($hasFailure ? 'manual_review_required' : 'partially_confirmed');
 
+            $previousPaymentStatus = (string) $payment->status;
             $updatedSnapshot = [
                 ...$snapshot,
                 'vandar_refund_requests' => array_values($refunds),
@@ -334,7 +335,7 @@ class VandarRefundService
                 'tenant_id' => $payment->tenant_id,
                 'payment_id' => $payment->getKey(),
                 'event_type' => 'payment.vandar_refund_item_updated',
-                'from_status' => $payment->getOriginal('status'),
+                'from_status' => $previousPaymentStatus,
                 'to_status' => $nextStatus,
                 'provider_event_id' => $eventId,
                 'metadata' => [
