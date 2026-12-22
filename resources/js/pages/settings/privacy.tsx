@@ -276,7 +276,9 @@ export default function PrivacySettings({
                                     translate(locale, 'privacy.export.confirm'),
                                 )
                             ) {
-                                window.location.assign('/settings/privacy/export');
+                                window.location.assign(
+                                    '/settings/privacy/export',
+                                );
                             }
                         }}
                     >
