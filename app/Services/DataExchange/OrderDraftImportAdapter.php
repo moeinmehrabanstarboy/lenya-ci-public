@@ -8,7 +8,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-abstract class OrderDraftImportAdapter implements ImportAdapter
+abstract class OrderDraftImportAdapter implements BatchImportAdapter
 {
     abstract protected function kind(): string;
 
@@ -133,6 +133,178 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
             ->where('workspace_id', $workspaceId)
             ->where('source_reference', $sourceReference)
             ->first(['id', 'status', 'source_reference']);
+    }
+
+    public function groupKey(array $mapped): ?string
+    {
+        $sourceReference = trim((string) ($mapped['source_reference'] ?? ''));
+
+        if ($sourceReference === '' || mb_strlen($sourceReference) > 100) {
+            return null;
+        }
+
+        return hash('sha256', $sourceReference);
+    }
+
+    public function validateGroup(array $rows, int $tenantId, int $workspaceId): array
+    {
+        if (! array_is_list($rows) || $rows === []) {
+            return ['group' => ['گروه سفارش باید حداقل یک قلم داشته باشد.']];
+        }
+
+        if (count($rows) > 100) {
+            return ['group' => ['هر سفارش واردشده حداکثر می‌تواند ۱۰۰ قلم داشته باشد.']];
+        }
+
+        $first = $rows[0];
+        $sharedFields = [
+            'source_reference' => static fn (array $row): string => trim((string) ($row['source_reference'] ?? '')),
+            'party_code' => static fn (array $row): string => trim((string) ($row['party_code'] ?? '')),
+            'warehouse_code' => static fn (array $row): string => trim((string) ($row['warehouse_code'] ?? '')),
+            'currency' => static fn (array $row): string => strtoupper(trim((string) ($row['currency'] ?? ''))),
+        ];
+
+        foreach ($sharedFields as $field => $normalize) {
+            $expected = $normalize($first);
+
+            foreach ($rows as $index => $row) {
+                if ($normalize($row) !== $expected) {
+                    return [
+                        $field => ["مقدار {$field} در تمام ردیف‌های یک سفارش باید یکسان باشد؛ اختلاف در قلم ".($index + 1)." پیدا شد."],
+                    ];
+                }
+            }
+        }
+
+        return [];
+    }
+
+    public function importGroup(
+        SharedOperationsService $operations,
+        int $workspaceId,
+        User $actor,
+        array $rows,
+        ?object $duplicate,
+        string $duplicatePolicy,
+        string $idempotencyKey,
+    ): array {
+        if ($duplicate !== null) {
+            if ($duplicatePolicy === 'skip') {
+                return [
+                    'status' => 'skipped',
+                    'resource_id' => (int) $duplicate->id,
+                    'errors' => [],
+                ];
+            }
+
+            $message = $duplicatePolicy === 'update'
+                ? 'به‌روزرسانی سفارش موجود از طریق Import مجاز نیست؛ پیش‌نویس را از گردش سفارش ویرایش کنید.'
+                : 'شناسه سند مبدأ قبلاً در همین Workspace وارد شده است.';
+
+            return [
+                'status' => 'rejected',
+                'resource_id' => (int) $duplicate->id,
+                'errors' => ['source_reference' => [$message]],
+            ];
+        }
+
+        $groupErrors = $this->validateGroup($rows, (int) app(CurrentTenant::class)->require()->getKey(), $workspaceId);
+        if ($groupErrors !== []) {
+            throw ValidationException::withMessages($groupErrors);
+        }
+
+        $tenant = app(CurrentTenant::class)->require();
+        $first = $rows[0];
+        $warehouseCode = trim((string) $first['warehouse_code']);
+        $warehouseId = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('code', $warehouseCode)
+            ->where('status', 'active')
+            ->value('id');
+
+        if ($warehouseId === null) {
+            throw ValidationException::withMessages([
+                'warehouse_code' => 'انبار در زمان پردازش تغییر کرده است؛ Dry Run را دوباره اجرا کنید.',
+            ]);
+        }
+
+        $allowedPartyTypes = $this->kind() === 'sale'
+            ? ['customer', 'both']
+            : ['supplier', 'both'];
+        $partyId = null;
+        $partyCode = trim((string) ($first['party_code'] ?? ''));
+
+        if ($partyCode !== '') {
+            $partyId = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('code', $partyCode)
+                ->where('status', 'active')
+                ->whereIn('type', $allowedPartyTypes)
+                ->value('id');
+
+            if ($partyId === null) {
+                throw ValidationException::withMessages([
+                    'party_code' => 'طرف تجاری در زمان پردازش تغییر کرده است؛ Dry Run را دوباره اجرا کنید.',
+                ]);
+            }
+        }
+
+        $skus = array_values(array_unique(array_map(
+            static fn (array $row): string => trim((string) ($row['product_sku'] ?? '')),
+            $rows,
+        )));
+        $products = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('sku', $skus)
+            ->where('status', 'active')
+            ->get(['id', 'sku'])
+            ->keyBy('sku');
+
+        if ($products->count() !== count($skus)) {
+            throw ValidationException::withMessages([
+                'product_sku' => 'یکی از کالاها در زمان پردازش غیرفعال شده یا تغییر کرده است؛ Dry Run را دوباره اجرا کنید.',
+            ]);
+        }
+
+        $items = [];
+        foreach ($rows as $index => $row) {
+            $sku = trim((string) $row['product_sku']);
+            $product = $products->get($sku);
+
+            if (! $product) {
+                throw ValidationException::withMessages([
+                    'items' => 'کالای قلم '.($index + 1).' در زمان پردازش پیدا نشد.',
+                ]);
+            }
+
+            $items[] = [
+                'product_id' => (int) $product->id,
+                'quantity' => trim((string) $row['quantity']),
+                'unit_price' => trim((string) $row['unit_price']),
+            ];
+        }
+
+        $data = [
+            'party_id' => $partyId === null ? null : (int) $partyId,
+            'warehouse_id' => (int) $warehouseId,
+            'currency' => strtoupper(trim((string) $first['currency'])),
+            'source_reference' => trim((string) $first['source_reference']),
+            'idempotency_key' => $idempotencyKey,
+            'items' => $items,
+        ];
+
+        $orderId = $this->kind() === 'sale'
+            ? $operations->createSale($workspaceId, $actor, $data)
+            : $operations->createPurchase($workspaceId, $actor, $data);
+
+        return [
+            'status' => 'imported',
+            'resource_id' => $orderId,
+            'errors' => [],
+        ];
     }
 
     public function importRow(
