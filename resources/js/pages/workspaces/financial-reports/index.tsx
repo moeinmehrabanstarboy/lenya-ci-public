@@ -132,6 +132,12 @@ export default function WorkspaceFinancialReport({
                         >
                             مدیریت دارایی‌های ثابت
                         </Link>
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/financial-periods'}
+                            className="inline-flex text-sm text-primary hover:underline"
+                        >
+                            بستن دوره حسابداری
+                        </Link>
                     </div>
                 </header>
 
