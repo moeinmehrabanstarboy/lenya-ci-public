@@ -35,6 +35,7 @@ final class ImportAdapterRegistry
                 'label' => match ($adapter->key()) {
                     'parties' => 'مشتریان و تأمین‌کنندگان',
                     'financial_categories' => 'دسته‌های مالی درآمد و هزینه',
+                    'financial_accounts' => 'حساب‌های مالی',
                     'financial_budgets' => 'بودجه‌های مالی و دوره اعتبار',
                     'financial_exchange_rates' => 'سوابق نرخ ارز و نسخه‌ها',
                     'cost_centers' => 'مراکز هزینه',
