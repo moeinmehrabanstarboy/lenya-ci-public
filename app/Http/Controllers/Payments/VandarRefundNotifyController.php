@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Payments;
+namespace App\Http\Controllers\Payments;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\Payments\\VandarRefundService;
-use Illuminate\\Database\\Eloquent\\ModelNotFoundException;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Validator;
-use Illuminate\\Validation\\ValidationException;
+use App\Http\Controllers\Controller;
+use App\Services\Payments\VandarRefundService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class VandarRefundNotifyController extends Controller
 {
