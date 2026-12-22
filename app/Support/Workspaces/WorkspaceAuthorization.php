@@ -30,19 +30,25 @@ class WorkspaceAuthorization
         bool $forWrite = false,
         string $requiredPermission = 'workspace.manage',
     ): void {
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
+
+        // Keep the account row stable throughout a membership or role
+        // transaction, including safe deactivations and permission downgrades.
+        if (DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot access Workspace operations.');
+        }
+
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
                 'The active Tenant context does not match the authorized Workspace.'
             );
-        }
-
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
-
-        if (! $accountIsEnabled) {
-            throw new AuthorizationException('Disabled accounts cannot access Workspace operations.');
         }
 
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
@@ -51,11 +57,14 @@ class WorkspaceAuthorization
             );
         }
 
-        $tenantMembershipExists = DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if (DB::transactionLevel() > 0) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembershipExists = $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembershipExists) {
             throw new AuthorizationException(
@@ -63,13 +72,17 @@ class WorkspaceAuthorization
             );
         }
 
-        $membership = $workspace->users()
-            ->whereKey($user->id)
-            ->wherePivot('tenant_id', $tenant->id)
-            ->wherePivot('status', 'active')
-            ->first();
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active');
+        if (DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
-        if (! $membership || ! $this->permissions->allows($membership->pivot->role, $requiredPermission, (int) $workspace->getKey())) {
+        if (! $membership || ! $this->permissions->allows((string) $membership->role, $requiredPermission, (int) $workspace->getKey())) {
             throw new AuthorizationException(
                 'You are not authorized to perform this workspace operation.'
             );
