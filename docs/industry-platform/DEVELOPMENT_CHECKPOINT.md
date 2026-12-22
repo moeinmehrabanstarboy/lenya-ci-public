@@ -2242,3 +2242,19 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No local PHPUnit, Pint/formatter, static analysis, frontend build, migration rollback/reapply, MySQL parity, browser or WAMP validation was run. GitHub exact-head lookup for `8bddf34fbb43fac96e786d5d1e50c67857785e0b` returned zero Actions workflow runs and zero commit statuses at checkpoint time.
 - Latest branch comparison: 1,411 commits ahead / 2,629 behind `development`; common merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Divergence is intentional; no rebase or integration.
 - `development` observed at `f48bab46919031a4b8231005970ba745551ab34a`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified by this work. PR #174 remains Draft/open/unmerged; no merge, rebase, cherry-pick or force update.
+
+
+## Food Retail reference integrity and batch production gates — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; current implementation/documentation HEAD before checkpoint append: `cb17eae0fe6ed7b578d1b26c2413c24f2409011b`.
+- Food lot `lot_reference` and food batch `batch_reference` are now unique case-insensitively within tenant/Workspace/branch and their own record type. Create and edit checks run under the Workspace write lock; update excludes the current record. Same references remain valid in another branch or in the alternate record type.
+- Extended Food Retail Workspace policy enforcement to food batches:
+  - `require_expiry_date` and `minimum_remaining_shelf_life_days` apply to `best_before`, checked against `production_date` at create when available.
+  - A batch cannot transition to `produced` without an explicit `actual_quantity`.
+  - Before `released`, the service rechecks best-before against the current minimum remaining shelf life and requires `quality_check_reference` whenever `require_quality_reference_before_release` is enabled.
+- Added regression source for case-insensitive duplicate lot/batch create and edit, same-reference use in another branch, missing/short batch best-before, missing actual output and blocked release without quality evidence followed by the valid release path.
+- Main implementation commits: `b996c8d9619d67514536775621375e61fdeff776`, `b03677b503b520a3af2a0dbc94b138bcbab860f5`, `3a489d284bcc95c461a37372c8106de9b57476db`; regression commits: `f5f0153436394481728e3250c8b29fc3168a05e3`, `d9a0f6bce0edd82ecc7da4652a09a7f877cdfa7d`; docs: `e1e5e7b1097eb24117a885c28d8e85ef5ffd435a`, `65c09bb6052b4c059cfb3cdf7b2046b6c3323794`, `72e2e26df53e9654e42bd0813f5f311352f501a0`, `960f3a82486aeae65294fa3c37020ee5b7ce85c9`, `2d83be761f8b79e4932ac4d3e8a9f6aa69fa44c0`, `5f626cb1370f4449149ef33ae236b5eac607539b`, `a83c14fac6677b212796fc4269bbe3d32e0f9c6a`, `cb17eae0fe6ed7b578d1b26c2413c24f2409011b`.
+- Source test inventory remains 68 Industry Workflow Feature methods, 18 Workflow Catalog Unit attributes and 37 Industry Pack Registry Unit attributes. These were authored only; no tests were run.
+- No local PHPUnit, formatter/static analysis, frontend build, MySQL migration/rollback, security audit, browser or WAMP validation was run. Consolidated validation remains deferred to the final implementation stage.
+- Latest branch comparison: 1,426 commits ahead / 2,635 behind `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; no rebase or integration.
+- `development` observed at `f47e6bc6030674f97a4902468f937c61bd7d63ca`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick or force update.
