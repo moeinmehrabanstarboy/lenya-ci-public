@@ -850,3 +850,51 @@ No migration or new route was required.
 ### Next exact action
 
 Continue reviewing the remaining user-attributed services and route authorization edges. Stay on `feature/lenya-identity-access-governance-v2`; do not synchronize, rebase, merge, cherry-pick, create/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
+
+---
+
+## Tenant member resolver and Workspace context-switch hardening — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `12d8de511fe2d7eccf89cd8dbdf18bc82a41cb3c`.
+- Latest observed `origin/development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 263 commits ahead / 90 behind `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. Protected branches remain untouched; no merge, rebase, cherry-pick or PR operation occurred.
+
+### Delivered
+
+- Corrected a structural class-boundary defect in `ManageTenantMembers.php`: `hasActiveOwnerAccess` had been placed after the class closing brace. It is now a private method inside `ManageTenantMembers`, keeping the owner-access resolver callable by `members()`.
+- `SwitchCurrentWorkspace::execute` now performs the entire account and membership authorization check inside a transaction:
+  - locks and reloads the persisted account; disabled/missing account is rejected;
+  - resolves the workspace's Tenant and locks the actor's active Tenant membership;
+  - rechecks that the Workspace is not archived;
+  - locks and verifies the active Workspace membership;
+  - only after the transaction succeeds does it change session scope.
+- Cross-Tenant Workspace switches now regenerate the session identifier, matching the Tenant-switch behavior.
+- The Workspace row itself is deliberately not write-locked during context switching. Its active/archive state is checked in the transaction and `SetCurrentWorkspace` revalidates active/non-archived membership on every subsequent request; avoiding the extra Workspace lock reduces lock-order inversions with archive and ownership flows.
+- Added `WorkspaceSwitchTest::test_workspace_switch_revalidates_membership_after_account_lock`, which revokes the pivot during the account-read boundary and verifies the switch is rejected before changing session scope.
+
+### Files changed in this slice
+
+- `app/Services/Tenancy/ManageTenantMembers.php`
+- `app/Services/Workspaces/SwitchCurrentWorkspace.php`
+- `tests/Feature/Workspaces/WorkspaceSwitchTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation
+
+- Re-fetched the changed service and test files after the commits; the Tenant owner helper is now inside its class, and the Workspace-switch regression test is present.
+- The new regression test and all existing Tenant/Workspace lifecycle tests remain unexecuted. No PHP syntax lint, PHPUnit, concurrency, migration, Pint, PHPStan, frontend build, route-list or security-scan pass is claimed.
+
+### Remaining work
+
+1. Continue auditing direct account/workspace service entry points and any remaining mismatch between Tenant membership state and Workspace visibility.
+2. Reconcile the permission matrix against runtime local `php artisan route:list` output.
+3. Run the consolidated authorization, account lifecycle, Tenant/Workspace membership, invitation, ownership-transfer, archive/restore, Data Exchange concurrency, migration, static-analysis, frontend, accessibility and security suites; capture exact results.
+
+### Next exact action
+
+Continue the remaining service and route authorization audit on `feature/lenya-identity-access-governance-v2` only. Do not rebase, merge, cherry-pick, create/merge a PR, or write to `development` or `main` without separate explicit permission.
