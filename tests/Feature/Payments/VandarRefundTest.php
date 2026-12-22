@@ -185,7 +185,9 @@ class VandarRefundTest extends TestCase
         // Providers may retry the same terminal refund item with a new callback ID.
         $secondNotificationReplay = [
             ...$secondNotification,
-            'id' => 'vandar-refund-notification-2-replay',
+            // Exercise the bounded provider_event_id representation even for
+            // the maximum callback ID length accepted by the controller.
+            'id' => str_repeat('R', 255),
         ];
         $this->post(route('payments.vandar.refund.notify'), $secondNotificationReplay)
             ->assertOk()
@@ -201,11 +203,16 @@ class VandarRefundTest extends TestCase
         $this->assertSame(300000000, $completed->tax_snapshot['refund_provider_completed_total']);
         $this->assertSame(0, $completed->tax_snapshot['refund_provider_failed_total']);
         $this->assertSame('DONE', $completed->tax_snapshot['vandar_refund_requests'][1]['status']);
-        $this->assertSame(2, PaymentEvent::query()
+        $refundEvents = PaymentEvent::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('payment_id', $payment->getKey())
             ->where('event_type', 'payment.vandar_refund_item_updated')
-            ->count());
+            ->get();
+        $this->assertCount(2, $refundEvents);
+        $this->assertLessThanOrEqual(
+            160,
+            max($refundEvents->map(static fn (PaymentEvent $event): int => strlen((string) $event->provider_event_id))->all()),
+        );
         $this->assertDatabaseHas('payment_events', [
             'tenant_id' => $tenant->getKey(),
             'payment_id' => $payment->getKey(),
@@ -374,6 +381,17 @@ class VandarRefundTest extends TestCase
         try {
             app(VandarRefundService::class)->requestFullRefund($payment);
             $this->fail('A refund must not start without a valid public callback origin.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        // A syntactically valid but overlong callback URL must also fail
+        // before the Payment is transitioned or an external request is sent.
+        config(['app.url' => 'https://example.com/'.str_repeat('a', 2048)]);
+
+        try {
+            app(VandarRefundService::class)->requestFullRefund($payment->fresh());
+            $this->fail('An overlong Vandar callback URL must not start a refund.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('payment', $exception->errors());
         }
