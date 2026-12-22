@@ -200,6 +200,127 @@ class BuildFinancialReport
             ->values()
             ->all();
 
+        // Consolidate legacy financial transactions only when an immutable
+        // base-currency snapshot exists. Pre-migration base-currency entries
+        // can be safely valued at face amount; foreign entries without a
+        // historical rate are excluded and counted instead of revalued today.
+        $baseCurrencyExpression = "UPPER(COALESCE(NULLIF(entries.base_currency, ''), organizations.currency))";
+        $baseAmountExpression = "CASE
+            WHEN entries.base_amount IS NOT NULL THEN entries.base_amount
+            WHEN entries.currency = {$baseCurrencyExpression} THEN entries.amount
+            ELSE 0
+        END";
+
+        $baseSummaryQuery = DB::table('ledger_entries as entries')
+            ->join('organizations as organizations', function ($join): void {
+                $join->on('organizations.tenant_id', '=', 'entries.tenant_id')
+                    ->on('organizations.workspace_id', '=', 'entries.workspace_id');
+            })
+            ->leftJoin('ledger_entries as original', function ($join): void {
+                $join->on('original.tenant_id', '=', 'entries.tenant_id')
+                    ->on('original.workspace_id', '=', 'entries.workspace_id')
+                    ->on('original.id', '=', 'entries.reversal_of_id');
+            })
+            ->where('entries.tenant_id', $tenant->getKey())
+            ->whereIn('entries.workspace_id', $workspaceIds)
+            ->where(function ($query): void {
+                $query->whereIn('entries.type', ['income', 'expense'])
+                    ->orWhere(function ($reversal): void {
+                        $reversal->where('entries.type', 'reversal')
+                            ->whereIn('original.type', ['income', 'expense']);
+                    });
+            });
+
+        $applyFilters($baseSummaryQuery);
+
+        $baseSummaryRows = $baseSummaryQuery
+            ->selectRaw("{$baseCurrencyExpression} AS base_currency")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.type = 'income' THEN ({$baseAmountExpression})
+                        WHEN entries.type = 'reversal' AND original.type = 'income' THEN -({$baseAmountExpression})
+                        ELSE 0
+                    END
+                ) AS income_total
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.type = 'expense' THEN ({$baseAmountExpression})
+                        WHEN entries.type = 'reversal' AND original.type = 'expense' THEN -({$baseAmountExpression})
+                        ELSE 0
+                    END
+                ) AS expense_total
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.currency <> {$baseCurrencyExpression}
+                            AND entries.base_amount IS NULL THEN 1
+                        ELSE 0
+                    END
+                ) AS missing_conversion_count
+            ")
+            ->selectRaw('SUM(CASE WHEN entries.base_currency IS NULL THEN 1 ELSE 0 END) AS assumed_base_currency_count')
+            ->groupByRaw($baseCurrencyExpression)
+            ->orderByRaw($baseCurrencyExpression)
+            ->get();
+
+        $baseSummaryByCurrency = [];
+        foreach ($baseSummaryRows as $row) {
+            $baseCurrency = strtoupper((string) $row->base_currency);
+            if ($baseCurrency === '') {
+                continue;
+            }
+
+            $baseSummaryByCurrency[$baseCurrency] = [
+                'baseCurrency' => $baseCurrency,
+                'incomeTotal' => Decimal::add('0.0000', (string) $row->income_total),
+                'expenseTotal' => Decimal::add('0.0000', (string) $row->expense_total),
+                'netTotal' => '0.0000',
+                'missingConversionCount' => (int) ($row->missing_conversion_count ?? 0),
+                'assumedBaseCurrencyCount' => (int) ($row->assumed_base_currency_count ?? 0),
+            ];
+        }
+
+        // Advanced journal entries are restricted to the Workspace base
+        // currency at posting. Their income/expense account balances already
+        // use that currency and can be added without another conversion.
+        foreach ($journalAccounts as $row) {
+            $currency = strtoupper($row['currency']);
+            $baseSummaryByCurrency[$currency] ??= [
+                'baseCurrency' => $currency,
+                'incomeTotal' => '0.0000',
+                'expenseTotal' => '0.0000',
+                'netTotal' => '0.0000',
+                'missingConversionCount' => 0,
+                'assumedBaseCurrencyCount' => 0,
+            ];
+
+            if ($row['type'] === 'income') {
+                $baseSummaryByCurrency[$currency]['incomeTotal'] = Decimal::add(
+                    $baseSummaryByCurrency[$currency]['incomeTotal'],
+                    $row['total'],
+                );
+            } else {
+                $baseSummaryByCurrency[$currency]['expenseTotal'] = Decimal::add(
+                    $baseSummaryByCurrency[$currency]['expenseTotal'],
+                    $row['total'],
+                );
+            }
+        }
+
+        foreach ($baseSummaryByCurrency as $currency => $row) {
+            $baseSummaryByCurrency[$currency]['netTotal'] = Decimal::subtract(
+                $row['incomeTotal'],
+                $row['expenseTotal'],
+            );
+        }
+
+        ksort($baseSummaryByCurrency);
+        $baseSummaries = array_values($baseSummaryByCurrency);
+
         // Keep the legacy transaction summary intact, then add only journal
         // and journal-reversal balances. This avoids counting legacy
         // income/expense entries twice while bringing advanced P&L postings in.
@@ -306,6 +427,7 @@ class BuildFinancialReport
 
         return [
             'summary' => $summary,
+            'baseSummaries' => $baseSummaries,
             'categories' => $categories,
             'chartAccounts' => $journalAccounts,
         ];
