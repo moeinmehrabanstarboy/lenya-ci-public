@@ -4,6 +4,7 @@ namespace App\Services\Financial;
 
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 class PersonalFinanceWorkspaceScope
@@ -27,7 +28,7 @@ class PersonalFinanceWorkspaceScope
             ->exists();
 
         if (! $accountIsEnabled || ! $hasActiveTenantMembership) {
-            throw new \\Illuminate\\Auth\\Access\\AuthorizationException(
+            throw new AuthorizationException(
                 'عضویت فعال در Tenant برای مشاهده اطلاعات مالی شخصی لازم است.',
             );
         }
