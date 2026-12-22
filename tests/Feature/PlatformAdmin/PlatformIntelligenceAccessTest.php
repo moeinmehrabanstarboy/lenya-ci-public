@@ -415,10 +415,12 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.feature_usage_summary.known_feature_uses', 3)
                 ->where('data.feature_usage_summary.observed_features', 2)
                 ->where('data.feature_usage_summary.unregistered_features', 1)
-                ->where('data.feature_usage.2.feature_key', 'workspace.branch.create')
-                ->where('data.feature_usage.2.uses', 2)
-                ->where('data.feature_usage.9.feature_key', 'financial.transaction.record')
-                ->where('data.feature_usage.9.uses', 1)
+                ->where('data.feature_usage', function ($features): bool {
+                    $byKey = collect($features)->keyBy('feature_key');
+
+                    return (int) ($byKey['workspace.branch.create']['uses'] ?? 0) === 2
+                        && (int) ($byKey['financial.transaction.record']['uses'] ?? 0) === 1;
+                })
                 ->where('data.unknown_features.0.feature_key', 'workspace.experimental.unlisted')
                 ->where('data.unknown_features.0.uses', 1));
 

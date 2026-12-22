@@ -568,7 +568,7 @@ class TaxFiscalMemoryTest extends TestCase
     public function test_suspended_tenant_member_cannot_register_a_tax_credential_or_call_key_provider(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
-        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+        // createMemory provisions its own unique Workspace-scope profile.
         $memoryId = $this->createMemory($owner, $workspace, 'FM-SUSPENDED-TENANT-001');
 
         DB::table('tenant_user')
