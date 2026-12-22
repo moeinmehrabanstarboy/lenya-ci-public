@@ -270,9 +270,15 @@ export default function PrivacySettings({
                     <Button
                         type="button"
                         aria-describedby="privacy-export-description privacy-export-scope privacy-export-reauth"
-                        onClick={() =>
-                            window.location.assign('/settings/privacy/export')
-                        }
+                        onClick={() => {
+                            if (
+                                window.confirm(
+                                    translate(locale, 'privacy.export.confirm'),
+                                )
+                            ) {
+                                window.location.assign('/settings/privacy/export');
+                            }
+                        }}
                     >
                         <Download className="me-2 size-4" aria-hidden="true" />
                         {translate(locale, 'privacy.export.action')}
