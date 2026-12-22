@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `c981f9ae20c742d1ba62674a6fe599d9e9b2024c`
+- Latest implementation commit before this checkpoint update: `46770b02fcfd455e404ce76d2558dae886b6147a`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 345 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 348 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1162,3 +1162,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `c981f9ae20c742d1ba62674a6fe599d9e9b2024c`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 345 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue hardening payment reconciliation and the remaining commercial/platform lifecycle gaps before final consolidated validation.
+
+
+## Vandar refund submission mismatch reason — 2026-12-22
+
+- The initial Vandar refund submission response is now classified with a stable manual-review reason before persisting the returned rows: `invalid_or_incomplete_provider_result`, `empty_provider_refund_result`, or `provider_refund_total_mismatch`.
+- When the response is malformed, empty or does not total the original Payment amount, the service reloads and locks the Payment, records the exact response summary and changes `refund_pending` to `refund_failed` (manual review) rather than leaving the owner-facing history in a misleading ordinary pending state.
+- The change keeps the retry guard intact: a Payment marked for manual review cannot be submitted as a fresh full refund by calling the request operation again.
+- Updated the existing partial/mismatched provider-response regression to assert the `refund_failed` status, `manual_review_required` provider state and explicit `provider_refund_total_mismatch` reason.
+- Files changed: `app/Services/Payments/VandarRefundService.php`, `tests/Feature/Payments/VandarRefundTest.php`.
+- Commits: `5a6273f68c0d037e67d7778b0e68f88c073f9e71`, `46770b02fcfd455e404ce76d2558dae886b6147a`.
+- Source inspection confirmed the persisted reason and updated regression. PHPUnit/Pest, PHP lint and provider sandbox calls remain unexecuted; final consolidated validation remains pending.
+- At this checkpoint, feature HEAD before this checkpoint commit was `46770b02fcfd455e404ce76d2558dae886b6147a`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 348 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue the remaining payment, financial-reporting and platform lifecycle gaps before final consolidated validation.
