@@ -276,22 +276,26 @@ class AcceptWorkspaceInvitation
                 ->where('workspace_id', $workspace->getKey())
                 ->where('role_key', $targetRole)
                 ->lockForUpdate()
-                ->first(['id']);
+                ->first(['id', 'permissions']);
 
             if ($roleRecord === null) {
                 throw ValidationException::withMessages([
                     'invitation' => 'نقش سفارشی دعوت‌نامه دیگر در این فضای کاری موجود نیست.',
                 ]);
             }
+
+            $targetPermissions = $this->workspacePermissions
+                ->permissionsFromLockedCustomRole($roleRecord);
+        } else {
+            $targetPermissions = $this->workspacePermissions->permissionsFor(
+                $targetRole,
+                (int) $workspace->getKey(),
+                (int) $tenant->getKey(),
+            );
         }
 
         $inviterPermissions = $this->workspacePermissions->permissionsFor(
             $inviterRole,
-            (int) $workspace->getKey(),
-            (int) $tenant->getKey(),
-        );
-        $targetPermissions = $this->workspacePermissions->permissionsFor(
-            $targetRole,
             (int) $workspace->getKey(),
             (int) $tenant->getKey(),
         );
