@@ -6748,3 +6748,45 @@ Six tests were added for:
   - Continue the remaining financial workflow audit (sales payments, remaining receivable/payable flows and bank reconciliation edge cases).
   - Continue WCAG 2.2 AA, five-locale coverage, contextual onboarding, full product adoption coverage, safe bulk action coverage, responsive/performance/offline work, date/timezone handling and privacy UX.
 - Next action: review current-HEAD CI, then continue with the remaining financial payment and receivable/payable forms. Keep all work on `development`; do not merge.
+
+
+---
+
+## UX continuation checkpoint — Five-locale purchase/operations feedback — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation commit before this checkpoint: `941985aa48ad7b8589e874d2e9a9875705f175c0`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase or cherry-pick was performed.
+- Files changed in this slice:
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `tests/Frontend/Financial/payables-contract.test.mjs`
+  - `tests/Frontend/SharedOperations/contract.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Internationalization:
+  - Added 14 keys to each of five locale dictionaries (fa, en, zh, fr, ru): purchase payment confirmation/success/failure and 11 shared operations status/validation messages.
+  - Store purchase payment now uses translated confirmation and result messages. The existing positive amount, remaining balance, account/category, server-error, CSRF, permission and idempotency behavior remains unchanged.
+  - Shared operations now uses localized processing, success, validation fallback, receipt quantity, POS positive amount, purchase/sales return quantity, finance and no-items feedback.
+  - Repaired locale insertion placement so the multi-line `operations.cash.result.alreadyRecorded` value remains attached to its key in every locale. Re-read all five dictionaries and verified each new key appears exactly five times.
+- Contract tests:
+  - Added purchase payment locale coverage to `payables-contract.test.mjs`; verifies all three payment messages exist in all five languages and the page retains confirmation and its idempotency request key.
+  - Added shared operations feedback locale coverage to `SharedOperations/contract.test.mjs`; verifies all 11 keys are consumed by the Operations page, exist in all five dictionaries, and the previous hard-coded generic Persian messages are absent.
+  - Repository Oxfmt produced the current formatting commit `941985aa48ad7b8589e874d2e9a9875705f175c0`.
+- CI at checkpoint:
+  - Dependency security audit for current HEAD `941985aa48ad7b8589e874d2e9a9875705f175c0`: success.
+  - Frontend format: the Oxfmt workflow generated the current format commit; the earlier formatting push rejection was due to a concurrent branch update, then the formatter was rerun on the later HEAD.
+  - Full test workflow for current HEAD: pending/starting at last check.
+  - Operations MySQL for current HEAD: in progress at last check.
+  - Do not claim tests or MySQL passed until completed conclusions are read.
+  - No local PHPUnit, MySQL suite, TypeScript, browser, accessibility scan or production build was run in this slice.
+- Previously completed work retained:
+  - Contextual help content and controls are localized across five languages, RTL/LTR-aware, manually reopenable and dismissal single-flight.
+  - Onboarding checklist now synchronizes refreshed server preferences while preserving the step currently being submitted.
+  - POS finalization uses per-order exchange rates and validates the POS account and positive amount.
+  - Cheque settlement, allocation, reversal, payment forms and bank reconciliation have confirmation and success feedback protections.
+- Remaining:
+  - Complete the financial workflow audit and final tests.
+  - Continue WCAG 2.2 AA, responsive/performance/offline UX, universal drag-and-drop/layout builder coverage, feature discovery and adoption analytics coverage, notification/collaboration, complete five-language UI audit, date/timezone handling and Privacy Dashboard.
+- Next action: inspect current-HEAD CI results, then continue accessibility and feature discovery work. Keep all work on `development`; do not merge.
