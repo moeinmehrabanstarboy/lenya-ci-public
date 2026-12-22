@@ -7365,7 +7365,7 @@ export default function OperationsLivePage({
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
-                                                            ).map((line) => {
+                                                            ).map((line, lineIndex) => {
                                                                 const available =
                                                                     remainingDecimalAmount(
                                                                         scalarString(
@@ -7379,6 +7379,16 @@ export default function OperationsLivePage({
                                                                     ) ??
                                                                     '0.0000';
                                                                 const field = `purchase_return_quantity_${row.id}_${line.id}`;
+                                                                const validationField =
+                                                                    'operations.purchase-return.' +
+                                                                    row.id +
+                                                                    '.' +
+                                                                    line.id +
+                                                                    '.quantity';
+                                                                const serverKey =
+                                                                    'items.' + lineIndex + '.quantity';
+                                                                const quantityError =
+                                                                    operationFieldError(validationField, serverKey);
 
                                                                 return (
                                                                     <label
@@ -7399,35 +7409,27 @@ export default function OperationsLivePage({
                                                                             )}
                                                                         </span>
                                                                         <Input
-                                                                            type="number"
-                                                                            min="0"
-                                                                            max={
-                                                                                available
-                                                                            }
-                                                                            step="0.0001"
-                                                                            aria-label={`مقدار مرجوعی ${display(line.product_name)}`}
-                                                                            value={val(
-                                                                                field,
-                                                                                available,
-                                                                            )}
-                                                                            disabled={
-                                                                                compareDecimalAmounts(
-                                                                                    available,
-                                                                                    '0',
-                                                                                ) !==
-                                                                                1
-                                                                            }
-                                                                            onChange={(
-                                                                                event,
-                                                                            ) =>
-                                                                                set(
-                                                                                    field,
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                                )
-                                                                            }
-                                                                        />
+                                                                             id={`purchase-return-${row.id}-${line.id}-quantity`}
+                                                                             type="number"
+                                                                             min="0"
+                                                                             max={available}
+                                                                             step="0.0001"
+                                                                             aria-label={`مقدار مرجوعی ${display(line.product_name)}`}
+                                                                             aria-invalid={Boolean(quantityError)}
+                                                                             aria-describedby={quantityError ? validationField + '-error' : undefined}
+                                                                             value={val(field, available)}
+                                                                             disabled={compareDecimalAmounts(available, '0') !== 1}
+                                                                             onChange={(event) => {
+                                                                                 set(field, event.target.value);
+                                                                                 clearOperationFieldError(validationField, serverKey);
+                                                                             }}
+                                                                             onBlur={() => operationsValidation.validateField(validationField)}
+                                                                         />
+                                                                         {quantityError ? (
+                                                                             <p id={validationField + '-error'} role="alert" className="col-span-2 text-xs text-destructive">
+                                                                                 {quantityError}
+                                                                             </p>
+                                                                         ) : null}
                                                                     </label>
                                                                 );
                                                             })}
@@ -7575,26 +7577,25 @@ export default function OperationsLivePage({
                                                             </div>
                                                         ) : null}
                                                         <Input
-                                                            aria-label={`دلیل مرجوعی خرید ${display(row.number)}`}
-                                                            value={val(
-                                                                `purchase_return_reason_${row.id}`,
-                                                            )}
-                                                            onChange={(event) =>
-                                                                set(
-                                                                    `purchase_return_reason_${row.id}`,
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="دلیل مرجوعی خرید"
-                                                            maxLength={180}
-                                                            aria-required="true"
-                                                            aria-invalid={
-                                                                !val(
-                                                                    `purchase_return_reason_${row.id}`,
-                                                                ).trim()
-                                                            }
-                                                        />
+                                                             id={`purchase-return-${row.id}-reason`}
+                                                             aria-label={`دلیل مرجوعی خرید ${display(row.number)}`}
+                                                             value={val(`purchase_return_reason_${row.id}`)}
+                                                             onChange={(event) => {
+                                                                 set(`purchase_return_reason_${row.id}`, event.target.value);
+                                                                 clearOperationFieldError('operations.purchase-return.' + row.id + '.reason', 'reason');
+                                                             }}
+                                                             onBlur={() => operationsValidation.validateField('operations.purchase-return.' + row.id + '.reason')}
+                                                             placeholder="دلیل مرجوعی خرید"
+                                                             maxLength={180}
+                                                             aria-required="true"
+                                                             aria-invalid={Boolean(operationFieldError('operations.purchase-return.' + row.id + '.reason', 'reason'))}
+                                                             aria-describedby={operationFieldError('operations.purchase-return.' + row.id + '.reason', 'reason') ? `purchase-return-${row.id}-reason-error` : undefined}
+                                                         />
+                                                         {operationFieldError('operations.purchase-return.' + row.id + '.reason', 'reason') ? (
+                                                             <p id={`purchase-return-${row.id}-reason-error`} role="alert" className="text-xs text-destructive">
+                                                                 {operationFieldError('operations.purchase-return.' + row.id + '.reason', 'reason')}
+                                                             </p>
+                                                         ) : null}
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
@@ -7606,7 +7607,25 @@ export default function OperationsLivePage({
                                                                 ).trim()
                                                             }
                                                             onClick={() => {
-                                                                const selections =
+                                                                const returnPrefix =
+                                                                     'operations.purchase-return.' +
+                                                                     row.id +
+                                                                     '.';
+                                                                 const returnFieldKeys = [
+                                                                     returnPrefix + 'reason',
+                                                                     returnPrefix + 'refund_amount',
+                                                                     returnPrefix + 'financial_account_id',
+                                                                     returnPrefix + 'category_id',
+                                                                     ...orderLines(row.id).map((line) => returnPrefix + line.id + '.quantity'),
+                                                                 ];
+                                                                 if (!returnFieldKeys.map((field) => operationsValidation.validateField(field)).every(Boolean)) {
+                                                                     setFeedbackType('alert');
+                                                                     setFeedback(translate(locale, 'forms.validation.summary'));
+                                                                     focusOperationFormError('purchase-return-' + row.id);
+                                                                     return;
+                                                                 }
+
+                                                                 const selections =
                                                                     orderLines(
                                                                         row.id,
                                                                     ).map(
@@ -7805,7 +7824,7 @@ export default function OperationsLivePage({
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
-                                                            ).map((line) => {
+                                                            ).map((line, lineIndex) => {
                                                                 const available =
                                                                     remainingDecimalAmount(
                                                                         scalarString(
@@ -7819,6 +7838,16 @@ export default function OperationsLivePage({
                                                                     ) ??
                                                                     '0.0000';
                                                                 const field = `sale_return_quantity_${row.id}_${line.id}`;
+                                                                const validationField =
+                                                                    'operations.sale-return.' +
+                                                                    row.id +
+                                                                    '.' +
+                                                                    line.id +
+                                                                    '.quantity';
+                                                                const serverKey =
+                                                                    'items.' + lineIndex + '.quantity';
+                                                                const quantityError =
+                                                                    operationFieldError(validationField, serverKey);
 
                                                                 return (
                                                                     <label
@@ -7839,35 +7868,27 @@ export default function OperationsLivePage({
                                                                             )}
                                                                         </span>
                                                                         <Input
-                                                                            type="number"
-                                                                            min="0"
-                                                                            max={
-                                                                                available
-                                                                            }
-                                                                            step="0.0001"
-                                                                            aria-label={`مقدار برگشت ${display(line.product_name)}`}
-                                                                            value={val(
-                                                                                field,
-                                                                                available,
-                                                                            )}
-                                                                            disabled={
-                                                                                compareDecimalAmounts(
-                                                                                    available,
-                                                                                    '0',
-                                                                                ) !==
-                                                                                1
-                                                                            }
-                                                                            onChange={(
-                                                                                event,
-                                                                            ) =>
-                                                                                set(
-                                                                                    field,
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                                )
-                                                                            }
-                                                                        />
+                                                                             id={`sale-return-${row.id}-${line.id}-quantity`}
+                                                                             type="number"
+                                                                             min="0"
+                                                                             max={available}
+                                                                             step="0.0001"
+                                                                             aria-label={`مقدار برگشت ${display(line.product_name)}`}
+                                                                             aria-invalid={Boolean(quantityError)}
+                                                                             aria-describedby={quantityError ? validationField + '-error' : undefined}
+                                                                             value={val(field, available)}
+                                                                             disabled={compareDecimalAmounts(available, '0') !== 1}
+                                                                             onChange={(event) => {
+                                                                                 set(field, event.target.value);
+                                                                                 clearOperationFieldError(validationField, serverKey);
+                                                                             }}
+                                                                             onBlur={() => operationsValidation.validateField(validationField)}
+                                                                         />
+                                                                         {quantityError ? (
+                                                                             <p id={validationField + '-error'} role="alert" className="col-span-2 text-xs text-destructive">
+                                                                                 {quantityError}
+                                                                             </p>
+                                                                         ) : null}
                                                                     </label>
                                                                 );
                                                             })}
@@ -8015,26 +8036,25 @@ export default function OperationsLivePage({
                                                             </div>
                                                         ) : null}
                                                         <Input
-                                                            aria-label={`دلیل مرجوعی فروش ${display(row.number)}`}
-                                                            value={val(
-                                                                `sale_return_reason_${row.id}`,
-                                                            )}
-                                                            onChange={(event) =>
-                                                                set(
-                                                                    `sale_return_reason_${row.id}`,
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="دلیل مرجوعی فروش"
-                                                            maxLength={180}
-                                                            aria-required="true"
-                                                            aria-invalid={
-                                                                !val(
-                                                                    `sale_return_reason_${row.id}`,
-                                                                ).trim()
-                                                            }
-                                                        />
+                                                             id={`sale-return-${row.id}-reason`}
+                                                             aria-label={`دلیل مرجوعی فروش ${display(row.number)}`}
+                                                             value={val(`sale_return_reason_${row.id}`)}
+                                                             onChange={(event) => {
+                                                                 set(`sale_return_reason_${row.id}`, event.target.value);
+                                                                 clearOperationFieldError('operations.sale-return.' + row.id + '.reason', 'reason');
+                                                             }}
+                                                             onBlur={() => operationsValidation.validateField('operations.sale-return.' + row.id + '.reason')}
+                                                             placeholder="دلیل مرجوعی فروش"
+                                                             maxLength={180}
+                                                             aria-required="true"
+                                                             aria-invalid={Boolean(operationFieldError('operations.sale-return.' + row.id + '.reason', 'reason'))}
+                                                             aria-describedby={operationFieldError('operations.sale-return.' + row.id + '.reason', 'reason') ? `sale-return-${row.id}-reason-error` : undefined}
+                                                         />
+                                                         {operationFieldError('operations.sale-return.' + row.id + '.reason', 'reason') ? (
+                                                             <p id={`sale-return-${row.id}-reason-error`} role="alert" className="text-xs text-destructive">
+                                                                 {operationFieldError('operations.sale-return.' + row.id + '.reason', 'reason')}
+                                                             </p>
+                                                         ) : null}
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
@@ -8046,7 +8066,25 @@ export default function OperationsLivePage({
                                                                 ).trim()
                                                             }
                                                             onClick={() => {
-                                                                const selections =
+                                                                const returnPrefix =
+                                                                     'operations.sale-return.' +
+                                                                     row.id +
+                                                                     '.';
+                                                                 const returnFieldKeys = [
+                                                                     returnPrefix + 'reason',
+                                                                     returnPrefix + 'refund_amount',
+                                                                     returnPrefix + 'financial_account_id',
+                                                                     returnPrefix + 'category_id',
+                                                                     ...orderLines(row.id).map((line) => returnPrefix + line.id + '.quantity'),
+                                                                 ];
+                                                                 if (!returnFieldKeys.map((field) => operationsValidation.validateField(field)).every(Boolean)) {
+                                                                     setFeedbackType('alert');
+                                                                     setFeedback(translate(locale, 'forms.validation.summary'));
+                                                                     focusOperationFormError('sale-return-' + row.id);
+                                                                     return;
+                                                                 }
+
+                                                                 const selections =
                                                                     orderLines(
                                                                         row.id,
                                                                     ).map(
