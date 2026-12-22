@@ -5711,7 +5711,127 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertSame('inspected', $lot->fresh()->status);
-        $this->assertDatabaseCount('industry_workflow_items', 1);
+
+        $productionDate = now()->addDay()->toDateString();
+        $shortBestBefore = now()->addDays(4)->toDateString();
+        $validBestBefore = now()->addDays(8)->toDateString();
+        $batchDetails = [
+            'product_reference' => 'STORE-FOOD-BATCH-001',
+            'batch_reference' => 'FOOD-BATCH-POLICY-001',
+            'production_date' => $productionDate,
+            'planned_quantity' => '10.0000',
+            'unit' => 'kg',
+        ];
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_batch',
+                'title' => 'بچ بدون بهترین زمان مصرف',
+                'idempotency_key' => 'industry-workflow.food-batch-expiry-required.0001',
+                'details' => $batchDetails,
+            ]);
+            $this->fail('The Workspace expiry policy must require a best-before date for a food batch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.best_before', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_batch',
+                'title' => 'بچ با ماندگاری ناکافی',
+                'idempotency_key' => 'industry-workflow.food-batch-expiry-short.0001',
+                'details' => [...$batchDetails, 'best_before' => $shortBestBefore],
+            ]);
+            $this->fail('The minimum shelf-life policy must apply to a food batch best-before date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.best_before', $exception->errors());
+        }
+
+        $batch = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'food_batch',
+            'title' => 'بچ آماده کنترل کیفیت',
+            'idempotency_key' => 'industry-workflow.food-batch-expiry-valid.0001',
+            'details' => [...$batchDetails, 'best_before' => $validBestBefore],
+        ]);
+        $preparingBatch = $service->transition(
+            $workspace,
+            $branch,
+            $batch,
+            $owner,
+            'preparing',
+            1,
+            'industry-workflow.food-batch-preparing.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $preparingBatch,
+                $owner,
+                'produced',
+                2,
+                'industry-workflow.food-batch-produced-without-actual.0001',
+            );
+            $this->fail('A food batch cannot be marked produced until actual output is recorded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.actual_quantity', $exception->errors());
+        }
+
+        $withActualOutput = $service->updateDetails(
+            $workspace,
+            $branch,
+            $preparingBatch,
+            $owner,
+            ['actual_quantity' => '8.0000', 'waste_quantity' => '2.0000'],
+            2,
+            'industry-workflow.food-batch-actual-output.0001',
+        );
+        $producedBatch = $service->transition(
+            $workspace,
+            $branch,
+            $withActualOutput,
+            $owner,
+            'produced',
+            3,
+            'industry-workflow.food-batch-produced.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $producedBatch,
+                $owner,
+                'released',
+                4,
+                'industry-workflow.food-batch-release-without-quality.0001',
+            );
+            $this->fail('A Workspace quality policy must block food batch release without a quality reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quality_check_reference', $exception->errors());
+        }
+
+        $qualityCheckedBatch = $service->updateDetails(
+            $workspace,
+            $branch,
+            $producedBatch,
+            $owner,
+            ['quality_check_reference' => 'FOOD-BATCH-QC-001'],
+            4,
+            'industry-workflow.food-batch-quality-reference.0001',
+        );
+        $releasedBatch = $service->transition(
+            $workspace,
+            $branch,
+            $qualityCheckedBatch,
+            $owner,
+            'released',
+            5,
+            'industry-workflow.food-batch-release.0001',
+        );
+        $this->assertSame('released', $releasedBatch->status);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
     }
 
     public function test_distribution_pack_settings_gate_partial_delivery_and_proof_of_delivery(): void
