@@ -166,6 +166,14 @@ void test('dashboard uses the selected locale for labels, direction, numbers, se
 
 void test('dashboard layout controls announce reorder actions and identify widget visibility targets', () => {
     assert.match(layoutBuilder, /aria-live="polite"/);
+    assert.match(
+        layoutBuilder,
+        /window\.addEventListener\('keydown', handleHistoryShortcut\)/,
+    );
+    assert.match(
+        layoutBuilder,
+        /target\.closest\(\s*'input, textarea, select, \[contenteditable="true"\]'/,
+    );
     assert.match(layoutBuilder, /dashboard\.layout\.moveUp/);
     assert.match(layoutBuilder, /dashboard\.layout\.moveDown/);
     assert.match(layoutBuilder, /dashboard\.layout\.hideWidget/);
