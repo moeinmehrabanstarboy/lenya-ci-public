@@ -115,8 +115,6 @@ final class TenantStorageQuotaService
             ]);
         }
 
-        $this->cleanupExpiredReservations($tenantId);
-
         return DB::transaction(function () use (
             $tenantId,
             $workspaceId,
@@ -126,6 +124,7 @@ final class TenantStorageQuotaService
             $sizeBytes,
         ): int {
             $this->assertEnabledWorkspaceActor($tenantId, $workspaceId, $createdBy);
+            $this->cleanupExpiredReservations($tenantId);
 
             $tenant = DB::table('tenants')
                 ->where('id', $tenantId)
