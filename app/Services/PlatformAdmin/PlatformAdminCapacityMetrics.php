@@ -95,6 +95,8 @@ final class PlatformAdminCapacityMetrics
             'refund_review' => 0,
             'last_paid_at' => null,
             'by_provider_currency_status' => [],
+            'unprocessed_webhook_events_older_than_15m' => 0,
+            'unprocessed_webhook_events_by_provider' => [],
         ];
 
         if (! Schema::hasTable('payments')
@@ -152,6 +154,47 @@ final class PlatformAdminCapacityMetrics
                 ->where('status', 'paid')
                 ->max('paid_at'),
             'by_provider_currency_status' => $groups,
+            ...$this->paymentWebhookOverview($now),
+        ];
+    }
+
+    /**
+     * Summarize provider webhook backlog without disclosing event IDs or payloads.
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentWebhookOverview(mixed $now): array
+    {
+        $empty = [
+            'unprocessed_webhook_events_older_than_15m' => 0,
+            'unprocessed_webhook_events_by_provider' => [],
+        ];
+
+        if (! Schema::hasTable('payment_webhook_events')
+            || ! Schema::hasColumns('payment_webhook_events', ['provider', 'processed_at', 'created_at'])) {
+            return $empty;
+        }
+
+        $byProvider = DB::table('payment_webhook_events')
+            ->whereNull('processed_at')
+            ->select('provider')
+            ->selectRaw('COUNT(*) AS event_count')
+            ->groupBy('provider')
+            ->orderBy('provider')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'provider' => (string) $row->provider,
+                'event_count' => (int) $row->event_count,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'unprocessed_webhook_events_older_than_15m' => (int) DB::table('payment_webhook_events')
+                ->whereNull('processed_at')
+                ->where('created_at', '<=', $now->copy()->subMinutes(15))
+                ->count(),
+            'unprocessed_webhook_events_by_provider' => $byProvider,
         ];
     }
 
