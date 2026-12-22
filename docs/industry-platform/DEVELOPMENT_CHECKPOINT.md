@@ -2023,3 +2023,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Added regression assertions that the workflow-only Distribution export query omits the full `details` column and both order-reference JSON paths while retaining the run reference needed for operational reporting. Authored but unexecuted.
 - Implementation commits: `60bab8f247ca7c3714549e6dc022b50a016be858`, `c78e00f54d4810b37d0d8dd03f649dac39b2392c`; regression commit: `247ecea7117a3608d484fd8581feff34ac6929f0`.
 - No tests/format/static/frontend/DB parity/security/browser/WAMP run was executed. Final consolidated validation remains deferred.
+
+
+## All-record export allowlist regression — 2026-12-21
+
+- Static source inspection at this increment found 23 registered workflow domains and 36 record types; all 36 have a non-empty server-owned CSV allowlist.
+- Added `every_registered_record_type_has_a_safe_operational_report_allowlist` to `IndustryWorkflowCatalogTest.php`. It verifies every workflow record type has at least one report field, each field exists in the server-owned schema and no field is textarea/richtext/file.
+- Updated the acceptance matrix to preserve this catalogue-wide invariant.
+- Test commit: `50f963d7468665424c4ac581d2bc7d1b4a158277`. Test was authored but not executed.
+- Current authored test inventory at this snapshot: 37 Industry Pack registry Unit methods, 18 workflow catalog Unit methods, and 63 Industry Workflow Feature methods. This is a source count, not a passing-test result.
+- No runtime test, formatter/static/frontend/DB/security/browser/WAMP validation was executed.
