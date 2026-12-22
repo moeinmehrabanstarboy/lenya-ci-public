@@ -371,6 +371,97 @@ class VandarSubscriptionBillingTest extends TestCase
         ]);
     }
 
+    public function test_successful_vandar_renewal_for_previous_plan_cannot_overwrite_current_plan(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $previousPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $currentPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $currentPeriodStart = now()->addMonth();
+        $paymentPeriodEnd = $currentPeriodStart->copy()->addMonth();
+
+        $subscription->forceFill([
+            'plan_id' => $currentPlan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-plan-change-race',
+            'starts_at' => now(),
+            'ends_at' => $currentPeriodStart,
+        ])->save();
+
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $previousPlan->getKey(),
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-plan-change-race',
+            'provider_withdrawal_id' => 'withdrawal-previous-plan',
+            'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':previous-plan-period',
+            'billing_attempt' => 1,
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'direct_debit_renewal',
+                'period_start' => $currentPeriodStart->toIso8601String(),
+                'period_end' => $paymentPeriodEnd->toIso8601String(),
+                'vandar_track_id' => 'lenya-previous-plan-period',
+            ],
+        ]);
+
+        Http::fake([
+            'api.vandar.io/v3/business/lenya/subscription/withdrawal/withdrawal-previous-plan' => Http::response([
+                'result' => ['withdrawal' => [
+                    'id' => 'withdrawal-previous-plan',
+                    'authorization_id' => 'authorization-plan-change-race',
+                    'track_id' => 'lenya-previous-plan-period',
+                    'amount' => 1200000,
+                    'status' => 'DONE',
+                    'gateway_transaction_id' => 'gateway-txn-previous-plan',
+                ]],
+            ], 200),
+        ]);
+
+        $updated = app(VandarSubscriptionBillingService::class)->reconcileWithdrawal(
+            'withdrawal-previous-plan',
+            'authorization-plan-change-race',
+        );
+
+        $this->assertSame('paid', $updated->status);
+        $this->assertSame(
+            'stale_or_mismatched_period',
+            $updated->tax_snapshot['vandar_subscription_transition_skipped'],
+        );
+        $this->assertSame(1, Http::recorded()->count());
+
+        $freshSubscription = $subscription->fresh();
+        $this->assertSame((int) $currentPlan->getKey(), (int) $freshSubscription->plan_id);
+        $this->assertSame(
+            $currentPeriodStart->toDateTimeString(),
+            $freshSubscription->ends_at->toDateTimeString(),
+        );
+        $this->assertSame(0, DB::table('subscription_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('subscription_id', $subscription->getKey())
+            ->where('event_type', 'renewed')
+            ->count());
+        $this->assertDatabaseHas('payment_events', [
+            'tenant_id' => $tenant->getKey(),
+            'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.status_changed',
+            'from_status' => 'pending',
+            'to_status' => 'paid',
+        ]);
+    }
+
     public function test_scheduled_cancellation_can_be_resumed_without_reusing_the_cancelled_withdrawal(): void
     {
         config([
