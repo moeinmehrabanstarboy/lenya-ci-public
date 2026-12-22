@@ -116,6 +116,7 @@ export default function DataExchangeIndex({
         branch_id: '',
         search: '',
         type: '',
+        kind: '',
         is_active: '',
         currency: '',
         category_name: '',
@@ -147,6 +148,7 @@ export default function DataExchangeIndex({
             branch_id: data.branch_id ? Number(data.branch_id) : null,
             direction: data.direction || null,
             type: data.type || null,
+            kind: data.kind || null,
             is_active: data.is_active === '' ? null : data.is_active === 'true',
             currency: data.currency.trim() || null,
             category_name: data.category_name.trim() || null,
@@ -409,7 +411,7 @@ export default function DataExchangeIndex({
     
                                 </>
                             ) : null}
-                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets'].includes(exportForm.data.resource_key) ? (
+                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets', 'financial_balance_items'].includes(exportForm.data.resource_key) ? (
                                 <label className="grid gap-1 text-sm">
                                     <span>وضعیت</span>
                                     <Input
@@ -440,7 +442,7 @@ export default function DataExchangeIndex({
                                     </select>
                                 </label>
                             ) : null}
-                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets'].includes(exportForm.data.resource_key) ? (
+                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets', 'financial_balance_items'].includes(exportForm.data.resource_key) ? (
                                 <>
                                     {exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? (
                                 <label className="grid gap-1 text-sm">
@@ -487,7 +489,7 @@ export default function DataExchangeIndex({
                                         </label>
                                     ) : null}
                                     <label className="grid gap-1 text-sm">
-                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : (exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? 'ارز دوره تطبیق' : 'ارز دارایی'))}</span>
+                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : (exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? 'ارز دوره تطبیق' : (exportForm.data.resource_key === 'fixed_assets' ? 'ارز دارایی' : 'ارز دفترکل')))}</span>
                                         <Input
                                             value={exportForm.data.currency}
                                             onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
@@ -496,6 +498,20 @@ export default function DataExchangeIndex({
                                         />
                                     </label>
                                 </>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_balance_items' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>نوع مانده افتتاحیه</span>
+                                    <select
+                                        value={exportForm.data.kind}
+                                        onChange={(e) => exportForm.setData('kind', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">دارایی و بدهی</option>
+                                        <option value="asset">دارایی</option>
+                                        <option value="liability">بدهی</option>
+                                    </select>
+                                </label>
                             ) : null}
                             {exportForm.data.resource_key === 'financial_categories' ? (
                                 <label className="grid gap-1 text-sm">
