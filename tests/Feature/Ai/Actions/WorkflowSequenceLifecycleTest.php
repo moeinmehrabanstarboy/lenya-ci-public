@@ -462,6 +462,11 @@ final class WorkflowSequenceLifecycleTest extends TestCase
             ->where('id', $workspace->getKey())
             ->update(['archived_at' => now()]);
 
+        $this->assertNotContains(
+            'workflow.sequence.prepare',
+            array_column(app(ToolRegistry::class)->availableTo($context), 'key'),
+        );
+
         try {
             $actions->approve($action->public_id, $action->snapshot_hash, $context);
             $this->fail('Archived Workspaces must not accept AI action approvals.');
