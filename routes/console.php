@@ -697,3 +697,7 @@ Schedule::command('ai:knowledge-recover-stale --limit=100')
 Schedule::command('intelligence:prune-events')
     ->dailyAt('03:20')
     ->withoutOverlapping();
+
+Schedule::command('growth:tracking-prune-events')
+    ->dailyAt('03:25')
+    ->withoutOverlapping(60);
