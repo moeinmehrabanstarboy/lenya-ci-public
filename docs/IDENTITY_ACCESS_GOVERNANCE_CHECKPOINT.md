@@ -655,3 +655,50 @@ Continue the direct-service audit and check for user-attributed writes that bypa
 
 Continue auditing public/user-attributed integration boundaries, then finish route-list reconciliation and the consolidated test stage. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+
+
+---
+
+## Direct integration and product-feedback identity hardening — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this documentation update: `5fd706640439e42d888078ff7819a90c48994932`.
+- Latest observed `origin/development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Feature branch comparison: 241 commits ahead / 90 behind `development`, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. The branch remains deliberately divergent. No merge, rebase, cherry-pick, pull request operation or protected-branch write occurred.
+
+### Delivered in this slice
+
+- `WebhookService::createEndpoint` now performs an authorization/permission preflight before DNS resolution, avoiding resolver work for callers without current write access. The actor, active Tenant membership, active Workspace membership, Workspace state and permission are rechecked under row locks inside the endpoint-creation transaction before entitlement and database mutation.
+- Existing API-token, SMS and remaining Webhook user-attributed writes were source-reviewed for in-transaction account and membership validation. Queue delivery, provider receipts, delivery-report application and retry/failure callbacks remain separate system-owned operations; they were not converted into user operations.
+- `ProductFeedbackController::store` now locks the authenticated account and rejects disabled/missing accounts. When feedback is scoped to a Tenant or Workspace, it also locks and verifies active Tenant membership, a non-archived Workspace belonging to that Tenant, and active Workspace membership before storing the server-attributed feedback row.
+- Support-category telemetry is recorded in the same transaction as the feedback row.
+- Added `ProductFeedbackTest::test_disabled_account_cannot_submit_product_feedback` as a regression test.
+
+### Files changed in this slice
+
+- `app/Services/Integrations/WebhookService.php`
+- `app/Http/Controllers/Settings/ProductFeedbackController.php`
+- `tests/Feature/Settings/ProductFeedbackTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+No migration or new route was required.
+
+### Validation status
+
+- The changed service, controller, regression test and routes were re-read from the active feature branch after writes.
+- The new regression test has not been executed.
+- No PHPUnit suite, MySQL/SQLite concurrency run, migration check, Pint, PHPStan, frontend contract/build, browser/accessibility review, security scan or successful CI run is claimed. CI lookup for the observed feature HEAD returned no workflow runs.
+- Full runtime route inventory remains unavailable from the GitHub-only environment; the final `php artisan route:list` reconciliation is still pending local execution.
+
+### Remaining work
+
+1. Continue the direct-service audit of the remaining integration and account-data paths, with special focus on verifying every `trustedOperation`/system-only callsite and preserving provider callbacks, queue workers and outbox delivery semantics.
+2. Reconcile the full runtime route list against the permission matrix after local execution.
+3. Run the consolidated authorization, identity, Tenant/Workspace isolation, ownership transfer, membership lifecycle, Workspace closure, account deletion/anonymization, concurrency, migration, static-analysis, frontend, accessibility and security checks. Record exact outcomes and repair confirmed failures.
+
+### Next exact action
+
+Continue tracing all SMS/Webhook trusted-operation callsites and user-attributed service writes. Stay on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, create/merge a PR, or write to `development` or `main` without separate explicit authorization.
