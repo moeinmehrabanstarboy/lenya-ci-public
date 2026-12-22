@@ -5821,3 +5821,12 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - Commits: `f2f4f89b2e292216614d44831b008416e092e1d1`, `823058c8351494289f9771a49aa46134cc5e5129`, `b3c5547d9f0674b1f08ec24e1855ea8bba4d0994`, `1d7a2981458beaf718df1b022f6d191859b72a5b`, `e10c1e18d44d3c30e146544d973e0cea83f2aebc`, and dedicated checkpoint `ff8080661138ea1859a02cc8f72a335a75d3f8af`.
 - **No tests, migrations, formatting, static analysis, browser checks or CI were run.** All verification remains deferred until implementation is complete.
 - Next: continue direct-service financial/platform authorization review and scheduled/queued actor lifecycle classification. Keep both protected branches untouched and do not integrate without separate explicit approval.
+
+## Identity/access governance — Tax actor scope transaction checks (2026-12-21)
+
+- Active branch: `feature/lenya-identity-access-governance`; branch head before checkpoint writes: `41c45a9e565c029ee88122f6421491b91ac09aeb`.
+- Observed protected refs: `development=86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main=0339f608ea3055254128e7008210a1311838a14d`. No protected refs were modified, merged, rebased or cherry-picked.
+- Tax invoice submission queueing and sales tax invoice snapshot creation now lock/revalidate the current actor and active Tenant/Workspace scope before mutation/queueing. Branch scope and organization state are also rechecked under transaction locks.
+- Implementation/checkpoint details are recorded in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`; route-level source notes are in `docs/security/identity-route-permission-matrix.md`.
+- **No tests or validation commands were executed.** All test and verification work remains deferred to the final stage.
+- Next: continue direct payment/debit and subscription lifecycle actor-scope audit, then complete runtime route and privacy-boundary reconciliation. Keep `development` and `main` untouched; no PR or merge without separate approval.
