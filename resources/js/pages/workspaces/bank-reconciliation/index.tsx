@@ -212,11 +212,10 @@ export default function BankReconciliationPage() {
         const entryId = (entryIds[item.id] ?? '').trim();
         if (
             !window.confirm(
-                'تراکنش بانکی ' +
-                    item.id +
-                    ' با سند دفترکل #' +
-                    entryId +
-                    ' تطبیق داده شود؟ حساب، مبلغ، جهت و تاریخ باید دقیقاً سازگار باشند.',
+                translate(locale, 'bankReconciliation.confirm.match', {
+                    transaction: item.id,
+                    entry: entryId,
+                }),
             )
         ) {
             return;
@@ -255,9 +254,11 @@ export default function BankReconciliationPage() {
         }
         if (
             !window.confirm(
-                'تراکنش بانکی ' +
-                    item.id +
-                    ' با چک تسویه‌شده مرتبط تطبیق داده شود؟',
+                translate(
+                    locale,
+                    'bankReconciliation.confirm.chequeMatch',
+                    { transaction: item.id },
+                ),
             )
         ) {
             return;
@@ -301,9 +302,9 @@ export default function BankReconciliationPage() {
         const reason = (ignoreReasons[item.id] ?? '').trim();
         if (
             !window.confirm(
-                'تراکنش بانکی ' +
-                    item.id +
-                    ' با این دلیل از صف تطبیق خارج شود؟ دلیل در سابقه نگهداری می‌شود.',
+                translate(locale, 'bankReconciliation.confirm.ignore', {
+                    transaction: item.id,
+                }),
             )
         ) {
             return;
@@ -345,9 +346,9 @@ export default function BankReconciliationPage() {
         }
         if (
             !window.confirm(
-                'تراکنش بانکی ' +
-                    item.id +
-                    ' دوباره به صف تطبیق بازگردانده شود؟',
+                translate(locale, 'bankReconciliation.confirm.restore', {
+                    transaction: item.id,
+                }),
             )
         ) {
             return;
@@ -1149,11 +1150,10 @@ function BankMultiAllocationForm({
 
         if (
             !window.confirm(
-                'تراکنش بانکی ' +
-                    transactionId +
-                    ' به ' +
-                    form.data.allocations.length +
-                    ' سند دفترکل تخصیص داده شود؟ جمع مبالغ باید دقیقاً برابر مبلغ تراکنش بانکی باشد.',
+                translate(locale, 'bankReconciliation.confirm.allocate', {
+                    transaction: transactionId,
+                    count: form.data.allocations.length,
+                }),
             )
         ) {
             return;
