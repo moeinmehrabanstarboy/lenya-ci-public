@@ -1676,9 +1676,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'sale_order_id' => $orderId,
             'product_id' => $productId,
-            'quantity' => '5.0000',
+            'quantity' => '6.0000',
             'unit_price' => '3.0000',
-            'returned_quantity' => '0.0000',
+            'returned_quantity' => '1.0000',
             'entered_quantity' => '5.0000',
             'entered_unit_id' => null,
             'unit_conversion_factor' => '1.0000000000',
@@ -1819,7 +1819,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $pageData = $service->pageData($workspace, $branch, $owner);
         $firstStopPayload = collect($pageData['items'])->firstWhere('id', (int) $firstStop->getKey());
         $this->assertSame(1, count($firstStopPayload['deliveryLines']));
-        $this->assertSame('5.0000', $firstStopPayload['deliveryLines'][0]['orderedQuantity']);
+        $this->assertSame('6.0000', $firstStopPayload['deliveryLines'][0]['orderedQuantity']);
+        $this->assertSame('1.0000', $firstStopPayload['deliveryLines'][0]['returnedQuantity']);
+        $this->assertSame('2.5000', $firstStopPayload['deliveryLines'][0]['remainingQuantity']);
         $this->assertSame('2.5000', $firstStopPayload['deliveryLines'][0]['deliveredQuantity']);
         $this->assertSame('5.0000', $firstStopPayload['deliveryLines'][0]['maximumQuantity']);
 
