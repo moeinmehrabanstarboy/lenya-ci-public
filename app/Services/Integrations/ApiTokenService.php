@@ -37,55 +37,32 @@ final class ApiTokenService
         private readonly WorkspaceWideAccess $workspaceWideAccess,
     ) {}
 
+    /**
+     * Lock the actor's current identity and Workspace membership before an
+     * API mutation locks its token row. The controller/service must still
+     * enforce the operation-specific permission inside the same transaction.
+     *
+     * @return array{0: \App\Models\Tenant, 1: Workspace}
+     */
+    public function lockMutationIdentity(int $workspaceId, User $actor): array
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \LogicException('API token mutation authorization must run inside a transaction.');
+        }
+
+        [$tenant, $workspace] = $this->identityContext($workspaceId, $actor, true);
+
+        return [$tenant, $workspace];
+    }
+
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
-        $tenant = $this->currentTenant->require();
-        $shouldLock = $write && DB::transactionLevel() > 0;
+        [$tenant, $workspace, $role] = $this->identityContext(
+            $workspaceId,
+            $actor,
+            $write && DB::transactionLevel() > 0,
+        );
 
-        $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($shouldLock) {
-            $accountQuery->lockForUpdate();
-        }
-        $account = $accountQuery->first(['disabled_at']);
-        $accountIsEnabled = $account !== null && $account->disabled_at === null;
-
-        $tenantMembershipQuery = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($shouldLock) {
-            $tenantMembershipQuery->lockForUpdate();
-        }
-        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
-
-        if (! $tenantMembership) {
-            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
-        }
-
-        $workspaceQuery = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId);
-        if ($shouldLock) {
-            $workspaceQuery->lockForUpdate();
-        }
-        $workspace = $workspaceQuery->firstOrFail();
-        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
-
-        $membershipQuery = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($shouldLock) {
-            $membershipQuery->lockForUpdate();
-        }
-        $membership = $membershipQuery->first(['role']);
-
-        if (! $membership) {
-            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
-        }
-
-        $role = (string) $membership->role;
         $this->permissions->assert(
             $role,
             $write ? 'operations.manage' : 'operations.view',
@@ -100,6 +77,63 @@ final class ApiTokenService
         );
 
         return [$tenant, $workspace];
+    }
+
+    /**
+     * Shared actor-first identity lock order used by token create/revoke and
+     * request-scoped mutation guards:
+     * User -> Tenant membership -> Workspace -> Workspace membership.
+     *
+     * @return array{0: \App\Models\Tenant, 1: Workspace, 2: string}
+     */
+    private function identityContext(int $workspaceId, User $actor, bool $lock): array
+    {
+        $tenant = $this->currentTenant->require();
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($lock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($lock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        if (! $tenantMembership) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($lock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($lock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
+        return [$tenant, $workspace, (string) $membership->role];
     }
 
     private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, int $tokenId, array $metadata = []): void
