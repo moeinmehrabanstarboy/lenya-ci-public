@@ -895,15 +895,15 @@ final class SmsService
             $retryable = $providerFailure?->retryable ?? true;
             $outcomeUnknown = $providerFailure?->outcomeUnknown ?? $providerDispatchStarted;
             $idempotencySupported = config('services.sms.idempotency_supported') === true;
-            $requiresReview = $outcomeUnknown
-                && (! $idempotencySupported || $errorCode === 'provider_message_id_missing');
-            $terminal = ! $retryable || $attempt >= 4;
-            $targetStatus = $requiresReview ? 'unknown' : ($terminal ? 'failed' : 'retrying');
             $providerStatus = $providerFailure?->httpStatus
                 ?? (method_exists($exception, 'response')
                     ? (int) ($exception->response()?->status() ?? 0)
                     : null);
             $errorCode = $providerFailure?->errorCode ?? 'provider_or_internal_error';
+            $requiresReview = $outcomeUnknown
+                && (! $idempotencySupported || $errorCode === 'provider_message_id_missing');
+            $terminal = ! $retryable || $attempt >= 4;
+            $targetStatus = $requiresReview ? 'unknown' : ($terminal ? 'failed' : 'retrying');
             $safeMessage = $requiresReview
                 ? 'نتیجه ارسال از Provider مشخص نیست؛ برای جلوگیری از ارسال تکراری، تلاش خودکار متوقف شد و بررسی دستی لازم است.'
                 : ($providerFailure?->getMessage() ?? 'خطای موقت یا داخلی در ارسال پیامک رخ داد.');
