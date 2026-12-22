@@ -77,11 +77,64 @@ export default function BankReconciliationPage() {
     const [ignoreReasons, setIgnoreReasons] = useState<Record<number, string>>(
         {},
     );
-    const [ignoreReasonErrors, setIgnoreReasonErrors] = useState<
-        Record<number, string>
-    >({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [busy, setBusy] = useState<number | null>(null);
+    const actionValues = useMemo(() => {
+        const values: Record<string, string> = {};
+        props.transactions.data.forEach((item) => {
+            values[`match.${item.id}.ledger_entry_id`] =
+                entryIds[item.id] ?? '';
+            values[`ignore.${item.id}.reason`] =
+                ignoreReasons[item.id] ?? '';
+        });
+        return values;
+    }, [props.transactions.data, entryIds, ignoreReasons]);
+    const actionSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, string>> = {};
+        props.transactions.data.forEach((item) => {
+            schema[`match.${item.id}.ledger_entry_id`] = {
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.ledgerEntry',
+                ),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`ignore.${item.id}.reason`] = {
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.ignoreReason',
+                ),
+                required: true,
+                minLength: 5,
+                maxLength: 500,
+            };
+        });
+        return schema;
+    }, [props.transactions.data, locale]);
+    const actionValidation = useSmartFormValidation(
+        actionValues,
+        actionSchema,
+        locale,
+    );
+
+    function actionFieldKey(
+        transactionId: number,
+        action: 'match' | 'ignore',
+        field: string,
+    ): string {
+        return `${action}.${transactionId}.${field}`;
+    }
+
+    function focusActionField(transactionId: number, field: string): void {
+        window.requestAnimationFrame(() => {
+            document.getElementById(
+                `bank-${field}-${transactionId}`,
+            )?.focus();
+        });
+    }
 
     function getUploadFileError(file: File | null): string | null {
         if (!file || file.size < 1) {
@@ -145,16 +198,20 @@ export default function BankReconciliationPage() {
         );
     }
     function match(item: Transaction) {
-        const entryId = entryIds[item.id];
-        if (!/^[1-9][0-9]*$/.test((entryId ?? '').trim()) || busy !== null) {
-            setNotice(
-                translate(
-                    locale,
-                    'bankReconciliation.validation.positiveLedgerEntryId',
-                ),
-            );
+        if (busy !== null) return;
+
+        const field = actionFieldKey(
+            item.id,
+            'match',
+            'ledger_entry_id',
+        );
+        if (!actionValidation.validateField(field)) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            focusActionField(item.id, 'ledger-entry');
             return;
         }
+
+        const entryId = (entryIds[item.id] ?? '').trim();
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -165,7 +222,10 @@ export default function BankReconciliationPage() {
             { ledger_entry_id: entryId },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('تراکنش بانکی تطبیق داده شد.'),
+                onSuccess: () => {
+                    setNotice('تراکنش بانکی تطبیق داده شد.');
+                    actionValidation.clearFieldError(field);
+                },
                 onError: () =>
                     setNotice(
                         'تطبیق انجام نشد؛ حساب، مبلغ، جهت و تاریخ باید دقیقاً یکسان باشند.',
@@ -201,26 +261,16 @@ export default function BankReconciliationPage() {
     }
 
     function ignore(item: Transaction) {
-        const reason = (ignoreReasons[item.id] ?? '').trim();
-        if (reason.length < 5 || reason.length > 500 || busy !== null) {
-            setIgnoreReasonErrors((values) => ({
-                ...values,
-                [item.id]: translate(
-                    locale,
-                    'bankReconciliation.validation.ignoreReasonRange',
-                ),
-            }));
-            setNotice(
-                'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
-            );
+        if (busy !== null) return;
+
+        const field = actionFieldKey(item.id, 'ignore', 'reason');
+        if (!actionValidation.validateField(field)) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            focusActionField(item.id, 'ignore-reason');
             return;
         }
-        setIgnoreReasonErrors((values) => {
-            const next = { ...values };
-            delete next[item.id];
-            return next;
-        });
 
+        const reason = (ignoreReasons[item.id] ?? '').trim();
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -237,6 +287,7 @@ export default function BankReconciliationPage() {
                         ...values,
                         [item.id]: '',
                     }));
+                    actionValidation.clearFieldError(field);
                 },
                 onError: () =>
                     setNotice(
@@ -602,20 +653,76 @@ export default function BankReconciliationPage() {
                                                 : 'تطبیق با چک'}
                                         </button>
                                     )}
-                                    <input
-                                        aria-label="شناسه ثبت دفترکل"
-                                        inputMode="numeric"
-                                        pattern="[1-9][0-9]*"
-                                        placeholder="شناسه سند دفترکل"
-                                        className="h-10 w-40 rounded-md border bg-background px-3 text-sm"
-                                        value={entryIds[item.id] ?? ''}
-                                        onChange={(e) =>
-                                            setEntryIds((v) => ({
-                                                ...v,
-                                                [item.id]: e.target.value,
-                                            }))
-                                        }
-                                    />
+                                    <div className="min-w-40 space-y-1">
+                                        <input
+                                            id={`bank-ledger-entry-${item.id}`}
+                                            aria-label={translate(
+                                                locale,
+                                                'bankReconciliation.field.ledgerEntry',
+                                            )}
+                                            inputMode="numeric"
+                                            pattern="[1-9][0-9]*"
+                                            required
+                                            placeholder="شناسه سند دفترکل"
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={entryIds[item.id] ?? ''}
+                                            onChange={(event) => {
+                                                setEntryIds((current) => ({
+                                                    ...current,
+                                                    [item.id]: event.target.value,
+                                                }));
+                                                actionValidation.clearFieldError(
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    ),
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                actionValidation.validateField(
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    ),
+                                                )
+                                            }
+                                            aria-invalid={Boolean(
+                                                actionValidation.errors[
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    )
+                                                ],
+                                            )}
+                                            aria-describedby={
+                                                actionValidation.errors[
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    )
+                                                ]
+                                                    ? `bank-ledger-entry-error-${item.id}`
+                                                    : undefined
+                                            }
+                                        />
+                                        <InputError
+                                            id={`bank-ledger-entry-error-${item.id}`}
+                                            role="alert"
+                                            message={
+                                                actionValidation.errors[
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    )
+                                                ]
+                                            }
+                                        />
+                                    </div>
                                     <button
                                         type="button"
                                         aria-label={
@@ -647,83 +754,86 @@ export default function BankReconciliationPage() {
                                     />
                                     <div className="flex w-full flex-wrap items-end gap-2">
                                         <label className="min-w-52 flex-1 space-y-1 text-xs">
-                                            <span>دلیل نادیده‌گرفتن</span>
+                                            <span>
+                                                {translate(
+                                                    locale,
+                                                    'bankReconciliation.field.ignoreReason',
+                                                )}
+                                            </span>
                                             <textarea
+                                                id={`bank-ignore-reason-${item.id}`}
+                                                required
                                                 value={
                                                     ignoreReasons[item.id] ?? ''
                                                 }
                                                 onChange={(event) => {
-                                                    setIgnoreReasons(
-                                                        (values) => ({
-                                                            ...values,
-                                                            [item.id]:
-                                                                event.target
-                                                                    .value,
-                                                        }),
-                                                    );
-                                                    setIgnoreReasonErrors(
-                                                        (values) => {
-                                                            const next = {
-                                                                ...values,
-                                                            };
-                                                            delete next[
-                                                                item.id
-                                                            ];
-                                                            return next;
-                                                        },
+                                                    setIgnoreReasons((values) => ({
+                                                        ...values,
+                                                        [item.id]: event.target.value,
+                                                    }));
+                                                    actionValidation.clearFieldError(
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        ),
                                                     );
                                                 }}
-                                                onBlur={() => {
-                                                    const value = (
-                                                        ignoreReasons[
-                                                            item.id
-                                                        ] ?? ''
-                                                    ).trim();
-                                                    if (
-                                                        value.length > 0 &&
-                                                        (value.length < 5 ||
-                                                            value.length > 500)
-                                                    ) {
-                                                        setIgnoreReasonErrors(
-                                                            (values) => ({
-                                                                ...values,
-                                                                [item.id]:
-                                                                    translate(
-                                                                        locale,
-                                                                        'bankReconciliation.validation.ignoreReasonRange',
-                                                                    ),
-                                                            }),
-                                                        );
-                                                    }
-                                                }}
+                                                onBlur={() =>
+                                                    actionValidation.validateField(
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        ),
+                                                    )
+                                                }
                                                 minLength={5}
                                                 maxLength={500}
                                                 aria-invalid={Boolean(
-                                                    ignoreReasonErrors[item.id],
+                                                    actionValidation.errors[
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        )
+                                                    ],
                                                 )}
                                                 aria-describedby={
-                                                    ignoreReasonErrors[item.id]
+                                                    actionValidation.errors[
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        )
+                                                    ]
                                                         ? `bank-ignore-reason-error-${item.id}`
                                                         : undefined
                                                 }
                                                 rows={2}
                                                 aria-label={
-                                                    'دلیل نادیده‌گرفتن تراکنش ' +
+                                                    translate(
+                                                        locale,
+                                                        'bankReconciliation.field.ignoreReason',
+                                                    ) +
+                                                    ' · ' +
                                                     item.id
                                                 }
                                                 className="w-full rounded-md border bg-background p-2 text-sm"
                                             />
-                                            {ignoreReasonErrors[item.id] ? (
-                                                <InputError
-                                                    id={`bank-ignore-reason-error-${item.id}`}
-                                                    role="alert"
-                                                    message={
-                                                        ignoreReasonErrors[
-                                                            item.id
-                                                        ]
-                                                    }
-                                                />
-                                            ) : null}
+                                            <InputError
+                                                id={`bank-ignore-reason-error-${item.id}`}
+                                                role="alert"
+                                                message={
+                                                    actionValidation.errors[
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        )
+                                                    ]
+                                                }
+                                            />
                                         </label>
                                         <button
                                             type="button"
