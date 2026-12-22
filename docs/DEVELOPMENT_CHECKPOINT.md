@@ -3398,3 +3398,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - GitHub Actions on the code commit `df4d1ca6a35f9ff2eaffef037b92282d0c7be2be`: security audit succeeded; MySQL and test workflows were still in progress when checked. No current-head green result is claimed.
 - `development` observed at `d867cefc328b795f176eef61327dbdc2daa09138`; `main` at `0339f608ea3055254128e7008210a1311838a14d`; compare is 1,545 ahead / 2,687 behind, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Both protected branches remain untouched.
 - PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — Auto Service structured parts and MySQL stocktake migration fix — 2026-12-21
+
+- All new work is on `feature/lenya-industry-pack-platform`; current head: `f093838e226a3d6e5fef4ae2f785ea5fa307d278`.
+- Auto Service part requests are separate structured operational records linked to an approved same-branch service order. Optional Store SKU links resolve to active Workspace product records; product/book stock metadata is permission-gated and branch-scoped. Workflow-only updates preserve hidden Store links. CSV and its SQL projection exclude Store SKU.
+- The existing parts-summary-before-service setting accepts either legacy text or an active `requested` child part request for the same parent order. Cancelled requests do not count; odometer validation remains separate. Request quantities match Store's four-decimal precision. No stock/purchase/issue/consumption/Finance effects are created.
+- Industry Pack version is `1.26.13`; source-only test inventory 73 Feature / 19 Workflow Catalog Unit / 37 Registry Unit methods/attributes. No tests were run manually.
+- CI on earlier code head `df4d1ca6a35f9ff2eaffef037b92282d0c7be2be`: security audit succeeded; MySQL failed because resolution columns existed in the base Fixed Asset stocktake table and were added a second time by migration `2026_12_21_040000_add_stocktake_discrepancy_resolution.php`. The follow-up is now guarded by `Schema::hasColumn`, and its down() leaves fields owned by the base table. Fix commits `085ba850208f627279aa99f825b4a408c6baa0a0` and `f093838e226a3d6e5fef4ae2f785ea5fa307d278`.
+- PHPUnit on that same code head passed the 11 Node AI load-runner subtests then terminated prematurely in unrelated `AiExtensionRegistryTest::test_optional_extension_discovery_handles_the_integrated_provider_set`; root cause remains open. On current head f093, security audit passed; MySQL and test workflows were still in progress at last observation. No local test, static, formatting, frontend, rollback/reapply, browser or WAMP run is claimed.
+- Latest compare: 1,549 ahead / 2,691 behind development, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Development `dfc7c38a6d0f32ad0e981514fd74ef14851af5c2`; main `0339f608ea3055254128e7008210a1311838a14d`. Both untouched.
+- PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
