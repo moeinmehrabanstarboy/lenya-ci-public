@@ -4252,7 +4252,6 @@ final class WorkspaceIndustryWorkflowService
                 || $attendanceDate === null
                 || $attendanceDate !== $bookingDate
                 || ! $membership
-                || ! in_array($membership->status, ['active', 'expired'], true)
                 || $membershipStart === null
                 || $membershipEnd === null
                 || $attendanceDate < $membershipStart
