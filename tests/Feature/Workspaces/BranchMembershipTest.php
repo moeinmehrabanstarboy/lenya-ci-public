@@ -563,4 +563,109 @@ class BranchMembershipTest extends TestCase
 
         return $staff;
     }
+
+    public function test_disabled_account_cannot_be_added_to_a_branch_even_when_tenant_and_workspace_memberships_are_active(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $staff->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(ManageBranchMembers::class)->add(
+                $branch,
+                $owner,
+                (int) $staff->getKey(),
+                'employee',
+            );
+            $this->fail('A disabled main account cannot receive a new active Branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('user_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
+
+    public function test_disabled_account_cannot_reactivate_a_branch_membership(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $staff->getKey(), 'employee');
+        $service->update($branch, $owner, $staff, null, 'inactive');
+
+        $staff->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $service->update($branch, $owner, $staff, null, 'active');
+            $this->fail('A disabled main account cannot reactivate a Branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'inactive',
+        ]);
+    }
+
+
+    public function test_disabled_account_cannot_be_transferred_to_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $source] = $this->createScenario();
+        $destination = $this->createBranch($workspace, $owner, 'شعبه مقصد حساب غیرفعال', 'DISABLED-DESTINATION');
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $service = app(ManageBranchMembers::class);
+        $service->add($source, $owner, (int) $staff->getKey(), 'employee');
+
+        $staff->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $service->transfer($source, $owner, $staff, (int) $destination->getKey());
+            $this->fail('A disabled main account cannot receive a new active Branch membership during transfer.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('member', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $source->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $destination->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
+
+
+    public function test_disabled_account_cannot_read_branch_staff_with_a_stale_user_model(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ManageBranchMembers::class)->listing($branch, $staleOwner);
+    }
+
+
 }
