@@ -1300,3 +1300,60 @@ Continue the custom-role and route audit on `feature/lenya-identity-access-gover
 ### Next exact action
 
 Continue the direct-service and route audit on `feature/lenya-identity-access-governance-v2` only. Keep `development` and `main` untouched; no merge, rebase, cherry-pick or PR merge without explicit separate authorization.
+
+
+---
+
+## Workspace role assignment and invitation delegation ceiling — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD at checkpoint: `c91df271d3c181d234074658930f12d91fea0660`.
+- Latest observed `origin/development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 392 commits ahead / 151 behind `development`; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge, rebase, cherry-pick, PR action or protected-branch write occurred.
+
+### Delivered
+
+- `WorkspacePermission::permissionsFor` now accepts an optional explicit Tenant ID for custom-role resolution. This prevents service methods from relying on ambient current-Tenant context when the Tenant has already been passed explicitly.
+- `ManageWorkspaceMembers::add` and `update` now enforce the actor's own built-in permission ceiling before assigning or reactivating a custom role. Owner retains the curated custom-role ceiling; an admin cannot grant more than the admin role itself has.
+- Custom role rows are selected with `lockForUpdate` before reading their grants for member assignment. This serializes concurrent role editing/deletion with the membership write; a stale permission snapshot cannot be used to assign a role while its definition changes.
+- Deactivation and downgrade of an existing high-permission membership remain possible without requiring the actor to retain those same elevated grants; permission ceilings are applied when the role changes or an inactive membership is reactivated.
+- `CreateWorkspaceInvitation` now applies the same inviter-to-role permission ceiling inside the invitation transaction. It also locks the custom role row before reading its effective permissions, covering both new invitations and resend flows that call this service.
+- The current Tenant ID is passed into the custom-role permission resolver explicitly for both current and target roles.
+
+### Regression coverage added
+
+- `WorkspaceRolesTest::test_admin_cannot_assign_or_reactivate_a_custom_role_exceeding_its_own_grants` simulates a legacy/custom permission catalog where a stored role exceeds the admin grant set. It verifies both add and reactivation are rejected and membership remains unchanged.
+- `WorkspaceMembershipLifecycleTest::test_admin_cannot_invite_a_member_with_a_custom_role_exceeding_own_grants` simulates the same legacy role during invitation creation and verifies no invitation is persisted.
+- Both tests are present in source but unexecuted; latest GitHub test and MySQL jobs are still running.
+
+### Files changed in this slice
+
+- `app/Support/Workspaces/WorkspacePermission.php`
+- `app/Services/Workspaces/ManageWorkspaceMembers.php`
+- `app/Services/Invitations/CreateWorkspaceInvitation.php`
+- `tests/Feature/Workspaces/WorkspaceRolesTest.php`
+- `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+
+- Re-fetched the modified PHP services and tests after writes; checked namespace separators, incomplete methods, invitation helper placement and the new race/delegation test declarations.
+- Current CI for feature HEAD `c91df271d3c181d234074658930f12d91fea0660`:
+  - `tests` run `50963301076`: in progress.
+  - `operations-mysql` run `50963301215`: in progress.
+  - `security-audit` run `50963301084`: in progress.
+- Earlier Composer audit for the preceding feature HEAD failed on locked Fortify `v1.44.0` and CommonMark `v2.10.11` advisories, plus three abandoned packages. Composer remains unavailable in the current editing environment, and `composer.lock` has not been manually edited.
+- No passing test/migration/build/static-analysis/accessibility/security result is claimed. Local runtime `php artisan route:list` reconciliation remains pending.
+
+### Remaining work
+
+1. Check the latest test and MySQL CI outcomes and repair any confirmed failures.
+2. Resolve the Composer vulnerability audit using a real Composer-generated lockfile update.
+3. Finish direct-service and runtime route reconciliation, then perform the consolidated backend, concurrency/deadlock, static, frontend, accessibility and security validation.
+
+### Next exact action
+
+Continue the account, membership and invitation route/service audit on `feature/lenya-identity-access-governance-v2` only. Keep `development` and `main` untouched; no merge, rebase, cherry-pick or PR merge without separate explicit authorization.
