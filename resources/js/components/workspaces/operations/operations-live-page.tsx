@@ -3804,7 +3804,7 @@ export default function OperationsLivePage({
                     {section === 'sales' && canManageFinancials
                         ? panel(
                               'سیاست تخفیف فروش',
-                              'سقف تخفیف و آستانه‌های تأیید برای سفارش‌های جدید این فضای کاری؛ سفارش‌های قبلی تنظیمات زمان ایجاد خود را حفظ می‌کنند.',
+                              'سقف تخفیف، حداقل حاشیه سود ناخالص کالاهای موجودی‌دار و آستانه‌های تأیید برای سفارش‌های جدید؛ کنترل حاشیه سود فقط با بهای میانگین معتبر و ارز یکسان سفارش انجام می‌شود.',
                               <form
                                   className="grid gap-3"
                                   onSubmit={(event) => {
@@ -3816,6 +3816,13 @@ export default function OperationsLivePage({
                                                   'policy_max_discount_percent',
                                                   scalarString(
                                                       salesDiscountPolicy.max_discount_percent,
+                                                      '0.00',
+                                                  ),
+                                              ),
+                                              minimum_margin_percent: val(
+                                                  'policy_minimum_margin_percent',
+                                                  scalarString(
+                                                      salesDiscountPolicy.minimum_margin_percent,
                                                       '0.00',
                                                   ),
                                               ),
@@ -3838,7 +3845,7 @@ export default function OperationsLivePage({
                                       );
                                   }}
                               >
-                                  <div className="grid gap-3 sm:grid-cols-3">
+                                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                       <Field
                                           label="حداکثر تخفیف مجاز (%)"
                                           value={val(
@@ -3850,6 +3857,24 @@ export default function OperationsLivePage({
                                           )}
                                           onChange={(value) =>
                                               set('policy_max_discount_percent', value)
+                                          }
+                                          type="number"
+                                          min={0}
+                                          max={100}
+                                          step={0.01}
+                                          required
+                                      />
+                                      <Field
+                                          label="حداقل حاشیه سود ناخالص (%)"
+                                          value={val(
+                                              'policy_minimum_margin_percent',
+                                              scalarString(
+                                                  salesDiscountPolicy.minimum_margin_percent,
+                                                  '0.00',
+                                              ),
+                                          )}
+                                          onChange={(value) =>
+                                              set('policy_minimum_margin_percent', value)
                                           }
                                           type="number"
                                           min={0}
