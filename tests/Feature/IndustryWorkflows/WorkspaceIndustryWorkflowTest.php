@@ -1922,6 +1922,103 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
     }
 
+    public function test_distribution_delivery_line_database_scope_matches_the_parent_stop_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $orderId = $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-BRANCH-LINE-SCOPE-001',
+        );
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'DIST-BRANCH-SCOPE-001',
+            'name' => 'کالای آزمون محدوده شعبه',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $orderItemId = (int) DB::table('operations_sales_order_items')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $orderId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+            'unit_price' => '1.0000',
+            'returned_quantity' => '0.0000',
+            'entered_quantity' => '2.0000',
+            'entered_unit_id' => null,
+            'unit_conversion_factor' => '1.0000000000',
+            'entered_unit_price' => '1.0000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال شعبه اصلی',
+            'idempotency_key' => 'industry-delivery-branch-scope.run.0001',
+            'details' => [
+                'route_name' => 'مسیر شعبه اصلی',
+                'driver_name' => 'راننده آزمون',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف شعبه اصلی',
+            'idempotency_key' => 'industry-delivery-branch-scope.stop.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-BRANCH-SCOPE-001',
+                'order_reference' => 'ORDER-BRANCH-LINE-SCOPE-001',
+            ],
+        ]);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر',
+            'code' => 'DISTLINESCOPE02',
+        ]);
+
+        try {
+            DB::table('industry_delivery_stop_lines')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $otherBranch->getKey(),
+                'delivery_stop_id' => $stop->getKey(),
+                'sales_order_id' => $orderId,
+                'sales_order_item_id' => $orderItemId,
+                'base_unit_name' => 'عدد',
+                'base_unit_symbol' => null,
+                'quantity_delivered' => '1.0000',
+                'created_by' => $owner->getKey(),
+                'updated_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A delivery line cannot declare a branch different from its parent stop.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('industry_delivery_stop_lines', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'delivery_stop_id' => $stop->getKey(),
+                'sales_order_item_id' => $orderItemId,
+            ]);
+        }
+    }
+
     public function test_distribution_stop_quantities_use_exact_precision_and_return_cannot_exceed_delivery(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
