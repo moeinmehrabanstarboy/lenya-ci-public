@@ -387,6 +387,12 @@ export default function PlatformAdminDashboard({
                                 (overview.retention_runs.tracking.last_run_finished_at
                                     ? ' · ' + new Date(overview.retention_runs.tracking.last_run_finished_at).toLocaleString('fa-IR')
                                     : '') +
+                                ' · بررسی‌شده: ' +
+                                number(overview.retention_runs.tracking.last_run_selected_count) +
+                                ' · واجد شرایط: ' +
+                                number(overview.retention_runs.tracking.last_run_eligible_count) +
+                                ' · تغییر یافته: ' +
+                                number(overview.retention_runs.tracking.last_run_affected_count) +
                                 ' · آخرین موفقیت: ' +
                                 (overview.retention_runs.tracking.last_success_at
                                     ? new Date(overview.retention_runs.tracking.last_success_at).toLocaleString('fa-IR')
@@ -419,6 +425,12 @@ export default function PlatformAdminDashboard({
                                 (overview.retention_runs.media.last_run_finished_at
                                     ? ' · ' + new Date(overview.retention_runs.media.last_run_finished_at).toLocaleString('fa-IR')
                                     : '') +
+                                ' · بررسی‌شده: ' +
+                                number(overview.retention_runs.media.last_run_selected_count) +
+                                ' · واجد شرایط: ' +
+                                number(overview.retention_runs.media.last_run_eligible_count) +
+                                ' · تغییر یافته: ' +
+                                number(overview.retention_runs.media.last_run_affected_count) +
                                 ' · آخرین موفقیت: ' +
                                 (overview.retention_runs.media.last_success_at
                                     ? new Date(overview.retention_runs.media.last_success_at).toLocaleString('fa-IR')
