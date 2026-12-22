@@ -163,9 +163,10 @@ await test('cheque status transitions are confirmed, guarded, localized and trac
         read('routes/advanced-finance.php'),
     ]);
 
-    const transition = page
-        .split('function transition(item: Cheque, status: string)')[1]
-        ?.split('function settleCheque')[0] ?? '';
+    const transition =
+        page
+            .split('function transition(item: Cheque, status: string)')[1]
+            ?.split('function settleCheque')[0] ?? '';
 
     assert.match(transition, /cheques\.confirm\.transition/);
     assert.match(transition, /transitioningChequeId !== null/);
@@ -177,10 +178,7 @@ await test('cheque status transitions are confirmed, guarded, localized and trac
     assert.match(transition, /cheques\.status\.updated/);
     assert.match(transition, /cheques\.status\.updateFailed/);
     assert.match(routes, /\/cheques\/\{cheque\}\/transition/);
-    assert.match(
-        catalog,
-        /'key' => 'workspace\.cheque\.status\.transition'/,
-    );
+    assert.match(catalog, /'key' => 'workspace\.cheque\.status\.transition'/);
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
