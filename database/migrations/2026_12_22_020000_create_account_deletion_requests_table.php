@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('account_deletion_requests', function (Blueprint $table): void {
             $table->id();
             $table->uuid('public_id')->unique();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('status', 32)->default('pending_review');
             $table->string('reason_code', 64)->default('workspace_data_preservation');
             $table->timestamp('requested_at');
