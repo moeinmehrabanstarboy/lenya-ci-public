@@ -206,6 +206,7 @@ final class DataExportService
                 'financial_exchange_rates',
                 'financial_bank_transactions',
                 'financial_bank_reconciliation_runs',
+                'fixed_assets',
                 'workspace_bundle',
             ]);
         }
@@ -288,6 +289,7 @@ final class DataExportService
             'financial_cheques' => ['direction', 'currency'],
             'financial_bank_transactions' => ['currency'],
             'financial_bank_reconciliation_runs' => ['currency'],
+            'fixed_assets' => ['currency'],
             default => [],
         };
         $resourceFilters = [];
@@ -320,6 +322,11 @@ final class DataExportService
             && isset($filters['status'])
             && ! in_array($filters['status'], ['closed_balanced', 'closed_with_discrepancy'], true)) {
             throw ValidationException::withMessages(['status' => 'نتیجه بستن دوره بانکی معتبر نیست.']);
+        }
+        if ($resourceKey === 'fixed_assets'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['active', 'idle', 'maintenance', 'disposed'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت دارایی ثابت معتبر نیست.']);
         }
 
         if (array_key_exists('is_active', $filters)) {
