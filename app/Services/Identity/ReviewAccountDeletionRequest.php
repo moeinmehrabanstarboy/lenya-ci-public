@@ -25,7 +25,7 @@ final class ReviewAccountDeletionRequest
 
         if ($decision !== 'in_review' && trim((string) $note) === '') {
             throw ValidationException::withMessages([
-                'review_note' => 'A review note is required for a final decision.',
+                'review_note' => 'برای تصمیم نهایی ثبت توضیح بررسی الزامی است.',
             ]);
         }
 

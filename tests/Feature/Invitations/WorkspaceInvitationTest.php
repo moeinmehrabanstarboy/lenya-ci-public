@@ -403,8 +403,8 @@ class WorkspaceInvitationTest extends TestCase
         );
         $disabledForAcceptance = User::factory()->create([
             'email' => 'disabled.accept@example.com',
-            'disabled_at' => now(),
         ]);
+        $disabledForAcceptance->forceFill(['disabled_at' => now()])->save();
         $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
 
         try {

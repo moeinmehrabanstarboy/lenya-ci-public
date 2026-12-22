@@ -5,7 +5,6 @@ namespace App\Services\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
