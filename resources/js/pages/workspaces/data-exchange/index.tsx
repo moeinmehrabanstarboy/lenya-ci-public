@@ -116,6 +116,9 @@ export default function DataExchangeIndex({
         is_active: '',
         currency: '',
         category_name: '',
+        base_currency: '',
+        quote_currency: '',
+        source: '',
         idempotency_key: '',
     });
     const selectedExport = exportResources[exportForm.data.resource_key];
@@ -143,6 +146,9 @@ export default function DataExchangeIndex({
             is_active: data.is_active === '' ? null : data.is_active === 'true',
             currency: data.currency.trim() || null,
             category_name: data.category_name.trim() || null,
+            base_currency: data.base_currency.trim() || null,
+            quote_currency: data.quote_currency.trim() || null,
+            source: data.source || null,
             columns:
                 exportForm.data.resource_key === 'workspace_bundle'
                     ? []
@@ -296,6 +302,9 @@ export default function DataExchangeIndex({
                                         exportForm.setData('is_active', '');
                                         exportForm.setData('currency', '');
                                         exportForm.setData('category_name', '');
+                                        exportForm.setData('base_currency', '');
+                                        exportForm.setData('quote_currency', '');
+                                        exportForm.setData('source', '');
                                         if (resourceKey === 'workspace_bundle')
                                             exportForm.setData(
                                                 'format',
@@ -450,6 +459,42 @@ export default function DataExchangeIndex({
                                             placeholder="نام دسته"
                                             maxLength={180}
                                         />
+                                    </label>
+                                </>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_exchange_rates' ? (
+                                <>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز مبنا</span>
+                                        <Input
+                                            value={exportForm.data.base_currency}
+                                            onChange={(e) => exportForm.setData('base_currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً USD"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز تبدیل</span>
+                                        <Input
+                                            value={exportForm.data.quote_currency}
+                                            onChange={(e) => exportForm.setData('quote_currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً EUR"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>نوع مرجع نرخ</span>
+                                        <select
+                                            value={exportForm.data.source}
+                                            onChange={(e) => exportForm.setData('source', e.target.value)}
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">همه منابع</option>
+                                            <option value="manual">ثبت دستی</option>
+                                            <option value="central_bank_reference">مرجع بانک مرکزی</option>
+                                            <option value="licensed_provider_reference">مرجع ارائه‌دهنده مجاز</option>
+                                            <option value="contractual_reference">مرجع قراردادی</option>
+                                        </select>
                                     </label>
                                 </>
                             ) : null}
