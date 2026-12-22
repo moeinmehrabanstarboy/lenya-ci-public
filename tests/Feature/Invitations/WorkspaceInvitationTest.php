@@ -13,17 +13,147 @@ use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class WorkspaceInvitationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_workspace_owner_role_cannot_be_granted_through_an_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                'owner-role-invite@example.com',
+                'owner',
+            );
+            $this->fail('Workspace ownership must not be transferred through an invitation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'owner-role-invite@example.com',
+        ]);
+        Notification::assertNothingSent();
+    }
+
+    public function test_legacy_owner_invitation_cannot_transfer_workspace_ownership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create(['email' => 'legacy-owner-invite@example.com']);
+        $token = Str::random(64);
+
+        WorkspaceInvitation::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => $invitee->email,
+            'role' => 'owner',
+            'token_hash' => hash('sha256', $token),
+            'invited_by' => $owner->getKey(),
+            'expires_at' => now()->addHours(72),
+        ]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('An existing owner-role invitation must not transfer Workspace ownership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('invitation', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+    }
+
+    public function test_invitation_acceptance_rechecks_inviter_permission_ceiling_for_legacy_custom_roles(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $admin = User::factory()->create(['email' => 'legacy-inviter-admin@example.com']);
+        $tenant->users()->attach($admin->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($admin->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        $roleKey = (string) Str::uuid();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'Legacy elevated role',
+            'permissions' => json_encode([
+                'workspace.view',
+                'members.manage',
+                'subscription.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $invitee = User::factory()->create(['email' => 'legacy-role-invitee@example.com']);
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            $roleKey,
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        // Simulate an invitation issued under legacy behavior by an admin whose
+        // current role must no longer authorize the stored elevated grant.
+        DB::table('workspace_invitations')
+            ->where('id', $created['invitation']->getKey())
+            ->update(['invited_by' => $admin->getKey()]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A stale invitation must not grant permissions beyond its original inviter current authority.');
+        } catch (AuthorizationException) {
+            // Acceptance is rejected after resolving the inviter's current grants.
+        }
+
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->getKey(),
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
+    }
 
     public function test_invitation_stores_only_a_hash_and_can_be_accepted_by_matching_email(): void
     {
