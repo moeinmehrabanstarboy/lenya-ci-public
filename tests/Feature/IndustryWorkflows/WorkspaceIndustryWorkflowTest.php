@@ -1435,6 +1435,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             static fn (array $detail): bool => $detail['key'] === 'order_reference',
         ));
         $this->assertArrayNotHasKey('order_reference', $stopRow['editableDetails']);
+        $this->assertNull($stopRow['deliveryLines']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.update-delivery-lines', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $stop->getKey(),
+            ]), [
+                'revision' => (int) $stop->revision,
+                'idempotency_key' => 'distribution-no-store-view-lines-0001',
+                'items' => [[
+                    'order_item_id' => 1,
+                    'quantity_delivered' => '0.0000',
+                ]],
+            ])
+            ->assertForbidden();
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $this->assertArrayNotHasKey(
