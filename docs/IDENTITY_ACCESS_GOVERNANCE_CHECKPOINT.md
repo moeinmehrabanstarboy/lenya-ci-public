@@ -1167,3 +1167,16 @@ Continue the remaining identity/access source audit; then perform consolidated l
 ### Next exact action
 
 Continue auditing custom role delegation and permission resolver boundaries on `feature/lenya-identity-access-governance-v2` only; do not merge, rebase, cherry-pick, create/merge a PR, or write to protected branches without explicit permission.
+
+
+---
+
+## Final deletion-state regression additions — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD before this update: `2001def8df299ee8de1bd84c32e65dac4ada9be8`.
+- Observed `development`: `209df631f035b173b1df52c473597b470c57fa8e`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 354 ahead / 122 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No protected branch writes or integration operations occurred.
+- Rejected requests are now not owner-withdrawable; the owner receives a stable not-found response for withdrawal, while the administrator review queue can reopen the decision to `needs_resolution`.
+- Added source-level regression tests for owner withdrawal rejection and administrator reopening of a rejected request. Existing regression coverage also covers rejected direct-delete bypass, disabled-subject approval rejection, approved completion persistence and profile state presentation.
+- Source was re-fetched after these edits. The added tests remain unexecuted. No syntax, migration, runtime, static-analysis, build, accessibility or security pass is claimed.
+- Continue the custom-role delegation and effective-permission audit. Runtime route reconciliation and the consolidated final validation phase remain outstanding.
