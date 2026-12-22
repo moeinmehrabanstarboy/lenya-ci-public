@@ -9,6 +9,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SwitchCurrentTenant
 {
@@ -23,25 +24,31 @@ class SwitchCurrentTenant
         int $tenantId,
         Request $request
     ): Tenant {
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $tenant = DB::transaction(function () use ($user, $tenantId): Tenant {
+            $account = DB::table('users')
+                ->where('id', $user->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'disabled_at']);
 
-        if (! $accountIsEnabled) {
-            throw new AuthorizationException('Disabled accounts cannot switch Tenant context.');
-        }
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $user->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['id']);
 
-        $tenant = $user->tenants()
-            ->whereKey($tenantId)
-            ->first();
+            if ($account === null || $account->disabled_at !== null || $membership === null) {
+                throw new AuthorizationException('An enabled account with active membership is required to switch Tenant context.');
+            }
 
-        abort_unless($tenant, 403);
+            return Tenant::query()
+                ->whereKey($tenantId)
+                ->firstOrFail();
+        }, 3);
 
         $isTenantChange = $this->currentTenant->id() !== (int) $tenant->getKey();
 
         if ($isTenantChange) {
-            // The target is already verified through the authenticated user's tenant membership.
             $personalWorkspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('type', 'personal')
