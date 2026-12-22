@@ -1150,6 +1150,56 @@ function WeightEditCard({
         tare_weight: scalarString(item.tare_weight),
         net_weight: scalarString(item.net_weight),
     });
+    const locale = normalizeLocale(
+        (usePage().props as unknown as { locale?: string }).locale,
+    );
+    const weightValidationValues = {
+        weight_method: form.data.weight_method,
+        weight_unit: form.data.weight_unit,
+        gross_weight: form.data.gross_weight,
+        tare_weight: form.data.tare_weight,
+        net_weight: form.data.net_weight,
+    };
+    const weightValidationSchema = {
+        weight_method: {
+            label: 'روش ثبت وزن',
+            required: true,
+            minLength: 3,
+            maxLength: 10,
+        },
+        weight_unit: {
+            label: 'واحد وزن',
+            required: true,
+            minLength: 1,
+            maxLength: 12,
+        },
+        gross_weight: {
+            label: 'وزن ناخالص',
+            type: 'number' as const,
+            required: form.data.weight_method === 'gross_tare',
+            min: 0.0001,
+            decimalPlaces: 4,
+        },
+        tare_weight: {
+            label: 'وزن ظرف یا بسته',
+            type: 'number' as const,
+            required: form.data.weight_method === 'gross_tare',
+            min: 0,
+            decimalPlaces: 4,
+        },
+        net_weight: {
+            label: 'وزن خالص',
+            type: 'number' as const,
+            required: form.data.weight_method === 'net',
+            min: 0.0001,
+            decimalPlaces: 4,
+        },
+    };
+    const weightValidation = useSmartFormValidation(
+        weightValidationValues,
+        weightValidationSchema,
+        locale,
+    );
     const unitOptions =
         productUnit === 'kg'
             ? [
@@ -1173,6 +1223,16 @@ function WeightEditCard({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!weightValidation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        `#weight-edit-${item.id} [aria-invalid="true"]:not([disabled])`,
+                    )
+                    ?.focus();
+            });
+            return;
+        }
         form.patch(endpoint, { preserveScroll: true });
     }
 
@@ -1190,18 +1250,26 @@ function WeightEditCard({
             </summary>
             {expanded ? (
                 <form
+                    id={`weight-edit-${item.id}`}
+                    noValidate
                     onSubmit={submit}
                     className="mt-3 grid gap-3 sm:grid-cols-2"
                 >
                     <SelectField
+                        id={`weight-edit-${item.id}-method`}
                         label="روش ثبت وزن"
                         value={form.data.weight_method}
-                        onChange={(value) =>
+                        onChange={(value) => {
                             form.setData(
                                 'weight_method',
                                 value as 'gross_tare' | 'net',
-                            )
+                            );
+                            weightValidation.clearErrors();
+                        }}
+                        onBlur={() =>
+                            weightValidation.validateField('weight_method')
                         }
+                        error={weightValidation.errors.weight_method}
                         options={[
                             { value: 'gross_tare', label: 'ناخالص منهای ظرف' },
                             { value: 'net', label: 'ورود مستقیم خالص' },
@@ -1209,47 +1277,73 @@ function WeightEditCard({
                         required
                     />
                     <SelectField
+                        id={`weight-edit-${item.id}-unit`}
                         label="واحد ورودی"
                         value={form.data.weight_unit}
-                        onChange={(value) => form.setData('weight_unit', value)}
+                        onChange={(value) => {
+                            form.setData('weight_unit', value);
+                            weightValidation.clearFieldError('weight_unit');
+                        }}
+                        onBlur={() =>
+                            weightValidation.validateField('weight_unit')
+                        }
+                        error={weightValidation.errors.weight_unit}
                         options={unitOptions}
                         required
                     />
                     {form.data.weight_method === 'gross_tare' ? (
                         <>
                             <Field
+                                id={`weight-edit-${item.id}-gross`}
                                 label="وزن ناخالص"
                                 type="number"
                                 min={0.0001}
                                 step="any"
                                 value={form.data.gross_weight}
-                                onChange={(value) =>
-                                    form.setData('gross_weight', value)
+                                onChange={(value) => {
+                                    form.setData('gross_weight', value);
+                                    weightValidation.clearFieldError('gross_weight');
+                                }}
+                                onBlur={() =>
+                                    weightValidation.validateField('gross_weight')
                                 }
+                                error={weightValidation.errors.gross_weight}
                                 required
                             />
                             <Field
+                                id={`weight-edit-${item.id}-tare`}
                                 label="وزن ظرف / بسته"
                                 type="number"
                                 min={0}
                                 step="any"
                                 value={form.data.tare_weight}
-                                onChange={(value) =>
-                                    form.setData('tare_weight', value)
+                                onChange={(value) => {
+                                    form.setData('tare_weight', value);
+                                    weightValidation.clearFieldError('tare_weight');
+                                }}
+                                onBlur={() =>
+                                    weightValidation.validateField('tare_weight')
                                 }
+                                error={weightValidation.errors.tare_weight}
                                 required
                             />
                         </>
                     ) : (
                         <Field
+                            id={`weight-edit-${item.id}-net`}
                             label="وزن خالص"
                             type="number"
                             min={0.0001}
                             step="any"
                             value={form.data.net_weight}
-                            onChange={(value) =>
-                                form.setData('net_weight', value)
+                            onChange={(value) => {
+                                form.setData('net_weight', value);
+                                weightValidation.clearFieldError('net_weight');
+                            }}
+                            onBlur={() =>
+                                weightValidation.validateField('net_weight')
                             }
+                            error={weightValidation.errors.net_weight}
                             required
                         />
                     )}
