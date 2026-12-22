@@ -51,17 +51,38 @@ type Props = {
         delivery_verified: boolean;
         status: string;
     };
+    data_exchange: {
+        imports: {
+            by_status: StatusCount[];
+            stale_processing: number;
+        };
+        exports: {
+            by_status: StatusCount[];
+            stale_queued: number;
+            stale_processing: number;
+        };
+    };
     recovery: {
         command: string;
         scheduler_declared: boolean;
         declared_cadence: string;
+        data_exchange_command: string;
+        data_exchange_scheduler_declared: boolean;
+        data_exchange_declared_cadence: string;
         runtime_verified: boolean;
         note: string;
     };
 };
 
 const statusLabels: Record<string, string> = {
+    uploaded: 'بارگذاری‌شده',
+    validating: 'در حال اعتبارسنجی',
+    validated: 'اعتبارسنجی‌شده',
     queued: 'در صف',
+    processing: 'در حال پردازش',
+    pruning: 'در حال پاک‌سازی',
+    completed_errors: 'تکمیل با خطا',
+    expired: 'منقضی‌شده',
     sending: 'در حال ارسال',
     retrying: 'در انتظار تلاش مجدد',
     delivered: 'تحویل‌شده',
@@ -168,7 +189,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                         <p className="text-sm text-muted-foreground">{workspace.name}</p>
                         <h1 className="mt-1 text-2xl font-bold">سلامت یکپارچگی‌ها</h1>
                         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-                            وضعیت پیکربندی و سلامت صف‌های Webhook، پیامک و ایمیل. این گزارش هیچ کلید، Secret، نشانی مقصد یا محتوای پیام را نمایش نمی‌دهد.
+                            وضعیت پیکربندی و سلامت صف‌های Webhook، پیامک، ایمیل و تبادل فایل/داده. این گزارش هیچ کلید، Secret، نام فایل یا محتوای ردیف‌ها را نمایش نمی‌دهد.
                         </p>
                     </div>
                     <Link
@@ -319,6 +340,53 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                     ) : null}
                 </section>
 
+                <section className="space-y-4 rounded-xl border p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 className="font-semibold">تبادل داده و فایل</h2>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                فقط تعداد وضعیت‌ها و پردازش‌های متوقف‌شده نمایش داده می‌شود؛ اطلاعات فایل و ردیف‌ها در این داشبورد خوانده نمی‌شود.
+                            </p>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                            Tenant و Workspace جاری
+                        </span>
+                    </div>
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <article className="space-y-3 rounded-lg border p-3">
+                            <h3 className="font-medium">ورودی‌ها (Import)</h3>
+                            <StatusRows rows={data_exchange.imports.by_status} />
+                            <Metric
+                                label="پردازش متوقف‌شده بیش از ۱۵ دقیقه"
+                                value={data_exchange.imports.stale_processing.toLocaleString('fa-IR')}
+                                note={data_exchange.imports.stale_processing > 0
+                                    ? 'نیازمند بررسی Queue Worker یا فرمان بازیابی'
+                                    : 'پردازش متوقف‌شده‌ای شناسایی نشد'}
+                            />
+                        </article>
+                        <article className="space-y-3 rounded-lg border p-3">
+                            <h3 className="font-medium">خروجی‌ها (Export)</h3>
+                            <StatusRows rows={data_exchange.exports.by_status} />
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <Metric
+                                    label="صف قدیمی‌تر از ۱۵ دقیقه"
+                                    value={data_exchange.exports.stale_queued.toLocaleString('fa-IR')}
+                                    note={data_exchange.exports.stale_queued > 0
+                                        ? 'نیازمند بررسی Queue Worker'
+                                        : 'مورد معطل‌شده‌ای شناسایی نشد'}
+                                />
+                                <Metric
+                                    label="پردازش متوقف‌شده بیش از ۱۵ دقیقه"
+                                    value={data_exchange.exports.stale_processing.toLocaleString('fa-IR')}
+                                    note={data_exchange.exports.stale_processing > 0
+                                        ? 'نیازمند بررسی Queue Worker'
+                                        : 'پردازش متوقف‌شده‌ای شناسایی نشد'}
+                                />
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
                 <section className="rounded-xl border p-4">
                     <div className="flex items-center gap-2 font-semibold">
                         <RefreshCw className="size-5" />
@@ -333,7 +401,14 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                         <Metric
                             label="بازه تعریف‌شده"
                             value="هر ۱۵ دقیقه"
-                            note={recovery.scheduler_declared ? 'در Laravel Scheduler ثبت شده است.' : 'زمان‌بندی ثبت نشده است.'}
+                            note={recovery.scheduler_declared ? 'بازیابی SMS، Webhook و Import در Scheduler ثبت شده است.' : 'زمان‌بندی بازیابی Integration ثبت نشده است.'}
+                        />
+                        <Metric
+                            label="فرمان بازیابی Export"
+                            value={recovery.data_exchange_command}
+                            note={recovery.data_exchange_scheduler_declared
+                                ? 'بازه: هر ۱۵ دقیقه؛ در Scheduler ثبت شده است.'
+                                : 'زمان‌بندی بازیابی خروجی‌ها ثبت نشده است.'}
                         />
                         <Metric
                             label="وضعیت اجرای زنده"
