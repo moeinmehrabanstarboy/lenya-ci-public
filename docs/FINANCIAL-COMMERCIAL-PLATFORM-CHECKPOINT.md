@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `87a24f8751f4013b419cdd4cca17ce1ee1ca5401`
-- Current observed `development` HEAD: `75ae76f43a4f78a9464c0bcf04f1ce94a6721653`
+- Latest implementation commit before this checkpoint update: `92165d21903369e62f4232a851e6878d6443bd6c`
+- Current observed `development` HEAD: `52080f44ae158444d64427269e52daff393a27bf`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 479 / behind 452; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 488 / behind 469; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 53% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, and cheque FX snapshots implemented; P&L category reporting now includes journals/reversals with line-level category snapshots; Workspace exchange-rate import/export preserves immutable revisions and source references; full reconciliation, legacy conversion and statutory reporting remain |
+| Financial platform | 55% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots and journal category reporting implemented; bank statement export now carries branch/tenant scoping and safe matching state; full reconciliation, legacy conversion and statutory reporting remain |
 | Commercial operations | 35% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export and return idempotency/audit implemented; order lifecycle, remaining procurement/sales/purchase reconciliations and concurrency coverage remain |
-| External integrations | 53% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, and privacy-safe operational status implemented; Data Exchange now includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
+| External integrations | 55% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque export and bank transaction export implemented; Data Exchange includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
 | Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1362,3 +1362,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before the checkpoint update was `87a24f8751f4013b419cdd4cca17ce1ee1ca5401`. Current observed `development` HEAD was `75ae76f43a4f78a9464c0bcf04f1ce94a6721653`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 479 ahead / 452 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
 - Next: continue cheques/bank reconciliation lifecycle and financial report gaps, then finish the commercial, provider-independent integration recovery and platform administration items before final consolidated tests and explicit merge-readiness review.
+
+
+## Bank reconciliation transaction Data Exchange export — 2026-12-22
+
+- Added `FinancialBankTransactionsExportAdapter` under resource key `financial_bank_transactions`, permission `finance.view`, and registered it in `AppServiceProvider`.
+- Export rows are tenant/workspace-scoped and filtered through the owning bank account's branch. Branch-restricted users can export only accounts assigned to their allowed branches; an empty branch scope returns no rows. Workspace/branch names are joined with tenant/workspace keys.
+- Safe fields include transaction date, internal account label, branch code/name, signed statement amount, currency, statement description, external reference, reconciliation status, derived match type (`ledger`, `allocation`, `cheque`, `ignored`, `unmatched`), allocation count and import timestamp. Internal row/account/ledger IDs, fingerprints, matcher identity and private ignore reason are not exported.
+- Added resource-specific currency filter and strict `unmatched`/`matched`/`ignored` status validation. Existing date, branch and server-side search filters are applied to statement rows. The Data Exchange UI now provides bank-status and currency controls; cheque direction remains exclusive to cheque exports.
+- Export history is hidden from users without `finance.view`; branch-scoped users retain access only to branch-owned account transactions. No financial row status, reconciliation allocation or closed-period snapshot is mutated by export.
+- Added `tests/Feature/DataExchange/FinancialBankTransactionsExportTest.php` for multi-branch import/export, signed amount preservation, tenant/branch scope, private metadata omission, status/currency/date/search filters, persisted filter normalization and invalid filter rejection. Added `docs/integrations/financial-bank-transaction-export.md` with field, permission and privacy contract.
+- Files changed: `app/Services/DataExchange/FinancialBankTransactionsExportAdapter.php`, `app/Providers/AppServiceProvider.php`, `app/Services/DataExchange/DataExportService.php`, `resources/js/pages/workspaces/data-exchange/index.tsx`, `tests/Feature/DataExchange/FinancialBankTransactionsExportTest.php`, and `docs/integrations/financial-bank-transaction-export.md`.
+- Source-level verification confirmed adapter registration, `finance.view`, tenant/workspace/branch query predicates, safe selected columns, match-type calculation, currency/status handling and UI binding. PHPUnit/Pest, PHP lint, migrations, frontend TypeScript/build, browser validation and CI were not run; they remain deferred to the final consolidated validation phase.
+- At this checkpoint, feature HEAD before the checkpoint update was `20a1f465dd9f4d9a18f2691cad4dc34fd7cbb7b8`; latest implementation commit was `92165d21903369e62f4232a851e6878d6443bd6c`. Current observed `development` HEAD was `52080f44ae158444d64427269e52daff393a27bf`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 488 ahead / 469 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue remaining cheque/bank reconciliation history and financial report coverage, then proceed through commercial lifecycle, integration recovery and platform administration gaps before final consolidated tests and explicit merge-readiness review.
