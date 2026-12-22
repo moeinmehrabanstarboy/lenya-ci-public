@@ -266,13 +266,123 @@ final class WorkspaceIntegrationHealthService
     private function mailEnvironmentConfiguration(): array
     {
         $mailerName = (string) config('mail.default', 'log');
-        $mailer = config('mail.mailers.'.$mailerName, []);
-        $mailer = is_array($mailer) ? $mailer : [];
-        $transport = (string) ($mailer['transport'] ?? $mailerName);
+        $transport = $this->mailTransportConfiguration($mailerName, []);
         $fromAddressConfigured = filter_var(
             (string) config('mail.from.address', ''),
             FILTER_VALIDATE_EMAIL,
         ) !== false;
+
+        $configured = $transport['configured'] && $fromAddressConfigured;
+        $status = $transport['development_transport']
+            ? 'non_delivery_transport'
+            : ($configured
+                ? ($transport['partially_configured'] ? 'partially_configured' : 'configured_not_verified')
+                : 'configuration_incomplete');
+
+        return [
+            'mailer' => $mailerName,
+            'transport' => $transport['transport'],
+            'configuration_present' => $configured,
+            'from_address_configured' => $fromAddressConfigured,
+            'development_transport' => $transport['development_transport'],
+            'child_transports' => $transport['child_transports'],
+            'development_fallbacks' => $transport['development_fallbacks'],
+            'incomplete_transports' => $transport['incomplete_transports'],
+            'delivery_verified' => false,
+            'status' => $status,
+        ];
+    }
+
+    /**
+     * Resolve only configuration presence. This method never opens a network
+     * connection and never returns hostnames, usernames, passwords or API keys.
+     *
+     * @param  list<string>  $visited
+     * @return array{
+     *   transport:string,
+     *   configured:bool,
+     *   development_transport:bool,
+     *   partially_configured:bool,
+     *   child_transports:list<string>,
+     *   development_fallbacks:list<string>,
+     *   incomplete_transports:list<string>
+     * }
+     */
+    private function mailTransportConfiguration(string $mailerName, array $visited): array
+    {
+        $empty = static fn (string $transport, bool $development = false): array => [
+            'transport' => $transport,
+            'configured' => false,
+            'development_transport' => $development,
+            'partially_configured' => false,
+            'child_transports' => [],
+            'development_fallbacks' => [],
+            'incomplete_transports' => [],
+        ];
+
+        if (in_array($mailerName, $visited, true)) {
+            return $empty('invalid_composite');
+        }
+
+        $mailer = config('mail.mailers.'.$mailerName, []);
+        if (! is_array($mailer)) {
+            return $empty('invalid_configuration');
+        }
+
+        $transport = (string) ($mailer['transport'] ?? $mailerName);
+        if (in_array($transport, ['failover', 'roundrobin'], true)) {
+            $children = $mailer['mailers'] ?? [];
+            $children = is_array($children)
+                ? array_values(array_unique(array_filter(
+                    $children,
+                    static fn ($value): bool => is_string($value) && trim($value) !== '',
+                )))
+                : [];
+
+            if ($children === []) {
+                return $empty($transport);
+            }
+
+            $childResults = [];
+            $nextVisited = [...$visited, $mailerName];
+            foreach ($children as $childName) {
+                $childResults[$childName] = $this->mailTransportConfiguration($childName, $nextVisited);
+            }
+
+            $configuredChildren = array_keys(array_filter(
+                $childResults,
+                static fn (array $child): bool => $child['configured'],
+            ));
+            $developmentChildren = array_keys(array_filter(
+                $childResults,
+                static fn (array $child): bool => $child['development_transport'],
+            ));
+            $incompleteChildren = array_keys(array_filter(
+                $childResults,
+                static fn (array $child): bool => ! $child['configured'] && ! $child['development_transport'],
+            ));
+
+            $configured = $transport === 'failover'
+                ? $configuredChildren !== []
+                : $configuredChildren !== []
+                    && $incompleteChildren === []
+                    && $developmentChildren === []
+                    && count($configuredChildren) === count($children);
+
+            $developmentOnly = $configuredChildren === []
+                && $incompleteChildren === []
+                && count($developmentChildren) === count($children);
+
+            return [
+                'transport' => $transport,
+                'configured' => $configured,
+                'development_transport' => $developmentOnly,
+                'partially_configured' => $configured && $incompleteChildren !== [],
+                'child_transports' => $children,
+                'development_fallbacks' => $developmentChildren,
+                'incomplete_transports' => $incompleteChildren,
+            ];
+        }
 
         $transportConfigured = match ($transport) {
             'smtp' => $this->smtpMailerConfigured($mailer),
@@ -280,6 +390,8 @@ final class WorkspaceIntegrationHealthService
             'ses', 'ses-v2' => filled(config('services.ses.key'))
                 && filled(config('services.ses.secret'))
                 && filled(config('services.ses.region')),
+            'mailgun' => filled(config('services.mailgun.secret'))
+                && filled(config('services.mailgun.domain')),
             'postmark' => filled(config('services.postmark.key')),
             'resend' => filled(config('services.resend.key')),
             'log', 'array' => false,
@@ -287,18 +399,15 @@ final class WorkspaceIntegrationHealthService
         };
 
         $developmentTransport = in_array($transport, ['log', 'array'], true);
-        $configured = $transportConfigured && $fromAddressConfigured && ! $developmentTransport;
 
         return [
-            'mailer' => $mailerName,
             'transport' => $transport,
-            'configuration_present' => $configured,
-            'from_address_configured' => $fromAddressConfigured,
+            'configured' => $transportConfigured && ! $developmentTransport,
             'development_transport' => $developmentTransport,
-            'delivery_verified' => false,
-            'status' => $developmentTransport
-                ? 'non_delivery_transport'
-                : ($configured ? 'configured_not_verified' : 'configuration_incomplete'),
+            'partially_configured' => false,
+            'child_transports' => [],
+            'development_fallbacks' => [],
+            'incomplete_transports' => $transportConfigured || $developmentTransport ? [] : [$transport],
         ];
     }
 
@@ -308,11 +417,15 @@ final class WorkspaceIntegrationHealthService
     private function smtpMailerConfigured(array $mailer): bool
     {
         $url = trim((string) ($mailer['url'] ?? ''));
-        $urlHost = $url !== '' ? parse_url($url, PHP_URL_HOST) : null;
-        $host = strtolower(trim((string) ($urlHost ?: ($mailer['host'] ?? ''))));
-        $port = filter_var($mailer['port'] ?? null, FILTER_VALIDATE_INT);
+        $urlParts = $url !== '' ? parse_url($url) : [];
+        $urlParts = is_array($urlParts) ? $urlParts : [];
+        $host = strtolower(trim((string) ($urlParts['host'] ?? $mailer['host'] ?? '')));
+        $scheme = strtolower((string) ($urlParts['scheme'] ?? $mailer['scheme'] ?? ''));
+        $portValue = $urlParts['port'] ?? ($mailer['port'] ?? null);
+        $port = filter_var($portValue, FILTER_VALIDATE_INT);
 
         return $host !== ''
+            && in_array($scheme, ['', 'smtp', 'smtps'], true)
             && ! in_array($host, ['localhost', '127.0.0.1', '::1'], true)
             && ! str_ends_with($host, '.localhost')
             && $port !== false
