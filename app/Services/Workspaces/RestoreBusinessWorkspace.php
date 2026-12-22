@@ -2,7 +2,6 @@
 
 namespace App\Services\Workspaces;
 
-use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
