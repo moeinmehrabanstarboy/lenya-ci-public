@@ -283,6 +283,7 @@ final class DataExportService
             'cost_centers' => ['is_active'],
             'financial_budgets' => ['is_active', 'currency', 'category_name'],
             'financial_exchange_rates' => ['base_currency', 'quote_currency', 'source'],
+            'financial_cheques' => ['direction', 'currency'],
             default => [],
         };
         $resourceFilters = [];
@@ -301,6 +302,10 @@ final class DataExportService
 
         if (isset($filters['type']) && ! in_array($filters['type'], ['income', 'expense'], true)) {
             throw ValidationException::withMessages(['type' => 'نوع دسته مالی معتبر نیست.']);
+        }
+
+        if (isset($filters['direction']) && ! in_array($filters['direction'], ['incoming', 'outgoing'], true)) {
+            throw ValidationException::withMessages(['direction' => 'جهت چک معتبر نیست.']);
         }
 
         if (array_key_exists('is_active', $filters)) {
