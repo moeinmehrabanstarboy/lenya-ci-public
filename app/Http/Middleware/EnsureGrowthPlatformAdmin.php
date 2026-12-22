@@ -11,16 +11,16 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureGrowthPlatformAdmin
 {
-    public function handle(
-        Request $request,
-        Closure $next,
-        PlatformAdminAuthorization $platformAdmins,
-    ): Response {
+    public function __construct(
+        private readonly PlatformAdminAuthorization $platformAdmins,
+    ) {}
+
+    public function handle(Request $request, Closure $next): Response {
         $user = $request->user();
 
         try {
             abort_unless($user, 403);
-            $platformAdmins->assertEnabled((int) $user->getAuthIdentifier());
+            $this->platformAdmins->assertEnabled((int) $user->getAuthIdentifier());
         } catch (AuthorizationException) {
             Log::warning('growth.platform_admin.access_denied', [
                 'user_id' => $user?->getAuthIdentifier(),
