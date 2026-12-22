@@ -12,14 +12,18 @@ use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLead;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Throwable;
 
 class GrowthMarketingAgentController extends Controller
 {
-    public function __invoke(Request $request, LocalModelRuntime $runtime): InertiaResponse
+    public function __invoke(Request $request, LocalModelRuntime $runtime, PlatformAdminAuthorization $platformAdmins): InertiaResponse
     {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $platformAdmins->assertEnabled($actorId);
+
         $validated = $request->validate([
             'prompt' => ['required', 'string', 'min:5', 'max:4000'],
         ]);
@@ -117,15 +121,18 @@ class GrowthMarketingAgentController extends Controller
             }
         }
 
-        GrowthAuditLog::query()->create([
-            'actor_id' => $request->user()->id,
-            'action' => 'agent.growth.analysis_requested',
-            'subject_type' => null,
-            'subject_id' => null,
-            'after' => ['runtime_status' => $runtimeStatus],
-            'ip_address' => $request->ip(),
-            'request_id' => $request->header('X-Request-Id'),
-        ]);
+        DB::transaction(function () use ($request, $actorId, $platformAdmins, $runtimeStatus): void {
+            $actor = $platformAdmins->assertEnabled($actorId, true);
+            GrowthAuditLog::query()->create([
+                'actor_id' => $actor->getKey(),
+                'action' => 'agent.growth.analysis_requested',
+                'subject_type' => null,
+                'subject_id' => null,
+                'after' => ['runtime_status' => $runtimeStatus],
+                'ip_address' => $request->ip(),
+                'request_id' => $request->header('X-Request-Id'),
+            ]);
+        }, 3);;
 
         return Inertia::render('admin/growth/agent/index', [
             'prompt' => $validated['prompt'],
