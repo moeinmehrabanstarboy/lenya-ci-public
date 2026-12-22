@@ -100,6 +100,24 @@ class WorkspacePermissionTest extends TestCase
         }
     }
 
+    public function test_locked_custom_role_permissions_are_filtered_to_assignable_grants(): void
+    {
+        $permissions = new WorkspacePermission;
+
+        $resolved = $permissions->permissionsFromLockedCustomRole((object) [
+            'permissions' => json_encode([
+                'workspace.view',
+                'members.view',
+                'members.manage',
+                'subscription.manage',
+                'audit.view',
+                'not-a-real-permission',
+            ], JSON_THROW_ON_ERROR),
+        ]);
+
+        $this->assertSame(['workspace.view', 'members.view'], $resolved);
+    }
+
     public function test_every_custom_role_permission_is_within_the_builtin_admin_delegation_ceiling(): void
     {
         $catalog = new WorkspacePermissionCatalog;
