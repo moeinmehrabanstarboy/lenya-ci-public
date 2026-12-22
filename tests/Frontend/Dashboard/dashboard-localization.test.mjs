@@ -12,6 +12,10 @@ const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
 );
+const layoutBuilder = readFileSync(
+    fromRoot('../../../resources/js/components/dashboard/dashboard-layout-builder.tsx'),
+    'utf8',
+);
 
 void test('the complete dashboard chrome has translated messages for every supported locale', () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
@@ -150,4 +154,34 @@ void test('dashboard uses the selected locale for labels, direction, numbers, se
     assert.match(dashboard, /dashboard\.workspace\.filterCommercial/);
     assert.match(dashboard, /dashboard\.profile\.activityAria/);
     assert.doesNotMatch(dashboard, /label: '[\u0600-\u06FF]/);
+});
+
+void test('dashboard layout controls announce reorder actions and identify widget visibility targets', () => {
+    assert.match(layoutBuilder, /aria-live="polite"/);
+    assert.match(layoutBuilder, /dashboard\.layout\.moveUp/);
+    assert.match(layoutBuilder, /dashboard\.layout\.moveDown/);
+    assert.match(layoutBuilder, /dashboard\.layout\.hideWidget/);
+    assert.match(layoutBuilder, /dashboard\.layout\.showWidget/);
+    assert.match(layoutBuilder, /title: item\.label/);
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.ok(
+            dictionary.includes("'dashboard.layout.hideWidget':"),
+            `${language} is missing the hide widget accessible label`,
+        );
+        assert.ok(
+            dictionary.includes("'dashboard.layout.showWidget':"),
+            `${language} is missing the show widget accessible label`,
+        );
+    }
 });
