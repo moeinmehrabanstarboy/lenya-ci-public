@@ -26,6 +26,28 @@ type RecordTypeOption = {
 
 type WorkflowTransition = { key: string; label: string };
 
+type DeliveryLine = {
+    orderItemId: number;
+    sku: string;
+    productName: string;
+    orderedQuantity: string;
+    returnedQuantity: string;
+    deliveredQuantity: string;
+    deliveredElsewhereQuantity: string;
+    totalDeliveredQuantity: string;
+    remainingQuantity: string;
+    baseUnit: string;
+    baseUnitSymbol: string | null;
+    enteredQuantity: string | null;
+    enteredUnit: string | null;
+};
+
+type DeliveryLinesForm = {
+    revision: number;
+    idempotency_key: string;
+    items: { order_item_id: number; quantity_delivered: string }[];
+};
+
 type WorkflowItem = {
     id: number;
     reference: string;
@@ -44,6 +66,7 @@ type WorkflowItem = {
     statusLabel: string;
     details: { key: string; label: string; value: string | number | boolean | null }[];
     editableDetails: Record<string, string | number | boolean | null>;
+    deliveryLines: DeliveryLine[] | null;
     revision: number;
     updatedAt: string | null;
     transitions: WorkflowTransition[];
@@ -177,9 +200,37 @@ function ItemCard({
         details: {},
     });
 
+    const hasDeliveryLines = item.deliveryLines !== null && item.deliveryLines.length > 0;
+    const canEditDeliveryLines = canManage
+        && hasDeliveryLines
+        && ['arrived', 'partially_delivered'].includes(item.status);
+    const editableFields = hasDeliveryLines
+        ? fields.filter((field) => field.key !== 'quantity_delivered')
+        : fields;
+    const deliveryLinesForm = useForm<DeliveryLinesForm>({
+        revision: item.revision,
+        idempotency_key: makeIdempotencyKey('distribution-delivery-lines.' + item.id),
+        items: (item.deliveryLines ?? []).map((line) => ({
+            order_item_id: line.orderItemId,
+            quantity_delivered: line.deliveredQuantity,
+        })),
+    });
+
+    useEffect(() => {
+        deliveryLinesForm.setData({
+            revision: item.revision,
+            idempotency_key: makeIdempotencyKey('distribution-delivery-lines.' + item.id),
+            items: (item.deliveryLines ?? []).map((line) => ({
+                order_item_id: line.orderItemId,
+                quantity_delivered: line.deliveredQuantity,
+            })),
+        });
+        deliveryLinesForm.clearErrors();
+    }, [item.id, item.revision, item.deliveryLines]);
+
     function openEditForm() {
         const details = Object.fromEntries(
-            fields.map((field) => [
+            editableFields.map((field) => [
                 field.key,
                 field.type === 'datetime-local'
                     ? String(item.editableDetails[field.key] ?? '').replace(' ', 'T').slice(0, 16)
@@ -212,6 +263,27 @@ function ItemCard({
         editForm.patch(branchBase + '/items/' + item.id + '/details', {
             preserveScroll: true,
             onSuccess: () => setShowEdit(false),
+        });
+    }
+
+    function updateDeliveryQuantity(orderItemId: number, quantity: string) {
+        deliveryLinesForm.setData('items', deliveryLinesForm.data.items.map((line) => (
+            line.order_item_id === orderItemId
+                ? { ...line, quantity_delivered: quantity }
+                : line
+        )));
+    }
+
+    function submitDeliveryLines(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canEditDeliveryLines || deliveryLinesForm.processing) return;
+
+        deliveryLinesForm.transform((data) => ({
+            ...data,
+            idempotency_key: makeIdempotencyKey('distribution-delivery-lines.' + item.id),
+        }));
+        deliveryLinesForm.post(branchBase + '/items/' + item.id + '/delivery-lines', {
+            preserveScroll: true,
         });
     }
 
@@ -281,6 +353,83 @@ function ItemCard({
                 </dl>
             )}
 
+            {hasDeliveryLines && (
+                <section className="mt-4 space-y-3 rounded-xl border bg-muted/20 p-4" aria-label="اقلام تحویل سفارش">
+                    <div>
+                        <h4 className="text-sm font-semibold">اقلام و مقدار تحویل سفارش</h4>
+                        <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                            مقدارها بر اساس واحد پایه ثبت می‌شوند. مرجوعی واقعی از ستون مرجوعی فروش خوانده می‌شود؛ این بخش به‌تنهایی موجودی، برگشت فروش یا سند مالی را تغییر نمی‌دهد.
+                        </p>
+                    </div>
+                    <div className="space-y-3">
+                        {item.deliveryLines!.map((line) => {
+                            const current = deliveryLinesForm.data.items.find((entry) => entry.order_item_id === line.orderItemId);
+                            const error = deliveryLinesForm.errors.items as string | undefined;
+
+                            return (
+                                <div key={line.orderItemId} className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(6rem,1fr))]">
+                                    <div className="min-w-0">
+                                        <p className="break-words text-sm font-medium">{line.productName}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{line.sku}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            سفارش: {line.orderedQuantity} {line.baseUnitSymbol || line.baseUnit}
+                                            {line.enteredQuantity && line.enteredUnit
+                                                ? ' · ثبت اولیه: ' + line.enteredQuantity + ' ' + line.enteredUnit
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <div className="text-xs text-muted-foreground">
+                                        <p>تحویل در توقف‌های دیگر</p>
+                                        <p className="mt-1 font-semibold tabular-nums text-foreground">
+                                            {line.deliveredElsewhereQuantity}
+                                        </p>
+                                    </div>
+                                    <div className="text-xs text-muted-foreground">
+                                        <p>مرجوعی فروش ثبت‌شده</p>
+                                        <p className="mt-1 font-semibold tabular-nums text-foreground">
+                                            {line.returnedQuantity}
+                                        </p>
+                                    </div>
+                                    <Field
+                                        id={'delivery-line-' + item.id + '-' + line.orderItemId}
+                                        label={'تحویل این توقف (' + (line.baseUnitSymbol || line.baseUnit) + ')'}
+                                        error={error}
+                                    >
+                                        <Input
+                                            id={'delivery-line-' + item.id + '-' + line.orderItemId}
+                                            type="number"
+                                            min="0"
+                                            max={line.remainingQuantity}
+                                            step="0.0001"
+                                            dir="ltr"
+                                            disabled={!canEditDeliveryLines || deliveryLinesForm.processing}
+                                            value={current?.quantity_delivered ?? '0.0000'}
+                                            onChange={(event) => updateDeliveryQuantity(line.orderItemId, event.target.value)}
+                                        />
+                                        <p className="mt-1 text-[11px] text-muted-foreground">
+                                            باقی‌مانده سفارش: {line.remainingQuantity}
+                                        </p>
+                                    </Field>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    {deliveryLinesForm.errors.revision && <InputError message={deliveryLinesForm.errors.revision} />}
+                    {deliveryLinesForm.errors.idempotency_key && <InputError message={deliveryLinesForm.errors.idempotency_key} />}
+                    {deliveryLinesForm.errors.items && <InputError message={String(deliveryLinesForm.errors.items)} />}
+                    {canEditDeliveryLines && (
+                        <div className="flex justify-end border-t pt-3">
+                            <Button type="button" size="sm" disabled={deliveryLinesForm.processing} onClick={submitDeliveryLines}>
+                                {deliveryLinesForm.processing ? 'در حال ثبت اقلام...' : 'ثبت مقادیر تحویل'}
+                            </Button>
+                        </div>
+                    )}
+                    {item.status === 'delivered' && (
+                        <p className="text-xs text-muted-foreground">تحویل این توقف نهایی شده و ردیف‌های تحویل فقط برای مشاهده نمایش داده می‌شوند.</p>
+                    )}
+                </section>
+            )}
+
             {canManage && item.transitions.length > 0 && fields.length > 0 && (
                 <div className="mt-4">
                     <Button type="button" size="sm" variant="outline" onClick={openEditForm}>
@@ -297,7 +446,7 @@ function ItemCard({
                         <span className="text-xs text-muted-foreground">نسخه {item.revision}</span>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {fields.map((field) => {
+                        {editableFields.map((field) => {
                             const id = 'workflow-edit-' + item.id + '-' + field.key;
                             const value = editForm.data.details[field.key] ?? '';
                             const error = editForm.errors[('details.' + field.key) as keyof typeof editForm.errors] as string | undefined;
