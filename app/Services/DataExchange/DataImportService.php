@@ -1548,6 +1548,7 @@ final class DataImportService
 
             $role = (string) $membership->role;
             $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
+            app(EntitlementService::class)->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
             $this->workspaceWideAccess->assert(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
