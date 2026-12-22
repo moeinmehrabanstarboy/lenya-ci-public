@@ -797,3 +797,56 @@ Continue the remaining API-token, public API, import/export and provider callbac
 ### Next exact action
 
 Continue the remaining identity/access service audit. Stay on `feature/lenya-identity-access-governance-v2`; do not merge, rebase, cherry-pick, open/merge a PR, or write to `development` or `main` without explicit separate authorization.
+
+
+---
+
+## Data Export authorization lock-order and delivery revalidation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `440b0725c8ae9236fa8758f70101492d5c960614`.
+- Latest observed `origin/development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 254 commits ahead / 90 behind `development`; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. Branch remains intentionally diverged; no merge, rebase, cherry-pick, PR action, or protected-branch write occurred.
+
+### Delivered
+
+- `DataExportService::context` now checks account status and active Tenant membership first, and conditionally row-locks the account, Tenant membership, Workspace, Workspace membership, branch memberships and organization branch rows whenever invoked inside a transaction.
+- Export creation retains an early authorization preflight, then resolves the actor and effective permission again under locks inside the write transaction before idempotency checks, export-row insertion, queue dispatch and audit creation.
+- The create transaction also repeats bundle permissions and the requested branch's active state/scope before writing. Workspace locking in the shared context preserves idempotency serialization while following the stable order: User → Tenant membership → Workspace → Workspace membership → branch scope → export row.
+- `apiStatus` now revalidates and locks effective identity/permissions and the export row in one transaction before returning metadata.
+- `download` now revalidates and locks effective identity/permissions, branch-scope snapshot and export row in one transaction before checking the private file path and recording the download audit.
+- The export Worker now uses the same locked context during lease heartbeats and finalization; it stops if the account, Tenant/Workspace membership, permission or branch scope is no longer valid.
+- Existing Import source review confirmed that its write context and user-attributed worker writes already use transaction-level account, Tenant, Workspace and membership locks.
+
+### Regression coverage added
+
+- `DataExchangeWorkflowTest::test_export_creation_rechecks_account_after_preflight_before_insert` disables the actor immediately after the preflight account read and verifies that the transactional recheck rejects the request before inserting an export or dispatching the Job.
+- Existing Data Exchange tests already cover inactive Workspace membership at download, loss of branch access after export completion, and account disablement during Worker generation.
+- The new test and existing related tests have not been executed.
+
+### Files changed in this slice
+
+- `app/Services/DataExchange/DataExportService.php`
+- `tests/Feature/DataExchange/DataExchangeWorkflowTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+No migration or new route was required.
+
+### Validation and limitations
+
+- The modified service and test sources were fetched again from the active feature branch after updates.
+- No PHP interpreter, Composer/PHPUnit, MySQL/SQLite runtime, Pint, PHPStan, frontend build, browser/accessibility check, security scanner or local `php artisan route:list` was available through this GitHub-only session. No test is claimed as passed.
+- The export download controller returns a private, no-store BinaryFileResponse after the authorization transaction commits. As with any streamed file response, the database locks cover authorization and path selection, not the entire subsequent HTTP byte stream; a membership revocation after the controller has returned cannot retroactively cancel an already-started response.
+
+### Remaining work
+
+1. Continue the remaining direct-service and account-data review, including verifying that every interactive user mutation is actor-bound and that worker/callback paths remain system-owned.
+2. Reconcile all route and middleware entries against the runtime local `php artisan route:list` output; source inventory alone is not the runtime route audit.
+3. Execute the consolidated identity, role, ownership-transfer, membership lifecycle, Workspace archive, account deletion/anonymization, Tenant isolation, export/import concurrency, migration, static-analysis, frontend, accessibility and security checks; record exact outcomes and resolve failures.
+
+### Next exact action
+
+Continue reviewing the remaining user-attributed services and route authorization edges. Stay on `feature/lenya-identity-access-governance-v2`; do not synchronize, rebase, merge, cherry-pick, create/merge a PR, or write to `development` or `main` without separate explicit authorization.
