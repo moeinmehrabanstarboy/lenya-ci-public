@@ -101,6 +101,8 @@ export default function WorkspaceBudgets({
                 type: 'number',
                 required: true,
                 min: 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
             },
             currency: {
                 label: translate(locale, 'forms.field.currency'),
@@ -182,15 +184,22 @@ export default function WorkspaceBudgets({
         );
     }
 
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-
-        if (!budgetValidation.validate()) {
+    function focusBudgetInvalid(): void {
+        window.requestAnimationFrame(() => {
             document
                 .querySelector<HTMLElement>(
-                    '[aria-invalid="true"]:not([disabled])',
+                    '#workspace-budget-create-form [aria-invalid="true"]:not([disabled])',
                 )
                 ?.focus();
+        });
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing) return;
+
+        if (!budgetValidation.validate()) {
+            focusBudgetInvalid();
             return;
         }
 
@@ -201,6 +210,7 @@ export default function WorkspaceBudgets({
                 form.reset('name', 'category_id', 'target_amount', 'branch_id');
                 budgetValidation.clearErrors();
             },
+            onError: focusBudgetInvalid,
         });
     }
 
@@ -250,6 +260,7 @@ export default function WorkspaceBudgets({
                         title="تعریف بودجه جدید"
                     >
                         <form
+                            id="workspace-budget-create-form"
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
                             noValidate
