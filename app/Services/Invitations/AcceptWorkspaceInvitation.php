@@ -110,13 +110,18 @@ class AcceptWorkspaceInvitation
                 // A pending invitation cannot increase membership in a read-only workspace.
                 // The invitation remains pending until the workspace becomes writable again.
                 if (
-                    ! in_array($invitation->role, ['member', 'manager', 'admin'], true)
-                    && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $invitation->role)
+                    $invitation->role === 'owner'
+                    || (
+                        ! in_array($invitation->role, ['member', 'manager', 'admin'], true)
+                        && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $invitation->role)
+                    )
                 ) {
                     throw ValidationException::withMessages([
                         'invitation' => 'نقش دعوت‌نامه دیگر معتبر نیست؛ با مالک فضای کاری تماس بگیرید.',
                     ]);
                 }
+
+                $this->assertInviterCanStillDelegate($invitation, $workspace, $tenant);
 
                 $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
                 $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
@@ -207,4 +212,94 @@ class AcceptWorkspaceInvitation
             }
         });
     }
+
+    /**
+     * Revalidate the original inviter at acceptance time so an old pending
+     * invitation cannot be used after its creator lost the required authority.
+     */
+    private function assertInviterCanStillDelegate(
+        WorkspaceInvitation $invitation,
+        Workspace $workspace,
+        Tenant $tenant,
+    ): void {
+        if ($invitation->role === 'owner' || ! $invitation->invited_by) {
+            throw new AuthorizationException('این دعوت‌کننده مجاز به واگذاری نقش مالک نیست.');
+        }
+
+        $inviter = User::query()
+            ->whereKey($invitation->invited_by)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $inviter || $inviter->disabled_at !== null) {
+            throw new AuthorizationException('حساب دعوت‌کننده دیگر فعال نیست.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $inviter->getKey())
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['user_id']);
+
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $inviter->getKey())
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['role']);
+
+        if (! $tenantMembership || ! $workspaceMembership) {
+            throw new AuthorizationException('عضویت دعوت‌کننده دیگر فعال نیست.');
+        }
+
+        $inviterRole = (string) $workspaceMembership->role;
+
+        if (! in_array($inviterRole, ['owner', 'admin'], true)) {
+            throw new AuthorizationException('نقش فعلی دعوت‌کننده اجازه صدور این دعوت را نمی‌دهد.');
+        }
+
+        if ($invitation->role === 'admin' && $inviterRole !== 'owner') {
+            throw new AuthorizationException('فقط مالک فعلی می‌تواند نقش مدیر ارشد را واگذار کند.');
+        }
+
+        if ($inviterRole === 'owner') {
+            return;
+        }
+
+        $targetRole = (string) $invitation->role;
+
+        if (! in_array($targetRole, ['member', 'manager', 'admin'], true)) {
+            $roleRecord = DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('role_key', $targetRole)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($roleRecord === null) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'نقش سفارشی دعوت‌نامه دیگر در این فضای کاری موجود نیست.',
+                ]);
+            }
+        }
+
+        $inviterPermissions = $this->workspacePermissions->permissionsFor(
+            $inviterRole,
+            (int) $workspace->getKey(),
+            (int) $tenant->getKey(),
+        );
+        $targetPermissions = $this->workspacePermissions->permissionsFor(
+            $targetRole,
+            (int) $workspace->getKey(),
+            (int) $tenant->getKey(),
+        );
+        $notDelegable = array_values(array_diff($targetPermissions, $inviterPermissions));
+
+        if ($notDelegable !== []) {
+            throw new AuthorizationException('مجوزهای نقش دعوت‌شده از اختیارات فعلی دعوت‌کننده بیشتر است.');
+        }
+    }
+
 }
