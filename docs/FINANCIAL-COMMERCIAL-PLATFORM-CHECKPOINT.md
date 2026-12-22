@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `46770b02fcfd455e404ce76d2558dae886b6147a`
+- Latest implementation commit before this checkpoint update: `1c1835eba7b7714c4ead93a8c8089fa00be3b0ee`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 348 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 352 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -21,7 +21,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Financial platform | 45% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
 | Commercial operations | 30% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact replay and changed financial-payload regression coverage added for both return directions; sale posting audit now records discount/approval policy and per-line margin snapshot metadata; additional return-edge and broader concurrency tests remain |
 | External integrations | 41% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and Vandar IPG refund notification reconciliation exist; callback items are correlated against opaque payment tokens, refund transaction IDs and exact amounts; callback replay is idempotent; partial/failed refunds remain in manual review; payment history exposes pending-review states to owners. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
-| Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
+| Platform management | 24% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
 
@@ -1176,3 +1176,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `46770b02fcfd455e404ce76d2558dae886b6147a`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 348 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue the remaining payment, financial-reporting and platform lifecycle gaps before final consolidated validation.
+
+
+## Growth Tracking retention dry-run mode — 2026-12-22
+
+- Added `--dry-run` to `growth:tracking-prune-events`. It uses the same retention-day clamp and cutoff as the real command, reports the eligible candidate count, and exits without deleting or mutating records.
+- The normal prune path remains batch-limited and rechecks `occurred_at < cutoff` before deleting each selected ID. No purge command was executed during this work.
+- Added `test_growth_tracking_retention_dry_run_reports_candidates_without_deleting_events`: an event older than the configured cutoff is reported, the exact-boundary event is not reported, and both database rows remain present after dry-run.
+- Updated `docs/platform/data-retention-and-archival-policy.md` with safe preview commands and the existing 30–730 day / 100–5,000 batch bounds.
+- Files changed: `app/Console/Commands/PruneGrowthTrackingEvents.php`, `tests/Feature/Growth/GrowthPublicAcquisitionTest.php`, `docs/platform/data-retention-and-archival-policy.md`.
+- Commits: `bcab79596e9797e6a669bda86bc714e36ea819b0`, `e12bdcf72f4d22d94c564c19c230dd439011a4de`, `1c1835eba7b7714c4ead93a8c8089fa00be3b0ee`.
+- Source inspection confirmed the dry-run branch returns before the delete loop. Tests, PHP lint and scheduler execution remain deferred to final consolidated validation; no pass result is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `1c1835eba7b7714c4ead93a8c8089fa00be3b0ee`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 352 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue platform retention safety, subscription lifecycle observability and remaining commercial integration gaps before final consolidated validation.
