@@ -131,14 +131,7 @@ type Props = {
 const idempotencyKey = () =>
     globalThis.crypto?.randomUUID?.() ??
     'cheque-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-const statusLabels: Record<string, string> = {
-    registered: 'ثبت‌شده',
-    deposited: 'واگذار به بانک',
-    issued: 'صادرشده',
-    cleared: 'وصول/پرداخت‌شده',
-    returned: 'برگشتی',
-    voided: 'باطل‌شده',
-};
+
 
 export default function WorkspaceChequesPage() {
     const page = usePage();
@@ -764,7 +757,25 @@ export default function WorkspaceChequesPage() {
     function transition(item: Cheque, status: string) {
         if (!props.canManage || transitioningChequeId !== null) return;
 
+        const currentStatus = translate(
+            locale,
+            'cheques.status.' + item.status,
+        );
+        const nextStatus = translate(locale, 'cheques.status.' + status);
+        if (
+            !window.confirm(
+                translate(locale, 'cheques.confirm.transition', {
+                    cheque: item.cheque_number,
+                    from: currentStatus,
+                    to: nextStatus,
+                }),
+            )
+        ) {
+            return;
+        }
+
         setTransitioningChequeId(item.id);
+        setSettlementNotice('');
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -774,6 +785,22 @@ export default function WorkspaceChequesPage() {
             { status },
             {
                 preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.status.transition',
+                    );
+                    setSettlementNotice(
+                        translate(locale, 'cheques.status.updated', {
+                            cheque: item.cheque_number,
+                            status: nextStatus,
+                        }),
+                    );
+                },
+                onError: () =>
+                    setSettlementNotice(
+                        translate(locale, 'cheques.status.updateFailed'),
+                    ),
                 onFinish: () => setTransitioningChequeId(null),
             },
         );
@@ -3148,7 +3175,10 @@ export default function WorkspaceChequesPage() {
                                     سررسید {formatPersianDate(item.due_date)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    {statusLabels[item.status] ?? item.status} ·{' '}
+                                    {translate(
+                                        locale,
+                                        'cheques.status.' + item.status,
+                                    )} ·{' '}
                                     {item.note ?? 'بدون توضیحات'}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
@@ -3475,7 +3505,10 @@ export default function WorkspaceChequesPage() {
                                             }
                                             className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                         >
-                                            {statusLabels[status]}
+                                            {translate(
+                                                locale,
+                                                'cheques.status.' + status,
+                                            )}
                                         </button>
                                     ))}
                                 {props.canManage &&
