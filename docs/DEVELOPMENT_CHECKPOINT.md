@@ -6352,3 +6352,20 @@ Six tests were added for:
 - Not complete: admin review/decision interface, approved deletion executor and record-specific anonymization.
 - No tests, migrations, syntax/type checks, frontend build, route-list reconciliation, accessibility or security scan has been executed.
 - Next: implement a guarded administrative decision path and continue account-retention/ownership audit, then perform consolidated final validation. No merge/rebase/cherry-pick or protected branch change.
+
+
+---
+
+## Identity governance v2 — Platform account deletion review and self-service gate — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; no writes to `development` or `main`.
+- Feature HEAD before this checkpoint update: `b3b7771502a21aa059f140edf0795a18d0945df4`.
+- Observed `development`: `ab0e77f4e99a687d7934d9340a4ad93df43833bc`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 326 ahead / 103 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Added platform-admin review controller/routes/page and Dashboard shortcut, transaction-scoped admin revalidation, blocker-checked approval and same-transaction Growth audit event.
+- Physical deletion after a user-submitted request requires review approval plus a fresh eligibility check and the user's own current-password confirmation. Approval does not execute any deletion.
+- Deletion review rows survive account deletion through nullable subject FK.
+- Added unexecuted feature tests for admin access, disabled admin, blockers, audit, pending gate and approved self-service deletion.
+- Updated account retention policy and identity permission matrix.
+- No PHP lint, migrations, tests, TS/build, runtime route-list, accessibility or security checks executed. No passing result is claimed.
+- Remaining: anonymization/retention schedule needs separate review/authorization; local runtime route reconciliation and consolidated final verification are still pending.
