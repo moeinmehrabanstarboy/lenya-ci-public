@@ -702,3 +702,54 @@ No migration or new route was required.
 ### Next exact action
 
 Continue tracing all SMS/Webhook trusted-operation callsites and user-attributed service writes. Stay on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, create/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
+---
+
+## Tenant context switch transactional membership guard — 2026-12-22
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this Checkpoint update: 8857eed46a32047551d374ac8329bee165473c2b.
+- Latest observed development: 96f0c501fe05f650dbc23b50f427153a7721f0b8.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 245 commits ahead / 90 behind development; merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- SwitchCurrentTenant now revalidates the persisted User and exact target Tenant membership within one transaction.
+- The transaction locks the User row, requires the exact tenant_user membership to have status=active, then locks the Tenant row. Disabled accounts and inactive or missing memberships are rejected before session context changes.
+- The tenant.switched audit event is now written before that transaction releases its identity and Tenant locks, keeping actor provenance consistent through the durable operation.
+- Added TenantMembershipLifecycleTest::test_tenant_switch_service_rejects_disabled_accounts_and_inactive_memberships to cover direct service calls for a disabled account and a suspended target Tenant membership.
+- Updated docs/security/identity-route-permission-matrix.md to document the transaction-scoped identity guard for POST /tenant/switch.
+
+### Related lifecycle checks reviewed
+
+- AcceptWorkspaceInvitation locks and checks the persisted User row, rejects disabled accounts, and does not reactivate a suspended Tenant membership as a side effect.
+- DeclineWorkspaceInvitation rejects a disabled persisted account while still allowing the intended invitation recipient to decline before joining the Tenant.
+- LeaveWorkspace and RestoreBusinessWorkspace lock and validate the persisted User and active Tenant/Workspace membership before changing membership or Workspace state.
+- RespondToWorkspaceOwnershipTransfer validates the intended recipient account and requires active Tenant/Workspace membership before acceptance.
+- Transfer and cancellation services continue to use WorkspaceAuthorization and transaction-scoped membership/owner locks.
+
+### Files changed in this slice
+
+- app/Services/Tenancy/SwitchCurrentTenant.php
+- tests/Feature/Tenancy/TenantMembershipLifecycleTest.php
+- docs/security/identity-route-permission-matrix.md
+- This Checkpoint.
+
+### Validation status
+
+- The new Tenant-switch regression test was source-reviewed only and has not been executed.
+- No PHPUnit, SQLite/MySQL concurrency, formatter, static analysis, migrations, frontend contracts, TypeScript, production build, browser/accessibility checks, security scan, or CI result is claimed as passing.
+- The account, membership, Tenant, and audit operations are now inside the same database transaction; session regeneration and CurrentTenant in-memory context update happen only after successful transaction completion.
+
+### Remaining work
+
+1. Finish review of user-attributed integration and API-token boundaries; preserve the distinction between human-initiated writes and system-owned callbacks/outbox delivery.
+2. Generate php artisan route:list in the local project and reconcile all registered routes, middleware, controllers and services against the permission matrix.
+3. Run the consolidated targeted and full test/validation phase only after implementation is complete; record real results and remediate failures.
+
+### Next exact action
+
+Continue the remaining API-token, public API, import/export and provider callback review. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
