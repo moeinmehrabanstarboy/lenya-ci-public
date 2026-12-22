@@ -23,7 +23,15 @@ final class ReviewAccountDeletionRequest
             ]);
         }
 
-        if ($decision !== 'in_review' && trim((string) $note) === '') {
+        $note = $note === null ? null : trim($note);
+
+        if ($note !== null && mb_strlen($note) > 2000) {
+            throw ValidationException::withMessages([
+                'review_note' => 'توضیح بررسی نمی‌تواند بیش از ۲۰۰۰ نویسه باشد.',
+            ]);
+        }
+
+        if ($decision !== 'in_review' && ($note === null || $note === '')) {
             throw ValidationException::withMessages([
                 'review_note' => 'برای تصمیم نهایی ثبت توضیح بررسی الزامی است.',
             ]);

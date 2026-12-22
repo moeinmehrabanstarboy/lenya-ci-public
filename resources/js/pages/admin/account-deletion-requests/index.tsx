@@ -46,7 +46,7 @@ function statusLabel(status: string): string {
 
 export default function AccountDeletionRequestsIndex({ requests }: Props) {
     function review(item: DeletionRequest, decision: string) {
-        const note = window.prompt('توضیح ثبت‌شده در سابقه بررسی:');
+        const note = window.prompt('توضیح بررسی (حداکثر ۲۰۰۰ نویسه؛ بدون رمز یا اطلاعات حساس):');
         if (note === null) return;
         if (decision !== 'in_review' && note.trim() === '') return;
 
