@@ -332,3 +332,17 @@ Data Exchange retains the actor-first order used by Operations, Integrations and
 | Per-request Workspace resolution | `SetCurrentWorkspace` selects only active Workspace membership in the active Tenant and non-archived Workspace; stale selections fall back to a currently active Workspace or are cleared. Sensitive service writes still enforce `WorkspaceAuthorization` independently. |
 
 A regression test for Workspace membership revoked during context-switch authorization has been added and remains unexecuted pending final validation.
+
+
+## 14. Public API idempotent write authorization ordering
+
+| Operation | Authorization / lock order |
+|---|---|
+| API token authentication | `AuthenticateApiToken` validates token secret/expiry/revocation, target Workspace, enabled token owner, active Tenant and Workspace membership, and derives token scopes and branch scope. This is a request preflight, not the final transactional authorization for a write. |
+| Party creation | Inside the idempotency transaction, `PublicApiController::storeParty` first calls `SharedOperationsService::lockApiPartyWriteContext`. Only after enabled actor, Tenant/Workspace membership, current role, effective `operations.manage` permission and branch scope are locked/revalidated does it lock the API token and idempotency row. The service then performs its own transactional write validation. |
+| Loyalty enrollment | Inside its idempotency transaction, `PublicApiController::enrollLoyaltyMember` first calls `LoyaltyService::lockApiEnrollmentContext`, then locks/rechecks token and idempotency rows, and finally enrolls the member under the LoyaltyService's own transactional authorization. |
+| Token revocation | `ApiTokenService::revoke` locks the actor's current identity and Workspace authorization context before locking and revoking the token row. |
+
+The API party-creation race regression now deactivates the Workspace membership after token middleware authentication but before the controller's transactional preauthorization. It expects authorization rejection and no party/idempotency row. The test has not been executed.
+
+The repository has two remaining broad lock-order families: actor-first business/Integration services and Workspace-first Workspace lifecycle/role paths. The idempotent API/token-revoke direct inversion is addressed, but cross-family MySQL deadlock/retry verification remains open. Do not treat the source review as proof of concurrency safety.
