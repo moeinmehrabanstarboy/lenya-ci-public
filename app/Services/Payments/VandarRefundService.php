@@ -255,12 +255,6 @@ class VandarRefundService
                 return $payment;
             }
 
-            if (! in_array($payment->status, ['refund_pending', 'refund_failed'], true)) {
-                throw ValidationException::withMessages([
-                    'notification' => 'اعلان برای این پرداخت دیگر وضعیت بازپرداخت قابل تغییر ندارد.',
-                ]);
-            }
-
             $refunds = $snapshot['vandar_refund_requests'] ?? null;
             if (! is_array($refunds) || $refunds === []) {
                 throw ValidationException::withMessages([
@@ -288,9 +282,21 @@ class VandarRefundService
             }
 
             $previousStatus = strtoupper((string) ($refunds[$matchedIndex]['status'] ?? 'PENDING'));
-            if (in_array($previousStatus, ['DONE', 'FAILED'], true) && $previousStatus !== $status) {
+            if (in_array($previousStatus, ['DONE', 'FAILED'], true)) {
+                if ($previousStatus !== $status) {
+                    throw ValidationException::withMessages([
+                        'notification' => 'وضعیت نهایی این تراکنش بازپرداخت قبلاً ثبت شده و قابل بازنویسی نیست.',
+                    ]);
+                }
+
+                // A semantically identical terminal callback is a no-op even
+                // when the provider retries it with a new notification ID.
+                return $payment;
+            }
+
+            if (! in_array($payment->status, ['refund_pending', 'refund_failed'], true)) {
                 throw ValidationException::withMessages([
-                    'notification' => 'وضعیت نهایی این تراکنش بازپرداخت قبلاً ثبت شده و قابل بازنویسی نیست.',
+                    'notification' => 'اعلان برای این پرداخت دیگر وضعیت بازپرداخت قابل تغییر ندارد.',
                 ]);
             }
 
