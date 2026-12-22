@@ -123,9 +123,10 @@ MySQL 8.4 concurrency coverage starts independent Laravel worker processes and r
 ### Account data export boundary
 
 - `GET /settings/privacy/export` is authenticated, requires recent password confirmation through `RequirePassword`, and is throttled to two requests per minute.
-- The JSON export is scoped to the authenticated account: profile metadata, Tenant membership history, Tenant ownership/creator references, Workspace membership history, Branch membership history, and allowlisted structured usage events only when analytics consent is active.
-- Analytics export is bounded to 10,000 rows and includes total/exported counts plus a truncation flag. Session fingerprints and arbitrary event properties are never included.
-- The response uses a streamed download with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`.
+- The JSON export is scoped to the authenticated account: profile metadata, allow-listed account preferences, unexpired private AI memories owned by the account, Tenant membership history, Tenant ownership/creator references, Workspace membership history, Branch membership history, and allow-listed structured usage events only when analytics consent is active.
+- Private-memory export includes only the explicitly selected identity fields (title, content, source type/title, sensitivity, consent timestamp, expiry and record timestamps). Expired memories, arbitrary internal metadata and IDs are excluded. Shared AI conversation transcripts are not exported.
+- Analytics export is bounded to 10,000 rows and the configured retention window; it includes total/exported counts plus a truncation flag. Session fingerprints and arbitrary event properties are never included.
+- The response uses a streamed download with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`. The export rechecks the persisted enabled account under a row lock before building the payload.
 - Passwords, reset/API tokens, session identifiers, 2FA secrets/recovery codes, private/shared AI conversation content, shared operational/financial records and audit metadata are excluded to avoid disclosing other people’s data.
 - This feature is a scoped identity-data export, not full data portability or an erasure/anonymization workflow. Physical account deletion remains blocked while any Tenant, Workspace or Branch membership history exists, or while the user created or is recorded as the personal owner of a Tenant. The guard reads retained rows regardless of active/inactive status and serializes deletion against new foreign-key-backed membership records; no legal retention period is assumed.
 
