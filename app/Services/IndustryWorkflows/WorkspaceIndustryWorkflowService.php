@@ -239,9 +239,15 @@ final class WorkspaceIndustryWorkflowService
 
                 $normalizedLot = Str::lower($lotNumber);
                 $pairKey = $productId.'|'.$normalizedLot;
-                $expectedExpiry = isset($details['expires_on'])
-                    ? CarbonImmutable::parse((string) $details['expires_on'])->toDateString()
-                    : null;
+                $expectedExpiry = null;
+                if (isset($details['expires_on'])) {
+                    try {
+                        $expectedExpiry = CarbonImmutable::parse((string) $details['expires_on'])->toDateString();
+                    } catch (\\Throwable) {
+                        // Malformed legacy JSON must not break the workflow page.
+                        $expectedExpiry = null;
+                    }
+                }
 
                 $lotCandidatesByItem[(int) $workflowItem->getKey()] = [
                     'pairKey' => $pairKey,
