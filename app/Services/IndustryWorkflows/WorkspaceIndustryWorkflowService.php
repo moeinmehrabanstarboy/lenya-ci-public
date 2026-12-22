@@ -157,6 +157,58 @@ final class WorkspaceIndustryWorkflowService
 
         $deliveryLinesByStop = [];
         $collectionSummariesByOrder = [];
+        $sportsAttendanceSummaries = [];
+        $sportsAttendanceSummaryLimited = false;
+
+        if ($definition['key'] === 'sports_facility') {
+            $bookingReferences = $items
+                ->filter(static fn (IndustryWorkflowItem $item): bool => $item->record_type === 'facility_booking')
+                ->map(static fn (IndustryWorkflowItem $item): string =>
+                    Str::lower(trim((string) (($item->details ?? [])['booking_reference'] ?? '')))
+                )
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($bookingReferences !== []) {
+                // The summary is intentionally aggregate-only. Select no member
+                // reference or other detail fields; cap the source scan and omit
+                // counts when a complete branch snapshot cannot be guaranteed.
+                $attendanceRows = (clone $baseQuery)
+                    ->where('record_type', 'attendance_entry')
+                    ->where('status', 'recorded')
+                    ->orderBy('id')
+                    ->limit(10001)
+                    ->get([
+                        'details->booking_reference as booking_reference',
+                        'details->attendance_result as attendance_result',
+                    ]);
+
+                $sportsAttendanceSummaryLimited = $attendanceRows->count() > 10000;
+                if (! $sportsAttendanceSummaryLimited) {
+                    foreach ($attendanceRows as $attendanceRow) {
+                        $bookingReference = Str::lower(trim((string) ($attendanceRow->booking_reference ?? '')));
+                        if ($bookingReference === '' || ! in_array($bookingReference, $bookingReferences, true)) {
+                            continue;
+                        }
+
+                        $sportsAttendanceSummaries[$bookingReference] ??= [
+                            'total' => 0,
+                            'present' => 0,
+                            'late' => 0,
+                        ];
+                        $sportsAttendanceSummaries[$bookingReference]['total']++;
+                        if ($attendanceRow->attendance_result === 'present') {
+                            $sportsAttendanceSummaries[$bookingReference]['present']++;
+                        } elseif ($attendanceRow->attendance_result === 'late') {
+                            $sportsAttendanceSummaries[$bookingReference]['late']++;
+                        }
+                    }
+                }
+            }
+        }
+
         if ($definition['key'] === 'distribution' && $canViewStoreOrders) {
             $deliveryStopIds = $items
                 ->filter(static fn (IndustryWorkflowItem $item): bool =>
@@ -390,6 +442,8 @@ final class WorkspaceIndustryWorkflowService
             $deliveryLinesByStop,
             $canViewDistributionCollections,
             $collectionSummariesByOrder,
+            $sportsAttendanceSummaries,
+            $sportsAttendanceSummaryLimited,
         ): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
@@ -453,6 +507,31 @@ final class WorkspaceIndustryWorkflowService
                     && $item->record_type === 'delivery_stop'
                     && $item->linked_sales_order_id !== null
                     ? ($collectionSummariesByOrder[(int) $item->linked_sales_order_id] ?? null)
+                    : null,
+                'attendanceSummary' => $definition['key'] === 'sports_facility'
+                    && $item->record_type === 'facility_booking'
+                    ? (function () use ($details, $sportsAttendanceSummaries, $sportsAttendanceSummaryLimited): array {
+                        if ($sportsAttendanceSummaryLimited) {
+                            return ['limited' => true];
+                        }
+
+                        $bookingReference = Str::lower(trim((string) ($details['booking_reference'] ?? '')));
+                        $summary = $sportsAttendanceSummaries[$bookingReference] ?? [
+                            'total' => 0,
+                            'present' => 0,
+                            'late' => 0,
+                        ];
+                        $capacity = isset($details['capacity']) ? (int) $details['capacity'] : null;
+                        $summary['capacity'] = $capacity;
+                        $summary['remainingCapacity'] = $capacity === null
+                            ? null
+                            : max(0, $capacity - (int) $summary['total']);
+                        $summary['overCapacity'] = $capacity !== null
+                            && (int) $summary['total'] > $capacity;
+                        $summary['limited'] = false;
+
+                        return $summary;
+                    })()
                     : null,
                 'revision' => (int) $item->revision,
                 'updatedAt' => $item->updated_at?->toIso8601String(),
