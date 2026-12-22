@@ -423,6 +423,22 @@ class ManageWorkspaceMembers
 
         $tenantId = (int) $tenant->getKey();
         $workspaceId = (int) $workspace->getKey();
+
+        if (! in_array($targetRole, ['owner', 'member', 'manager', 'admin'], true)) {
+            $roleRecord = DB::table('workspace_roles')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('role_key', $targetRole)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($roleRecord === null) {
+                throw ValidationException::withMessages([
+                    'role' => 'نقش سفارشی انتخاب‌شده دیگر در این فضای کاری موجود نیست.',
+                ]);
+            }
+        }
+
         $actorPermissions = $this->workspacePermissions->permissionsFor(
             $actorRole,
             $workspaceId,
