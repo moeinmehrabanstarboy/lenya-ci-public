@@ -5529,7 +5529,7 @@ export default function OperationsLivePage({
                                 label="حساب صندوق"
                                 value={val('financial_account_id')}
                                 onChange={(v) => set('financial_account_id', v)}
-                                options={optionRows(accounts)}
+                                options={optionRows(accounts.filter((account) => account.type === 'cash' && account.currency === props.workspace.currency))}
                                 required
                             />
                             <SelectField
@@ -5601,10 +5601,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('amount', v)}
                                 min={0.0001}
                                 money
-                                currency={val(
-                                    'currency',
-                                    props.workspace.currency,
-                                )}
+                                currency={props.workspace.currency}
                                 required
                             />
                             <Field
