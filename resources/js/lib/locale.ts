@@ -544,18 +544,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'chequeReminders.status.pending': 'در انتظار',
         'chequeReminders.status.completed': 'انجام‌شده',
         'chequeReminders.status.cancelled': 'لغوشده',
-        'chequeReminders.confirm.complete': 'یادآوری چک {cheque} به‌عنوان انجام‌شده ثبت شود؟ این وضعیت نهایی است.',
-        'chequeReminders.confirm.cancel': 'یادآوری چک {cheque} لغو شود؟ سابقه آن حفظ می‌شود.',
-        'chequeReminders.action.completed': 'یادآوری چک {cheque} انجام‌شده ثبت شد.',
-        'chequeReminders.action.cancelled': 'یادآوری چک {cheque} لغو شد؛ سابقه آن حفظ شده است.',
-        'chequeReminders.action.failed': 'تغییر وضعیت یادآوری انجام نشد؛ وضعیت فعلی و دسترسی را بررسی کنید.',
+        'chequeReminders.confirm.complete':
+            'یادآوری چک {cheque} به‌عنوان انجام‌شده ثبت شود؟ این وضعیت نهایی است.',
+        'chequeReminders.confirm.cancel':
+            'یادآوری چک {cheque} لغو شود؟ سابقه آن حفظ می‌شود.',
+        'chequeReminders.action.completed':
+            'یادآوری چک {cheque} انجام‌شده ثبت شد.',
+        'chequeReminders.action.cancelled':
+            'یادآوری چک {cheque} لغو شد؛ سابقه آن حفظ شده است.',
+        'chequeReminders.action.failed':
+            'تغییر وضعیت یادآوری انجام نشد؛ وضعیت فعلی و دسترسی را بررسی کنید.',
         'chequeReminders.inbox.markRead': 'علامت‌گذاری به‌عنوان خوانده‌شده',
         'chequeReminders.inbox.readSuccess': 'اعلان یادآوری خوانده‌شده ثبت شد.',
-        'chequeReminders.inbox.readFailed': 'خوانده‌شدن اعلان ثبت نشد؛ دوباره تلاش کنید.',
+        'chequeReminders.inbox.readFailed':
+            'خوانده‌شدن اعلان ثبت نشد؛ دوباره تلاش کنید.',
         'chequeReminders.create.submit': 'ثبت یادآوری',
         'chequeReminders.create.saving': 'در حال ثبت…',
         'chequeReminders.create.success': 'یادآوری سررسید ثبت شد.',
-        'chequeReminders.create.failed': 'ثبت یادآوری انجام نشد؛ اطلاعات فرم و مجوزها را بررسی کنید.',
+        'chequeReminders.create.failed':
+            'ثبت یادآوری انجام نشد؛ اطلاعات فرم و مجوزها را بررسی کنید.',
         'chequeReminders.action.complete': 'انجام شد',
         'chequeReminders.action.cancel': 'لغو',
         'chequeReminders.action.saving': 'در حال ثبت…',
@@ -2497,18 +2504,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'chequeReminders.status.pending': 'Pending',
         'chequeReminders.status.completed': 'Completed',
         'chequeReminders.status.cancelled': 'Cancelled',
-        'chequeReminders.confirm.complete': 'Mark the reminder for cheque {cheque} as completed? This is a final status.',
-        'chequeReminders.confirm.cancel': 'Cancel the reminder for cheque {cheque}? Its history will be retained.',
-        'chequeReminders.action.completed': 'Reminder for cheque {cheque} marked as completed.',
-        'chequeReminders.action.cancelled': 'Reminder for cheque {cheque} was cancelled; its history was retained.',
-        'chequeReminders.action.failed': 'The reminder status could not be changed. Check its current state and your permissions.',
+        'chequeReminders.confirm.complete':
+            'Mark the reminder for cheque {cheque} as completed? This is a final status.',
+        'chequeReminders.confirm.cancel':
+            'Cancel the reminder for cheque {cheque}? Its history will be retained.',
+        'chequeReminders.action.completed':
+            'Reminder for cheque {cheque} marked as completed.',
+        'chequeReminders.action.cancelled':
+            'Reminder for cheque {cheque} was cancelled; its history was retained.',
+        'chequeReminders.action.failed':
+            'The reminder status could not be changed. Check its current state and your permissions.',
         'chequeReminders.inbox.markRead': 'Mark as read',
-        'chequeReminders.inbox.readSuccess': 'Reminder notification marked as read.',
-        'chequeReminders.inbox.readFailed': 'The notification could not be marked as read. Try again.',
+        'chequeReminders.inbox.readSuccess':
+            'Reminder notification marked as read.',
+        'chequeReminders.inbox.readFailed':
+            'The notification could not be marked as read. Try again.',
         'chequeReminders.create.submit': 'Create reminder',
         'chequeReminders.create.saving': 'Saving…',
         'chequeReminders.create.success': 'Due-date reminder created.',
-        'chequeReminders.create.failed': 'The reminder could not be created. Check the form and your permissions.',
+        'chequeReminders.create.failed':
+            'The reminder could not be created. Check the form and your permissions.',
         'chequeReminders.action.complete': 'Complete',
         'chequeReminders.action.cancel': 'Cancel',
         'chequeReminders.action.saving': 'Saving…',
@@ -4508,11 +4523,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'chequeReminders.status.pending': '待处理',
         'chequeReminders.status.completed': '已完成',
         'chequeReminders.status.cancelled': '已取消',
-        'chequeReminders.confirm.complete': '确认将支票 {cheque} 的提醒标记为已完成吗？此状态为最终状态。',
-        'chequeReminders.confirm.cancel': '确认取消支票 {cheque} 的提醒吗？其历史记录将保留。',
-        'chequeReminders.action.completed': '支票 {cheque} 的提醒已标记为完成。',
-        'chequeReminders.action.cancelled': '支票 {cheque} 的提醒已取消，历史记录已保留。',
-        'chequeReminders.action.failed': '无法更改提醒状态。请检查当前状态和访问权限。',
+        'chequeReminders.confirm.complete':
+            '确认将支票 {cheque} 的提醒标记为已完成吗？此状态为最终状态。',
+        'chequeReminders.confirm.cancel':
+            '确认取消支票 {cheque} 的提醒吗？其历史记录将保留。',
+        'chequeReminders.action.completed':
+            '支票 {cheque} 的提醒已标记为完成。',
+        'chequeReminders.action.cancelled':
+            '支票 {cheque} 的提醒已取消，历史记录已保留。',
+        'chequeReminders.action.failed':
+            '无法更改提醒状态。请检查当前状态和访问权限。',
         'chequeReminders.inbox.markRead': '标记为已读',
         'chequeReminders.inbox.readSuccess': '提醒通知已标记为已读。',
         'chequeReminders.inbox.readFailed': '无法将通知标记为已读，请重试。',
@@ -6332,18 +6352,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'chequeReminders.status.pending': 'En attente',
         'chequeReminders.status.completed': 'Terminé',
         'chequeReminders.status.cancelled': 'Annulé',
-        'chequeReminders.confirm.complete': 'Marquer le rappel du chèque {cheque} comme terminé ? Ce statut est définitif.',
-        'chequeReminders.confirm.cancel': 'Annuler le rappel du chèque {cheque} ? Son historique sera conservé.',
-        'chequeReminders.action.completed': 'Le rappel du chèque {cheque} est marqué comme terminé.',
-        'chequeReminders.action.cancelled': 'Le rappel du chèque {cheque} a été annulé ; son historique est conservé.',
-        'chequeReminders.action.failed': 'Impossible de modifier le statut du rappel. Vérifiez son état et vos autorisations.',
+        'chequeReminders.confirm.complete':
+            'Marquer le rappel du chèque {cheque} comme terminé ? Ce statut est définitif.',
+        'chequeReminders.confirm.cancel':
+            'Annuler le rappel du chèque {cheque} ? Son historique sera conservé.',
+        'chequeReminders.action.completed':
+            'Le rappel du chèque {cheque} est marqué comme terminé.',
+        'chequeReminders.action.cancelled':
+            'Le rappel du chèque {cheque} a été annulé ; son historique est conservé.',
+        'chequeReminders.action.failed':
+            'Impossible de modifier le statut du rappel. Vérifiez son état et vos autorisations.',
         'chequeReminders.inbox.markRead': 'Marquer comme lu',
-        'chequeReminders.inbox.readSuccess': 'La notification de rappel a été marquée comme lue.',
-        'chequeReminders.inbox.readFailed': 'Impossible de marquer la notification comme lue. Réessayez.',
+        'chequeReminders.inbox.readSuccess':
+            'La notification de rappel a été marquée comme lue.',
+        'chequeReminders.inbox.readFailed':
+            'Impossible de marquer la notification comme lue. Réessayez.',
         'chequeReminders.create.submit': 'Créer un rappel',
         'chequeReminders.create.saving': 'Enregistrement…',
         'chequeReminders.create.success': 'Le rappel d’échéance a été créé.',
-        'chequeReminders.create.failed': 'Impossible de créer le rappel. Vérifiez le formulaire et vos autorisations.',
+        'chequeReminders.create.failed':
+            'Impossible de créer le rappel. Vérifiez le formulaire et vos autorisations.',
         'chequeReminders.action.complete': 'Terminer',
         'chequeReminders.action.cancel': 'Annuler',
         'chequeReminders.action.saving': 'Enregistrement…',
@@ -8454,18 +8482,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'chequeReminders.status.pending': 'Ожидает',
         'chequeReminders.status.completed': 'Выполнено',
         'chequeReminders.status.cancelled': 'Отменено',
-        'chequeReminders.confirm.complete': 'Отметить напоминание по чеку {cheque} как выполненное? Это окончательный статус.',
-        'chequeReminders.confirm.cancel': 'Отменить напоминание по чеку {cheque}? История будет сохранена.',
-        'chequeReminders.action.completed': 'Напоминание по чеку {cheque} отмечено как выполненное.',
-        'chequeReminders.action.cancelled': 'Напоминание по чеку {cheque} отменено; история сохранена.',
-        'chequeReminders.action.failed': 'Не удалось изменить статус напоминания. Проверьте его состояние и права доступа.',
+        'chequeReminders.confirm.complete':
+            'Отметить напоминание по чеку {cheque} как выполненное? Это окончательный статус.',
+        'chequeReminders.confirm.cancel':
+            'Отменить напоминание по чеку {cheque}? История будет сохранена.',
+        'chequeReminders.action.completed':
+            'Напоминание по чеку {cheque} отмечено как выполненное.',
+        'chequeReminders.action.cancelled':
+            'Напоминание по чеку {cheque} отменено; история сохранена.',
+        'chequeReminders.action.failed':
+            'Не удалось изменить статус напоминания. Проверьте его состояние и права доступа.',
         'chequeReminders.inbox.markRead': 'Отметить как прочитанное',
-        'chequeReminders.inbox.readSuccess': 'Уведомление о напоминании отмечено как прочитанное.',
-        'chequeReminders.inbox.readFailed': 'Не удалось отметить уведомление как прочитанное. Повторите попытку.',
+        'chequeReminders.inbox.readSuccess':
+            'Уведомление о напоминании отмечено как прочитанное.',
+        'chequeReminders.inbox.readFailed':
+            'Не удалось отметить уведомление как прочитанное. Повторите попытку.',
         'chequeReminders.create.submit': 'Создать напоминание',
         'chequeReminders.create.saving': 'Сохранение…',
         'chequeReminders.create.success': 'Напоминание о сроке чека создано.',
-        'chequeReminders.create.failed': 'Не удалось создать напоминание. Проверьте форму и права доступа.',
+        'chequeReminders.create.failed':
+            'Не удалось создать напоминание. Проверьте форму и права доступа.',
         'chequeReminders.action.complete': 'Выполнено',
         'chequeReminders.action.cancel': 'Отменить',
         'chequeReminders.action.saving': 'Сохранение…',
