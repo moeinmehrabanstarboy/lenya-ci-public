@@ -568,4 +568,45 @@ final class WebhookDeliveryQueueTest extends TestCase
             'manual_retry_count' => 1,
         ]);
     }
+    public function test_delivery_for_an_archived_workspace_is_cancelled_before_http_request(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Archived webhook workspace');
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:archived:'.$endpointId.':9101',
+            'payload' => json_encode([
+                'id' => 'archived-workspace-event',
+                'event' => 'sale.posted',
+                'data' => [],
+            ], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 0,
+            'next_attempt_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspace->getKey())
+            ->update(['archived_at' => now()]);
+
+        Http::fake();
+        app(WebhookService::class)->deliver($deliveryId);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $deliveryId,
+            'status' => 'failed',
+            'sending_at' => null,
+            'next_attempt_at' => null,
+            'last_error' => 'Workspace بایگانی شده است؛ تحویل معلق لغو شد.',
+        ]);
+    }
+
 }
