@@ -60,7 +60,10 @@ class GrowthExperimentController extends Controller
 
         $slug = Str::slug($validated['name']).'-'.Str::lower(Str::random(5));
 
-        DB::transaction(function () use ($request, $validated, $slug): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $validated, $slug, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $experiment = GrowthExperiment::query()->create([
                 'name' => $validated['name'],
                 'slug' => $slug,
@@ -99,7 +102,10 @@ class GrowthExperimentController extends Controller
             'status' => ['required', Rule::in(['draft', 'running', 'paused', 'completed'])],
         ]);
 
-        DB::transaction(function () use ($request, $experiment, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($request, $experiment, $validated, $actorId): void {
+            app(\App\Services\Growth\PlatformAdminAuthorization::class)->assertEnabled($actorId, true);
             $locked = GrowthExperiment::query()->with('variants')->lockForUpdate()->findOrFail($experiment->id);
             if ($validated['status'] === 'running') {
                 abort_unless($locked->variants->count() >= 2, 422, 'At least two variants are required.');
