@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\\Feature\\PlatformAdmin;
+
+use App\\Services\\PlatformAdmin\\RecordRetentionRunStatus;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Support\\Facades\\DB;
+use Tests\\TestCase;
+
+final class RetentionRunStatusTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_retention_run_status_keeps_last_success_and_records_failure_type_without_exception_message(): void
+    {
+        $recorder = app(RecordRetentionRunStatus::class);
+
+        $successfulRunId = $recorder->start(
+            'growth_tracking_events',
+            true,
+            365,
+            1000,
+        );
+
+        $this->assertNotNull($successfulRunId);
+
+        $recorder->complete(
+            $successfulRunId,
+            selectedCount: 9,
+            eligibleCount: 7,
+            affectedCount: 0,
+        );
+
+        $successful = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->first();
+
+        $this->assertSame('succeeded', $successful->last_run_status);
+        $this->assertSame('dry_run', $successful->last_run_mode);
+        $this->assertSame(9, (int) $successful->last_success_selected_count);
+        $this->assertSame(7, (int) $successful->last_success_eligible_count);
+        $this->assertSame(0, (int) $successful->last_success_affected_count);
+        $this->assertNotNull($successful->last_success_at);
+
+        $failedRunId = $recorder->start(
+            'growth_tracking_events',
+            false,
+            365,
+            1000,
+        );
+
+        $recorder->fail(
+            $failedRunId,
+            new \\RuntimeException('Sensitive path /private/storage/growth-media/tokenized-secret'),
+            selectedCount: 4,
+            eligibleCount: 3,
+            affectedCount: 1,
+        );
+
+        $latest = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->first();
+
+        $this->assertSame('failed', $latest->last_run_status);
+        $this->assertSame('execute', $latest->last_run_mode);
+        $this->assertSame(4, (int) $latest->last_run_selected_count);
+        $this->assertSame(3, (int) $latest->last_run_eligible_count);
+        $this->assertSame(1, (int) $latest->last_run_affected_count);
+        $this->assertSame(\\RuntimeException::class, $latest->last_run_failure_type);
+        $this->assertSame(\\RuntimeException::class, $latest->last_failure_type);
+        $this->assertNotNull($latest->last_failure_at);
+
+        // Last known good run remains available after the latest attempt fails.
+        $this->assertSame($successful->last_success_at, $latest->last_success_at);
+        $this->assertSame(9, (int) $latest->last_success_selected_count);
+        $this->assertSame(7, (int) $latest->last_success_eligible_count);
+        $this->assertSame(0, (int) $latest->last_success_affected_count);
+
+        $this->assertArrayNotHasKey('last_failure_message', (array) $latest);
+        $this->assertStringNotContainsString('tokenized-secret', json_encode((array) $latest));
+    }
+}
