@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `5f8f72d098ddb23be97ccad4c4bf845119188b89`
-- Current observed `development` HEAD: `07293e6627cf90f207c569b90cca96a5247e3721`
+- Latest implementation commit before this checkpoint update: `8868b3bb4f47290a505eff16c9e5029867de68cf`
+- Current observed `development` HEAD: `e1b5df985950aeebbf35e8fd6d325bcd3da8deda`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 242 / behind 362; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 250 / behind 367; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,7 +20,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 |---|---:|---|
 | Financial platform | 43% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
 | Commercial operations | 26% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item change audit with currency-specific precision and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
-| External integrations | 34% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, and export adapters exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase Import now groups rows sharing source_reference into atomic multi-line drafts (max 100 items, shared order fields, no partial group). No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
+| External integrations | 35% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, and export adapters exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase Import groups rows sharing source_reference into atomic multi-line drafts (max 100 lines, shared order fields, no partial group). No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
@@ -833,7 +833,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ### Current refs
 
-- Latest feature HEAD before this checkpoint update: `5f8f72d098ddb23be97ccad4c4bf845119188b89`.
+- Latest feature HEAD before this checkpoint update: `8868b3bb4f47290a505eff16c9e5029867de68cf`.
 - Current observed `development`: `07293e6627cf90f207c569b90cca96a5247e3721`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature is 242 commits ahead / 362 behind `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. `development` and `main` remain untouched.
@@ -879,7 +879,43 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 - No automated test or database migration was run in this continuation; no local checkout/runtime is attached to this session.
 - Latest feature HEAD before this checkpoint commit: `5f8f72d098ddb23be97ccad4c4bf845119188b89`.
-- Observed `development`: `07293e6627cf90f207c569b90cca96a5247e3721`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature is 242 commits ahead / 362 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Observed `development`: `e1b5df985950aeebbf35e8fd6d325bcd3da8deda`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature is 250 commits ahead / 367 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR has been performed. `development` and `main` remain untouched.
+
+
+
+## Workspace-scoped Warehouse Import adapter — 2026-12-22
+
+### Implementation
+
+- Added `WarehouseImportAdapter` with catalog key `warehouses`, registered in the Laravel ImportAdapter registry and visible through the existing dynamic Data Exchange resource catalog.
+- Accepted fields are `name` (required, up to 180 characters) and optional `branch_code`. Branch codes must resolve to an active Branch belonging to the current Tenant and Workspace.
+- New warehouses are created via `SharedOperationsService::storeWarehouse`, preserving its operations permission, branch authorization, internal code generation and Audit trail. Lenya generates the immutable internal warehouse code; an imported file cannot overwrite or forge it.
+- Duplicate detection uses name plus branch scope, so equal names in separate branches do not collide. Existing active warehouses are skipped for both skip/update policies (the import schema has no mutable fields beyond the duplicate identity); reject policy rejects them. An inactive same-name warehouse is rejected for manual review rather than silently reactivated.
+- If a branch becomes inactive or disappears between Dry Run and processing, the row is rejected. The second lookup is Tenant/Workspace-scoped before calling the domain service.
+- Import only creates Warehouse master data; it does not create opening stock, inventory movements, transfers, orders or financial entries. Those remain separate business workflows.
+- Added `docs/integrations/warehouse-import.md` documenting mapping, permissions, duplicate policies and limits.
+
+### Files and commits
+
+- Created `app/Services/DataExchange/WarehouseImportAdapter.php` — `08bf1a10c65f445a20ab74708ce89fc8f4c02af7`.
+- Scoped the post-Dry-Run branch lookup to the active Tenant — `60b0adc0ecc578ace417593d97898b1222d11820`.
+- Registered the adapter in `app/Providers/AppServiceProvider.php` — `5806749a4820d0ad496e14aaca1e307d856ef5db`.
+- Added the registry label in `app/Services/DataExchange/ImportAdapterRegistry.php` — `213f8a0ab11b5c0ba62d5c97ea26bd7d908bd355`.
+- Added `tests/Feature/DataExchange/WarehouseImportAdapterTest.php` — `8783b813fc45e6cd28450beab0050527c284c056`; updated it to resolve the adapter through the real registry — `e0c5b7553179347189357c5f8f166305d63e9d91`.
+- Created `docs/integrations/warehouse-import.md` — `8868b3bb4f47290a505eff16c9e5029867de68cf`.
+
+### Validation
+
+- Source review confirms Tenant/Workspace branch resolution and use of the existing domain service. No PHPUnit/Pest, PHP lint, migration, authorization integration test or end-to-end Import UI test was executed; all remain deferred to the final consolidated test stage.
+- Regression cases added for new Workspace-wide Warehouse creation, internal code generation, duplicate skip/reject/update behavior, active-branch mapping, invalid branch rejection and service registration.
+- No live WMS/provider connection is claimed. External warehouse codes are not persisted; the Import uses the source file only to resolve branch mapping and create a Lenya-generated internal code. A future external-code mapping table can be added when a concrete WMS contract is selected.
+
+### Current refs
+
+- Latest feature HEAD before this checkpoint update: `8868b3bb4f47290a505eff16c9e5029867de68cf`.
+- Observed `development`: `e1b5df985950aeebbf35e8fd6d325bcd3da8deda`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 250 commits ahead / 367 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR has been performed. `development` and `main` remain untouched.
 
