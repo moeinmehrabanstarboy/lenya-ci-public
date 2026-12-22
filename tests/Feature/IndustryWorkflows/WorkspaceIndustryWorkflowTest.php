@@ -3859,6 +3859,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.booking_reference', $exception->errors());
         }
 
+        $attendancePage = $service->pageData($sportWorkspace, $sportBranch, $sportOwner);
+        $bookingRow = collect($attendancePage['items'])->firstWhere('id', (int) $confirmedBooking->getKey());
+        $this->assertNotNull($bookingRow);
+        $this->assertFalse($bookingRow['attendanceSummary']['limited']);
+        $this->assertSame(1, $bookingRow['attendanceSummary']['total']);
+        $this->assertSame(1, $bookingRow['attendanceSummary']['present']);
+        $this->assertSame(0, $bookingRow['attendanceSummary']['late']);
+        $this->assertSame(1, $bookingRow['attendanceSummary']['capacity']);
+        $this->assertSame(0, $bookingRow['attendanceSummary']['remainingCapacity']);
+        $this->assertFalse($bookingRow['attendanceSummary']['overCapacity']);
+        $this->assertStringNotContainsString(
+            'SPORT-MEMBER-001',
+            json_encode($bookingRow['attendanceSummary'], JSON_THROW_ON_ERROR),
+        );
+
         try {
             $service->updateDetails(
                 $sportWorkspace,
