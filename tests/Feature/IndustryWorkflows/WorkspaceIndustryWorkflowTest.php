@@ -1839,6 +1839,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'unit' => 'عدد',
             'unit_id' => null,
             'track_inventory' => true,
+            'tracking_mode' => 'lot',
+            'requires_expiry_date' => true,
             'status' => 'active',
             'created_at' => now(),
             'updated_at' => now(),
@@ -5546,6 +5548,89 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
+        DB::table('operations_inventory_traceability_units')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $mainWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'FOOD-LOT-LINK-001',
+                'serial_number' => null,
+                'expires_on' => '2027-02-01',
+                'received_quantity' => '8.0000',
+                'remaining_quantity' => '8.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'purchase_receipt_item',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $mainWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'FOOD-LOT-LINK-001',
+                'serial_number' => null,
+                'expires_on' => '2027-02-01',
+                'received_quantity' => '5.0000',
+                'remaining_quantity' => '4.5000',
+                'origin_unit_id' => null,
+                'source_type' => 'purchase_receipt_item',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $mainWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'FOOD-LOT-LINK-001',
+                'serial_number' => null,
+                'expires_on' => '2026-12-20',
+                'received_quantity' => '1.0000',
+                'remaining_quantity' => '0.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'purchase_receipt_item',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $otherWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'FOOD-LOT-LINK-001',
+                'serial_number' => null,
+                'expires_on' => '2027-02-01',
+                'received_quantity' => '90.0000',
+                'remaining_quantity' => '90.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'purchase_receipt_item',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
         $service = app(WorkspaceIndustryWorkflowService::class);
         $lot = $service->create($workspace, $branch, $owner, [
             'record_type' => 'food_lot',
@@ -5569,6 +5654,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'id' => $lot->getKey(),
             'linked_product_id' => $productId,
             'linked_supplier_party_id' => $supplierId,
+        ]);
+
+        $unmatchedLot = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'food_lot',
+            'title' => 'محموله بدون رهگیری انبار',
+            'idempotency_key' => 'industry-workflow.food-lot-unmatched-trace.0001',
+            'details' => [
+                'product_reference' => 'STORE-FOOD-REF-001',
+                'store_sku' => 'FOOD-STORE-SKU-001',
+                'lot_reference' => 'FOOD-LOT-NO-TRACE-001',
+                'received_on' => '2027-01-01',
+                'expires_on' => '2027-02-01',
+                'quantity_received' => 4,
+                'unit' => 'kg',
+            ],
         ]);
 
         $batch = $service->create($workspace, $branch, $owner, [
@@ -5601,6 +5701,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'name' => 'تأمین‌کننده محصولات تازه',
             'status' => 'active',
         ], $ownerRow['linkedSupplier']);
+        $this->assertSame([
+            'matched' => true,
+            'lotNumber' => 'FOOD-LOT-LINK-001',
+            'traceUnitCount' => 3,
+            'physicalRemaining' => '12.5000',
+            'earliestExpiry' => '2026-12-20',
+            'latestExpiry' => '2027-02-01',
+            'expiredRemaining' => '0.0000',
+            'expiredUnitCount' => 1,
+            'expiryMismatch' => true,
+        ], $ownerRow['linkedInventoryLot']);
+
+        $unmatchedRow = collect($ownerPage['items'])->firstWhere('id', (int) $unmatchedLot->getKey());
+        $this->assertSame([
+            'matched' => false,
+            'lotNumber' => 'FOOD-LOT-NO-TRACE-001',
+            'traceUnitCount' => 0,
+            'physicalRemaining' => '0.0000',
+            'earliestExpiry' => null,
+            'latestExpiry' => null,
+            'expiredRemaining' => '0.0000',
+            'expiredUnitCount' => 0,
+            'expiryMismatch' => null,
+        ], $unmatchedRow['linkedInventoryLot']);
+
         $ownerBatchRow = collect($ownerPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertSame($ownerRow['linkedProduct'], $ownerBatchRow['linkedProduct']);
 
@@ -5720,6 +5845,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotNull($restrictedRow);
         $this->assertNull($restrictedRow['linkedProduct']);
         $this->assertNull($restrictedRow['linkedSupplier']);
+        $this->assertNull($restrictedRow['linkedInventoryLot']);
         $restrictedBatchRow = collect($restrictedPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertNull($restrictedBatchRow['linkedProduct']);
         $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
