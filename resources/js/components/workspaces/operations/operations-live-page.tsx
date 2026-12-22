@@ -1865,6 +1865,15 @@ export default function OperationsLivePage({
                                         label: 'وضعیت',
                                         render: (row) => (
                                             <div className="flex flex-wrap items-center gap-2">
+                                                <label className="grid gap-1 text-xs text-muted-foreground">
+                                                    دلیل اختلاف (در صورت مغایرت)
+                                                    <Input
+                                                        aria-label="دلیل اختلاف موجودی صندوق"
+                                                        value={val(`close_reason_${row.id}`)}
+                                                        maxLength={500}
+                                                        onChange={(event) => set(`close_reason_${row.id}`, event.target.value)}
+                                                    />
+                                                </label>
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
@@ -3802,7 +3811,7 @@ export default function OperationsLivePage({
                                         label="حساب دریافت"
                                         value={val('pos_account')}
                                         onChange={(v) => set('pos_account', v)}
-                                        options={optionRows(accounts)}
+                                        options={optionRows(accounts.filter((account) => account.type === 'cash' && account.currency === props.workspace.currency))}
                                         required
                                     />
                                 </div>,
@@ -4028,10 +4037,7 @@ export default function OperationsLivePage({
                             <Lines
                                 value={lineItems}
                                 onChange={setLineItems}
-                                currency={val(
-                                    'currency',
-                                    props.workspace.currency,
-                                )}
+                                currency={props.workspace.currency}
                                 products={products.filter(
                                     (p) => p.status === 'active',
                                 )}
@@ -5502,7 +5508,7 @@ export default function OperationsLivePage({
                 {canViewFinancials &&
                     panel(
                         'شروع شیفت صندوق',
-                        'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
+                        'حساب نقدیِ فعال با ارز مبنای سازمان و شعبه مجاز انتخاب کنید؛ مبنای محاسبه موجودی از دفترکل خوانده می‌شود.',
                         <form
                             onSubmit={submitConfirmed(
                                 '/cash-register/shifts',
@@ -5559,7 +5565,7 @@ export default function OperationsLivePage({
                                 () => ({
                                     direction: val('direction', 'in'),
                                     amount: val('amount'),
-                                    currency: val('currency').toUpperCase(),
+                                    currency: props.workspace.currency,
                                     category_id: Number(val('category_id')),
                                     reason: val('reason'),
                                     idempotency_key: key(),
@@ -5603,11 +5609,9 @@ export default function OperationsLivePage({
                             />
                             <Field
                                 label="واحد پول"
-                                value={val('currency')}
-                                onChange={(v) =>
-                                    set('currency', v.toUpperCase())
-                                }
-                                required
+                                value={props.workspace.currency}
+                                onChange={() => undefined}
+                                readOnly
                             />
                             <SelectField
                                 label="دسته مالی"
@@ -5635,7 +5639,7 @@ export default function OperationsLivePage({
                 {canViewFinancials &&
                     panel(
                         'شیفت‌ها',
-                        'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.',
+                        'موجودی مورد انتظار از گردش دفترکل در بازه شیفت محاسبه می‌شود؛ اختلاف شمارش با شرح علت در تاریخچه نگهداری می‌شود.',
                         <DataTable
                             data={shifts}
                             empty="شیفتی ثبت نشده است."
@@ -5664,14 +5668,35 @@ export default function OperationsLivePage({
                                 },
                                 {
                                     key: 'closing_amount',
-                                    label: 'موجودی پایان',
+                                    label: 'موجودی شمارش‌شده',
+                                    render: (row) => row.closing_amount === null || row.closing_amount === undefined
+                                        ? '—'
+                                        : `${display(row.closing_amount)} ${display(row.closing_currency)}`,
+                                },
+                                {
+                                    key: 'expected_closing_amount',
+                                    label: 'موجودی مورد انتظار',
+                                    render: (row) => row.expected_closing_amount === null || row.expected_closing_amount === undefined
+                                        ? '—'
+                                        : `${display(row.expected_closing_amount)} ${display(row.closing_currency)}`,
+                                },
+                                {
+                                    key: 'closing_difference_amount',
+                                    label: 'اختلاف شمارش',
+                                    render: (row) => row.closing_difference_amount === null || row.closing_difference_amount === undefined
+                                        ? '—'
+                                        : `${display(row.closing_difference_amount)} ${display(row.closing_currency)}`,
+                                },
+                                {
+                                    key: 'discrepancy_reason',
+                                    label: 'دلیل مغایرت',
                                 },
                                 {
                                     key: 'actions',
                                     label: 'عملیات',
                                     render: (row) =>
                                         row.status === 'open' ? (
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex min-w-[22rem] flex-col gap-2">
                                                 <MoneyInput
                                                     aria-label="موجودی پایان شیفت"
                                                     value={val(
@@ -5700,12 +5725,16 @@ export default function OperationsLivePage({
                                                     }
                                                     onClick={() =>
                                                         confirmAndSend(
-                                                            'شیفت صندوق بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
+                                                            'موجودی پایان با دفترکل تطبیق داده و شیفت با حفظ سابقه بسته شود؟ برای اختلاف باید علت ثبت شده باشد.',
                                                             `/cash-register/shifts/${row.id}/close`,
                                                             {
                                                                 closing_amount:
                                                                     val(
                                                                         `close_${row.id}`,
+                                                                    ),
+                                                                discrepancy_reason:
+                                                                    val(
+                                                                        `close_reason_${row.id}`,
                                                                     ),
                                                             },
                                                         )
