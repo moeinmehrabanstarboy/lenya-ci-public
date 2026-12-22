@@ -14,6 +14,7 @@ use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
