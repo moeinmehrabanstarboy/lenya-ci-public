@@ -6,9 +6,11 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -336,6 +338,47 @@ class OperationalReportsTest extends TestCase
                 ->where('canViewFinancials', true)
                 ->where('breakdown.0.name', 'اتاق گزارش')
             );
+    }
+
+    public function test_vertical_report_service_rejects_disabled_actor_and_inactive_tenant_membership(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای بررسی هویت گزارش', 'workspace_profile' => 'commercial.retail'],
+            ['name' => 'سازمان بررسی هویت گزارش', 'business_type' => 'retail'],
+        );
+
+        $report = app(BuildVerticalOperationalReport::class);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $report->execute('store', (int) $workspace->getKey(), null, $owner);
+            $this->fail('A disabled account must not access vertical operational reports.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('users', [
+                'id' => $owner->getKey(),
+            ]);
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+        $report->execute('store', (int) $workspace->getKey(), null, $owner);
     }
 
     public function test_store_report_reads_real_workspace_stock_instead_of_sample_data(): void
