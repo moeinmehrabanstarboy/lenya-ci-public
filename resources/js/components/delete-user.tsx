@@ -20,16 +20,32 @@ import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Props = {
     canDeleteAccount: boolean;
+    pendingDeletionRequest: { public_id: string; requested_at: string } | null;
 };
 
-export default function DeleteUser({ canDeleteAccount }: Props) {
+export default function DeleteUser({
+    canDeleteAccount,
+    pendingDeletionRequest,
+}: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
     const deleteForm = useForm({ password: '' });
+    const requestForm = useForm({ password: '' });
+    const cancelRequestForm = useForm({});
     const validation = useSmartFormValidation(
         deleteForm.data,
+        {
+            password: {
+                label: translate(locale, 'security.delete.password'),
+                required: true,
+            },
+        },
+        locale,
+    );
+    const requestValidation = useSmartFormValidation(
+        requestForm.data,
         {
             password: {
                 label: translate(locale, 'security.delete.password'),
@@ -66,6 +82,38 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                 );
             },
         });
+    }
+
+    function submitDeletionRequest(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        if (canDeleteAccount || pendingDeletionRequest || requestForm.processing) return;
+
+        if (!requestValidation.validate()) {
+            window.requestAnimationFrame(() => passwordInput.current?.focus());
+            return;
+        }
+
+        requestForm.post('/settings/profile/deletion-request', {
+            preserveScroll: true,
+            onSuccess: () => {
+                requestForm.reset();
+                requestValidation.clearErrors();
+            },
+            onError: () => {
+                requestForm.reset();
+                requestValidation.clearErrors();
+                window.requestAnimationFrame(() => passwordInput.current?.focus());
+            },
+        });
+    }
+
+    function cancelDeletionRequest(): void {
+        if (!pendingDeletionRequest || cancelRequestForm.processing) return;
+
+        cancelRequestForm.delete(
+            '/settings/profile/deletion-request/' + pendingDeletionRequest.public_id,
+            { preserveScroll: true },
+        );
     }
 
     return (
@@ -221,13 +269,99 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                     </Dialog>
                 </div>
             ) : (
-                <div className="lenya-account-delete-blocked rounded-lg border p-4">
-                    <p className="font-medium">
-{translate(locale, 'security.delete.blocked.title')}
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-{translate(locale, 'security.delete.blocked.description')}
-                    </p>
+                <div className="lenya-account-delete-blocked space-y-4 rounded-lg border p-4">
+                    <div className="space-y-1">
+                        <p className="font-medium">
+                            {translate(locale, 'security.delete.blocked.title')}
+                        </p>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            {translate(locale, 'security.delete.blocked.description')}
+                        </p>
+                    </div>
+
+                    {pendingDeletionRequest ? (
+                        <div className="space-y-3 rounded-md bg-muted/50 p-3">
+                            <div className="space-y-1" role="status" aria-live="polite">
+                                <p className="text-sm font-medium">
+                                    {translate(locale, 'security.delete.requestPendingTitle')}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {translate(locale, 'security.delete.requestPendingDescription')}
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={cancelRequestForm.processing}
+                                onClick={cancelDeletionRequest}
+                                data-test="cancel-account-deletion-request"
+                            >
+                                {translate(locale, 'security.delete.requestCancel')}
+                            </Button>
+                        </div>
+                    ) : (
+                        <form
+                            noValidate
+                            onSubmit={submitDeletionRequest}
+                            className="space-y-3"
+                        >
+                            <p className="text-sm leading-6 text-muted-foreground">
+                                {translate(locale, 'security.delete.requestDescription')}
+                            </p>
+                            <div className="grid gap-2">
+                                <Label htmlFor="request-account-deletion-password">
+                                    {translate(locale, 'security.delete.password')}
+                                </Label>
+                                <PasswordInput
+                                    id="request-account-deletion-password"
+                                    name="password"
+                                    ref={passwordInput}
+                                    value={requestForm.data.password}
+                                    onChange={(event) => {
+                                        requestForm.setData('password', event.target.value);
+                                        requestForm.clearErrors('password', 'account');
+                                        requestValidation.clearFieldError('password');
+                                    }}
+                                    onBlur={() => requestValidation.validateField('password')}
+                                    placeholder={translate(locale, 'security.delete.passwordPlaceholder')}
+                                    autoComplete="current-password"
+                                    required
+                                    showPasswordLabel={translate(locale, 'security.password.show')}
+                                    hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                    aria-invalid={Boolean(
+                                        requestForm.errors.password ??
+                                        requestValidation.errors.password,
+                                    )}
+                                    aria-describedby={
+                                        requestForm.errors.password ??
+                                        requestValidation.errors.password
+                                            ? 'request-account-deletion-password-error'
+                                            : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="request-account-deletion-password-error"
+                                    role="alert"
+                                    message={
+                                        requestForm.errors.password ??
+                                        requestValidation.errors.password
+                                    }
+                                />
+                                <InputError
+                                    role="alert"
+                                    message={requestForm.errors.account}
+                                />
+                            </div>
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                disabled={requestForm.processing}
+                                data-test="request-account-deletion"
+                            >
+                                {translate(locale, 'security.delete.requestAction')}
+                            </Button>
+                        </form>
+                    )}
                 </div>
             )}
         </div>
