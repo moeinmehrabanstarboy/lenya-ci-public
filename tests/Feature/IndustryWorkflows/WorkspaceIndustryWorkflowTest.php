@@ -5171,6 +5171,104 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_catering_report_aggregates_events_and_food_safety_by_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.catering');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $makeOrder = function (
+            string $suffix,
+            string $eventDate,
+            int $guestCount,
+            ?string $foodSafetyReference,
+        ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            $details = [
+                'event_reference' => 'CATERING-ANALYTICS-'.$suffix,
+                'event_date' => $eventDate,
+                'guest_count' => $guestCount,
+                'menu_reference' => 'MENU-'.$suffix,
+            ];
+            if ($foodSafetyReference !== null) {
+                $details['food_safety_check_reference'] = $foodSafetyReference;
+            }
+
+            return $service->create($workspace, $branch, $owner, [
+                'record_type' => 'catering_order',
+                'title' => 'سفارش گزارش پذیرایی '.$suffix,
+                'idempotency_key' => 'industry-workflow.catering-analytics-'.$suffix.'.0001',
+                'details' => $details,
+            ]);
+        };
+
+        $makeOrder('PAST', $today->copy()->subDay()->toDateString(), 30, null);
+        $makeOrder('WEEK', $today->copy()->addDays(5)->toDateString(), 50, 'FOOD-SAFETY-WEEK-001');
+        $makeOrder('MONTH', $today->copy()->addDays(20)->toDateString(), 20, null);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر پذیرایی',
+            'code' => 'CATERINGREPORT02',
+        ]);
+        $otherBranchOrder = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'catering_order',
+            'title' => 'رویداد شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.catering-analytics-other-branch.0001',
+            'details' => [
+                'event_reference' => 'CATERING-ANALYTICS-OTHER',
+                'event_date' => $today->copy()->subDays(2)->toDateString(),
+                'guest_count' => 500,
+                'service_location' => 'نشانی محرمانه شعبه دیگر',
+            ],
+        ]);
+        $this->assertSame((int) $otherBranch->getKey(), (int) $otherBranchOrder->branch_id);
+
+        DB::table('industry_workflow_items')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'linked_sales_order_id' => null,
+            'linked_product_id' => null,
+            'linked_supplier_party_id' => null,
+            'domain_key' => 'catering_service',
+            'record_type' => 'catering_order',
+            'reference' => 'CATERING-ANALYTICS-INVALID-001',
+            'title' => 'رویداد قدیمی با داده نامعتبر',
+            'status' => 'received',
+            'details' => json_encode([
+                'event_reference' => 'CATERING-ANALYTICS-INVALID',
+                'event_date' => 'not-a-date',
+                'guest_count' => 'not-a-count',
+                'food_safety_check_reference' => '',
+                'service_location' => 'نشانی خصوصی نباید در گزارش خوانده شود',
+            ], JSON_THROW_ON_ERROR),
+            'revision' => 1,
+            'created_by' => $owner->getKey(),
+            'updated_by' => $owner->getKey(),
+            'idempotency_key' => 'industry-workflow.catering-analytics-invalid.0001',
+            'payload_hash' => hash('sha256', 'catering-analytics-invalid'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['cateringAnalytics'];
+
+        $this->assertNotNull($analytics);
+        $this->assertSame(4, $analytics['totalOrders']);
+        $this->assertSame(1, $analytics['pastIncompleteEvents']);
+        $this->assertSame(1, $analytics['upcoming7Days']);
+        $this->assertSame(1, $analytics['upcoming8To30Days']);
+        $this->assertSame(0, $analytics['missingEventDate']);
+        $this->assertSame(1, $analytics['invalidEventDate']);
+        $this->assertSame(3, $analytics['missingFoodSafetyReference']);
+        $this->assertSame(100, $analytics['guestCountTotal']);
+        $this->assertSame(1, $analytics['invalidGuestCount']);
+
+        $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('CATERING-ANALYTICS-OTHER', $analyticsJson);
+        $this->assertStringNotContainsString('نشانی', $analyticsJson);
+    }
+
     public function test_print_service_report_aggregates_branch_output_and_promised_dates(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.print_copy_center');
