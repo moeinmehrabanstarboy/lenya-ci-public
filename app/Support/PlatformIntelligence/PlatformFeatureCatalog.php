@@ -17,6 +17,8 @@ final class PlatformFeatureCatalog
         ['key' => 'workspace.member.update', 'module' => 'workspace', 'label' => 'مدیریت نقش و وضعیت عضو'],
         ['key' => 'workspace.member.remove', 'module' => 'workspace', 'label' => 'حذف دسترسی عضو'],
         ['key' => 'workspace.role.create', 'module' => 'workspace', 'label' => 'ساخت نقش سفارشی'],
+        ['key' => 'workspace.role.update', 'module' => 'workspace', 'label' => 'ویرایش نقش سفارشی'],
+        ['key' => 'workspace.role.copy', 'module' => 'workspace', 'label' => 'کپی نقش سفارشی'],
         ['key' => 'financial.account.create', 'module' => 'workspace', 'label' => 'ایجاد حساب مالی'],
         ['key' => 'financial.category.create', 'module' => 'personal-finance', 'label' => 'ایجاد دسته‌بندی مالی شخصی'],
         ['key' => 'workspace.financial-category.create', 'module' => 'workspace', 'label' => 'ایجاد دسته‌بندی مالی فضای کاری'],
