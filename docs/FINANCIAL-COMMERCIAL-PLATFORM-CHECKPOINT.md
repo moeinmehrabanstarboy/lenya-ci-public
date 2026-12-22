@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `2e76946e916d083e47b7c3b9fbd07bd3b125d222`
-- Current observed `development` HEAD: `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`
+- Latest implementation commit before this checkpoint update: `5f8f72d098ddb23be97ccad4c4bf845119188b89`
+- Current observed `development` HEAD: `07293e6627cf90f207c569b90cca96a5247e3721`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 229 / behind 353; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 242 / behind 362; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,7 +20,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 |---|---:|---|
 | Financial platform | 43% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
 | Commercial operations | 26% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item change audit with currency-specific precision and payload-safe return idempotency implemented; full margin audit, return-edge coverage and concurrency tests remain |
-| External integrations | 31% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports and export adapters exist; SMS uncertain outcomes are quarantined by default, provider idempotency is an explicit opt-in capability, and an audited Workspace workflow resolves reviewed SMS outcomes. No live OTA/Channel Manager or marketplace provider is connected; grouped order import and provider-backed verification remain |
+| External integrations | 34% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, and export adapters exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase Import now groups rows sharing source_reference into atomic multi-line drafts (max 100 items, shared order fields, no partial group). No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
@@ -833,8 +833,53 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ### Current refs
 
-- Latest feature HEAD before this checkpoint update: `2e76946e916d083e47b7c3b9fbd07bd3b125d222`.
-- Current observed `development`: `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature is 229 commits ahead / 353 behind `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Latest feature HEAD before this checkpoint update: `5f8f72d098ddb23be97ccad4c4bf845119188b89`.
+- Current observed `development`: `07293e6627cf90f207c569b90cca96a5247e3721`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature is 242 commits ahead / 362 behind `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. `development` and `main` remain untouched.
+
+
+
+## Grouped multi-line sales/purchase draft import — 2026-12-22
+
+### Implementation
+
+- Added additive migration `2026_12_22_090000_add_group_key_to_data_import_rows.php`: nullable 64-character SHA-256 group key plus a tenant/workspace/import/group/status index. Existing rows retain null and continue through the old per-row processing path.
+- Added optional `BatchImportAdapter` contract for adapters that combine file rows into a single domain document. The normal `ImportAdapter::importRow` contract remains intact for other resources and legacy rows.
+- Updated `OrderDraftImportAdapter` to implement the batch contract for both sales and purchase drafts. Rows sharing `source_reference` are grouped; party, warehouse, currency and source reference must be consistent; SKU, quantity and unit price are validated per line.
+- Maximum group size is 100 order lines. Group size is counted before loading the full group into memory; oversize groups are rejected without materializing their payloads.
+- DataImport preparation stores the group key on each row. During processing, all rows from one group are locked and revalidated together. If any row was invalid in Dry Run or becomes invalid before processing, all otherwise-valid siblings are rejected and no order is created.
+- Successful group creation calls the regular `SharedOperationsService::createSale/createPurchase` once with all order items, inside the same DB transaction that updates each Import row. Each successful row points to the same order ID. The order remains a Draft: this import does not post sales, receive purchases, reserve stock or write ledger entries.
+- Duplicate policy is applied once to the group: `skip` links every line to the existing order; `reject` rejects the group; `update` remains intentionally unsupported. Stable group idempotency protects retries.
+- Sales and purchase adapter labels and `docs/integrations/order-draft-import.md` now describe the multi-line contract and backward compatibility.
+
+### Files and commits
+
+- Created `database/migrations/2026_12_22_090000_add_group_key_to_data_import_rows.php` — `e6ff698d3a87b773f7398c1f79a3b593d0c5b22d`.
+- Created `app/Services/DataExchange/BatchImportAdapter.php` — `5675817b89ac86df0e237873787a93d64e5f2328`.
+- Updated `app/Services/DataExchange/OrderDraftImportAdapter.php` — `f499b4fdcc98b374d3f9e0531b628dea56718b96`.
+- Updated `app/Services/DataExchange/DataImportService.php` — `ad56ab167e14bd8f0475f7be863d6da83fab5c56`, `96bd0bda45f2f5ceea40759dfbf5fe8f64393e6b`, `bcb60ade33e1df6f1b58dd92ef9c430cee38c6d2`.
+- Updated sales/purchase adapter labels — `b1863a7c9e0fc01d86df6cf94c1fa173119f2429`, `4822069486497146d8eb8c3eeb3a30ecc8a0ffba`.
+- Updated `docs/integrations/order-draft-import.md` — `5f8f72d098ddb23be97ccad4c4bf845119188b89`.
+
+### Regression coverage added (not executed)
+
+- `tests/Feature/DataExchange/OrderDraftImportAdapterTest.php` — direct multi-line sales and purchase draft creation, line totals/item count, shared group key, duplicate skip, inconsistent group currency, and 101-line rejection. Commit: `b1e04d153607e3e788dfb97da0bb3b2352a62f07`.
+- `tests/Feature/DataExchange/DataExchangeWorkflowTest.php` — upload/Dry Run/confirm/process of a two-line sale into one draft, both Import rows linking to the same order ID, and rejection of the whole group when one line has an unknown SKU. Commit: `0104a631f70111f661ed5cd292cdd6a61b50d5a8`.
+- Tests are source additions only. PHPUnit/Pest, migrations, PHP lint, TypeScript, frontend build and E2E have not been run. They remain scheduled for the final consolidated test stage.
+- Source review fixed two processing hazards before checkpoint: invalid-only groups are excluded from the pending group selection to avoid a non-terminating loop; oversize group counting happens before fetching group payloads to bound memory.
+
+### Remaining constraints
+
+- Imports create Drafts only. Taxes, discounts, foreign exchange conversion, stock reservation/receipt, fulfilment, payment and accounting posting remain owned by the regular order workflows.
+- Provider/Marketplace connections remain inactive unless a concrete provider is selected and its official contract/Sandbox is available. No external sales channel connectivity is claimed.
+- Next implementation: finish remaining import/export adapters and financial/commercial lifecycle gaps, then platform lifecycle/retention before the final test matrix.
+
+### Validation and current refs
+
+- No automated test or database migration was run in this continuation; no local checkout/runtime is attached to this session.
+- Latest feature HEAD before this checkpoint commit: `5f8f72d098ddb23be97ccad4c4bf845119188b89`.
+- Observed `development`: `07293e6627cf90f207c569b90cca96a5247e3721`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature is 242 commits ahead / 362 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR has been performed. `development` and `main` remain untouched.
 
