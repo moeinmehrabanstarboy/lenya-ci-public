@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
+use App\Services\Growth\PlatformAdminAuthorization;
+use Closure;
 use App\Models\LenyaClubBadge;
 use App\Models\LenyaClubFlameUsage;
 use App\Models\LenyaClubGameAttempt;
@@ -27,6 +29,8 @@ use Inertia\Response;
 
 final class LenyaClubAdminController extends Controller
 {
+    public function __construct(private readonly PlatformAdminAuthorization $platformAdmins) {}
+
     public function index(): Response
     {
         $badges = LenyaClubBadge::query()
@@ -158,15 +162,19 @@ final class LenyaClubAdminController extends Controller
             'title' => ['required', 'string', 'min:2', 'max:120'],
             'min_xp' => ['required', 'integer', 'min:0', 'max:1000000000', 'unique:lenya_club_levels,min_xp'],
         ]);
-        $level = LenyaClubLevel::query()->create([
-            'level_key' => $data['key'], 'title' => $data['title'],
-            'min_xp' => $data['min_xp'], 'sort_order' => (int) LenyaClubLevel::query()->max('sort_order') + 1,
-            'is_active' => true,
-        ]);
-        $this->audit($request, 'club.level.created', $level, ['min_xp' => $level->min_xp]);
+
+        $this->authorizedMutation($request, function () use ($request, $data): void {
+            $level = LenyaClubLevel::query()->create([
+                'level_key' => $data['key'], 'title' => $data['title'],
+                'min_xp' => $data['min_xp'], 'sort_order' => (int) LenyaClubLevel::query()->max('sort_order') + 1,
+                'is_active' => true,
+            ]);
+            $this->audit($request, 'club.level.created', $level, ['min_xp' => $level->min_xp]);
+        });
 
         return back()->with('success', 'سطح جدید به Lenya Club اضافه شد.');
     }
+
 
     public function updateLevel(Request $request, LenyaClubLevel $level): RedirectResponse
     {
@@ -176,17 +184,22 @@ final class LenyaClubAdminController extends Controller
             'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
             'is_active' => ['required', 'boolean'],
         ]);
-        if ((int) $level->min_xp === 0 && $data['is_active'] === false) {
-            throw ValidationException::withMessages(['is_active' => 'سطح پایه با XP صفر باید فعال بماند.']);
-        }
-        if ((int) $level->min_xp === 0 && (int) $data['min_xp'] !== 0) {
-            throw ValidationException::withMessages(['min_xp' => 'سطح پایه باید حداقل XP صفر داشته باشد.']);
-        }
-        $level->fill($data)->save();
-        $this->audit($request, 'club.level.updated', $level, $data);
+
+        $this->authorizedMutation($request, function () use ($request, $level, $data): void {
+            $lockedLevel = LenyaClubLevel::query()->lockForUpdate()->findOrFail($level->getKey());
+            if ((int) $lockedLevel->min_xp === 0 && $data['is_active'] === false) {
+                throw ValidationException::withMessages(['is_active' => 'سطح پایه با XP صفر باید فعال بماند.']);
+            }
+            if ((int) $lockedLevel->min_xp === 0 && (int) $data['min_xp'] !== 0) {
+                throw ValidationException::withMessages(['min_xp' => 'سطح پایه باید حداقل XP صفر داشته باشد.']);
+            }
+            $lockedLevel->fill($data)->save();
+            $this->audit($request, 'club.level.updated', $lockedLevel, $data);
+        });
 
         return back()->with('success', 'تنظیمات سطح ذخیره شد.');
     }
+
 
     public function updateSettings(Request $request): RedirectResponse
     {
@@ -201,7 +214,8 @@ final class LenyaClubAdminController extends Controller
             'inventory_game_enabled' => ['required', 'boolean'],
             'financial_game_enabled' => ['required', 'boolean'],
         ]);
-        DB::transaction(function () use ($data, $request): void {
+
+        $this->authorizedMutation($request, function () use ($data, $request): void {
             foreach ($data as $key => $value) {
                 $setting = [
                     'setting_value' => json_encode($value, JSON_THROW_ON_ERROR),
@@ -218,11 +232,12 @@ final class LenyaClubAdminController extends Controller
                     ]);
                 }
             }
+            $this->audit($request, 'club.settings.updated', new LenyaClubLevel, $data);
         });
-        $this->audit($request, 'club.settings.updated', new LenyaClubLevel, $data);
 
         return back()->with('success', 'تنظیمات Lenya Club ذخیره شد.');
     }
+
 
     public function storePosterTemplate(Request $request): RedirectResponse
     {
@@ -233,20 +248,22 @@ final class LenyaClubAdminController extends Controller
             'accent_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
-        $template = LenyaClubPosterTemplate::query()->create([
-            'template_key' => $data['key'],
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'category' => 'general',
-            'accent_color' => strtoupper($data['accent_color']),
-            'sort_order' => (int) LenyaClubPosterTemplate::query()->max('sort_order') + 1,
-            'is_active' => true,
-        ]);
-
-        $this->audit($request, 'club.poster_template.created', $template, ['template_key' => $template->template_key]);
+        $this->authorizedMutation($request, function () use ($request, $data): void {
+            $template = LenyaClubPosterTemplate::query()->create([
+                'template_key' => $data['key'],
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'category' => 'general',
+                'accent_color' => strtoupper($data['accent_color']),
+                'sort_order' => (int) LenyaClubPosterTemplate::query()->max('sort_order') + 1,
+                'is_active' => true,
+            ]);
+            $this->audit($request, 'club.poster_template.created', $template, ['template_key' => $template->template_key]);
+        });
 
         return back()->with('success', 'قالب پوستر به کتابخانه اضافه شد.');
     }
+
 
     public function updatePosterTemplate(Request $request, LenyaClubPosterTemplate $template): RedirectResponse
     {
@@ -258,22 +275,24 @@ final class LenyaClubAdminController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
-        if ($data['is_active'] === false && $template->is_active
-            && LenyaClubPosterTemplate::query()->where('is_active', true)->count() <= 1) {
-            throw ValidationException::withMessages([
-                'is_active' => 'حداقل یک قالب پوستر باید فعال باقی بماند.',
-            ]);
-        }
-
-        $template->fill([
-            ...$data,
-            'accent_color' => strtoupper($data['accent_color']),
-        ])->save();
-
-        $this->audit($request, 'club.poster_template.updated', $template, $data);
+        $this->authorizedMutation($request, function () use ($request, $template, $data): void {
+            $lockedTemplate = LenyaClubPosterTemplate::query()->lockForUpdate()->findOrFail($template->getKey());
+            if ($data['is_active'] === false && $lockedTemplate->is_active
+                && LenyaClubPosterTemplate::query()->where('is_active', true)->count() <= 1) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'حداقل یک قالب پوستر باید فعال باقی بماند.',
+                ]);
+            }
+            $lockedTemplate->fill([
+                ...$data,
+                'accent_color' => strtoupper($data['accent_color']),
+            ])->save();
+            $this->audit($request, 'club.poster_template.updated', $lockedTemplate, $data);
+        });
 
         return back()->with('success', 'قالب پوستر به‌روزرسانی شد.');
     }
+
 
     public function storeGameScenario(Request $request): RedirectResponse
     {
@@ -295,22 +314,23 @@ final class LenyaClubAdminController extends Controller
 
         $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
-
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
 
-        $scenario = LenyaClubGameScenario::query()->create([
-            ...$data,
-            'scenario_data' => $scenarioData,
-            'options' => $options,
-        ]);
-
-        $this->audit($request, 'club.game_scenario.created', $scenario, [
-            'game_key' => $scenario->game_key,
-            'scenario_key' => $scenario->scenario_key,
-        ]);
+        $this->authorizedMutation($request, function () use ($request, $data, $scenarioData, $options): void {
+            $scenario = LenyaClubGameScenario::query()->create([
+                ...$data,
+                'scenario_data' => $scenarioData,
+                'options' => $options,
+            ]);
+            $this->audit($request, 'club.game_scenario.created', $scenario, [
+                'game_key' => $scenario->game_key,
+                'scenario_key' => $scenario->scenario_key,
+            ]);
+        });
 
         return back()->with('success', 'سناریوی آموزشی ساخته شد.');
     }
+
 
     public function updateGameScenario(Request $request, LenyaClubGameScenario $scenario): RedirectResponse
     {
@@ -331,33 +351,36 @@ final class LenyaClubAdminController extends Controller
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
 
-        if ($scenario->attempts()->exists()) {
-            $contentChanged = $scenario->title !== $data['title']
-                || $scenario->description !== $data['description']
-                || $scenario->question !== $data['question']
-                || $scenario->scenario_data !== $scenarioData
-                || $scenario->options !== $options
-                || $scenario->correct_option !== $data['correct_option']
-                || $scenario->explanation !== $data['explanation']
-                || (int) $scenario->xp_reward !== (int) $data['xp_reward'];
+        $this->authorizedMutation($request, function () use ($request, $scenario, $data, $scenarioData, $options): void {
+            $lockedScenario = LenyaClubGameScenario::query()->lockForUpdate()->findOrFail($scenario->getKey());
+            if ($lockedScenario->attempts()->exists()) {
+                $contentChanged = $lockedScenario->title !== $data['title']
+                    || $lockedScenario->description !== $data['description']
+                    || $lockedScenario->question !== $data['question']
+                    || $lockedScenario->scenario_data !== $scenarioData
+                    || $lockedScenario->options !== $options
+                    || $lockedScenario->correct_option !== $data['correct_option']
+                    || $lockedScenario->explanation !== $data['explanation']
+                    || (int) $lockedScenario->xp_reward !== (int) $data['xp_reward'];
 
-            if ($contentChanged) {
-                throw ValidationException::withMessages([
-                    'scenario' => 'محتوای سناریویی که اجرا شده است برای حفظ صحت سوابق تغییرناپذیر است؛ سناریوی جدیدی با کلید تازه بسازید.',
-                ]);
+                if ($contentChanged) {
+                    throw ValidationException::withMessages([
+                        'scenario' => 'محتوای سناریویی که اجرا شده است برای حفظ صحت سوابق تغییرناپذیر است؛ سناریوی جدیدی با کلید تازه بسازید.',
+                    ]);
+                }
             }
-        }
 
-        $scenario->fill([
-            ...$data,
-            'scenario_data' => $scenarioData,
-            'options' => $options,
-        ])->save();
-
-        $this->audit($request, 'club.game_scenario.updated', $scenario, $data);
+            $lockedScenario->fill([
+                ...$data,
+                'scenario_data' => $scenarioData,
+                'options' => $options,
+            ])->save();
+            $this->audit($request, 'club.game_scenario.updated', $lockedScenario, $data);
+        });
 
         return back()->with('success', 'سناریوی آموزشی به‌روزرسانی شد.');
     }
+
 
     private function validateScenarioStructure(mixed $options, mixed $scenarioData, string $correctOption): void
     {
@@ -407,20 +430,22 @@ final class LenyaClubAdminController extends Controller
         ]);
 
         $criteria = $this->decodeBadgeCriteria($data['criteria']);
-        $badge = LenyaClubBadge::query()->create([
-            'badge_key' => $data['key'],
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'icon' => $data['icon'],
-            'criteria' => $criteria,
-            'sort_order' => (int) LenyaClubBadge::query()->max('sort_order') + 1,
-            'is_active' => true,
-        ]);
-
-        $this->audit($request, 'club.badge.created', $badge, ['criteria' => $criteria]);
+        $this->authorizedMutation($request, function () use ($request, $data, $criteria): void {
+            $badge = LenyaClubBadge::query()->create([
+                'badge_key' => $data['key'],
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'icon' => $data['icon'],
+                'criteria' => $criteria,
+                'sort_order' => (int) LenyaClubBadge::query()->max('sort_order') + 1,
+                'is_active' => true,
+            ]);
+            $this->audit($request, 'club.badge.created', $badge, ['criteria' => $criteria]);
+        });
 
         return back()->with('success', 'نشان جدید به باشگاه اضافه شد.');
     }
+
 
     public function updateBadge(Request $request, LenyaClubBadge $badge): RedirectResponse
     {
@@ -434,11 +459,15 @@ final class LenyaClubAdminController extends Controller
         ]);
 
         $criteria = $this->decodeBadgeCriteria($data['criteria']);
-        $badge->fill([...$data, 'criteria' => $criteria])->save();
-        $this->audit($request, 'club.badge.updated', $badge, $data);
+        $this->authorizedMutation($request, function () use ($request, $badge, $data, $criteria): void {
+            $lockedBadge = LenyaClubBadge::query()->lockForUpdate()->findOrFail($badge->getKey());
+            $lockedBadge->fill([...$data, 'criteria' => $criteria])->save();
+            $this->audit($request, 'club.badge.updated', $lockedBadge, $data);
+        });
 
         return back()->with('success', 'تنظیمات نشان به‌روزرسانی شد.');
     }
+
 
     private function decodeBadgeCriteria(string $raw): array
     {
@@ -484,6 +513,17 @@ final class LenyaClubAdminController extends Controller
         $decoded = is_string($value) ? json_decode($value, true) : null;
 
         return $decoded ?? $default;
+    }
+
+    private function authorizedMutation(Request $request, Closure $mutation): mixed
+    {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+
+        return DB::transaction(function () use ($actorId, $mutation): mixed {
+            $this->platformAdmins->assertEnabled($actorId, true);
+
+            return $mutation();
+        }, 3);
     }
 
     private function audit(Request $request, string $event, Model $subject, array $metadata = []): void
