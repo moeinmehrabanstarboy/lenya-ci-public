@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `276f7b4751bac17364c170ac6011be4490266c29`
-- Current observed `development` HEAD: `638a9fe8a3b3842e665880959674c76c9afccedb`
+- Latest implementation commit before this checkpoint update: `3829aeb3592c82bf1a3886d4a1fc201c7705aa99`
+- Current observed `development` HEAD: `0057f073dc6f3618dd2169c210da485fc83587be`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 502 / behind 476; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 510 / behind 480; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 58% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting and fixed-asset register export implemented; bank statement and immutable period-close snapshot exports carry branch/tenant scoping and privacy-safe fields; full reconciliation, legacy conversion and statutory reporting remain |
+| Financial platform | 59% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, cheque FX snapshots, journal category reporting and fixed-asset register import/export implemented; bank statement and immutable period-close snapshot exports carry branch/tenant scoping and privacy-safe fields; full reconciliation, legacy conversion and statutory reporting remain |
 | Commercial operations | 35% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export and return idempotency/audit implemented; order lifecycle, remaining procurement/sales/purchase reconciliations and concurrency coverage remain |
-| External integrations | 57% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque, bank statement, bank period-close and fixed-asset exports implemented; Data Exchange includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
+| External integrations | 58% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, privacy-safe cheque, bank statement, bank period-close and fixed-asset imports/exports implemented; Data Exchange includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
 | Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1407,3 +1407,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before the checkpoint update was `5f253857cc915128d614e9fa51eaaf07e10cb5c8`; latest implementation commit was `276f7b4751bac17364c170ac6011be4490266c29`. Current observed `development` HEAD was `638a9fe8a3b3842e665880959674c76c9afccedb`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 502 ahead / 476 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue financial cheque/reconciliation and reporting completeness, then close remaining commercial order lifecycle, provider-independent integration recovery and platform subscription/backup/retention tasks before consolidated tests and explicit merge-readiness review.
+
+
+## Fixed asset register Data Exchange import and export — 2026-12-22
+
+- Added `FixedAssetImportAdapter` and registered it alongside the `FixedAssetsExportAdapter` under the shared resource key `fixed_assets`. Import explicitly requires `finance.manage` in addition to the Data Exchange `operations.manage` gate; `DataImportService` rechecks the adapter permission before processing and again while each row is applied.
+- Import uses `WorkspaceFixedAssetService::create`, preserving active Tenant/Workspace membership, finance entitlement, branch access, initial `registered` event and revision. It accepts a workspace-local asset code, name/category, manufacturer/model/serial, acquisition date/cost/currency, source reference, branch code and location. It does not accept internal database IDs, custodian IDs, notes, disposal reason, disposal state or a caller-supplied lifecycle history.
+- Dry Run duplicate findings are advisory; the importer locks the Workspace and rescans the normalized asset code before applying the row. `skip` preserves the existing record. `update`/`reject` do not overwrite existing fixed-asset history. A branch deactivated after Dry Run is rejected at apply time.
+- Added `tests/Feature/DataExchange/FixedAssetImportAdapterTest.php` for domain permission declaration, registration event creation, row-level duplicate recheck, no-update semantics, invalid source values and branch deactivation between Dry Run and apply. Added `docs/integrations/fixed-asset-import.md` with field map, lifecycle boundary and financial non-posting guarantees.
+- Export and Import share the key `fixed_assets` in their separate registries. Export is `finance.view`-only and branch scoped; it omits database IDs, creator/custodian numeric IDs, private notes and disposal reason text (only a boolean presence marker is included). The Data Exchange docs separately define Import and Export contracts.
+- Files changed for Import: `app/Services/DataExchange/FixedAssetImportAdapter.php`, `app/Providers/AppServiceProvider.php`, `app/Services/DataExchange/ImportAdapterRegistry.php`, `tests/Feature/DataExchange/FixedAssetImportAdapterTest.php`, and `docs/integrations/fixed-asset-import.md`.
+- Source-level verification confirmed adapter registration, exactly one Import catalog label, `finance.manage` enforcement by `DataImportService`, Workspace lock and duplicate rescan, reuse of the domain service, branch-code revalidation, and regression definitions. PHPUnit/Pest, PHP lint, migrations, frontend TypeScript/build, browser validation and CI were not run; they remain deferred to the final consolidated validation phase.
+- At this checkpoint, feature HEAD before the checkpoint update was `ac465583ffd5e44599cb22518beb4e32fc56aebb`; latest implementation commit was `3829aeb3592c82bf1a3886d4a1fc201c7705aa99`. Current observed `development` HEAD was `0057f073dc6f3618dd2169c210da485fc83587be`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 510 ahead / 480 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue financial cheque/reconciliation and reporting completeness, then remaining commercial order lifecycle, provider-independent integration recovery and platform subscription/backup/retention tasks before consolidated tests and explicit merge-readiness review.
