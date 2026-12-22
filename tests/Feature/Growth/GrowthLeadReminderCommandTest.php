@@ -16,8 +16,9 @@ class GrowthLeadReminderCommandTest extends TestCase
     {
         $admin = User::factory()->create();
         $otherUser = User::factory()->create();
+        $disabledAdmin = User::factory()->create(['disabled_at' => now()]);
         $nonAdmin = User::factory()->create();
-        config(['growth.platform_admin_ids' => [$admin->id, $otherUser->id]]);
+        config(['growth.platform_admin_ids' => [$admin->id, $otherUser->id, $disabledAdmin->id]]);
 
         $lead = GrowthLead::query()->create([
             'name' => 'سرنخ نیازمند پیگیری',
@@ -42,6 +43,15 @@ class GrowthLeadReminderCommandTest extends TestCase
             'stage' => 'new',
             'status' => 'open',
             'assigned_to' => $nonAdmin->id,
+            'next_follow_up_at' => now()->subHour(),
+        ]);
+
+        GrowthLead::query()->create([
+            'name' => 'سرنخ مسئول غیرفعال',
+            'source' => 'landing_page',
+            'stage' => 'qualified',
+            'status' => 'open',
+            'assigned_to' => $disabledAdmin->id,
             'next_follow_up_at' => now()->subHour(),
         ]);
 
