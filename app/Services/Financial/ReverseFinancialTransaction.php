@@ -116,6 +116,7 @@ class ReverseFinancialTransaction
                 'type' => 'reversal',
                 'amount' => $original->amount,
                 'currency' => $original->currency,
+                'base_currency' => $original->base_currency,
                 'exchange_rate' => $original->exchange_rate,
                 'base_amount' => $original->base_amount,
                 'description' => $description,
