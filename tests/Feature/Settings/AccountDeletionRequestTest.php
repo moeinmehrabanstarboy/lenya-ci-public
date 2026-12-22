@@ -5,7 +5,9 @@ namespace Tests\Feature\Settings;
 use App\Models\AccountDeletionRequest;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AccountDeletionRequestTest extends TestCase
@@ -74,6 +76,29 @@ class AccountDeletionRequestTest extends TestCase
             'from_status' => 'pending',
             'to_status' => 'cancelled',
         ]);
+
+        try {
+            DB::table('account_deletion_request_events')
+                ->where('event_key', 'cancelled')
+                ->update(['note' => 'tampered']);
+            $this->fail('Deletion request history must be append-only.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('account_deletion_request_events', [
+                'event_key' => 'cancelled',
+                'note' => null,
+            ]);
+        }
+
+        try {
+            DB::table('account_deletion_request_events')
+                ->where('event_key', 'cancelled')
+                ->delete();
+            $this->fail('Deletion request history must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('account_deletion_request_events', [
+                'event_key' => 'cancelled',
+            ]);
+        }
     }
 
     public function test_platform_admin_can_review_request_without_deleting_or_disabling_the_account(): void

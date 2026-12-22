@@ -20,8 +20,8 @@ This document describes the current implementation boundary. It is an engineerin
 1. The user must confirm the current password through the existing ProfileDeleteRequest.
 2. Physical account deletion is allowed only when the account has no tenant_user, workspace_user, or branch_memberships history and does not own/create a Tenant (tenants.created_by or personal_owner_id).
 3. The eligibility check is repeated while the user row is locked. The delete is serialized against membership changes and protected by database foreign keys.
-4. If any shared Tenant / Workspace / Branch history exists, the request creates a row in account_deletion_requests with status pending; it does not delete records, disable the account, revoke other users' access, or anonymize shared data.
-5. The user may cancel a request while it is still pending. Platform administrators are allowlisted through EnsureGrowthPlatformAdmin and may move a request to in_review, rejected, or approved_for_manual_processing.
+4. If any shared Tenant / Workspace / Branch history exists, the request creates a row in account_deletion_requests with status pending; it does not delete records, disable the account, revoke other users' access, or anonymize shared data. Each request and every status transition is also stored in account_deletion_request_events.
+5. Request history is append-only at the database layer for ordinary application operations; each event records the actor, previous/next status and optional review note. The user may cancel a request while it is still pending. Platform administrators are allowlisted through EnsureGrowthPlatformAdmin and may move a request to in_review, rejected, or approved_for_manual_processing.
 6. approved_for_manual_processing is intentionally a review decision only. It does not automatically delete, anonymize, or disable an account. A separate verified deprovisioning procedure must first resolve active ownership and identify which personal fields can be removed without breaking shared records.
 
 ## Retention and deprovisioning safeguards
