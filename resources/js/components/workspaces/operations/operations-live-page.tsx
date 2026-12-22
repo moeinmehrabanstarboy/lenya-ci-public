@@ -39,6 +39,7 @@ import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
 import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Section =
     | 'parties'
@@ -2680,6 +2681,40 @@ export default function OperationsLivePage({
         afterSuccess?: () => void,
     ) => {
         const inventoryWrite = path.startsWith('/inventory/');
+        const featureKey = [
+            [
+                path.startsWith('/inventory/adjustments'),
+                'operations.inventory.adjustment',
+            ],
+            [
+                path.startsWith('/inventory/transfers'),
+                'operations.inventory.transfer',
+            ],
+            [
+                path.startsWith('/inventory/stocktakes'),
+                'operations.inventory.stocktake',
+            ],
+            [
+                path.startsWith('/purchasing/') && path.endsWith('/receipts'),
+                'operations.purchase.receive',
+            ],
+            [
+                path.startsWith('/purchasing/') && path.endsWith('/returns'),
+                'operations.purchase.return',
+            ],
+            [
+                path.startsWith('/sales/') && path.endsWith('/returns'),
+                'operations.sale.return',
+            ],
+            [
+                path.startsWith('/sales/') && path.endsWith('/post'),
+                'operations.sale.finalize',
+            ],
+            [
+                path.startsWith('/pos/sales/') && path.endsWith('/post'),
+                'operations.pos.finalize',
+            ],
+        ].find(([matches]) => matches)?.[1] as string | undefined;
         const cashRegisterWrite =
             section === 'cash-register' && canManageFinancials;
         const allowed =
@@ -2698,6 +2733,9 @@ export default function OperationsLivePage({
                 setFeedbackType('status');
                 setFeedback('عملیات با موفقیت ثبت شد.');
                 setOperationServerErrors({});
+                if (featureKey) {
+                    recordPlatformFeatureUse('operations', featureKey);
+                }
                 if (section === 'cash-register') setCashServerErrors({});
                 if (clearDrafts) {
                     setValues({});
