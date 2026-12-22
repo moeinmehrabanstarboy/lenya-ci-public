@@ -418,7 +418,8 @@ class VandarSubscriptionBillingService
             return $lockedPayment;
         }, attempts: 1);
 
-        if ($updated->status === 'paid') {
+        if ($updated->status === 'paid'
+            && ! isset($updated->tax_snapshot['vandar_subscription_transition_skipped'])) {
             $subscription = Subscription::withoutGlobalScopes()
                 ->where('tenant_id', $updated->tenant_id)
                 ->first();
