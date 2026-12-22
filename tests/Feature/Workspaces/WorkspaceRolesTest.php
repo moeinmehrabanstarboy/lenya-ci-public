@@ -651,6 +651,7 @@ class WorkspaceRolesTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.roles.copy', [$workspace, $sourceRole->role_key]), [
                 'name' => 'مدیر عملیات نسخه دوم',
+                'permissions' => ['branches.manage'],
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -664,7 +665,8 @@ class WorkspaceRolesTest extends TestCase
         $this->assertNotNull($copiedRole);
         $this->assertNotSame($sourceRole->role_key, $copiedRole->role_key);
         $copiedPermissions = json_decode((string) $copiedRole->permissions, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame($updatedPermissions, $copiedPermissions);
+        $this->assertSame(['branches.manage', 'branches.view'], $copiedPermissions);
+        $this->assertNotSame($updatedPermissions, $copiedPermissions);
 
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
