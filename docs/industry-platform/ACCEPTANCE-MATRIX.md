@@ -452,3 +452,15 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Completed/cancelled records are excluded from overdue/upcoming metrics. A received request is not considered overdue or missing a schedule until it reaches the scheduled workflow stage.
 - The cursor selects only status, top-level scheduled timestamp and `warranty_reference` JSON path. It must not select serial number, equipment identifier, site location, technician name, service summary, customer identity, full details JSON or financial values.
 - Malformed historic timestamps are counted and skipped; the report does not fail. Tests cover past/upcoming/missing schedule, warranty-reference completeness, selected-branch isolation and no serial/location data in the analytics response. Tests are authored but await final exact-head validation.
+
+
+## Auto Service structured part requests and Store read-only handoff
+
+- Auto Service exposes a separate `part_request` record so one approved service order can carry multiple structured part lines without overloading the free-text `parts_summary` field.
+- Each request must reference an existing `service_order` in the same tenant, Workspace and branch. New requests require the parent service order to be in `approved`, `in_service` or `quality_check`. Part references are unique case-insensitively within the parent order; the parent service-order reference cannot be changed after creation.
+- The request stores part reference, requested quantity, unit and required-by stage. Its title is system-generated and customer contact fields are prohibited.
+- Optional `store_sku` resolves only to an active canonical `operations_products` product in the same Workspace. When linked, requested unit must match the canonical product unit. The page displays product identity and book stock for the selected branch only; inventory in another branch is excluded.
+- `store_sku`, linked product data and branch stock are hidden unless `operations.view` is granted. Workflow-only users can still manage other request fields without losing the hidden product relationship.
+- CSV allowlist contains service-order/part references, requested quantity, unit and required-by stage; it excludes Store SKU. Database export projection must not select `details->store_sku`.
+- The request record is not a Store reservation, purchase request, goods issue, stock movement, consumption, labor cost or accounting posting. Store/Inventory and Financial modules remain authoritative for those actions.
+- Feature regression covers parent approval gating, cross-branch parent rejection, duplicate/mixed-case part references, canonical SKU and unit matching, branch-only book stock, hidden SKU/link preservation for a workflow-only role, CSV field minimization and no movement/balance mutation. Tests are authored but remain unexecuted until final consolidated validation.
