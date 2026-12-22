@@ -3365,9 +3365,25 @@ export default function OperationsLivePage({
                             : 'ثبت کالا یا خدمت',
                         'ویژگی‌ها را هرکدام در یک خط و با قالب نام=مقدار وارد کن. قیمت و ارز پیش‌فرضی در کاتالوگ ذخیره نمی‌شود.',
                         <form
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                const data = {
+                            id="operations-catalog-product-form"
+                            noValidate
+                            onSubmit={submitOperationsValidated(
+                                'operations-catalog-product-form',
+                                [
+                                    'catalog.product.barcode',
+                                    'catalog.product.name',
+                                    'catalog.product.description',
+                                    'catalog.product.attributes',
+                                    'catalog.product.type',
+                                    'catalog.product.unit_id',
+                                    'catalog.product.category_id',
+                                    'catalog.product.track_inventory',
+                                    'catalog.product.expected_revision',
+                                ],
+                                editingProductId
+                                    ? '/catalog/products/' + editingProductId
+                                    : '/catalog/products',
+                                () => ({
                                     ...(editingProductId
                                         ? {
                                               expected_revision: Number(
@@ -3389,56 +3405,138 @@ export default function OperationsLivePage({
                                         : null,
                                     track_inventory:
                                         val('track_inventory', '1') === '1',
-                                };
-                                send(
-                                    editingProductId
-                                        ? '/catalog/products/' +
-                                              editingProductId
-                                        : '/catalog/products',
-                                    data,
-                                    editingProductId ? 'patch' : 'post',
-                                    true,
-                                );
-                            }}
+                                }),
+                                editingProductId ? 'patch' : 'post',
+                                true,
+                                () => setEditingProductId(null),
+                            )}
                             className="grid gap-3 md:grid-cols-3"
                         >
+                            {Object.keys(operationServerErrors).length > 0 ? (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive md:col-span-3"
+                                >
+                                    {Object.values(operationServerErrors).join(' · ')}
+                                </p>
+                            ) : null}
                             <Field
+                                id="catalog-product-barcode"
                                 label="بارکد"
                                 value={val('barcode')}
-                                onChange={(v) => set('barcode', v)}
+                                onChange={(value) => {
+                                    set('barcode', value);
+                                    clearOperationFieldError(
+                                        'catalog.product.barcode',
+                                        'barcode',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'catalog.product.barcode',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'catalog.product.barcode',
+                                    'barcode',
+                                )}
                             />
                             <Field
+                                id="catalog-product-name"
                                 label="نام"
                                 value={val('name')}
-                                onChange={(v) => set('name', v)}
+                                onChange={(value) => {
+                                    set('name', value);
+                                    clearOperationFieldError(
+                                        'catalog.product.name',
+                                        'name',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'catalog.product.name',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'catalog.product.name',
+                                    'name',
+                                )}
                                 required
                             />
                             <SelectField
+                                id="catalog-product-type"
                                 label="نوع قلم"
                                 value={val('type', 'product')}
-                                onChange={(v) => {
-                                    set('type', v);
-                                    if (v === 'service')
+                                onChange={(value) => {
+                                    set('type', value);
+                                    if (value === 'service')
                                         set('track_inventory', '0');
+                                    clearOperationFieldError(
+                                        'catalog.product.type',
+                                        'type',
+                                    );
+                                    clearOperationFieldError(
+                                        'catalog.product.track_inventory',
+                                        'track_inventory',
+                                    );
                                 }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'catalog.product.type',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'catalog.product.type',
+                                    'type',
+                                )}
                                 options={[
                                     { value: 'product', label: 'کالا' },
                                     { value: 'service', label: 'خدمت' },
                                 ]}
                             />
                             <SelectField
+                                id="catalog-product-unit"
                                 label="واحد پایه موجودی"
                                 value={val('unit_id')}
-                                onChange={(v) => set('unit_id', v)}
-                                options={unitSelectOptions(
-                                    availableUnitOptions,
+                                onChange={(value) => {
+                                    set('unit_id', value);
+                                    clearOperationFieldError(
+                                        'catalog.product.unit_id',
+                                        'unit_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'catalog.product.unit_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'catalog.product.unit_id',
+                                    'unit_id',
                                 )}
+                                options={unitSelectOptions(availableUnitOptions)}
                                 required
                             />
                             <SelectField
+                                id="catalog-product-category"
                                 label="دسته‌بندی"
                                 value={val('category_id')}
-                                onChange={(v) => set('category_id', v)}
+                                onChange={(value) => {
+                                    set('category_id', value);
+                                    clearOperationFieldError(
+                                        'catalog.product.category_id',
+                                        'category_id',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'catalog.product.category_id',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'catalog.product.category_id',
+                                    'category_id',
+                                )}
                                 options={optionRows(
                                     categories.filter(
                                         (category) =>
@@ -3449,9 +3547,25 @@ export default function OperationsLivePage({
                                 )}
                             />
                             <SelectField
+                                id="catalog-product-track-inventory"
                                 label="کنترل موجودی"
                                 value={val('track_inventory', '1')}
-                                onChange={(v) => set('track_inventory', v)}
+                                onChange={(value) => {
+                                    set('track_inventory', value);
+                                    clearOperationFieldError(
+                                        'catalog.product.track_inventory',
+                                        'track_inventory',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    operationsValidation.validateField(
+                                        'catalog.product.track_inventory',
+                                    )
+                                }
+                                error={operationFieldError(
+                                    'catalog.product.track_inventory',
+                                    'track_inventory',
+                                )}
                                 options={[
                                     { value: '1', label: 'دارد' },
                                     { value: '0', label: 'ندارد' },
@@ -3460,32 +3574,96 @@ export default function OperationsLivePage({
                             <label className="grid gap-1 text-sm md:col-span-2">
                                 <span>توضیحات</span>
                                 <textarea
+                                    id="catalog-product-description"
                                     value={val('description')}
-                                    onChange={(event) =>
-                                        set('description', event.target.value)
+                                    onChange={(event) => {
+                                        set('description', event.target.value);
+                                        clearOperationFieldError(
+                                            'catalog.product.description',
+                                            'description',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.product.description',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        operationFieldError(
+                                            'catalog.product.description',
+                                            'description',
+                                        ),
+                                    )}
+                                    aria-describedby={
+                                        operationFieldError(
+                                            'catalog.product.description',
+                                            'description',
+                                        )
+                                            ? 'catalog-product-description-error'
+                                            : undefined
                                     }
                                     rows={2}
                                     maxLength={5000}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
+                                <InputError
+                                    id="catalog-product-description-error"
+                                    role="alert"
+                                    message={operationFieldError(
+                                        'catalog.product.description',
+                                        'description',
+                                    )}
+                                />
                             </label>
                             <label className="grid gap-1 text-sm md:col-span-3">
                                 <span>ویژگی‌ها (هر خط: نام=مقدار)</span>
                                 <textarea
+                                    id="catalog-product-attributes"
                                     value={val('attributes_text')}
-                                    onChange={(event) =>
-                                        set(
-                                            'attributes_text',
-                                            event.target.value,
+                                    onChange={(event) => {
+                                        set('attributes_text', event.target.value);
+                                        clearOperationFieldError(
+                                            'catalog.product.attributes',
+                                            'attributes',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        operationsValidation.validateField(
+                                            'catalog.product.attributes',
                                         )
+                                    }
+                                    aria-invalid={Boolean(
+                                        operationFieldError(
+                                            'catalog.product.attributes',
+                                            'attributes',
+                                        ),
+                                    )}
+                                    aria-describedby={
+                                        operationFieldError(
+                                            'catalog.product.attributes',
+                                            'attributes',
+                                        )
+                                            ? 'catalog-product-attributes-error'
+                                            : undefined
                                     }
                                     rows={3}
                                     placeholder={'رنگ=مشکی\nاندازه=متوسط'}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
+                                <InputError
+                                    id="catalog-product-attributes-error"
+                                    role="alert"
+                                    message={operationFieldError(
+                                        'catalog.product.attributes',
+                                        'attributes',
+                                    )}
+                                />
                             </label>
                             <div className="flex flex-wrap gap-2 md:col-span-3">
-                                <Button disabled={!canManage || processing}>
+                                <Button
+                                    type="submit"
+                                    disabled={!canManage || processing}
+                                >
                                     {editingProductId
                                         ? 'ذخیره تغییرات'
                                         : 'ثبت کالا / خدمت'}
@@ -3497,6 +3675,8 @@ export default function OperationsLivePage({
                                         onClick={() => {
                                             setEditingProductId(null);
                                             setValues({});
+                                            operationsValidation.clearErrors();
+                                            setOperationServerErrors({});
                                         }}
                                     >
                                         انصراف از ویرایش
