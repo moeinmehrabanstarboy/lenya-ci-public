@@ -238,6 +238,65 @@ class GrowthMediaLibraryTest extends TestCase
         $this->assertDatabaseCount('growth_media_assets', 0);
     }
 
+    public function test_growth_media_prune_dry_run_counts_only_unreferenced_private_assets_without_mutating_data(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        Storage::disk('local')->put('growth/media/dry-run-eligible.png', 'eligible');
+        Storage::disk('local')->put('growth/media/dry-run-published.png', 'published');
+
+        $eligible = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/dry-run-eligible.png',
+            'original_name' => 'dry-run-eligible.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 8,
+            'sha256' => hash('sha256', 'eligible'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+        $published = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/dry-run-published.png',
+            'original_name' => 'dry-run-published.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 9,
+            'sha256' => hash('sha256', 'published'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-dry-run-retention',
+            'name' => 'Media dry run',
+            'name_fa' => 'پیش‌نمایش نگهداری رسانه',
+            'status' => 'active',
+        ]);
+        GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-dry-run-retention',
+            'title' => 'صفحه منتشرشده',
+            'sections' => [['media_asset_id' => $published->id]],
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->artisan('growth:media-prune --dry-run --limit=100')
+            ->expectsOutput('Dry run: 1 of 2 selected expired Growth media asset(s) are eligible for pruning; no files or records were deleted.')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($eligible->path);
+        Storage::disk('local')->assertExists($published->path);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $eligible->id]);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $published->id]);
+        $this->assertDatabaseMissing('growth_audit_logs', [
+            'action' => 'media.asset_pruned',
+            'subject_id' => $eligible->id,
+        ]);
+    }
+
     public function test_expired_private_media_is_pruned_and_audited_by_the_scheduled_command(): void
     {
         Storage::fake('local');
