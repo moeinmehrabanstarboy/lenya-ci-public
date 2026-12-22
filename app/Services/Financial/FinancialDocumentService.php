@@ -2627,6 +2627,32 @@ class FinancialDocumentService
      * ledger snapshot. A discrepancy is never silently accepted: it must carry
      * a retained explanation and the resulting snapshot is immutable.
      */
+    /**
+     * Closed reconciliation snapshots are immutable evidence. Imported rows
+     * inside a closed period must not be matched, ignored, restored or allocated
+     * afterwards, otherwise the snapshot would no longer describe the source data.
+     */
+    private function assertBankTransactionPeriodOpen(
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        string $transactionDate,
+    ): void {
+        $closedPeriod = DB::table('financial_bank_reconciliation_runs')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('financial_account_id', $accountId)
+            ->whereDate('period_start', '<=', $transactionDate)
+            ->whereDate('period_end', '>=', $transactionDate)
+            ->exists();
+
+        if ($closedPeriod) {
+            throw ValidationException::withMessages([
+                'transaction' => 'این تراکنش در یک دوره تطبیق بسته‌شده قرار دارد و دیگر قابل تغییر نیست؛ اصلاح باید در یک دوره باز و با سند جدید انجام شود.',
+            ]);
+        }
+    }
+
     public function createBankReconciliationRun(
         int $workspaceId,
         User $actor,
@@ -3536,6 +3562,12 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($transaction, 404);
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $transaction->financial_account_id,
+                (string) $transaction->transaction_date,
+            );
 
             if ($transaction->status !== 'unmatched'
                 || $transaction->matched_ledger_entry_id !== null) {
@@ -3606,6 +3638,12 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($transaction, 404);
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $transaction->financial_account_id,
+                (string) $transaction->transaction_date,
+            );
 
             if ($transaction->status !== 'ignored'
                 || $transaction->matched_ledger_entry_id !== null) {
@@ -3665,6 +3703,12 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $bank->financial_account_id,
+                (string) $bank->transaction_date,
+            );
 
             if ($bank->status !== 'unmatched' || $bank->matched_ledger_entry_id !== null) {
                 throw ValidationException::withMessages(['transaction' => 'این تراکنش بانکی قبلاً تطبیق داده شده است.']);
@@ -3882,6 +3926,12 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $bank->financial_account_id,
+                (string) $bank->transaction_date,
+            );
 
             if ($bank->status !== 'unmatched' || $bank->matched_ledger_entry_id !== null) {
                 throw ValidationException::withMessages([
