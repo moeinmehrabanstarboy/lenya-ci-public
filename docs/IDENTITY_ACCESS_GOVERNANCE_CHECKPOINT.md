@@ -309,3 +309,48 @@ Continue reviewing remaining direct-service boundaries for missing account, memb
 
 Continue source review of remaining direct-service boundaries, prioritizing specialized Workspace operations that are not already guarded by WorkspaceAuthorization or a locked service-specific actor context. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+---
+
+## Branch and vertical report identity gates — 2026-12-21
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this checkpoint update: 5ce6e0f678ae3cd594a6bad2941e42cef9ec6451.
+- Latest observed development: 4bf2bc331bd202110277840f0331ca1c296bab64.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 170 commits ahead / 62 behind development, merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- BuildOrganizationBranchReport now requires both a persisted enabled account and an active Tenant membership before considering Workspace and Branch report permissions. An inactive historical tenant_user row no longer satisfies its Tenant gate.
+- BuildVerticalOperationalReport now independently checks the persisted users.disabled_at state and active tenant_user membership before resolving Workspace membership, vertical permissions, Branch roles or report data.
+- Existing role and data-scope behavior remains intact: Workspace report permissions, organization-manager role and branch-specific memberships are still resolved separately, and plan read-only status does not remove authorized read visibility.
+- Added BranchReportAccessTest::test_branch_report_rejects_disabled_account_and_inactive_tenant_membership.
+- Added OperationalReportsTest::test_vertical_report_service_rejects_disabled_actor_and_inactive_tenant_membership.
+- Updated the route-permission matrix with the direct-service identity requirement for organization and vertical reports.
+
+### Files changed in this slice
+
+- app/Services/Workspaces/BuildOrganizationBranchReport.php
+- app/Services/Workspaces/BuildVerticalOperationalReport.php
+- tests/Feature/Workspaces/BranchReportAccessTest.php
+- tests/Feature/VerticalReports/OperationalReportsTest.php
+- docs/security/identity-route-permission-matrix.md
+- This checkpoint.
+
+### Validation status
+
+- The two report identity regression tests were added and source-reviewed only; they have not been run.
+- No PHPUnit, SQLite/MySQL concurrency, formatter, static analysis, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Source inspection of the remaining Workspace specialization services found that UpdateWorkspaceBrand, UploadWorkspaceBrandLogo, CreateBranch, UpdateBranch, DeleteBranch, UpdateBusinessWorkspace and UpdateOrganization delegate to WorkspaceAuthorization inside their transactions; organization summary and ownership-transfer summary reads also delegate to WorkspaceAuthorization. The resource-code generator is a transaction utility without a user actor parameter.
+
+### Remaining work
+
+1. Continue review of non-Workspace direct-service report/read paths and any specialized services that accept a User but do not use WorkspaceAuthorization.
+2. Reconcile registered Laravel routes using php artisan route:list at the final local validation stage.
+3. Run targeted identity/report/branch tests, full PHPUnit, SQLite/MySQL concurrency, formatter/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks only at the consolidated final stage; record exact results and fix confirmed regressions.
+
+### Next exact action
+
+Continue reviewing remaining direct-service read and write boundaries outside the Workspace service directory, focusing on User-accepting report, dashboard and integration services. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
