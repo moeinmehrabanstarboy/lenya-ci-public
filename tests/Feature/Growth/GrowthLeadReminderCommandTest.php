@@ -60,6 +60,13 @@ class GrowthLeadReminderCommandTest extends TestCase
 
         $this->assertDatabaseCount('notifications', 1);
         $this->assertDatabaseCount('growth_lead_reminder_deliveries', 1);
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $disabledAdmin->id,
+        ]);
+        $this->assertDatabaseMissing('growth_lead_reminder_deliveries', [
+            'recipient_user_id' => $disabledAdmin->id,
+        ]);
 
         $notification = DB::table('notifications')
             ->where('notifiable_type', User::class)
