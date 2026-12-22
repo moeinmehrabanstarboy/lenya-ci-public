@@ -1390,6 +1390,12 @@ export default function OperationsLivePage({
                 values.stocktake_warehouse_id ?? '',
             'inventory.stocktake.reason': values.stocktake_reason ?? '',
             'inventory.stocktake.items': stocktakeLines,
+            'order.party_id': values.party_id ?? '',
+            'order.warehouse_id': values.warehouse_id ?? '',
+            'order.currency': (
+                values.currency ?? props.workspace.currency
+            ).toUpperCase(),
+            'order.items': lineItems,
             ...Object.fromEntries(
                 stocktakeLines.flatMap((line, index) => [
                     [
@@ -1403,8 +1409,24 @@ export default function OperationsLivePage({
                     [`inventory.stocktake.items.${index}.note`, line.note],
                 ]),
             ),
+            ...Object.fromEntries(
+                lineItems.flatMap((line, index) => {
+                    const prefix = 'order.items.' + index + '.';
+                    return [
+                        [prefix + 'product_id', line.product_id],
+                        [prefix + 'unit_id', line.unit_id ?? ''],
+                        [prefix + 'quantity', line.quantity ?? ''],
+                        [prefix + 'unit_price', line.unit_price ?? ''],
+                        [prefix + 'weight_method', line.weight_method ?? ''],
+                        [prefix + 'weight_unit', line.weight_unit ?? ''],
+                        [prefix + 'gross_weight', line.gross_weight ?? ''],
+                        [prefix + 'tare_weight', line.tare_weight ?? ''],
+                        [prefix + 'net_weight', line.net_weight ?? ''],
+                    ];
+                }),
+            ),
         }),
-        [values, defaultPartyType, stocktakeLines],
+        [values, defaultPartyType, stocktakeLines, lineItems, props.workspace.currency],
     );
 
     const operationsValidationSchema = useMemo(() => {
@@ -1731,6 +1753,94 @@ export default function OperationsLivePage({
             };
         });
 
+        schema['order.party_id'] = {
+            label: 'طرف تجاری',
+            type: 'number',
+            integer: true,
+            min: 1,
+        };
+        schema['order.warehouse_id'] = {
+            label: 'انبار سند',
+            type: 'number',
+            integer: true,
+            required: true,
+            min: 1,
+        };
+        schema['order.currency'] = {
+            label: 'واحد پول',
+            required: true,
+            minLength: 3,
+            maxLength: 3,
+        };
+        schema['order.items'] = {
+            label: 'اقلام سند',
+            required: true,
+            minItems: 1,
+            maxItems: 100,
+        };
+
+        lineItems.forEach((line, index) => {
+            const prefix = 'order.items.' + index + '.';
+            schema[prefix + 'product_id'] = {
+                label: 'کالای سند',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[prefix + 'unit_id'] = {
+                label: 'واحد ورود سند',
+                type: 'number',
+                integer: true,
+                min: 1,
+            };
+            schema[prefix + 'quantity'] = {
+                label: 'تعداد یا مقدار',
+                type: 'number',
+                required: !line.weight_method,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[prefix + 'unit_price'] = {
+                label: 'قیمت واحد',
+                type: 'number',
+                required: true,
+                min: 0,
+                decimalPlaces: 4,
+            };
+            schema[prefix + 'weight_method'] = {
+                label: 'روش ثبت وزن',
+                maxLength: 12,
+            };
+            schema[prefix + 'weight_unit'] = {
+                label: 'واحد وزن',
+                required: Boolean(line.weight_method),
+                minLength: 1,
+                maxLength: 12,
+            };
+            schema[prefix + 'gross_weight'] = {
+                label: 'وزن ناخالص',
+                type: 'number',
+                required: line.weight_method === 'gross_tare',
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[prefix + 'tare_weight'] = {
+                label: 'وزن ظرف یا بسته',
+                type: 'number',
+                required: line.weight_method === 'gross_tare',
+                min: 0,
+                decimalPlaces: 4,
+            };
+            schema[prefix + 'net_weight'] = {
+                label: 'وزن خالص',
+                type: 'number',
+                required: line.weight_method === 'net',
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+        });
+
         return schema;
     }, [
         editingProductId,
@@ -1738,6 +1848,7 @@ export default function OperationsLivePage({
         values.opening_unit_cost,
         canManage,
         stocktakeLines.length,
+        lineItems,
     ]);
 
     const operationsValidation = useSmartFormValidation(
@@ -5597,7 +5708,29 @@ export default function OperationsLivePage({
                         purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش',
                         'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.',
                         <form
-                            onSubmit={submit(createPath, () => ({
+                            id="operations-order-draft-form"
+                            noValidate
+                            onSubmit={submitOperationsValidated(
+                                'operations-order-draft-form',
+                                [
+                                    'order.party_id',
+                                    'order.warehouse_id',
+                                    'order.currency',
+                                    'order.items',
+                                    ...lineItems.flatMap((_, index) => [
+                                        'order.items.' + index + '.product_id',
+                                        'order.items.' + index + '.unit_id',
+                                        'order.items.' + index + '.quantity',
+                                        'order.items.' + index + '.unit_price',
+                                        'order.items.' + index + '.weight_method',
+                                        'order.items.' + index + '.weight_unit',
+                                        'order.items.' + index + '.gross_weight',
+                                        'order.items.' + index + '.tare_weight',
+                                        'order.items.' + index + '.net_weight',
+                                    ]),
+                                ],
+                                createPath,
+                                () => ({
                                 party_id: val('party_id')
                                     ? Number(val('party_id'))
                                     : null,
@@ -5643,7 +5776,10 @@ export default function OperationsLivePage({
                                           }
                                         : {}),
                                 })),
-                            }))}
+                            }),
+                                'post',
+                                true,
+                            )}
                             className="space-y-4"
                         >
                             <div className="grid gap-3 md:grid-cols-3">
