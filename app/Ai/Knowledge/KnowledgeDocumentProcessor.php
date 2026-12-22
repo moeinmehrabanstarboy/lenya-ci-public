@@ -221,7 +221,7 @@ final class KnowledgeDocumentProcessor
                 return;
             }
 
-            if (! $lockedWorkspace || ! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+            if (! $lockedWorkspace || $lockedWorkspace->isArchived()) {
                 $lockedSource->forceFill([
                     'status' => 'failed',
                     'processing_started_at' => null,
