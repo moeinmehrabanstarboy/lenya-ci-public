@@ -5,7 +5,7 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`
+- Latest implementation commit before this checkpoint update: `4ccc3d34964db8e4c68c408da3da999476190508`
 - Current observed `development` HEAD: `aaff93a0211c7f8b194315702d70cfc986d43121`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
 - Git comparison against current `development`: ahead 174 / behind 326; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 42% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
+| Financial platform | 43% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period import guards, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, and FX-complete ledger export implemented; cheque lifecycle regression, legacy foreign-ledger conversion, translation and broader reconciliation remain |
 | Commercial operations | 24% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, and minimum gross margin using same-currency weighted-average cost snapshots with posting-time revalidation implemented; returns lifecycle, complete price-list/margin audit and concurrency tests remain |
-| External integrations | 26% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, source-referenced order draft imports, operational export adapters (including base-currency ledger FX snapshots), and hospitality/marketplace provider contracts documented; no live OTA/Channel Manager or marketplace provider is connected, grouped multi-line order import and provider-backed verification remain |
+| External integrations | 28% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, source-referenced order draft imports, operational export adapters (including base-currency ledger FX snapshots), and hospitality/marketplace provider contracts documented; no live OTA/Channel Manager or marketplace provider is connected, grouped multi-line order import and provider-backed verification remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
@@ -580,7 +580,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Final SMS tests must cover permanent 4xx/configuration/unknown driver (no retry), transient timeout/408/425/429/5xx (retry), repeated idempotency key, exhausted four attempts, stale worker fencing and delivery report reconciliation.
 - Final archive tests must cover direct service writes with a stale model after archive, archived quota counting, explicit owner restore, non-owner denial and invitation/ownership-transfer behavior.
 - Final migration tests must prove rollback is refused after ledger FX/cash shift snapshots exist, and remains possible on a clean empty schema.
-- Current feature HEAD before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
+- Current feature HEAD before this checkpoint update: `4ccc3d34964db8e4c68c408da3da999476190508`.
 - Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 174 ahead / 326 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed. No merge, rebase, cherry-pick or PR was made.
 - Next implementation: continue auditing provider-neutral Webhook delivery classification and financial/branch authorization paths; then complete remaining platform archival/read-only behavior. Do not begin the consolidated test phase until the four domains' remaining implementations are complete.
@@ -620,7 +620,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### Validation
 
 - Source review only. No automated tests or queue runtime executed. Add final cases to assert the audit event name/metadata for scheduled 408/429/5xx/network retries, permanent 4xx/validation failures, and retryable errors at the final configured attempt.
-- Current feature HEAD before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
+- Current feature HEAD before this checkpoint update: `4ccc3d34964db8e4c68c408da3da999476190508`.
 - Current observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 179 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR was performed.
 
@@ -642,6 +642,28 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Source review only. No HTTP, race, queue or storage-quota tests were executed. Add regression coverage for archiving between context resolution and transaction lock, verifying no new `data_exports` row/Job is created, and confirming prior export records/files remain intact.
 - Latest feature HEAD before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
 - Current observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 179 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Feature comparison: 182 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
 - Next: continue archive/write race review across remaining integration and platform operations, then finalize the remaining implementation before the consolidated test stage.
+
+
+
+## AP/AR export historical outstanding base-currency values — 2026-12-22
+
+- `FinancialPayablesExportAdapter` and `FinancialReceivablesExportAdapter` now export Workspace base currency and outstanding balance in that base currency, in addition to document currency, total, settled amount, local remaining amount, document base total, historical rate and branch.
+- Each adapter loads the Workspace's organization currency/precision/rounding policy using a tenant+workspace scoped join. For same-currency documents, remaining amount is 1:1 in base currency. For foreign documents, the export uses the document's own exchange-rate snapshot; where only a historical base-total exists it proportionally carries the remaining local amount against that snapshot. No current FX rate is used.
+- Foreign documents without either an immutable positive exchange-rate snapshot or a base-total snapshot export an empty base-remaining value rather than a fabricated amount. All output continues to use finance.view permission and branch filtering passed from `DataExportService`.
+- Both adapters are container-constructed through `ExportAdapterRegistry`; `CurrencyPolicy` is constructor-injected by Laravel.
+
+### Files and commits
+
+- Updated `app/Services/DataExchange/FinancialPayablesExportAdapter.php` — `15a9b74142196d300efe954ea40452ed99d060ec`.
+- Updated `app/Services/DataExchange/FinancialReceivablesExportAdapter.php` — `4ccc3d34964db8e4c68c408da3da999476190508`.
+
+### Validation
+
+- Source review only. No CSV/XLSX runtime export or decimal/currency tests were run. Add final tests for same-currency legacy documents, historical foreign rates, partial settlement, reversed settlement reducing settled amount, missing historical FX, currency-specific precision, organization rounding mode, and branch/Tenant/Workspace isolation.
+- Latest feature HEAD before this checkpoint update: `4ccc3d34964db8e4c68c408da3da999476190508`.
+- Current observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 182 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no merge, rebase, cherry-pick or PR was made.
+- Next: continue checking commercial branch authorization and Workspace archive/read-only enforcement in remaining mutation services; then complete remaining platform/integration work before the consolidated test stage.
 
