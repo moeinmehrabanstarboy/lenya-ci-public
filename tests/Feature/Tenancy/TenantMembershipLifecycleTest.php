@@ -110,6 +110,45 @@ final class TenantMembershipLifecycleTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_tenant_owner_cannot_suspend_the_last_eligible_owner_of_a_workspace(): void
+    {
+        [$owner, $tenant, $workspaceId, $member] = $this->scenario();
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'manager']);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $member->getKey())
+            ->update(['role' => 'owner']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
+            $this->fail('A Tenant owner must transfer the last Workspace ownership before suspending that member.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('member', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+    }
+
     public function test_tenant_owner_cannot_suspend_themselves_or_another_tenant_owner(): void
     {
         [$owner, $tenant, , $member] = $this->scenario();

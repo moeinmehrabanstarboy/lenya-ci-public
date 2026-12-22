@@ -167,6 +167,39 @@ final class ManageTenantMembers
                 return false;
             }
 
+            if ($status === 'inactive') {
+                $ownedWorkspaceIds = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $lockedMember->getKey())
+                    ->where('role', 'owner')
+                    ->where('status', 'active')
+                    ->orderBy('workspace_id')
+                    ->pluck('workspace_id');
+
+                foreach ($ownedWorkspaceIds as $workspaceId) {
+                    $hasAnotherEligibleOwner = DB::table('workspace_user as workspace_owners')
+                        ->join('tenant_user as tenant_memberships', function ($join): void {
+                            $join->on('tenant_memberships.tenant_id', '=', 'workspace_owners.tenant_id')
+                                ->on('tenant_memberships.user_id', '=', 'workspace_owners.user_id');
+                        })
+                        ->join('users', 'users.id', '=', 'workspace_owners.user_id')
+                        ->where('workspace_owners.tenant_id', $tenant->getKey())
+                        ->where('workspace_owners.workspace_id', $workspaceId)
+                        ->where('workspace_owners.role', 'owner')
+                        ->where('workspace_owners.status', 'active')
+                        ->where('tenant_memberships.status', 'active')
+                        ->whereNull('users.disabled_at')
+                        ->where('workspace_owners.user_id', '<>', $lockedMember->getKey())
+                        ->exists();
+
+                    if (! $hasAnotherEligibleOwner) {
+                        throw ValidationException::withMessages([
+                            'member' => 'این کاربر آخرین مالک فعال یک فضای کاری است؛ ابتدا مالکیت را به عضو فعال دیگری منتقل کنید.',
+                        ]);
+                    }
+                }
+            }
+
             DB::table('tenant_user')
                 ->where('id', $targetMembership->id)
                 ->where('tenant_id', $tenant->getKey())
