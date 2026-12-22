@@ -11,7 +11,7 @@ final class PurchaseOrderDraftImportAdapter extends OrderDraftImportAdapter
 
     public function label(): string
     {
-        return 'پیش‌نویس سفارش‌های خرید (هر ردیف یک سفارش تک‌قلمی)';
+        return 'پیش‌نویس سفارش‌های خرید (ردیف‌های دارای شناسه مبدأ مشترک یک سفارش چندقلمی می‌سازند)';
     }
 
     protected function kind(): string
