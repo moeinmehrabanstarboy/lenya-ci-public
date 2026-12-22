@@ -5693,6 +5693,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'name' => 'سیب درجه یک',
             'status' => 'active',
             'unit' => 'kg',
+            'trackingMode' => 'lot',
             'branchOnHand' => '12.5000',
         ], $ownerRow['linkedProduct']);
         $this->assertSame([
