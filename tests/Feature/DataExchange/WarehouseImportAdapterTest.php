@@ -4,6 +4,7 @@ namespace Tests\Feature\DataExchange;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\WarehouseImportAdapter;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -38,7 +39,8 @@ final class WarehouseImportAdapterTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('Warehouse import adapter');
         $workspaceId = (int) $workspace->getKey();
-        $adapter = new WarehouseImportAdapter();
+        $adapter = app(ImportAdapterRegistry::class)->get('warehouses');
+        $this->assertInstanceOf(WarehouseImportAdapter::class, $adapter);
         $operations = app(SharedOperationsService::class);
         $row = [
             'name' => 'Main warehouse',
