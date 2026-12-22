@@ -57,6 +57,20 @@ class VandarRefundService
         }, attempts: 1);
 
         $paymentNumber = (string) $lockedPayment->tax_snapshot['vandar_refund_payment_number'];
+        $notifyBaseUrl = rtrim((string) config('app.url'), '/');
+        $notifyPath = route('payments.vandar.refund.notify', [], false);
+        $notifyUrl = $notifyBaseUrl.$notifyPath;
+        $notifyParts = parse_url($notifyUrl);
+
+        if ($notifyBaseUrl === ''
+            || ! is_array($notifyParts)
+            || ! in_array($notifyParts['scheme'] ?? null, ['http', 'https'], true)
+            || ! is_string($notifyParts['host'] ?? null)
+            || (app()->environment('production') && ($notifyParts['scheme'] ?? null) !== 'https')) {
+            throw ValidationException::withMessages([
+                'payment' => 'نشانی امن و عمومی اعلان بازپرداخت وندار در APP_URL پیکربندی نشده است.',
+            ]);
+        }
 
         try {
             $response = Http::acceptJson()
@@ -68,7 +82,7 @@ class VandarRefundService
                     [
                         'payment_number' => $paymentNumber,
                         'description' => 'Lenya subscription payment refund '.$lockedPayment->getKey(),
-                        'notify_url' => route('payments.vandar.refund.notify'),
+                        'notify_url' => $notifyUrl,
                     ],
                 );
         } catch (ConnectionException $exception) {
