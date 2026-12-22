@@ -170,6 +170,9 @@ final class WorkspaceIndustryWorkflowService
                     })
                     ->where('delivery_lines.tenant_id', $tenant->getKey())
                     ->where('delivery_lines.workspace_id', $lockedWorkspace->getKey())
+                    ->where('delivery_lines.branch_id', $lockedBranch->getKey())
+                    ->where('delivery_stops.branch_id', $lockedBranch->getKey())
+                    ->whereColumn('delivery_stops.linked_sales_order_id', 'delivery_lines.sales_order_id')
                     ->where('delivery_stops.domain_key', 'distribution')
                     ->where('delivery_stops.record_type', 'delivery_stop')
                     ->whereNotIn('delivery_stops.status', ['failed', 'cancelled'])
@@ -208,7 +211,9 @@ final class WorkspaceIndustryWorkflowService
                     ->leftJoin('industry_delivery_stop_lines as current_delivery_lines', function ($join): void {
                         $join->on('current_delivery_lines.tenant_id', '=', 'stops.tenant_id')
                             ->on('current_delivery_lines.workspace_id', '=', 'stops.workspace_id')
+                            ->on('current_delivery_lines.branch_id', '=', 'stops.branch_id')
                             ->on('current_delivery_lines.delivery_stop_id', '=', 'stops.id')
+                            ->on('current_delivery_lines.sales_order_id', '=', 'stops.linked_sales_order_id')
                             ->on('current_delivery_lines.sales_order_item_id', '=', 'order_lines.id');
                     })
                     ->where('stops.tenant_id', $tenant->getKey())
@@ -638,7 +643,10 @@ final class WorkspaceIndustryWorkflowService
                 })
                 ->where('delivery_lines.tenant_id', $tenant->getKey())
                 ->where('delivery_lines.workspace_id', $lockedWorkspace->getKey())
+                ->where('delivery_lines.branch_id', $lockedBranch->getKey())
+                ->where('delivery_stops.branch_id', $lockedBranch->getKey())
                 ->where('delivery_lines.sales_order_id', $order->id)
+                ->whereColumn('delivery_stops.linked_sales_order_id', 'delivery_lines.sales_order_id')
                 ->where('delivery_lines.delivery_stop_id', '<>', $lockedItem->getKey())
                 ->where('delivery_stops.domain_key', 'distribution')
                 ->where('delivery_stops.record_type', 'delivery_stop')
@@ -1475,6 +1483,7 @@ final class WorkspaceIndustryWorkflowService
                 $savedDeliveryLines = DB::table('industry_delivery_stop_lines')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
                     ->where('delivery_stop_id', $lockedItem->getKey())
                     ->get(['quantity_delivered']);
 
@@ -2798,6 +2807,8 @@ final class WorkspaceIndustryWorkflowService
             ->where('delivery_lines.workspace_id', $workspace->getKey())
             ->where('delivery_lines.sales_order_id', $item->linked_sales_order_id)
             ->where('delivery_lines.branch_id', $branch->getKey())
+            ->where('delivery_stops.branch_id', $branch->getKey())
+            ->whereColumn('delivery_stops.linked_sales_order_id', 'delivery_lines.sales_order_id')
             ->where('delivery_stops.domain_key', 'distribution')
             ->where('delivery_stops.record_type', 'delivery_stop')
             ->whereNotIn('delivery_stops.status', ['failed', 'cancelled'])
@@ -2829,6 +2840,12 @@ final class WorkspaceIndustryWorkflowService
             $returned = Decimal::add((string) $orderLine->returned_quantity, '0');
             $resolved = Decimal::add($delivered, $returned);
             $ordered = (string) $orderLine->quantity;
+
+            if (Decimal::compare($delivered, $ordered) > 0) {
+                throw ValidationException::withMessages([
+                    'status' => 'مجموع تحویل ثبت‌شده برای یکی از اقلام از مقدار سفارش بیشتر است؛ ابتدا مغایرت سوابق تحویل را رفع کنید.',
+                ]);
+            }
 
             // A stop's partial status reflects the quantity recorded at this
             // stop, not deliveries made at other stops for the same order.
