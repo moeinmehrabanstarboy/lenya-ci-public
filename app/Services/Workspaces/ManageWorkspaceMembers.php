@@ -41,11 +41,15 @@ class ManageWorkspaceMembers
                 ->lockForUpdate()
                 ->first();
 
-            if (! $member
-                || ! $this->accountIsEnabled($member)
-                || ! $this->hasActiveTenantMembership($tenant, $member)) {
+            if (! $member) {
                 throw ValidationException::withMessages([
-                    'email' => 'کاربر باید حساب اصلی و عضویت فعال در Tenant داشته باشد.',
+                    'email' => 'این کاربر عضو فضای حساب فعال نیست.',
+                ]);
+            }
+
+            if ($member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'email' => 'حساب غیرفعال را نمی‌توان به فضای کاری اضافه یا دوباره فعال کرد.',
                 ]);
             }
 
@@ -152,6 +156,28 @@ class ManageWorkspaceMembers
 
             abort_unless($membership && $actorMembership, 404);
 
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembership) {
+                abort(404);
+            }
+
+            if ($status === 'active' && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'status' => 'ابتدا مالک حساب باید عضویت Tenant کاربر را دوباره فعال کند.',
+                ]);
+            }
+
+            if ($status === 'active' && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'حساب اصلی کاربر غیرفعال است و عضویت فضای کاری قابل فعال‌سازی نیست.',
+                ]);
+            }
+
             if (
                 ($membership->role === 'admin' || $role === 'admin')
                 && $actorMembership->role !== 'owner'
@@ -182,26 +208,22 @@ class ManageWorkspaceMembers
             $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
 
+            if ($grantsAdditionalPermissions && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'role' => 'تا زمان فعال‌بودن حساب اصلی، افزایش مجوزهای عضو غیرفعال مجاز نیست.',
+                ]);
+            }
+
+            if ($grantsAdditionalPermissions && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'role' => 'برای افزایش مجوزها، عضویت فعال در Tenant لازم است.',
+                ]);
+            }
+
             // Downgrades and deactivations stay available in read-only workspaces.
             // Activations or permission grants require an eligible writable workspace.
             $requiresWriteEntitlement = $grantsAdditionalPermissions
                 || ($status === 'active' && $membership->status !== 'active');
-
-            if ($status === 'active'
-                && (! $this->accountIsEnabled($member)
-                    || ! $this->hasActiveTenantMembership($tenant, $member))) {
-                throw ValidationException::withMessages([
-                    'status' => 'برای فعال‌سازی عضو، حساب اصلی و عضویت فعال Tenant لازم است.',
-                ]);
-            }
-
-            if ($grantsAdditionalPermissions
-                && (! $this->accountIsEnabled($member)
-                    || ! $this->hasActiveTenantMembership($tenant, $member))) {
-                throw ValidationException::withMessages([
-                    'role' => 'افزایش مجوزهای عضو غیرفعال یا معلق مجاز نیست.',
-                ]);
-            }
 
             if ($requiresWriteEntitlement) {
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
