@@ -1,0 +1,195 @@
+<?php
+
+namespace Tests\Feature\DataExchange;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+final class CostCenterImportAdapterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_cost_center_import_creates_workspace_and_branch_scoped_centers_with_generated_codes(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->business();
+        $registry = app(ImportAdapterRegistry::class);
+        $catalog = $registry->catalog();
+
+        $this->assertArrayHasKey('cost_centers', $catalog);
+        $adapter = $registry->get('cost_centers');
+        $operations = app(SharedOperationsService::class);
+
+        $workspaceRow = ['name' => 'مرکز هزینه عمومی'];
+        $this->assertSame([], $adapter->validateRow(
+            $workspaceRow,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        ));
+
+        $workspaceResult = $adapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $workspaceRow,
+            null,
+            'reject',
+            'cost-center-import-workspace-0001',
+        );
+        $this->assertSame('imported', $workspaceResult['status']);
+        $this->assertDatabaseHas('cost_centers', [
+            'id' => $workspaceResult['resource_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'name' => 'مرکز هزینه عمومی',
+        ]);
+        $this->assertNotEmpty(DB::table('cost_centers')->where('id', $workspaceResult['resource_id'])->value('code'));
+
+        $branchRow = [
+            'name' => 'مرکز هزینه شعبه',
+            'branch_code' => $branch->code,
+        ];
+        $this->assertSame([], $adapter->validateRow(
+            $branchRow,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        ));
+
+        $branchResult = $adapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $branchRow,
+            null,
+            'reject',
+            'cost-center-import-branch-0001',
+        );
+        $this->assertSame('imported', $branchResult['status']);
+        $this->assertDatabaseHas('cost_centers', [
+            'id' => $branchResult['resource_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'name' => 'مرکز هزینه شعبه',
+        ]);
+
+        // Simulate a stale Dry Run snapshot and verify the duplicate is
+        // re-read under the Workspace lock at application time.
+        $replay = $adapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $branchRow,
+            null,
+            'skip',
+            'cost-center-import-branch-0002',
+        );
+        $this->assertSame('skipped', $replay['status']);
+        $this->assertSame((int) $branchResult['resource_id'], (int) $replay['resource_id']);
+
+        $rejectedUpdate = $adapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $branchRow,
+            null,
+            'update',
+            'cost-center-import-branch-0003',
+        );
+        $this->assertSame('rejected', $rejectedUpdate['status']);
+    }
+
+    public function test_cost_center_import_rejects_foreign_or_inactive_branch_codes(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->business();
+        $adapter = app(ImportAdapterRegistry::class);
+
+        $errors = $adapter->get('cost_centers')->validateRow([
+            'name' => 'مرکز نامعتبر',
+            'branch_code' => 'FOREIGN-BRANCH',
+        ], (int) $tenant->getKey(), (int) $workspace->getKey());
+
+        $this->assertArrayHasKey('branch_code', $errors);
+
+        $row = [
+            'name' => 'مرکز شعبه غیرفعال',
+            'branch_code' => $branch->code,
+        ];
+        $this->assertSame([], $adapter->get('cost_centers')->validateRow(
+            $row,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        ));
+
+        DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $branch->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            $adapter->get('cost_centers')->importRow(
+                app(SharedOperationsService::class),
+                (int) $workspace->getKey(),
+                $owner,
+                $row,
+                null,
+                'reject',
+                'cost-center-import-inactive-0001',
+            );
+            $this->fail('A branch deactivated after Dry Run must not receive imported cost centers.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_code', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('cost_centers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'مرکز شعبه غیرفعال',
+        ]);
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     */
+    private function business(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری مراکز هزینه'],
+            [
+                'name' => 'سازمان مراکز هزینه',
+                'business_type' => 'retail',
+            ],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه ورود مراکز هزینه',
+            'code' => 'COST-IMP',
+            'is_main' => true,
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+}
