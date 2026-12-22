@@ -184,7 +184,11 @@ class ManageWorkspaceMembers
             $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
 
-            if ($grantsAdditionalPermissions) {
+            $reactivatesMembership = $status === 'active' && $membership->status !== 'active';
+
+            if ($grantsAdditionalPermissions || $reactivatesMembership) {
+                // Reactivation restores the full target role, even when its role
+                // key is unchanged; it is therefore a new permission grant.
                 $this->assertCanDelegateRole($lockedWorkspace, (string) $actorMembership->role, $role);
             }
 
