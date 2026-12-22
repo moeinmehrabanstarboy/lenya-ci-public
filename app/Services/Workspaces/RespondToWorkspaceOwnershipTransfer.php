@@ -47,6 +47,19 @@ class RespondToWorkspaceOwnershipTransfer
                 throw new AuthorizationException('Only the intended recipient can respond to this ownership transfer.');
             }
 
+            $accounts = User::query()
+                ->whereIn('id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $senderAccount = $accounts->get($lockedTransfer->from_user_id);
+            $recipient = $accounts->get($recipient->getKey());
+
+            if (! $recipient || $recipient->disabled_at !== null) {
+                throw new AuthorizationException('An enabled recipient account is required to respond to an ownership transfer.');
+            }
+
             if ($lockedTransfer->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'ownership' => 'این درخواست دیگر در انتظار پاسخ نیست.',
@@ -121,6 +134,7 @@ class RespondToWorkspaceOwnershipTransfer
             $tenantMemberIds = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->where('status', 'active')
                 ->orderBy('user_id')
                 ->lockForUpdate()
                 ->pluck('user_id')
@@ -140,6 +154,8 @@ class RespondToWorkspaceOwnershipTransfer
             if (
                 ! $senderStillBelongsToTenant
                 || ! $recipientStillBelongsToTenant
+                || ! $senderAccount
+                || $senderAccount->disabled_at !== null
                 || ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'
