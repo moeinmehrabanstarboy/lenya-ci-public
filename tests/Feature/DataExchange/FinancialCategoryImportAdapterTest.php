@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -104,6 +105,61 @@ final class FinancialCategoryImportAdapterTest extends TestCase
         $this->assertSame(1, DB::table('financial_categories')
             ->where('id', $categoryId)
             ->count());
+    }
+
+    public function test_financial_category_export_is_finance_only_workspace_scoped_reference_data(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $importAdapter = app(ImportAdapterRegistry::class)->get('financial_categories');
+
+        $importAdapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            ['type' => 'income', 'name' => 'درآمد صادرات مالی'],
+            null,
+            'reject',
+            'financial-category-export-income-0001',
+        );
+        $importAdapter->importRow(
+            app(SharedOperationsService::class),
+            (int) $workspace->getKey(),
+            $owner,
+            ['type' => 'expense', 'name' => 'هزینه صادرات مالی'],
+            null,
+            'reject',
+            'financial-category-export-expense-0001',
+        );
+
+        $exports = app(ExportAdapterRegistry::class);
+        $catalog = $exports->catalog();
+        $this->assertArrayHasKey('financial_categories', $catalog);
+        $this->assertSame('finance.view', $catalog['financial_categories']['permission']);
+
+        $allRows = iterator_to_array($exports->get('financial_categories')->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            null,
+        ));
+        $this->assertCount(2, $allRows);
+
+        $incomeRows = iterator_to_array($exports->get('financial_categories')->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            ['type' => 'income'],
+            null,
+        ));
+        $this->assertCount(1, $incomeRows);
+        $this->assertSame('درآمد', $incomeRows[0]['type']);
+
+        $branchOnlyRows = iterator_to_array($exports->get('financial_categories')->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            [999],
+        ));
+        $this->assertCount(0, $branchOnlyRows);
     }
 
     public function test_financial_category_import_rejects_invalid_type_name_icon_and_color(): void
