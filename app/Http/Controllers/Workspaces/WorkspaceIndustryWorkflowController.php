@@ -100,7 +100,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
             $safe = static function (mixed $value): string {
                 $text = (string) ($value ?? '');
 
-                return preg_match('/^[\\\\t\\\\r\\\\n ]*[=+\\\\-@]/u', $text) === 1
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
                     ? "'".$text
                     : $text;
             };
