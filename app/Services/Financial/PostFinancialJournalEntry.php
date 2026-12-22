@@ -26,6 +26,7 @@ class PostFinancialJournalEntry
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): int
@@ -151,6 +152,42 @@ class PostFinancialJournalEntry
             }
 
             $accountIds = collect($normalized)->pluck('chart_account_id')->unique()->values();
+
+            // Lock mapped financial accounts first, matching the lock order used
+            // by cash/bank reconciliation and legacy financial transactions.
+            $initialMappings = DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $accountIds)
+                ->get(['id', 'financial_account_id'])
+                ->keyBy('id');
+
+            if ($initialMappings->count() !== $accountIds->count()) {
+                throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های کدینگ خارج از فضای کاری است.']);
+            }
+
+            $financialAccountIds = $initialMappings
+                ->pluck('financial_account_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $financialAccounts = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $financialAccountIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'type', 'currency', 'branch_id', 'is_active'])
+                ->keyBy('id');
+
+            if ($financialAccounts->count() !== $financialAccountIds->count()
+                || $financialAccounts->contains(static fn (object $account): bool => ! (bool) $account->is_active)) {
+                throw ValidationException::withMessages(['lines' => 'حساب مالی متصل به کدینگ غیرفعال یا خارج از فضای کاری است.']);
+            }
+
             $accounts = DB::table('financial_chart_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -165,6 +202,13 @@ class PostFinancialJournalEntry
                 throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های سند غیرفعال یا خارج از فضای کاری است.']);
             }
 
+            foreach ($accounts as $chartAccount) {
+                $initial = $initialMappings[$chartAccount->id];
+                if ((int) ($chartAccount->financial_account_id ?? 0) !== (int) ($initial->financial_account_id ?? 0)) {
+                    throw ValidationException::withMessages(['lines' => 'نگاشت حساب مالی هنگام ثبت سند تغییر کرده است؛ درخواست را دوباره ارسال کنید.']);
+                }
+            }
+
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
             if ($branchId !== null && ! DB::table('branches')
                 ->where('tenant_id', $tenant->getKey())
@@ -174,6 +218,45 @@ class PostFinancialJournalEntry
                 ->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه سند فعال یا متعلق به همین فضای کاری نیست.']);
             }
+
+            foreach ($accounts as $chartAccount) {
+                $financialAccountId = $chartAccount->financial_account_id === null
+                    ? null
+                    : (int) $chartAccount->financial_account_id;
+                if ($financialAccountId === null) {
+                    continue;
+                }
+
+                $financialAccount = $financialAccounts[$financialAccountId];
+                if ($financialAccount->branch_id !== null
+                    && (int) $financialAccount->branch_id !== (int) ($branchId ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'branch_id' => 'حساب مالی ردیف سند به شعبه دیگری متصل است.',
+                    ]);
+                }
+
+                if (strtoupper((string) $financialAccount->currency) !== $currency) {
+                    throw ValidationException::withMessages([
+                        'currency' => 'حساب مالی متصل به ردیف سند باید با ارز دفترکل سند یکسان باشد.',
+                    ]);
+                }
+            }
+
+            $localOccurredDate = CarbonImmutable::parse($occurredAt, 'UTC')
+                ->setTimezone((string) $organization->timezone)
+                ->toDateString();
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $financialAccounts
+                    ->filter(static fn (object $account): bool => $account->type === 'bank')
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->values()
+                    ->all(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
 
             $costCenterIds = collect($normalized)->pluck('cost_center_id')->filter()->unique()->values();
             if ($costCenterIds->isNotEmpty()) {
