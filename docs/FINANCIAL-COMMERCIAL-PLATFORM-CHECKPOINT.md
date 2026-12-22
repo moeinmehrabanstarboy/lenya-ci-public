@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `ca6bd8c00757d9f2b09ce2643d837e4079e9b8ae`
-- Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
+- Latest implementation commit before this checkpoint update: `cce94f3a93e55fb22f15cf73fe39de6241f67a11`
+- Current observed `development` HEAD: `bed9fd2f2080f869312f0d7791c8cd110b1a792c`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 389 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 394 / behind 399; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1274,3 +1274,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `ca6bd8c00757d9f2b09ce2643d837e4079e9b8ae`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 389 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue the remaining payment/financial reconciliation and commercial integration items before final consolidated validation.
+
+
+## Stripe failed-invoice validation and bounded webhook metadata — 2026-12-22
+
+- Hardened `/webhooks/stripe` before event persistence: event IDs must be non-empty and fit the 255-character database column; event types must be non-empty and fit the 120-character column. Invalid signed envelopes receive HTTP 400 and are not written to the event ledger.
+- The `invoice.payment_failed` handler now writes a failed-invoice Payment only when the invoice identifier is non-empty and bounded, amount due (or the documented total fallback) is a positive integer, and the provider currency is a three-letter code matching the existing subscription payment currency.
+- Inconsistent invoice financial data is reported without creating a misleading Payment record. The valid, signed provider signal still transitions the linked subscription to `past_due`; no payment amount is inferred or converted.
+- The positive-amount guard also avoids recording zero-amount invoice balances as failed Payment documents. Stripe documents that `amount_due` can be zero when customer credit or balance covers the invoice: https://docs.stripe.com/api/invoices/object.
+- Added regressions for oversized event ID/type values, currency mismatch and zero amount; the existing valid failed-invoice behavior remains covered.
+- Files changed: `app/Http/Controllers/Payments/StripeWebhookController.php`, `tests/Feature/Payments/StripeWebhookTest.php`, `docs/payments.md`, and this checkpoint.
+- Source-level verification only: confirmed the bounded-envelope checks, strict amount/currency/identifier guard, unchanged signature verification and subscription transition path, and the new regression definitions. PHPUnit/Pest, PHP lint, migrations, frontend build and browser validation were not run; they remain deferred to the final consolidated validation phase.
+- At this checkpoint, feature HEAD before this checkpoint commit was `bb8c4a83612e7d5c1712517d2e20cb124c2a526b`; the latest implementation/test commit was `cce94f3a93e55fb22f15cf73fe39de6241f67a11`. Current observed `development` HEAD was `bed9fd2f2080f869312f0d7791c8cd110b1a792c`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 394 ahead / 399 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
+- Next: continue financial reconciliation/report completeness and commercial lifecycle/approval controls; retain final consolidated tests and Build for the final mission stage.
