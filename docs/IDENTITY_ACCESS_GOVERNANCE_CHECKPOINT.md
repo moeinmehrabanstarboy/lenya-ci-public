@@ -174,3 +174,56 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - Hardened Tenant-member suspension lock ordering: lock Tenant, tenant Workspaces, candidate owner User rows, Tenant membership rows and Workspace owner memberships in a consistent order. Ownership transfer and suspension now serialize around Workspace locks, and suspension remains forbidden if it would leave any Workspace without another eligible active owner.
 - Added a positive Tenant suspension test covering a Workspace owner when another eligible owner remains; Workspace membership history remains active while Tenant access is suspended.
 - CI for the most recent prior code HEAD (21ade2a9dcb4c107754495e5f23e6e98aeed61dc) was queued; this later code HEAD (bd08413f03912580a843f21796c9f89da0fe85cc) has fresh tests, MySQL and security workflows queued at checkpoint time. No test result is claimed yet.
+
+ 
+### Checkpoint refresh — 2026-12-22, branch HEAD 555fa10db66b98a8e9c7bb272d1503431ecec590
+
+- Active branch: `feature/lenya-identity-access-governance-v4`; last code commit: `555fa10db66b98a8e9c7bb272d1503431ecec590`.
+- Branch source baseline: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Current `origin/development` observed: `cab273f5710d954be0c2368115066faba1be21c3`; current `origin/main` observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch has 53 commits ahead of its source baseline. Development has advanced independently (111 commits beyond the common baseline); the branch is intentionally not rebased, merged, cherry-picked or synchronized. Main and development were not changed by this mission.
+- Remote branch updates are ordinary fast-forward commits; no force push was used.
+
+#### Additional completed implementation
+- Custom permission resolution accepts explicit Tenant scope and returns no grants for unknown or mismatched role keys. Role delegation checks actor grants in that exact Tenant + Workspace scope.
+- System role labels are reserved against custom-role naming; custom-role permission payloads are normalized and sorted before persistence.
+- Assigned custom roles are versioned on edit: active memberships and invitations move atomically to a new role key rather than mutating a referenced role in place.
+- Exact before/after permission snapshots are stored in `workspace_role_history`. Generic audit metadata stores bounded counts and SHA-256 fingerprints. Append-only UPDATE/DELETE guards exist for MySQL/MariaDB and SQLite; Workspace deletion is restricted while role history is retained.
+- Workspace member UI displays up to 20 version-history entries only to built-in owner/admin roles. Members with only `members.view` receive an empty history payload. The panel text is localized for fa/en/zh/fr/ru.
+- Tenant membership suspension now locks affected Tenant/workspace/user/membership records in a deterministic order, preserves Workspace membership history, and refuses to suspend a member who is the last eligible active owner of any Workspace. Restore does not rewrite Workspace membership history.
+- Invitation creation rechecks and locks existing account and Tenant membership state before creating an invitation. Disabled accounts and inactive Tenant members are refused.
+- Account-deletion review service independently checks the platform-admin allowlist, not only the route middleware.
+- Account deletion remains non-destructive for linked accounts: a cancellable review request is created; approval is manual-processing authorization and does not auto-delete, deactivate or anonymize an account. Physical deletion is limited to accounts without retained Tenant/Workspace/Branch membership or Tenant ownership/creator references.
+- The profile deletion UI clears successful form state and displays the request reference and timestamp. Account deletion event evidence and role-history evidence remain append-only under supported database triggers.
+- Regression tests were updated for the above behavior, including role-history access isolation.
+
+#### Changed files / migration inventory
+- Core services/controllers: `WorkspacePermission.php`, `ManageWorkspaceMembers.php`, `ManageWorkspaceRoles.php`, `ManageTenantMembers.php`, `CreateWorkspaceInvitation.php`, `AcceptWorkspaceInvitation.php`, `TransferWorkspaceOwnership.php`, `RespondToWorkspaceOwnershipTransfer.php`, `RestoreBusinessWorkspace.php`, `ProfileController.php`, `WorkspaceMembersController.php`, `ReviewAccountDeletionRequest.php`, `RequestAccountDeletion.php`, `CancelAccountDeletionRequest.php`, `AccountDeletionRequestController.php`, `RecordAuditEvent.php`.
+- UI and locale: `resources/js/pages/workspaces/members/index.tsx`, `resources/js/components/delete-user.tsx`, `resources/js/lib/locale.ts`, settings profile, admin dashboard and sidebar files.
+- Routes: `routes/web.php`, `routes/settings.php`, `routes/growth.php`.
+- Migrations:
+  - `2026_12_22_120001_allow_scoped_workspace_role_updates.php`
+  - `2026_12_22_120002_create_account_deletion_requests_table.php`
+  - `2026_12_22_120003_create_account_deletion_request_events_table.php`
+  - `2026_12_22_120004_enforce_account_deletion_request_events_append_only.php`
+  - `2026_12_22_120005_add_mariadb_workspace_role_integrity_triggers.php`
+  - `2026_12_22_120006_create_workspace_role_history_table.php`
+  - `2026_12_22_120007_enforce_workspace_role_history_append_only.php`
+- Tests changed/added: `WorkspaceRolesTest`, `WorkspaceOwnershipTransferTest`, `WorkspaceInvitationTest`, `TenantMembershipLifecycleTest`, `AccountDeletionRequestTest`, `ProfileUpdateTest`, `IntelligenceAnalyticsConsentTest`, `PlatformIntelligenceAccessTest`, `TaxFiscalMemoryTest`, `AiRequestIdentityAccessTest`.
+
+#### Verification status at checkpoint
+- Latest exact HEAD at the time of this note: `555fa10db66b98a8e9c7bb272d1503431ecec590`.
+- `security-audit`: queued/pending for this exact HEAD (run `51201626679`). The immediately preceding HEAD `caab588340cc046323e4d102f1372cda7a79b8bf` had a successful security-audit (run `51201335892`); that result is historical and not a result for this HEAD.
+- `tests`: pending for this exact HEAD (run `51201626664`).
+- `operations-mysql`: queued for this exact HEAD (run `51201626863`). The previous 8c HEAD MySQL run was cancelled after a later push; its incomplete output is not validation.
+- Earlier complete SQLite suite at HEAD `659f3888706068f60f9a0c361f1abf1c2b42d08a` reported 1,938 tests, 23,265 assertions, 2 errors and 3 failures. The follow-up fixes for the affected preference, tenant-data export, feature usage ordering and Tax test fixture are committed after that run; a complete passing run for current HEAD is not yet available.
+- No local PHPUnit, migration, TypeScript, formatter, static-analysis or route-list command was executed in this session. Do not claim them as passed.
+- CI runs on older HEADs have been cancelled by subsequent pushes. Use only a completed run whose `head_sha` exactly equals the final branch HEAD.
+
+#### Remaining work / next actions
+1. Inspect all three CI workflows for exact HEAD `555fa10db66b98a8e9c7bb272d1503431ecec590`; fix any actual failure and rerun.
+2. Run/inspect full Laravel route inventory and authorization coverage; the identity route matrix is source-reviewed but not yet dynamically verified using `php artisan route:list`.
+3. Complete migration up/down verification and confirm new role-history triggers on MySQL 8.4 plus SQLite.
+4. Complete TypeScript/typecheck/build, formatter and static analysis on the exact final HEAD.
+5. Keep the documented limits explicit: PostgreSQL/SQL Server vendor trigger equivalents are not implemented; cross-Tenant Workspace ownership transfer and automated account anonymization are not implemented; Workspace closure uses archive/restore; no permanent Workspace purge is performed.
+6. Update this checkpoint again with exact final test outcomes. Deliver only this feature branch for local review. Do not merge it into development or main without separate explicit permission.

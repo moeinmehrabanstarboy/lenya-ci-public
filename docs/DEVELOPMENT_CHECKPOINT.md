@@ -6796,3 +6796,18 @@ Six tests were added for:
 4. Review Workspace closure, membership and ownership transition edge cases, including last-owner behavior and races.
 5. Update this checkpoint with actual final test results and outstanding limitations, then commit/push only this branch.
 6. Deliver the branch URL for local review. Do not merge it into `development` or `main` without Moein's separate explicit permission.
+
+ 
+## Identity and Access Governance feature branch checkpoint — 2026-12-22
+
+The identity/access branch work is tracked independently at `feature/lenya-identity-access-governance-v4`, latest checked HEAD `555fa10db66b98a8e9c7bb272d1503431ecec590`. This is a branch-only checkpoint, not a change to the `development` or `main` refs.
+
+- Baseline: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; branch is 53 commits ahead of that baseline.
+- Latest observed `origin/development`: `cab273f5710d954be0c2368115066faba1be21c3`; latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`. Development has advanced independently and is not merged/rebased into this feature branch.
+- Work includes Tenant-scoped custom Workspace role resolution/delegation, assigned-role versioning, immutable role history and admin-only UI; invitation eligibility locks; Tenant member suspension/restore with last-eligible-owner protection; ownership transfer rechecks; account deletion requests/review with retained evidence; profile deletion request UI; identity export and audit/privacy regression coverage.
+- New migrations are `120001` through `120007` on 2026-12-22, covering scoped role updates, deletion request/event tables and append-only triggers, MariaDB role integrity triggers, and append-only Workspace role version history.
+- Exact latest HEAD CI was pending: security-audit run `51201626679`, tests run `51201626664`, operations-mysql run `51201626863`. The previous HEAD's success/failure/cancelled runs must not be presented as validation of this exact code.
+- Earlier completed SQLite suite on older HEAD `659f388...` had 1,938 tests / 23,265 assertions / 2 errors / 3 failures. Fixes are committed after that run; final pass is not yet established.
+- Remaining: exact-HEAD full test and MySQL migrations, full dynamic route-list/authorization inventory, TS/typecheck/build/format/static checks, and final migration rollback review.
+- Limits: PostgreSQL/SQL Server trigger-specific append-only protections are not implemented; cross-Tenant ownership transfer and automated anonymization are not implemented; Workspace closure is archive/restore and permanent purge remains disabled.
+- No merge, rebase or cherry-pick is authorized by this checkpoint. The feature branch must remain isolated until Moein explicitly authorizes otherwise.
