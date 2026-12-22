@@ -2,8 +2,8 @@
 
 namespace App\Services\Integrations;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use RuntimeException;
 
 final class HttpSmsProvider implements SmsProvider
 {
@@ -13,7 +13,7 @@ final class HttpSmsProvider implements SmsProvider
         $apiKey = (string) config('services.sms.api_key');
 
         if (! config('services.sms.enabled') || $url === '' || $apiKey === '') {
-            throw new RuntimeException('سرویس‌دهنده پیامک در Environment پیکربندی نشده است.');
+            throw new SmsProviderException('سرویس‌دهنده پیامک در Environment پیکربندی نشده است.', false, 'provider_configuration_missing');
         }
 
         $parts = parse_url($url);
@@ -39,7 +39,7 @@ final class HttpSmsProvider implements SmsProvider
             || str_ends_with($host, '.local')
             || str_ends_with($host, '.internal')
             || ! in_array($host, $allowedHosts, true)) {
-            throw new RuntimeException('نشانی سرویس‌دهنده پیامک باید HTTPS و روی میزبان دقیقاً مجازشده در SMS_ALLOWED_HOSTS باشد.');
+            throw new SmsProviderException('نشانی سرویس‌دهنده پیامک باید HTTPS و روی میزبان دقیقاً مجازشده در SMS_ALLOWED_HOSTS باشد.', false, 'provider_endpoint_not_allowed');
         }
 
         $records = dns_get_record($host, DNS_A);
@@ -65,30 +65,48 @@ final class HttpSmsProvider implements SmsProvider
         )));
 
         if ($publicAddresses === [] || ! extension_loaded('curl') || ! defined('CURLOPT_RESOLVE')) {
-            throw new RuntimeException('میزبان Provider پیامک باید به IPv4 عمومی resolve شود و cURL DNS pinning در سرور فعال باشد.');
+            throw new SmsProviderException('میزبان Provider پیامک باید به IPv4 عمومی resolve شود و cURL DNS pinning در سرور فعال باشد.', false, 'provider_dns_pinning_unavailable');
         }
 
-        $response = Http::withOptions([
-            'allow_redirects' => false,
-            'proxy' => '',
-            'curl' => [
-                CURLOPT_RESOLVE => [$host.':443:'.$publicAddresses[0]],
-            ],
-        ])
-            ->acceptJson()
-            ->asJson()
-            ->withToken($apiKey)
-            ->withHeaders(['Idempotency-Key' => $idempotencyKey])
-            ->timeout((int) config('services.sms.timeout', 10))
-            ->post($url, [
-                'to' => $recipient,
-                'from' => $sender,
-                'text' => $message,
-                'idempotency_key' => $idempotencyKey,
-            ]);
+        try {
+            $response = Http::withOptions([
+                'allow_redirects' => false,
+                'proxy' => '',
+                'curl' => [
+                    CURLOPT_RESOLVE => [$host.':443:'.$publicAddresses[0]],
+                ],
+            ])
+                ->acceptJson()
+                ->asJson()
+                ->withToken($apiKey)
+                ->withHeaders(['Idempotency-Key' => $idempotencyKey])
+                ->timeout((int) config('services.sms.timeout', 10))
+                ->post($url, [
+                    'to' => $recipient,
+                    'from' => $sender,
+                    'text' => $message,
+                    'idempotency_key' => $idempotencyKey,
+                ]);
+        } catch (ConnectionException $exception) {
+            throw new SmsProviderException(
+                'ارتباط شبکه با سرویس‌دهنده پیامک موقتاً برقرار نشد.',
+                true,
+                'provider_connection_failed',
+                null,
+                $exception,
+            );
+        }
 
         if (! $response->successful()) {
-            throw new RuntimeException('درخواست ارسال پیامک توسط سرویس‌دهنده پذیرفته نشد: HTTP '.$response->status());
+            $status = $response->status();
+            $retryable = in_array($status, [408, 425, 429], true) || $status >= 500;
+
+            throw new SmsProviderException(
+                'سرویس‌دهنده پیامک درخواست را با HTTP '.$status.' نپذیرفت.',
+                $retryable,
+                'provider_http_error',
+                $status,
+            );
         }
 
         $payload = $response->json();
