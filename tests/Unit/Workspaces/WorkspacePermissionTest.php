@@ -137,6 +137,22 @@ class WorkspacePermissionTest extends TestCase
         }
     }
 
+    public function test_procurement_action_permissions_also_grant_read_visibility(): void
+    {
+        $catalog = new WorkspacePermissionCatalog;
+
+        foreach ([
+            'procurement.request',
+            'procurement.approve',
+            'procurement.evaluate',
+        ] as $permission) {
+            $normalized = $catalog->normalize([$permission]);
+
+            $this->assertContains($permission, $normalized);
+            $this->assertContains('procurement.view', $normalized);
+        }
+    }
+
     public function test_gaming_invoice_receipt_permission_requires_day_to_day_gaming_access(): void
     {
         $this->expectException(ValidationException::class);
