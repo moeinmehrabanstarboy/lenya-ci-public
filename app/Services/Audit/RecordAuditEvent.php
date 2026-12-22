@@ -209,7 +209,7 @@ class RecordAuditEvent
         'workspace.brand.updated' => ['changed_fields'],
         'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
-        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after'],
+        'workspace.role.updated' => ['role_key_before', 'role_key_after', 'name_before', 'name_after', 'permission_count_before', 'permission_count_after', 'permissions_before_hash', 'permissions_after_hash'],
         'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
@@ -1013,6 +1013,10 @@ class RecordAuditEvent
         if ($eventKey === 'workspace.role.updated') {
             $nameBefore = $metadata['name_before'] ?? null;
             $nameAfter = $metadata['name_after'] ?? null;
+            $roleKeyBefore = $metadata['role_key_before'] ?? null;
+            $roleKeyAfter = $metadata['role_key_after'] ?? null;
+            $hashBefore = $metadata['permissions_before_hash'] ?? null;
+            $hashAfter = $metadata['permissions_after_hash'] ?? null;
 
             foreach ([$nameBefore, $nameAfter] as $name) {
                 if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
@@ -1020,11 +1024,27 @@ class RecordAuditEvent
                 }
             }
 
+            foreach ([$roleKeyBefore, $roleKeyAfter] as $roleKey) {
+                if (! is_string($roleKey) || trim($roleKey) === '' || mb_strlen($roleKey) > 64) {
+                    throw new InvalidArgumentException('Invalid Workspace role update key metadata.');
+                }
+            }
+
+            foreach ([$hashBefore, $hashAfter] as $hash) {
+                if (! is_string($hash) || preg_match('/^[a-f0-9]{64}$/', $hash) !== 1) {
+                    throw new InvalidArgumentException('Invalid Workspace role permission fingerprint metadata.');
+                }
+            }
+
             return [
+                'role_key_before' => $roleKeyBefore,
+                'role_key_after' => $roleKeyAfter,
                 'name_before' => trim($nameBefore),
                 'name_after' => trim($nameAfter),
-                'permissions_before' => $this->workspaceRolePermissions($metadata['permissions_before'] ?? null),
-                'permissions_after' => $this->workspaceRolePermissions($metadata['permissions_after'] ?? null),
+                'permission_count_before' => $this->boundedCount($metadata['permission_count_before'] ?? null, 1, 100),
+                'permission_count_after' => $this->boundedCount($metadata['permission_count_after'] ?? null, 1, 100),
+                'permissions_before_hash' => $hashBefore,
+                'permissions_after_hash' => $hashAfter,
             ];
         }
 

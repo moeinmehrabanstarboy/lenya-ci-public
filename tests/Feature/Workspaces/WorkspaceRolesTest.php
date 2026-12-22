@@ -763,6 +763,25 @@ class WorkspaceRolesTest extends TestCase
             'event_key' => 'workspace.role.updated',
             'subject_id' => $updated->id,
         ]);
+        $history = DB::table('workspace_role_history')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('from_role_key', $source->role_key)
+            ->where('to_role_key', $updated->role_key)
+            ->first();
+
+        $this->assertNotNull($history);
+        $this->assertSame(
+            $updatedPermissions,
+            json_decode((string) $history->permissions_after, true, 512, JSON_THROW_ON_ERROR),
+        );
+        $this->assertSame(
+            ['operations.view'],
+            json_decode((string) $history->permissions_before, true, 512, JSON_THROW_ON_ERROR),
+        );
+        $this->assertSame('انباردار', $history->name_before);
+        $this->assertSame('انباردار ارشد', $history->name_after);
+        $this->assertSame((int) $owner->getKey(), (int) $history->changed_by);
         $this->assertDatabaseHas('audit_events', [
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'workspace.role.copied',

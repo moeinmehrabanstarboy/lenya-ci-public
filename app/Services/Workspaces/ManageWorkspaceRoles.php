@@ -114,9 +114,14 @@ class ManageWorkspaceRoles
             abort_unless($role, 404);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name, (int) $role->id);
 
-            $before = is_string($role->permissions)
-                ? (json_decode($role->permissions, true) ?: [])
-                : (array) $role->permissions;
+            $before = $this->catalog->normalize(
+                is_string($role->permissions)
+                    ? (json_decode($role->permissions, true) ?: [])
+                    : (array) $role->permissions,
+            );
+            sort($before, SORT_STRING);
+            $after = $permissions;
+            sort($after, SORT_STRING);
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -135,6 +140,7 @@ class ManageWorkspaceRoles
                 ->get(['id']);
 
             $updatedRoleId = (int) $role->id;
+            $updatedRoleKey = (string) $role->role_key;
 
             if ($memberships->isEmpty() && $invitations->isEmpty()) {
                 DB::table('workspace_roles')
@@ -192,7 +198,21 @@ class ManageWorkspaceRoles
                     ]);
 
                 $updatedRoleId = (int) $newRoleId;
+                $updatedRoleKey = $newRoleKey;
             }
+
+            DB::table('workspace_role_history')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'from_role_key' => (string) $role->role_key,
+                'to_role_key' => $updatedRoleKey,
+                'name_before' => (string) $role->name,
+                'name_after' => $name,
+                'permissions_before' => json_encode($before, JSON_THROW_ON_ERROR),
+                'permissions_after' => json_encode($after, JSON_THROW_ON_ERROR),
+                'changed_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
 
             $this->auditEvents->execute(
                 $tenant,
@@ -201,10 +221,14 @@ class ManageWorkspaceRoles
                 'workspace.role.updated',
                 $updatedRoleId,
                 [
+                    'role_key_before' => (string) $role->role_key,
+                    'role_key_after' => $updatedRoleKey,
                     'name_before' => (string) $role->name,
                     'name_after' => $name,
-                    'permissions_before' => array_values(array_filter($before, 'is_string')),
-                    'permissions_after' => $permissions,
+                    'permission_count_before' => count($before),
+                    'permission_count_after' => count($after),
+                    'permissions_before_hash' => hash('sha256', implode("\n", $before)),
+                    'permissions_after_hash' => hash('sha256', implode("\n", $after)),
                 ],
             );
         }, 3);

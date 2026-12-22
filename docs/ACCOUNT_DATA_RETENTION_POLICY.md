@@ -53,3 +53,8 @@ The identity branch ensures MySQL/MariaDB role-assignment validation triggers fo
 ## Request lifecycle evidence
 
 A rejected request is a closed outcome, not a deletion decision. The account owner may submit a new request after a rejection or after cancelling a pending request. A pending, in-review or approved-for-manual-processing request remains open and blocks duplicate requests until a reviewer records a final decision or the user cancels while still pending. The user remains authenticated and enabled throughout this review workflow.
+
+
+## Workspace role version history
+
+Every custom role update writes a dedicated `workspace_role_history` row in the same transaction as the role-key version change. It preserves the exact before/after permission-key snapshots, names, old/new role keys, actor and timestamp. The generic append-only audit event stores the two permission-set fingerprints and counts, while the full snapshots remain in this dedicated history table to stay within the general audit metadata size limit. Workspace history is retained with the Workspace; it is not erased when a user account is deleted.
