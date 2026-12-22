@@ -3192,3 +3192,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added a Unit regression that ensures every allowlisted field exists in the server-owned record schema and excludes textarea/richtext/file fields.
 - Current authored source inventory: 37 Industry Pack registry Unit tests, 18 workflow catalog Unit tests, 63 Industry Workflow Feature tests. These have not been run on the current branch head.
 - Commit: `50f963d7468665424c4ac581d2bc7d1b4a158277`. Acceptance matrix updated. No testing, formatting, static, frontend, DB or browser validation run; consolidated checks remain deferred.
+
+
+## Industry Pack — Distribution line-allocation branch isolation — 2026-12-22
+
+- All work remains on `feature/lenya-industry-pack-platform`. The per-order-line fulfilment path has branch-scoped read/aggregate/transition queries, verifies linked Sales order identity, and now fails closed on corrupt over-delivery totals.
+- Added a composite database FK requiring the delivery-line tenant/Workspace/branch/stop tuple to match its parent workflow item. Its migration preflights existing mismatches and its rollback preserves data while removing only the new constraint/index.
+- Added a Feature regression attempting a cross-branch delivery-line insert; it expects the database to reject the mismatched parent branch.
+- Updated Distribution domain specification, acceptance matrix, feature-gap matrix and roadmap. Delivery-line allocation continues to be evidence-only; it does not post inventory, Sales returns, payments, cash, receivables or ledger entries. Collection reconciliation remains gated pending verified contracts.
+- Commits: implementation `008da1b09eb206ee4b3cfb16e46472f92275a93e`, `3df1ccbd8922486cf72294a0aca7441f9202c071`, `64301bb8c64afdd21c06c86989d302347368089f`, `6856c3c45d4e3b7edd204b8f0bb3ef38519d3daf`, `cf31996e5ccb076c75f324d94d1b025768e0a86c`; test `ff354a6933061f7ac8a2f140f22dabaef125edaf`.
+- Authored source inventory: 37 Registry Unit, 18 Workflow Catalog Unit, 65 Workflow Feature test methods. No tests were run; exact-head comprehensive validation is deferred as requested.
+- `development` and `main` were not modified; PR #174 remains Draft/unmerged. No merge/rebase/cherry-pick/force update.
