@@ -83,6 +83,9 @@ final class WorkspaceIntegrationHealthService
                 ->where('status', 'retrying')
                 ->where('updated_at', '<=', $smsRetryStaleBefore)
                 ->count(),
+            'unknown_outcome' => (int) $scope(DB::table('sms_messages'))
+                ->where('status', 'unknown')
+                ->count(),
         ];
 
         $importStatusCounts = $scope(DB::table('data_imports'))
@@ -187,6 +190,8 @@ final class WorkspaceIntegrationHealthService
                 'messages_30d' => $smsSummary['total_messages'],
                 'by_status' => $smsSummary['by_status'],
                 'queue' => $smsQueue,
+                // This is an owner-declared capability flag, not independent provider verification.
+                'idempotency_supported' => config('services.sms.idempotency_supported') === true,
                 // Configuration is not proof that the external provider accepts requests.
                 'delivery_verified' => false,
             ],
