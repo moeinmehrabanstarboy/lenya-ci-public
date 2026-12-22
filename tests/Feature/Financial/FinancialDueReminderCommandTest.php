@@ -150,6 +150,22 @@ final class FinancialDueReminderCommandTest extends TestCase
                 'event_key' => 'financial.receivable.due_reminder',
                 'idempotency_key' => 'event:financial.receivable.due_reminder:'.$receivableId,
                 'status' => 'queued',
+                'created_by' => null,
+            ]);
+
+            $smsMessageId = (int) DB::table('sms_messages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', 'event:financial.receivable.due_reminder:'.$receivableId)
+                ->value('id');
+
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => null,
+                'event_key' => 'sms.message.queued',
+                'subject_type' => 'sms_message',
+                'subject_id' => $smsMessageId,
             ]);
 
             $this->assertDatabaseCount('api_webhook_deliveries', 1);
