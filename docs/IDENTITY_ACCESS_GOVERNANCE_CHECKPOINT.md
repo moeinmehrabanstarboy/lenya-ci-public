@@ -140,3 +140,61 @@ GitHub Actions observation:
 ## Next exact action
 
 Continue with the source audit of all API routes and service/controller authorization, then complete Workspace closure and membership lifecycle review. Add only the missing defensive implementation and focused tests. Keep tests/large audits deferred until implementation coverage is complete, then execute the full verification suite once and update both checkpoint documents with actual results. Do not merge or rebase this branch; present it for local review only when ready.
+
+
+---
+
+## Continuation update — 2026-12-22 (latest verified feature head)
+
+### Git state
+
+- Active branch remains `feature/lenya-identity-access-governance-v3`.
+- Latest verified feature HEAD: `89ed053883f6783aed45238e250f2d134b2282d3`.
+- Branch is `60 commits ahead / 33 commits behind` latest `development` at the time of this check; common ancestor remains `a50956cdab1f863565b49ed3437b8df97d8f3d15`.
+- `development` is `3,745 commits ahead / 0 behind` `main` at the same observation. This branch made no changes to either ref.
+- No merge, rebase, cherry-pick, PR merge, force push, or cross-branch write occurred.
+- The last observed remote branch head matches the commit listed above; it is not ahead/behind its own remote.
+
+### Additional security coverage completed
+
+- API token authentication now rejects disabled token owners and inactive Tenant memberships.
+- Invitation acceptance now rejects disabled accounts and inactive Tenant membership, and rechecks the account/email under a lock before Workspace membership activation. An inactive Tenant membership cannot be reactivated implicitly by invitation acceptance.
+- Invitation creation rejects disabled existing accounts.
+- Adding/promoting/reactivating Workspace members and creating invitations enforce a delegation ceiling: the actor cannot confer effective permissions that exceed the actor's own permission set.
+- AI workflow authorization now requires enabled account, active Tenant membership, active Workspace membership, non-archived Workspace and `workspace.view`; AI tool availability also hides tools in archived Workspaces.
+- Personal Finance entitlement now requires active personal Tenant owner membership.
+- Shared business Financial Account authorization now requires active Tenant membership in addition to account-enabled and active Workspace membership checks.
+- Workspace restore now requires an enabled actor with active Tenant-owner membership before locking/restoring the Workspace.
+- Route/permission matrix expanded to include Tenant lifecycle, invitations, Workspace lifecycle, API tokens, AI workflows and integration boundaries.
+
+### Added tests in this branch
+
+There are 24 focused Feature tests added across:
+- `WorkspaceRolesTest` (5)
+- `WorkspaceOwnershipTransferTest` (3)
+- `AccountDeletionRequestTest` (4)
+- `PublicApiTokenAccessTest` (2)
+- `WorkspaceInvitationTest` (3)
+- `WorkspaceArchiveLifecycleTest` (2)
+- `WorkflowSequenceLifecycleTest` (3)
+- `EntitlementTest` (1)
+- `FinancialAccountTest` (1)
+
+None has been executed locally in this session. They are not represented as passing.
+
+### CI status at latest observed commit
+
+For `89ed053883f6783aed45238e250f2d134b2282d3`:
+- GitHub Actions `security-audit`: completed successfully.
+- GitHub Actions `tests`: pending with no jobs yet.
+- GitHub Actions `operations-mysql`: MySQL job in progress.
+- No final test or MySQL result is available yet. These jobs must be checked again before reporting final readiness.
+
+### Explicit remaining work / readiness gate
+
+- The final source review of Data Import, Data Export, Webhook, Finance and Operations identified active account, Tenant and Workspace checks in the core contexts. Continue checking queued job ownership/revalidation and every public endpoint.
+- Route-to-permission matrix remains source-level, not generated or exhaustive. `php artisan route:list`, API/Policy inventory, dynamic route coverage and full tenant-isolation suite have not been run.
+- Static analysis, formatting/lint, TypeScript, frontend build, migrations up/down and browser/accessibility tests remain unrun.
+- Historical Tenant/Workspace/branch references still block physical account deletion by design; no shared data purge, account anonymization, or irreversible deletion was added.
+- Latest exact next action: inspect DataExport/DataImport/Webhook background-job context and current scope revalidation; then reconcile all remaining authz helpers and check the above three CI runs again. Only after development is complete, run one consolidated final verification and record the exact outcomes here.
+- Do not merge, rebase, cherry-pick or otherwise integrate this branch without Moein's separate explicit authorization.
