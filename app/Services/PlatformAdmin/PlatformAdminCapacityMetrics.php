@@ -78,24 +78,23 @@ final class PlatformAdminCapacityMetrics
 
 
     /**
-     * Aggregate business-workspace usage against each active subscription's
-     * persisted base-plan entitlement. Owner-selected read-only workspaces are
-     * reported separately. Temporary reward grants are intentionally not
-     * folded into this baseline report.
+     * Aggregate business-workspace usage against the persisted base-plan
+     * entitlement. Temporary reward grants are intentionally excluded and
+     * the returned values are labelled as a plan baseline, not write ACLs.
      *
      * @return array<string, mixed>
      */
     private function workspaceCapacityOverview(mixed $now): array
     {
         $empty = [
+            'basis' => 'base_plan_entitlement',
             'tenants_with_business_workspaces' => 0,
             'tenants_without_active_subscription' => 0,
             'configured_tenants' => 0,
             'unconfigured_tenants' => 0,
             'tenants_over_quota' => 0,
             'total_business_workspaces' => 0,
-            'writable_business_workspaces' => 0,
-            'read_only_business_workspaces' => 0,
+            'within_base_plan_capacity' => 0,
             'over_quota_workspaces' => 0,
             'by_plan' => [],
         ];
@@ -129,42 +128,18 @@ final class PlatformAdminCapacityMetrics
             ->selectRaw('COUNT(*) AS workspace_count')
             ->groupBy('tenant_id');
 
-        $hasSelections = Schema::hasTable('subscription_workspace_selections');
-        $selectionUsage = $hasSelections
-            ? DB::table('subscription_workspace_selections')
-                ->select(['tenant_id', 'subscription_id'])
-                ->selectRaw('COUNT(*) AS selected_count')
-                ->selectRaw('SUM(CASE WHEN is_writable = 1 THEN 1 ELSE 0 END) AS writable_count')
-                ->groupBy('tenant_id', 'subscription_id')
-            : null;
-
-        $query = DB::table('tenants as tenants')
+        $rows = DB::table('tenants as tenants')
             ->leftJoinSub($activeSubscriptions, 'active_subscriptions', 'active_subscriptions.tenant_id', '=', 'tenants.id')
             ->leftJoinSub($workspaceUsage, 'workspace_usage', 'workspace_usage.tenant_id', '=', 'tenants.id')
             ->leftJoin('plan_entitlements as workspace_entitlements', function ($join): void {
                 $join->on('workspace_entitlements.plan_id', '=', 'active_subscriptions.plan_id')
                     ->where('workspace_entitlements.feature_key', '=', 'business_workspaces');
-            });
-
-        if ($hasSelections && $selectionUsage !== null) {
-            $query->leftJoinSub($selectionUsage, 'selection_usage', function ($join): void {
-                $join->on('selection_usage.tenant_id', '=', 'tenants.id')
-                    ->on('selection_usage.subscription_id', '=', 'active_subscriptions.subscription_id');
-            });
-        }
-
-        $rows = $query
+            })
             ->select([
                 'active_subscriptions.plan_code',
                 'workspace_entitlements.value as entitlement_value',
                 'workspace_usage.workspace_count',
             ])
-            ->when($hasSelections, function ($builder): void {
-                $builder->addSelect([
-                    'selection_usage.selected_count',
-                    'selection_usage.writable_count',
-                ]);
-            })
             ->get();
 
         $totals = $empty;
@@ -181,7 +156,6 @@ final class PlatformAdminCapacityMetrics
 
             if ($row->plan_code === null) {
                 $totals['tenants_without_active_subscription']++;
-                $totals['read_only_business_workspaces'] += $used;
                 continue;
             }
 
@@ -191,7 +165,6 @@ final class PlatformAdminCapacityMetrics
 
             if (! is_array($entitlement)) {
                 $totals['unconfigured_tenants']++;
-                $totals['read_only_business_workspaces'] += $used;
                 continue;
             }
 
@@ -200,23 +173,14 @@ final class PlatformAdminCapacityMetrics
 
             if ($mode !== 'multi' && (! is_int($limit) || $limit < 0)) {
                 $totals['unconfigured_tenants']++;
-                $totals['read_only_business_workspaces'] += $used;
                 continue;
             }
 
             $totals['configured_tenants']++;
-            $quotaLimit = $limit === null ? $used : $limit;
+            $withinCapacity = $limit === null ? $used : min($used, $limit);
             $overQuota = $limit === null ? 0 : max(0, $used - $limit);
 
-            $selectedCount = (int) ($row->selected_count ?? 0);
-            $writableCount = $hasSelections && $selectedCount > 0
-                ? (int) ($row->writable_count ?? 0)
-                : min($used, $quotaLimit);
-            $writableCount = max(0, min($used, $writableCount));
-            $readOnlyCount = $used - $writableCount;
-
-            $totals['writable_business_workspaces'] += $writableCount;
-            $totals['read_only_business_workspaces'] += $readOnlyCount;
+            $totals['within_base_plan_capacity'] += $withinCapacity;
             $totals['over_quota_workspaces'] += $overQuota;
             if ($overQuota > 0) {
                 $totals['tenants_over_quota']++;
@@ -226,14 +190,12 @@ final class PlatformAdminCapacityMetrics
             $byPlan[$planCode] ??= [
                 'tenants' => 0,
                 'workspaces' => 0,
-                'writable' => 0,
-                'read_only' => 0,
+                'within_capacity' => 0,
                 'over_quota' => 0,
             ];
             $byPlan[$planCode]['tenants']++;
             $byPlan[$planCode]['workspaces'] += $used;
-            $byPlan[$planCode]['writable'] += $writableCount;
-            $byPlan[$planCode]['read_only'] += $readOnlyCount;
+            $byPlan[$planCode]['within_capacity'] += $withinCapacity;
             $byPlan[$planCode]['over_quota'] += $overQuota;
         }
 
