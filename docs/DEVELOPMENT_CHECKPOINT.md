@@ -6315,10 +6315,10 @@ Six tests were added for:
 
 ---
 
-## Data Exchange cross-service lock-order alignment — 2026-12-22
+## Data Exchange and API-token lock-order audit — 2026-12-22
 
-- Updated DataExportService and DataImportService transactional context lookup to use the same lock order as WorkspaceAuthorization and Workspace member/ownership mutations: `Workspace → User → Tenant membership → Workspace membership → branch scope → import/export record`.
-- This replaces the earlier User-first order that could create a lock cycle when a concurrent Workspace operation already held the Workspace row and was revalidating the same User.
-- The shared context rechecks account, Tenant/Workspace membership, current role/permission, Workspace archive state and branch scope. Existing export create/status/download and worker revalidation remain.
-- Source was re-fetched after edits. No database concurrency test or PHP test was executed; MySQL lock behavior still needs the final concurrent validation.
-- Active branch: `feature/lenya-identity-access-governance-v2`. No change to `development` or `main`; no merge/rebase/cherry-pick performed.
+- After a wider service review, the repository was found to contain two established lock-order families: actor-first in Operations, Integrations, Cheque and Data Exchange; and Workspace-first in Workspace lifecycle, role and selected authorization paths. A universal-order claim was premature.
+- DataExportService and DataImportService were returned to the actor-first order: `User → Tenant membership → Workspace → Workspace membership → branch scope → import/export record`. The shared context still revalidates enabled account, Tenant/Workspace memberships, current role/permission, archive state and branch scope under transaction locks.
+- Added explicit transactional preauthorization methods to SharedOperationsService and LoyaltyService. Public API idempotent create/enrollment now locks effective actor and Workspace access before locking API token/idempotency rows; ApiTokenService revoke follows the same actor-first context before token-row lock.
+- This removes the direct token-first versus actor/workspace-first inversion between the idempotent API writers and token revocation. Other actor-first versus Workspace-first service families remain a concurrency risk to validate with MySQL deadlock/retry tests.
+- No PHP or database test was executed. Active branch remains `feature/lenya-identity-access-governance-v2`; `development` and `main` untouched; no merge/rebase/cherry-pick.
