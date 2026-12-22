@@ -367,7 +367,7 @@ class ProfileUpdateTest extends TestCase
     public function test_profile_page_discloses_pending_account_deletion_request_state(): void
     {
         $user = User::factory()->create();
-        app(\\App\\Services\\Tenancy\\ProvisionPersonalTenant::class)->execute($user);
+        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
 
         $this->actingAs($user)
             ->post(route('profile.deletion-request.store'), ['password' => 'password']);
@@ -379,7 +379,7 @@ class ProfileUpdateTest extends TestCase
         $this->actingAs($user)
             ->get(route('profile.edit'))
             ->assertOk()
-            ->assertInertia(fn (\\Inertia\\Testing\\AssertableInertia $page) => $page
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
                 ->where('pendingDeletionRequest.public_id', $publicId),
             );
     }
@@ -387,7 +387,7 @@ class ProfileUpdateTest extends TestCase
     public function test_user_can_withdraw_a_pending_account_deletion_request(): void
     {
         $user = User::factory()->create();
-        app(\\App\\Services\\Tenancy\\ProvisionPersonalTenant::class)->execute($user);
+        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
 
         $this->actingAs($user)
             ->post(route('profile.deletion-request.store'), ['password' => 'password'])
@@ -415,7 +415,7 @@ class ProfileUpdateTest extends TestCase
     public function test_account_deletion_request_is_idempotent_while_pending(): void
     {
         $user = User::factory()->create();
-        app(\\App\\Services\\Tenancy\\ProvisionPersonalTenant::class)->execute($user);
+        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
 
         $this->actingAs($user)->post(route('profile.deletion-request.store'), ['password' => 'password'])
             ->assertRedirect(route('profile.edit'));
@@ -432,7 +432,7 @@ class ProfileUpdateTest extends TestCase
     public function test_user_with_workspace_history_can_submit_a_non_destructive_account_deletion_request(): void
     {
         $user = User::factory()->create();
-        app(\\App\\Services\\Tenancy\\ProvisionPersonalTenant::class)->execute($user);
+        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
 
         $this->actingAs($user)
             ->post(route('profile.deletion-request.store'), [
