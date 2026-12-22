@@ -531,6 +531,3 @@ class WorkspaceInvitationTest extends TestCase
 
 
 }
-
-
-}
