@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
     Sheet,
     SheetContent,
@@ -304,6 +305,15 @@ export default function ContextualHelp() {
         }
     }, [guide.id, dismissed]);
 
+    useEffect(() => {
+        if (open) {
+            recordPlatformFeatureUse(
+                'experience',
+                'experience.contextual_help.view',
+            );
+        }
+    }, [open, guide.id]);
+
     const saveDismissal = async (): Promise<void> => {
         setSessionDismissed((current) =>
             current.includes(guide.id) ? current : [...current, guide.id],
@@ -339,6 +349,12 @@ export default function ContextualHelp() {
             );
 
             setSyncStatus(response.ok ? 'saved' : 'local');
+            if (response.ok) {
+                recordPlatformFeatureUse(
+                    'experience',
+                    'experience.contextual_help.dismiss',
+                );
+            }
         } catch {
             setSyncStatus('local');
         }
