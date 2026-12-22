@@ -799,6 +799,8 @@ class BranchOperationTransferService
         Branch $branch,
         User $actor,
     ): void {
+        $this->assertActorIdentity($tenant, $actor);
+
         if (! $branch->isActive()) {
             throw new AuthorizationException('عملیات جدید فقط روی شعبه فعال مجاز است.');
         }
@@ -839,6 +841,7 @@ class BranchOperationTransferService
         Branch $branch,
         User $actor,
     ): void {
+        $this->assertActorIdentity($tenant, $actor);
         $membership = $this->workspaceMembership($tenant, $workspace, $actor);
 
         if ($membership && $this->permissions->allows($membership->role, 'operations.view', (int) $workspace->getKey())) {
@@ -854,6 +857,37 @@ class BranchOperationTransferService
             ['organization_manager', 'branch_manager', 'supervisor', 'employee', 'viewer'],
         )) {
             throw new AuthorizationException('مجوز مشاهده انتقال‌های این شعبه را ندارید.');
+        }
+    }
+
+    private function assertActorIdentity(Tenant $tenant, User $actor): void
+    {
+        $forUpdate = DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')
+            ->where('id', $actor->getKey());
+
+        if ($forUpdate) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        if ($account === null || $account->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot access branch operation transfers.');
+        }
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+
+        if ($forUpdate) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+
+        if (! $tenantMembershipQuery->first(['user_id'])) {
+            throw new AuthorizationException('An active Tenant membership is required for branch operation transfers.');
         }
     }
 
