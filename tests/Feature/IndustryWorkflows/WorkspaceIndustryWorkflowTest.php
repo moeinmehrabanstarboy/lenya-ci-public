@@ -1385,6 +1385,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.distribution-store-permission.run-planned.0001',
         );
 
+        $authorizedWorkflowCsv = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $authorizedWorkflowCsv->assertOk();
+        $this->assertStringContainsString(
+            'ORDER-STORE-PERMISSION-001',
+            $authorizedWorkflowCsv->streamedContent(),
+        );
+
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
