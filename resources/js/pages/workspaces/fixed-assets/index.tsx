@@ -103,8 +103,14 @@ function StatusBadge({ status }: { status: Status }) {
     return <Badge variant={variant}>{statusLabels[status]}</Badge>;
 }
 
-function FieldError({ message }: { message?: string }) {
-    return <InputError message={message} />;
+function FieldError({
+    message,
+    id,
+}: {
+    message?: string;
+    id?: string;
+}) {
+    return <InputError id={id} role="alert" message={message} />;
 }
 
 function AssetManagement({
@@ -216,6 +222,15 @@ function AssetManagement({
         transfer.setData(field, value);
         transfer.clearErrors(field);
         transferValidation.clearFieldError(field);
+    }
+
+    function setTransitionField(
+        field: keyof typeof transition.data,
+        value: string,
+    ) {
+        transition.setData(field, value);
+        transition.clearErrors(field);
+        transitionValidation.clearFieldError(field);
     }
 
     function focusAssetForm(formId: string): void {
@@ -335,13 +350,14 @@ function AssetManagement({
                         <Input
                             id={'asset-name-' + asset.id}
                             value={update.data.name}
-                            onChange={(event) =>
-                                update.setData('name', event.target.value)
-                            }
+                            onChange={(event) => setUpdateField('name', event.target.value)}
+                            onBlur={() => updateValidation.validateField('name')}
+                            aria-invalid={Boolean(update.errors.name ?? updateValidation.errors.name)}
+                            aria-describedby={update.errors.name || updateValidation.errors.name ? `asset-update-name-error-${asset.id}` : undefined}
                             maxLength={160}
                             required
                         />
-                        <FieldError message={update.errors.name} />
+                        <FieldError id={`asset-update-name-error-${asset.id}`} message={update.errors.name ?? updateValidation.errors.name} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-category-' + asset.id}>
@@ -350,13 +366,14 @@ function AssetManagement({
                         <Input
                             id={'asset-category-' + asset.id}
                             value={update.data.category}
-                            onChange={(event) =>
-                                update.setData('category', event.target.value)
-                            }
+                            onChange={(event) => setUpdateField('category', event.target.value)}
+                            onBlur={() => updateValidation.validateField('category')}
+                            aria-invalid={Boolean(update.errors.category ?? updateValidation.errors.category)}
+                            aria-describedby={update.errors.category || updateValidation.errors.category ? `asset-update-category-error-${asset.id}` : undefined}
                             maxLength={100}
                             required
                         />
-                        <FieldError message={update.errors.category} />
+                        <FieldError id={`asset-update-category-error-${asset.id}`} message={update.errors.category ?? updateValidation.errors.category} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
@@ -366,14 +383,13 @@ function AssetManagement({
                             <Input
                                 id={'asset-maker-' + asset.id}
                                 value={update.data.manufacturer}
-                                onChange={(event) =>
-                                    update.setData(
-                                        'manufacturer',
-                                        event.target.value,
-                                    )
-                                }
+                                onChange={(event) => setUpdateField('manufacturer', event.target.value)}
+                                onBlur={() => updateValidation.validateField('manufacturer')}
+                                aria-invalid={Boolean(update.errors.manufacturer ?? updateValidation.errors.manufacturer)}
+                                aria-describedby={update.errors.manufacturer || updateValidation.errors.manufacturer ? `asset-update-manufacturer-error-${asset.id}` : undefined}
                                 maxLength={120}
                             />
+                            <FieldError id={`asset-update-manufacturer-error-${asset.id}`} message={update.errors.manufacturer ?? updateValidation.errors.manufacturer} />
                         </div>
                         <div className="space-y-1.5">
                             <Label htmlFor={'asset-model-' + asset.id}>
@@ -382,11 +398,13 @@ function AssetManagement({
                             <Input
                                 id={'asset-model-' + asset.id}
                                 value={update.data.model}
-                                onChange={(event) =>
-                                    update.setData('model', event.target.value)
-                                }
+                                onChange={(event) => setUpdateField('model', event.target.value)}
+                                onBlur={() => updateValidation.validateField('model')}
+                                aria-invalid={Boolean(update.errors.model ?? updateValidation.errors.model)}
+                                aria-describedby={update.errors.model || updateValidation.errors.model ? `asset-update-model-error-${asset.id}` : undefined}
                                 maxLength={120}
                             />
+                            <FieldError id={`asset-update-model-error-${asset.id}`} message={update.errors.model ?? updateValidation.errors.model} />
                         </div>
                     </div>
                     <div className="space-y-1.5">
@@ -396,14 +414,13 @@ function AssetManagement({
                         <Input
                             id={'asset-serial-' + asset.id}
                             value={update.data.serial_number}
-                            onChange={(event) =>
-                                update.setData(
-                                    'serial_number',
-                                    event.target.value,
-                                )
-                            }
+                            onChange={(event) => setUpdateField('serial_number', event.target.value)}
+                            onBlur={() => updateValidation.validateField('serial_number')}
+                            aria-invalid={Boolean(update.errors.serial_number ?? updateValidation.errors.serial_number)}
+                            aria-describedby={update.errors.serial_number || updateValidation.errors.serial_number ? `asset-update-serial-error-${asset.id}` : undefined}
                             maxLength={120}
                         />
+                        <FieldError id={`asset-update-serial-error-${asset.id}`} message={update.errors.serial_number ?? updateValidation.errors.serial_number} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-source-' + asset.id}>
@@ -412,15 +429,13 @@ function AssetManagement({
                         <Input
                             id={'asset-source-' + asset.id}
                             value={update.data.source_reference}
-                            onChange={(event) =>
-                                update.setData(
-                                    'source_reference',
-                                    event.target.value,
-                                )
-                            }
+                            onChange={(event) => setUpdateField('source_reference', event.target.value)}
+                            onBlur={() => updateValidation.validateField('source_reference')}
+                            aria-invalid={Boolean(update.errors.source_reference ?? updateValidation.errors.source_reference)}
+                            aria-describedby={update.errors.source_reference || updateValidation.errors.source_reference ? `asset-update-source-error-${asset.id}` : undefined}
                             maxLength={150}
                         />
-                        <FieldError message={update.errors.source_reference} />
+                        <FieldError id={`asset-update-source-error-${asset.id}`} message={update.errors.source_reference ?? updateValidation.errors.source_reference} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-location-' + asset.id}>
@@ -429,11 +444,13 @@ function AssetManagement({
                         <Input
                             id={'asset-location-' + asset.id}
                             value={update.data.location}
-                            onChange={(event) =>
-                                update.setData('location', event.target.value)
-                            }
+                            onChange={(event) => setUpdateField('location', event.target.value)}
+                            onBlur={() => updateValidation.validateField('location')}
+                            aria-invalid={Boolean(update.errors.location ?? updateValidation.errors.location)}
+                            aria-describedby={update.errors.location || updateValidation.errors.location ? `asset-update-location-error-${asset.id}` : undefined}
                             maxLength={160}
                         />
+                        <FieldError id={`asset-update-location-error-${asset.id}`} message={update.errors.location ?? updateValidation.errors.location} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-notes-' + asset.id}>
@@ -442,12 +459,13 @@ function AssetManagement({
                         <Input
                             id={'asset-notes-' + asset.id}
                             value={update.data.notes}
-                            onChange={(event) =>
-                                update.setData('notes', event.target.value)
-                            }
+                            onChange={(event) => setUpdateField('notes', event.target.value)}
+                            onBlur={() => updateValidation.validateField('notes')}
+                            aria-invalid={Boolean(update.errors.notes ?? updateValidation.errors.notes)}
+                            aria-describedby={update.errors.notes || updateValidation.errors.notes ? `asset-update-notes-error-${asset.id}` : undefined}
                             maxLength={2000}
                         />
-                        <FieldError message={update.errors.notes} />
+                        <FieldError id={`asset-update-notes-error-${asset.id}`} message={update.errors.notes ?? updateValidation.errors.notes} />
                     </div>
                     <Button
                         type="submit"
@@ -473,12 +491,10 @@ function AssetManagement({
                             id={'transfer-branch-' + asset.id}
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             value={transfer.data.branch_id}
-                            onChange={(event) =>
-                                transfer.setData(
-                                    'branch_id',
-                                    event.target.value,
-                                )
-                            }
+                            onChange={(event) => setTransferField('branch_id', event.target.value)}
+                            onBlur={() => transferValidation.validateField('branch_id')}
+                            aria-invalid={Boolean(transfer.errors.branch_id ?? transferValidation.errors.branch_id)}
+                            aria-describedby={transfer.errors.branch_id || transferValidation.errors.branch_id ? `asset-transfer-branch-error-${asset.id}` : undefined}
                             disabled={asset.status === 'disposed'}
                         >
                             {branches.map((branch) => (
@@ -490,7 +506,7 @@ function AssetManagement({
                                 <option value="">بدون شعبه</option>
                             )}
                         </select>
-                        <FieldError message={transfer.errors.branch_id} />
+                        <FieldError id={`asset-transfer-branch-error-${asset.id}`} message={transfer.errors.branch_id ?? transferValidation.errors.branch_id} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'transfer-location-' + asset.id}>
@@ -499,12 +515,14 @@ function AssetManagement({
                         <Input
                             id={'transfer-location-' + asset.id}
                             value={transfer.data.location}
-                            onChange={(event) =>
-                                transfer.setData('location', event.target.value)
-                            }
+                            onChange={(event) => setTransferField('location', event.target.value)}
+                            onBlur={() => transferValidation.validateField('location')}
+                            aria-invalid={Boolean(transfer.errors.location ?? transferValidation.errors.location)}
+                            aria-describedby={transfer.errors.location || transferValidation.errors.location ? `asset-transfer-location-error-${asset.id}` : undefined}
                             maxLength={160}
                             disabled={asset.status === 'disposed'}
                         />
+                        <FieldError id={`asset-transfer-location-error-${asset.id}`} message={transfer.errors.location ?? transferValidation.errors.location} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'transfer-custodian-' + asset.id}>
@@ -514,12 +532,10 @@ function AssetManagement({
                             id={'transfer-custodian-' + asset.id}
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             value={transfer.data.custodian_user_id}
-                            onChange={(event) =>
-                                transfer.setData(
-                                    'custodian_user_id',
-                                    event.target.value,
-                                )
-                            }
+                            onChange={(event) => setTransferField('custodian_user_id', event.target.value)}
+                            onBlur={() => transferValidation.validateField('custodian_user_id')}
+                            aria-invalid={Boolean(transfer.errors.custodian_user_id ?? transferValidation.errors.custodian_user_id)}
+                            aria-describedby={transfer.errors.custodian_user_id || transferValidation.errors.custodian_user_id ? `asset-transfer-custodian-error-${asset.id}` : undefined}
                             disabled={asset.status === 'disposed'}
                         >
                             <option value="">بدون مسئول</option>
@@ -530,7 +546,8 @@ function AssetManagement({
                             ))}
                         </select>
                         <FieldError
-                            message={transfer.errors.custodian_user_id}
+                            id={`asset-transfer-custodian-error-${asset.id}`}
+                            message={transfer.errors.custodian_user_id ?? transferValidation.errors.custodian_user_id}
                         />
                     </div>
                     <div className="space-y-1.5">
@@ -540,14 +557,15 @@ function AssetManagement({
                         <Input
                             id={'transfer-reason-' + asset.id}
                             value={transfer.data.reason}
-                            onChange={(event) =>
-                                transfer.setData('reason', event.target.value)
-                            }
+                            onChange={(event) => setTransferField('reason', event.target.value)}
+                            onBlur={() => transferValidation.validateField('reason')}
+                            aria-invalid={Boolean(transfer.errors.reason ?? transferValidation.errors.reason)}
+                            aria-describedby={transfer.errors.reason || transferValidation.errors.reason ? `asset-transfer-reason-error-${asset.id}` : undefined}
                             maxLength={500}
                             required
                             disabled={asset.status === 'disposed'}
                         />
-                        <FieldError message={transfer.errors.reason} />
+                        <FieldError id={`asset-transfer-reason-error-${asset.id}`} message={transfer.errors.reason ?? transferValidation.errors.reason} />
                     </div>
                     <Button
                         type="submit"
@@ -584,11 +602,14 @@ function AssetManagement({
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     value={transition.data.to_status}
                                     onChange={(event) =>
-                                        transition.setData(
+                                        setTransitionField(
                                             'to_status',
                                             event.target.value as Status,
                                         )
                                     }
+                                    onBlur={() => transitionValidation.validateField('to_status')}
+                                    aria-invalid={Boolean(transition.errors.to_status ?? transitionValidation.errors.to_status)}
+                                    aria-describedby={transition.errors.to_status || transitionValidation.errors.to_status ? `asset-transition-status-error-${asset.id}` : undefined}
                                 >
                                     {allowedTransitions[asset.status].map(
                                         (status) => (
@@ -599,7 +620,8 @@ function AssetManagement({
                                     )}
                                 </select>
                                 <FieldError
-                                    message={transition.errors.to_status}
+                                    id={`asset-transition-status-error-${asset.id}`}
+                                    message={transition.errors.to_status ?? transitionValidation.errors.to_status}
                                 />
                             </div>
                             {transition.data.to_status === 'disposed' && (
@@ -614,15 +636,16 @@ function AssetManagement({
                                         type="date"
                                         value={transition.data.disposed_at}
                                         onChange={(event) =>
-                                            transition.setData(
-                                                'disposed_at',
-                                                event.target.value,
-                                            )
+                                            setTransitionField('disposed_at', event.target.value)
                                         }
+                                        onBlur={() => transitionValidation.validateField('disposed_at')}
+                                        aria-invalid={Boolean(transition.errors.disposed_at ?? transitionValidation.errors.disposed_at)}
+                                        aria-describedby={transition.errors.disposed_at || transitionValidation.errors.disposed_at ? `asset-transition-disposed-error-${asset.id}` : undefined}
                                         required
                                     />
                                     <FieldError
-                                        message={transition.errors.disposed_at}
+                                        id={`asset-transition-disposed-error-${asset.id}`}
+                                        message={transition.errors.disposed_at ?? transitionValidation.errors.disposed_at}
                                     />
                                 </div>
                             )}
@@ -638,16 +661,17 @@ function AssetManagement({
                                     id={'asset-transition-reason-' + asset.id}
                                     value={transition.data.reason}
                                     onChange={(event) =>
-                                        transition.setData(
-                                            'reason',
-                                            event.target.value,
-                                        )
+                                        setTransitionField('reason', event.target.value)
                                     }
+                                    onBlur={() => transitionValidation.validateField('reason')}
+                                    aria-invalid={Boolean(transition.errors.reason ?? transitionValidation.errors.reason)}
+                                    aria-describedby={transition.errors.reason || transitionValidation.errors.reason ? `asset-transition-reason-error-${asset.id}` : undefined}
                                     maxLength={500}
                                     required
                                 />
                                 <FieldError
-                                    message={transition.errors.reason}
+                                    id={`asset-transition-reason-error-${asset.id}`}
+                                    message={transition.errors.reason ?? transitionValidation.errors.reason}
                                 />
                             </div>
                             <Button
