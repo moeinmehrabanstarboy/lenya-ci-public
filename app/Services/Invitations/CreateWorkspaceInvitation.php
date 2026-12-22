@@ -77,6 +77,7 @@ class CreateWorkspaceInvitation
             }
 
             $this->workspacePermissions->assertCanDelegateRole(
+                (int) $tenant->getKey(),
                 (string) $actorMembership->pivot->role,
                 $role,
                 (int) $lockedWorkspace->getKey(),

@@ -38,6 +38,7 @@ class ManageWorkspaceMembers
             }
 
             $this->workspacePermissions->assertCanDelegateRole(
+                (int) $tenant->getKey(),
                 (string) $actorMembership->role,
                 $role,
                 (int) $lockedWorkspace->getKey(),
@@ -175,6 +176,7 @@ class ManageWorkspaceMembers
 
             if ($membership->role !== $role) {
                 $this->workspacePermissions->assertCanDelegateRole(
+                    (int) $tenant->getKey(),
                     (string) $actorMembership->role,
                     $role,
                     (int) $lockedWorkspace->getKey(),
@@ -194,8 +196,8 @@ class ManageWorkspaceMembers
                 return false;
             }
 
-            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
-            $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
+            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey(), (int) $tenant->getKey());
+            $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey(), (int) $tenant->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
 
             // Downgrades and deactivations stay available in read-only workspaces.

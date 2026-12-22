@@ -373,6 +373,7 @@ class ManageWorkspaceRoles
             ? $this->workspacePermissions->permissionsFor(
                 (string) $membership->pivot->role,
                 (int) $workspace->getKey(),
+                (int) $tenant->getKey(),
             )
             : [];
 

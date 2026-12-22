@@ -67,7 +67,7 @@ final class WorkspacePermission
      *
      * @return list<string>
      */
-    public function permissionsFor(?string $role, ?int $workspaceId = null): array
+    public function permissionsFor(?string $role, ?int $workspaceId = null, ?int $tenantId = null): array
     {
         if ($role === null) {
             return [];
@@ -81,9 +81,9 @@ final class WorkspacePermission
             return [];
         }
 
-        $tenantId = app(CurrentTenant::class)->id();
+        $tenantId ??= app(CurrentTenant::class)->id();
 
-        if (! $tenantId) {
+        if (! $tenantId || $tenantId < 1) {
             return [];
         }
 
@@ -112,12 +112,13 @@ final class WorkspacePermission
      * Ensure a member manager never assigns a role containing grants they do not hold.
      */
     public function assertCanDelegateRole(
+        int $tenantId,
         string $actorRole,
         string $targetRole,
         int $workspaceId,
     ): void {
-        $actorPermissions = $this->permissionsFor($actorRole, $workspaceId);
-        $targetPermissions = $this->permissionsFor($targetRole, $workspaceId);
+        $actorPermissions = $this->permissionsFor($actorRole, $workspaceId, $tenantId);
+        $targetPermissions = $this->permissionsFor($targetRole, $workspaceId, $tenantId);
 
         if (array_diff($targetPermissions, $actorPermissions) !== []) {
             throw new AuthorizationException('You cannot assign a Workspace role with permissions you do not hold.');
