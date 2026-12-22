@@ -61,6 +61,11 @@ class StripeWebhookTest extends TestCase
             1,
             PaymentWebhookEvent::query()->where('provider', 'stripe')->where('event_id', 'evt_test_replay')->count(),
         );
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_test_replay')
+            ->firstOrFail();
+        $this->assertNotNull($record->processed_at);
     }
 
     public function test_checkout_webhook_accepts_exact_plan_subtotal_with_additional_tax(): void
