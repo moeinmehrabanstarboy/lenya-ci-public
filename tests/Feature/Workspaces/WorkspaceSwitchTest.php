@@ -286,7 +286,7 @@ class WorkspaceSwitchTest extends TestCase
         );
 
         $membershipRevokedDuringSwitch = false;
-        DB::listen(function (\\Illuminate\\Database\\Events\\QueryExecuted $query) use (
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
             $owner,
             $workspace,
             $tenant,
