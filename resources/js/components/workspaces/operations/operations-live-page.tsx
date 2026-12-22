@@ -3183,34 +3183,50 @@ export default function OperationsLivePage({
                         'دسته‌بندی غیرفعال از فرم ایجاد کالا قابل انتخاب نیست؛ سابقه آن حفظ می‌شود.',
                         <>
                             <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    send(
-                                        editingCategoryId
-                                            ? '/catalog/categories/' +
-                                                  editingCategoryId
-                                            : '/catalog/categories',
-                                        { name: val('category_name') },
-                                        editingCategoryId ? 'patch' : 'post',
-                                        true,
-                                    );
-                                }}
+                                id="operations-catalog-category-form"
+                                noValidate
+                                onSubmit={submitOperationsValidated(
+                                    'operations-catalog-category-form',
+                                    ['catalog.category.name'],
+                                    editingCategoryId
+                                        ? '/catalog/categories/' + editingCategoryId
+                                        : '/catalog/categories',
+                                    () => ({ name: val('category_name') }),
+                                    editingCategoryId ? 'patch' : 'post',
+                                    true,
+                                    () => setEditingCategoryId(null),
+                                )}
                                 className="flex flex-wrap items-end gap-3"
                             >
                                 <div className="min-w-[220px] flex-1">
                                     <Field
+                                        id="catalog-category-name"
                                         label="نام دسته"
                                         value={val('category_name')}
-                                        onChange={(v) =>
-                                            set('category_name', v)
+                                        onChange={(value) => {
+                                            set('category_name', value);
+                                            clearOperationFieldError(
+                                                'catalog.category.name',
+                                                'name',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            operationsValidation.validateField(
+                                                'catalog.category.name',
+                                            )
                                         }
+                                        error={operationFieldError(
+                                            'catalog.category.name',
+                                            'name',
+                                        )}
                                         required
                                     />
                                 </div>
-                                <Button disabled={!canManage || processing}>
-                                    {editingCategoryId
-                                        ? 'ذخیره دسته'
-                                        : 'ثبت دسته'}
+                                <Button
+                                    type="submit"
+                                    disabled={!canManage || processing}
+                                >
+                                    {editingCategoryId ? 'ذخیره دسته' : 'ثبت دسته'}
                                 </Button>
                                 {editingCategoryId ? (
                                     <Button
@@ -3219,6 +3235,8 @@ export default function OperationsLivePage({
                                         onClick={() => {
                                             setEditingCategoryId(null);
                                             setValues({});
+                                            operationsValidation.clearErrors();
+                                            setOperationServerErrors({});
                                         }}
                                     >
                                         انصراف
