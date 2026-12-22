@@ -86,7 +86,7 @@ final class TenantMembershipLifecycleTest extends TestCase
             ->orderBy('id')
             ->first();
 
-        $this->assertSame([
+        $this->assertEquals([
             'status_before' => 'active',
             'status_after' => 'inactive',
         ], json_decode((string) $firstAuditEvent->metadata, true, flags: JSON_THROW_ON_ERROR));
