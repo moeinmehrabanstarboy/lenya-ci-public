@@ -458,3 +458,48 @@ Continue reviewing direct-service account and Tenant identity boundaries in sett
 ### Next exact action
 
 Continue reviewing remaining interactive Tenant and billing service boundaries while preserving system-owned callback and reconciliation behavior. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
+---
+
+## Security settings account-state revalidation — 2026-12-22
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public.
+- Active branch: feature/lenya-identity-access-governance-v2.
+- Branch HEAD before this checkpoint update: f06c88a3030ae5dcd43e19c69d27540a4587e944.
+- Latest observed development: b130d0f0ad0428c0b4c7c7bc61fbfe7fef355298.
+- Latest observed main: 0339f608ea3055254128e7008210a1311838a14d (unchanged).
+- Current comparison: branch 195 commits ahead / 75 behind development, merge base 86aa3762671f5a6b6a9c64f0f5db4cb92c188773. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- SecurityController password updates now run within a transaction that locks the persisted User row and rejects a disabled account before calling the existing logout-other-devices flow, writing the new password hash, updating the current session password hash, or revoking other sessions.
+- Single-session and all-session revocation paths now use the same locked account check inside their mutation transaction. A User object loaded before a concurrent account disablement cannot authorize a later password or session mutation.
+- Added SecurityTest::test_password_update_rechecks_persisted_disabled_state_after_the_authenticated_user_was_loaded. The test loads the account into the auth guard, disables the persisted account afterward, and expects the password update to be denied while the original password hash remains intact.
+- Added ActiveSessionManagementTest::test_session_revocation_rechecks_persisted_disabled_state_after_the_authenticated_user_was_loaded. The test verifies that a disabled account cannot revoke another session after its in-memory authenticated User was loaded, and that the target session remains present.
+- Updated the identity route-permission matrix for password change and both session-revocation routes.
+
+### Files changed in this slice
+
+- app/Http/Controllers/Settings/SecurityController.php
+- tests/Feature/Settings/SecurityTest.php
+- tests/Feature/Settings/ActiveSessionManagementTest.php
+- docs/security/identity-route-permission-matrix.md
+- This checkpoint.
+
+### Validation status
+
+- The two new security-settings regression tests were source-reviewed only; they have not been run.
+- No PHPUnit, SQLite/MySQL concurrency, formatter, static analysis, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Source review confirms the three sensitive SecurityController mutations use one shared helper that locks the persisted account row and rejects disabled state before performing effects.
+- The branch advanced independently with documentation-only Checkpoint updates while this slice was in progress. The latest source files were re-read against the current branch before this append.
+
+### Remaining work
+
+1. Continue the remaining direct-service Tenant billing/account and platform-admin review, preserving system-owned callback/reconciliation boundaries.
+2. Generate the actual php artisan route:list output in the local project and reconcile every registered route/middleware/controller/service against the route-permission matrix.
+3. At the final validation stage run targeted identity/security/payment tests, full PHPUnit, SQLite/MySQL concurrency, PHP formatter/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks; record exact outputs and remediate confirmed failures.
+
+### Next exact action
+
+Continue the remaining direct-service Tenant billing/account and platform-admin audit, then perform the consolidated final verification phase. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
+
