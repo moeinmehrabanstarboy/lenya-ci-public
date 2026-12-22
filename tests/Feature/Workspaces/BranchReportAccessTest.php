@@ -125,6 +125,36 @@ class BranchReportAccessTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: Branch, 4: Branch}
      */
+    public function test_branch_report_rejects_disabled_account_and_inactive_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->scenario();
+        $reports = app(BuildOrganizationBranchReport::class);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $reports->execute($workspace, $owner);
+            $this->fail('A disabled account must not access organization branch reports.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('users', [
+                'id' => $owner->getKey(),
+            ]);
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+        $reports->execute($workspace, $owner);
+    }
+
     private function scenario(): array
     {
         $owner = User::factory()->create();
