@@ -10,10 +10,12 @@ use App\Services\DataExchange\FinancialBudgetImportAdapter;
 use App\Services\DataExchange\CostCenterImportAdapter;
 use App\Services\DataExchange\CostCentersExportAdapter;
 use App\Services\DataExchange\FinancialPayablesExportAdapter;
+use App\Services\DataExchange\FinancialAccountsExportAdapter;
 use App\Services\DataExchange\FinancialReceivablesExportAdapter;
 use App\Services\DataExchange\FinancialExchangeRatesExportAdapter;
 use App\Services\DataExchange\FinancialChequesExportAdapter;
 use App\Services\DataExchange\FinancialBankTransactionsExportAdapter;
+use App\Services\DataExchange\FinancialAccountImportAdapter;
 use App\Services\DataExchange\FinancialBankReconciliationRunsExportAdapter;
 use App\Services\DataExchange\FixedAssetsExportAdapter;
 use App\Services\DataExchange\FinancialBalanceItemsExportAdapter;
@@ -109,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
             fn ($app) => new ImportAdapterRegistry([
                 $app->make(PartyImportAdapter::class),
                 $app->make(FinancialCategoryImportAdapter::class),
+                $app->make(FinancialAccountImportAdapter::class),
                 $app->make(FixedAssetImportAdapter::class),
                 $app->make(FinancialBalanceItemImportAdapter::class),
                 $app->make(FinancialBudgetImportAdapter::class),
@@ -144,6 +147,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(PurchaseExportAdapter::class),
                 $app->make(LedgerExportAdapter::class),
                 $app->make(FinancialPayablesExportAdapter::class),
+                $app->make(FinancialAccountsExportAdapter::class),
                 $app->make(FinancialReceivablesExportAdapter::class),
                 $app->make(LoyaltyMemberExportAdapter::class),
                 $app->make(LoyaltyPointsLedgerExportAdapter::class),
