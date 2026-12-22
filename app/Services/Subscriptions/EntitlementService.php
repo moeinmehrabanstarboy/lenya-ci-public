@@ -660,8 +660,9 @@ class EntitlementService
     }
 
     /**
-     * Enforce read-only behavior for business workspaces outside the current
-     * plan quota. Call inside the caller's transaction after locking the target.
+     * Enforce read-only behavior for archived business workspaces and those
+     * outside the current plan quota. Check persisted archive state because a
+     * caller may hold a route-bound or cached Workspace model.
      */
     public function assertCanWriteBusinessWorkspace(
         Tenant $tenant,
