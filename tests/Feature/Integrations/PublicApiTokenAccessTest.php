@@ -585,7 +585,8 @@ final class PublicApiTokenAccessTest extends TestCase
                 'Authorization' => 'Bearer '.$token['token'],
                 'Idempotency-Key' => 'party-create-membership-race-0001',
             ],
-        )->assertForbidden();
+        )->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
 
         $this->assertTrue($membershipRevokedAfterTokenAuthentication);
         $this->assertDatabaseHas('workspace_user', [
@@ -604,6 +605,77 @@ final class PublicApiTokenAccessTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'api_token_id' => $token['record_id'],
             'idempotency_key' => 'party-create-membership-race-0001',
+        ]);
+    }
+
+    public function test_party_status_mutation_rejects_token_revoked_after_initial_authentication(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API token revocation race workspace'],
+            ['name' => 'API token revocation race organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $partyId = app(SharedOperationsService::class)->storeParty(
+            (int) $workspace->getKey(),
+            $owner,
+            ['name' => 'Must remain active', 'type' => 'customer'],
+        );
+        $token = app(ApiTokenService::class)->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'Revocation race token',
+            ['parties:write'],
+            null,
+        );
+
+        $revokedAfterInitialAuthentication = false;
+        DB::listen(function (QueryExecuted $query) use (
+            $token,
+            &$revokedAfterInitialAuthentication,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                $revokedAfterInitialAuthentication
+                || ! str_contains($sql, 'select')
+                || ! str_contains($sql, 'api_tokens')
+                || ! str_contains($sql, 'token_prefix')
+            ) {
+                return;
+            }
+
+            $revokedAfterInitialAuthentication = true;
+            DB::table('api_tokens')
+                ->where('id', $token['record_id'])
+                ->update([
+                    'revoked_at' => now(),
+                    'updated_at' => now(),
+                ]);
+        });
+
+        $this->patchJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties/'.$partyId.'/status',
+            ['status' => 'inactive'],
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertTrue($revokedAfterInitialAuthentication);
+        $this->assertDatabaseHas('api_tokens', [
+            'id' => $token['record_id'],
+        ]);
+        $this->assertNotNull(DB::table('api_tokens')
+            ->where('id', $token['record_id'])
+            ->value('revoked_at'));
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'status' => 'active',
         ]);
     }
 
