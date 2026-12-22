@@ -73,16 +73,6 @@ class GamingCenterService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
-        $membershipQuery = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($shouldLock) {
-            $membershipQuery->lockForUpdate();
-        }
-        $membership = $tenantMembershipExists ? $membershipQuery->first() : null;
-
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
@@ -93,6 +83,23 @@ class GamingCenterService
 
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $tenantMembershipExists = $accountIsEnabled
+            && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $tenantMembershipExists ? $membershipQuery->first() : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات گیم‌نت لازم است.');
+        }
+
 
         $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -120,10 +127,6 @@ class GamingCenterService
 
         $tenantMembershipExists = $accountIsEnabled
             && $tenantMembershipQuery->first(['user_id']) !== null;
-
-        if (! $membership) {
-            throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات گیم‌نت لازم است.');
-        }
 
         $anyBranchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
