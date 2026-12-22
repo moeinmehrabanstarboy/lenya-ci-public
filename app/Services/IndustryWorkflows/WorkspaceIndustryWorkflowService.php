@@ -153,7 +153,131 @@ final class WorkspaceIndustryWorkflowService
             ->map(static fn ($count): int => (int) $count)
             ->all();
 
-        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage, $canViewStoreOrders): array {
+        $deliveryLinesByStop = [];
+        if ($definition['key'] === 'distribution' && $canViewStoreOrders) {
+            $deliveryStopIds = $items
+                ->filter(static fn (IndustryWorkflowItem $item): bool =>
+                    $item->record_type === 'delivery_stop' && $item->linked_sales_order_id !== null
+                )
+                ->modelKeys();
+
+            if ($deliveryStopIds !== []) {
+                $deliveredTotals = DB::table('industry_delivery_stop_lines as delivery_lines')
+                    ->join('industry_workflow_items as delivery_stops', function ($join): void {
+                        $join->on('delivery_stops.id', '=', 'delivery_lines.delivery_stop_id')
+                            ->on('delivery_stops.tenant_id', '=', 'delivery_lines.tenant_id')
+                            ->on('delivery_stops.workspace_id', '=', 'delivery_lines.workspace_id');
+                    })
+                    ->where('delivery_lines.tenant_id', $tenant->getKey())
+                    ->where('delivery_lines.workspace_id', $lockedWorkspace->getKey())
+                    ->where('delivery_stops.domain_key', 'distribution')
+                    ->where('delivery_stops.record_type', 'delivery_stop')
+                    ->whereNotIn('delivery_stops.status', ['failed', 'cancelled'])
+                    ->select('delivery_lines.sales_order_item_id')
+                    ->selectRaw('SUM(delivery_lines.quantity_delivered) AS delivered_quantity')
+                    ->groupBy('delivery_lines.sales_order_item_id');
+
+                $lineRows = DB::table('industry_workflow_items as stops')
+                    ->join('operations_sales_order_items as order_lines', function ($join): void {
+                        $join->on('order_lines.tenant_id', '=', 'stops.tenant_id')
+                            ->on('order_lines.workspace_id', '=', 'stops.workspace_id')
+                            ->on('order_lines.sale_order_id', '=', 'stops.linked_sales_order_id');
+                    })
+                    ->join('operations_products as products', function ($join): void {
+                        $join->on('products.tenant_id', '=', 'order_lines.tenant_id')
+                            ->on('products.workspace_id', '=', 'order_lines.workspace_id')
+                            ->on('products.id', '=', 'order_lines.product_id');
+                    })
+                    ->leftJoin('operations_units as base_units', function ($join): void {
+                        $join->on('base_units.tenant_id', '=', 'products.tenant_id')
+                            ->on('base_units.workspace_id', '=', 'products.workspace_id')
+                            ->on('base_units.id', '=', 'products.unit_id');
+                    })
+                    ->leftJoin('operations_units as entered_units', function ($join): void {
+                        $join->on('entered_units.tenant_id', '=', 'order_lines.tenant_id')
+                            ->on('entered_units.workspace_id', '=', 'order_lines.workspace_id')
+                            ->on('entered_units.id', '=', 'order_lines.entered_unit_id');
+                    })
+                    ->leftJoinSub(
+                        $deliveredTotals,
+                        'delivery_totals',
+                        'delivery_totals.sales_order_item_id',
+                        '=',
+                        'order_lines.id',
+                    )
+                    ->leftJoin('industry_delivery_stop_lines as current_delivery_lines', function ($join): void {
+                        $join->on('current_delivery_lines.tenant_id', '=', 'stops.tenant_id')
+                            ->on('current_delivery_lines.workspace_id', '=', 'stops.workspace_id')
+                            ->on('current_delivery_lines.delivery_stop_id', '=', 'stops.id')
+                            ->on('current_delivery_lines.sales_order_item_id', '=', 'order_lines.id');
+                    })
+                    ->where('stops.tenant_id', $tenant->getKey())
+                    ->where('stops.workspace_id', $lockedWorkspace->getKey())
+                    ->where('stops.branch_id', $lockedBranch->getKey())
+                    ->where('stops.domain_key', 'distribution')
+                    ->where('stops.record_type', 'delivery_stop')
+                    ->whereIn('stops.id', $deliveryStopIds)
+                    ->whereColumn('order_lines.sale_order_id', 'stops.linked_sales_order_id')
+                    ->where('products.type', 'product')
+                    ->orderBy('stops.id')
+                    ->orderBy('order_lines.id')
+                    ->get([
+                        'stops.id as delivery_stop_id',
+                        'order_lines.id as order_item_id',
+                        'order_lines.quantity as ordered_quantity',
+                        'order_lines.entered_quantity',
+                        'order_lines.returned_quantity',
+                        'products.sku',
+                        'products.name as product_name',
+                        'products.unit as legacy_unit_name',
+                        'base_units.name as current_base_unit_name',
+                        'base_units.symbol as current_base_unit_symbol',
+                        'entered_units.name as entered_unit_name',
+                        'current_delivery_lines.base_unit_name as snapshot_base_unit_name',
+                        'current_delivery_lines.base_unit_symbol as snapshot_base_unit_symbol',
+                        'current_delivery_lines.quantity_delivered as current_delivered_quantity',
+                        'delivery_totals.delivered_quantity as total_delivered_quantity',
+                    ]);
+
+                foreach ($lineRows as $lineRow) {
+                    $stopId = (int) $lineRow->delivery_stop_id;
+                    $ordered = Decimal::add((string) $lineRow->ordered_quantity, '0');
+                    $current = Decimal::add((string) ($lineRow->current_delivered_quantity ?? '0'), '0');
+                    $total = Decimal::add((string) ($lineRow->total_delivered_quantity ?? '0'), '0');
+                    $elsewhere = Decimal::compare($total, $current) >= 0
+                        ? Decimal::subtract($total, $current)
+                        : '0.0000';
+                    $remaining = Decimal::compare($ordered, $total) >= 0
+                        ? Decimal::subtract($ordered, $total)
+                        : '0.0000';
+
+                    $deliveryLinesByStop[$stopId][] = [
+                        'orderItemId' => (int) $lineRow->order_item_id,
+                        'sku' => (string) $lineRow->sku,
+                        'productName' => (string) $lineRow->product_name,
+                        'orderedQuantity' => $ordered,
+                        'returnedQuantity' => Decimal::add((string) $lineRow->returned_quantity, '0'),
+                        'deliveredQuantity' => $current,
+                        'deliveredElsewhereQuantity' => $elsewhere,
+                        'totalDeliveredQuantity' => $total,
+                        'remainingQuantity' => $remaining,
+                        'baseUnit' => (string) (
+                            $lineRow->snapshot_base_unit_name
+                            ?: $lineRow->current_base_unit_name
+                            ?: $lineRow->legacy_unit_name
+                        ),
+                        'baseUnitSymbol' => $lineRow->snapshot_base_unit_symbol
+                            ?: $lineRow->current_base_unit_symbol,
+                        'enteredQuantity' => $lineRow->entered_quantity === null
+                            ? null
+                            : Decimal::add((string) $lineRow->entered_quantity, '0'),
+                        'enteredUnit' => $lineRow->entered_unit_name,
+                    ];
+                }
+            }
+        }
+
+        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage, $canViewStoreOrders, $deliveryLinesByStop): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
             $details = $item->details ?? [];
@@ -204,6 +328,11 @@ final class WorkspaceIndustryWorkflowService
                 'statusLabel' => $statusLabels[$item->status] ?? $item->status,
                 'details' => $detailRows,
                 'editableDetails' => $editableDetails,
+                'deliveryLines' => $definition['key'] === 'distribution'
+                    && $canViewStoreOrders
+                    && $item->record_type === 'delivery_stop'
+                    ? ($deliveryLinesByStop[(int) $item->getKey()] ?? [])
+                    : null,
                 'revision' => (int) $item->revision,
                 'updatedAt' => $item->updated_at?->toIso8601String(),
                 'transitions' => $canManage
@@ -331,6 +460,286 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Saves exact base-unit quantities delivered for a posted sales order line.
+     * This is an operational snapshot only; inventory, returns and financial
+     * records remain owned by the Store/Sales services.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateDistributionDeliveryLines(
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        User $actor,
+        array $data,
+    ): IndustryWorkflowItem {
+        return DB::transaction(function () use ($workspace, $branch, $item, $actor, $data): IndustryWorkflowItem {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context(
+                $workspace,
+                $branch,
+                $actor,
+                true,
+            );
+
+            if (($profile['workflow_domain'] ?? null) !== 'distribution') {
+                throw new AuthorizationException('ثبت اقلام تحویل فقط در گردش‌کار توزیع مجاز است.');
+            }
+
+            $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
+
+            $validated = Validator::make($data, [
+                'revision' => ['required', 'integer', 'min:1'],
+                'idempotency_key' => ['required', 'string', 'min:20', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
+                'items.*.quantity_delivered' => ['required', 'numeric', 'gte:0', 'decimal:0,4', 'max:100000000'],
+            ])->validate();
+
+            $lockedItem = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_stop')
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedItem->linked_sales_order_id === null) {
+                throw ValidationException::withMessages([
+                    'items' => 'توقف تحویل به سفارش فروش نهایی‌شده متصل نیست.',
+                ]);
+            }
+
+            if (! in_array($lockedItem->status, ['arrived', 'partially_delivered'], true)) {
+                throw ValidationException::withMessages([
+                    'items' => 'ثبت یا اصلاح اقلام تحویل فقط پس از ثبت رسیدن توقف و پیش از تحویل نهایی مجاز است.',
+                ]);
+            }
+
+            $eventKey = 'distribution-delivery-lines-'.hash('sha256', (string) $validated['idempotency_key']);
+            $normalizedLines = collect($validated['items'])
+                ->map(static fn (array $line): array => [
+                    'order_item_id' => (int) $line['order_item_id'],
+                    'quantity_delivered' => Decimal::add((string) $line['quantity_delivered'], '0'),
+                ])
+                ->sortBy('order_item_id')
+                ->values()
+                ->all();
+            $payloadHash = $this->canonicalPayloadHash([
+                'stop_id' => (int) $lockedItem->getKey(),
+                'sales_order_id' => (int) $lockedItem->linked_sales_order_id,
+                'revision' => (int) $validated['revision'],
+                'items' => $normalizedLines,
+            ]);
+
+            $existingEvent = IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'کلید ثبت اقلام تحویل با اطلاعات متفاوت قابل استفاده نیست.',
+                    ]);
+                }
+
+                return $lockedItem;
+            }
+
+            if ((int) $lockedItem->revision !== (int) $validated['revision']) {
+                throw ValidationException::withMessages([
+                    'revision' => 'این توقف توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $order = DB::table('operations_sales_orders as sales_orders')
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.id', '=', 'sales_orders.warehouse_id')
+                        ->on('warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+                })
+                ->where('sales_orders.tenant_id', $tenant->getKey())
+                ->where('sales_orders.workspace_id', $lockedWorkspace->getKey())
+                ->where('sales_orders.id', $lockedItem->linked_sales_order_id)
+                ->where('warehouses.branch_id', $lockedBranch->getKey())
+                ->where('sales_orders.status', 'posted')
+                ->whereNotNull('sales_orders.posted_at')
+                ->lockForUpdate()
+                ->first(['sales_orders.id', 'sales_orders.number']);
+
+            if (! $order) {
+                throw ValidationException::withMessages([
+                    'items' => 'سفارش فروش مرتبط دیگر در این شعبه نهایی و معتبر نیست.',
+                ]);
+            }
+
+            $orderLines = DB::table('operations_sales_order_items as order_lines')
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'order_lines.product_id')
+                        ->on('products.tenant_id', '=', 'order_lines.tenant_id')
+                        ->on('products.workspace_id', '=', 'order_lines.workspace_id');
+                })
+                ->leftJoin('operations_units as units', function ($join): void {
+                    $join->on('units.id', '=', 'products.unit_id')
+                        ->on('units.tenant_id', '=', 'products.tenant_id')
+                        ->on('units.workspace_id', '=', 'products.workspace_id');
+                })
+                ->where('order_lines.tenant_id', $tenant->getKey())
+                ->where('order_lines.workspace_id', $lockedWorkspace->getKey())
+                ->where('order_lines.sale_order_id', $order->id)
+                ->where('products.type', 'product')
+                ->orderBy('order_lines.id')
+                ->lockForUpdate()
+                ->get([
+                    'order_lines.id',
+                    'order_lines.quantity',
+                    'products.unit as legacy_unit_name',
+                    'units.name as base_unit_name',
+                    'units.symbol as base_unit_symbol',
+                ]);
+
+            if ($orderLines->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'این سفارش فروش قلم کالای قابل تحویل ندارد.',
+                ]);
+            }
+
+            $expectedIds = $orderLines->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+            $providedIds = array_column($normalizedLines, 'order_item_id');
+
+            if ($expectedIds !== $providedIds) {
+                throw ValidationException::withMessages([
+                    'items' => 'فهرست باید تمام و فقط اقلام کالایی همین سفارش فروش را شامل شود.',
+                ]);
+            }
+
+            $otherAllocations = DB::table('industry_delivery_stop_lines as delivery_lines')
+                ->join('industry_workflow_items as delivery_stops', function ($join): void {
+                    $join->on('delivery_stops.id', '=', 'delivery_lines.delivery_stop_id')
+                        ->on('delivery_stops.tenant_id', '=', 'delivery_lines.tenant_id')
+                        ->on('delivery_stops.workspace_id', '=', 'delivery_lines.workspace_id');
+                })
+                ->where('delivery_lines.tenant_id', $tenant->getKey())
+                ->where('delivery_lines.workspace_id', $lockedWorkspace->getKey())
+                ->where('delivery_lines.sales_order_id', $order->id)
+                ->where('delivery_lines.delivery_stop_id', '<>', $lockedItem->getKey())
+                ->where('delivery_stops.domain_key', 'distribution')
+                ->where('delivery_stops.record_type', 'delivery_stop')
+                ->whereNotIn('delivery_stops.status', ['failed', 'cancelled'])
+                ->whereIn('delivery_lines.sales_order_item_id', $expectedIds)
+                ->lockForUpdate()
+                ->get(['delivery_lines.sales_order_item_id', 'delivery_lines.quantity_delivered']);
+
+            $deliveredElsewhere = [];
+            foreach ($otherAllocations as $allocation) {
+                $lineId = (int) $allocation->sales_order_item_id;
+                $deliveredElsewhere[$lineId] = Decimal::add(
+                    (string) ($deliveredElsewhere[$lineId] ?? '0.0000'),
+                    (string) $allocation->quantity_delivered,
+                );
+            }
+
+            $lineById = $orderLines->keyBy('id');
+            $stopTotal = '0.0000';
+            $allocationRows = [];
+
+            foreach ($normalizedLines as $line) {
+                $orderLine = $lineById->get($line['order_item_id']);
+                if (! $orderLine) {
+                    throw ValidationException::withMessages([
+                        'items' => 'یکی از اقلام به سفارش فروش انتخاب‌شده تعلق ندارد.',
+                    ]);
+                }
+
+                $quantity = $line['quantity_delivered'];
+                $maximum = Decimal::subtract(
+                    (string) $orderLine->quantity,
+                    (string) ($deliveredElsewhere[(int) $orderLine->id] ?? '0.0000'),
+                );
+
+                if (Decimal::compare($quantity, $maximum) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'مقدار تحویل یک قلم از مقدار باقی‌مانده آن در سایر توقف‌ها بیشتر است.',
+                    ]);
+                }
+
+                $stopTotal = Decimal::add($stopTotal, $quantity);
+                $allocationRows[] = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'branch_id' => $lockedBranch->getKey(),
+                    'delivery_stop_id' => $lockedItem->getKey(),
+                    'sales_order_id' => $order->id,
+                    'sales_order_item_id' => $orderLine->id,
+                    'base_unit_name' => (string) ($orderLine->base_unit_name ?: $orderLine->legacy_unit_name),
+                    'base_unit_symbol' => $orderLine->base_unit_symbol,
+                    'quantity_delivered' => $quantity,
+                    'created_by' => $actor->getKey(),
+                    'updated_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+
+            $updatedDetails = is_array($lockedItem->details) ? $lockedItem->details : [];
+            $updatedDetails['quantity_delivered'] = $stopTotal;
+            $this->assertDistributionStopQuantities(
+                'distribution',
+                'delivery_stop',
+                $updatedDetails,
+            );
+
+            DB::table('industry_delivery_stop_lines')->upsert(
+                $allocationRows,
+                ['tenant_id', 'workspace_id', 'delivery_stop_id', 'sales_order_item_id'],
+                [
+                    'branch_id',
+                    'sales_order_id',
+                    'base_unit_name',
+                    'base_unit_symbol',
+                    'quantity_delivered',
+                    'updated_by',
+                    'updated_at',
+                ],
+            );
+
+            $lockedItem->forceFill([
+                'details' => $updatedDetails,
+                'revision' => (int) $lockedItem->revision + 1,
+                'updated_by' => $actor->getKey(),
+            ])->save();
+
+            $this->appendEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $actor,
+                'delivery_lines_updated',
+                $lockedItem->status,
+                $lockedItem->status,
+                $eventKey,
+                $payloadHash,
+                [
+                    'changed_fields' => ['delivery_lines', 'quantity_delivered'],
+                    'line_count' => count($allocationRows),
+                    'quantity_delivered' => $stopTotal,
+                ],
+            );
+
+            return $lockedItem->refresh();
+        }, 3);
+    }
+
     /**
      * Branch-scoped summary report. Deliberately excludes customer contact data,
      * free-form details and financial amounts from this operational projection.
