@@ -1513,7 +1513,7 @@ class RecordAuditEvent
                 'entry_count' => $this->boundedCount($metadata['entry_count'] ?? null, 0, 100000000),
                 'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 0, 100000000),
                 'currency_count' => $this->boundedCount($metadata['currency_count'] ?? null, 0, 100),
-                'snapshot_hash' => $this->sha256($metadata['snapshot_hash'] ?? null),
+                'snapshot_hash' => $this->snapshotHash($metadata['snapshot_hash'] ?? null),
             ];
         }
 
@@ -2705,6 +2705,15 @@ class RecordAuditEvent
                 'The branch membership audit reference does not belong to this workspace.'
             );
         }
+    }
+
+    private function snapshotHash(mixed $value): string
+    {
+        if (! is_string($value) || preg_match('/^[a-f0-9]{64}$/D', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid financial accounting period snapshot hash.');
+        }
+
+        return $value;
     }
 
     private function auditDecimal(mixed $value, int $maximumIntegerDigits = 16): ?string
