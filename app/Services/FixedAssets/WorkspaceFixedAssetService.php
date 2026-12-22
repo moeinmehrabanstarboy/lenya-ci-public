@@ -255,6 +255,27 @@ final class WorkspaceFixedAssetService
     private function lockWorkspace(Workspace $workspace, User $actor): array
     {
         $tenant = $this->currentTenant->require();
+
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('حساب فعال برای مدیریت دارایی ثابت لازم است.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['user_id']);
+
+        if (! $tenantMembership) {
+            throw new AuthorizationException('عضویت فعال در Tenant برای مدیریت دارایی ثابت لازم است.');
+        }
+
         $lockedWorkspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspace->getKey())
