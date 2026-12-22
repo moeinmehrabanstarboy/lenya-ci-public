@@ -6,8 +6,10 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -172,6 +174,29 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'to_user_id' => $inactiveMember->getKey(),
         ]);
+    }
+
+    public function test_disabled_account_cannot_become_workspace_owner(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $recipient->forceFill(['disabled_at' => now()])->save();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
     }
 
     public function test_non_owner_cannot_request_ownership_transfer(): void

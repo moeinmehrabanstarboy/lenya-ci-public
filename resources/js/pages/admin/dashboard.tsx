@@ -342,6 +342,12 @@ export default function PlatformAdminDashboard({
                                 description="پیگیری سرنخ‌های ورودی پلتفرم"
                                 icon={<Megaphone aria-hidden="true" />}
                             />
+                            <Shortcut
+                                href="/admin/account-deletion-requests"
+                                title="درخواست‌های حذف حساب"
+                                description="بررسی امن درخواست‌های مالکیت و نگهداری داده"
+                                icon={<ShieldCheck aria-hidden="true" />}
+                            />
                         </div>
                     </section>
                 </div>

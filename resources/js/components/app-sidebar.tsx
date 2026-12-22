@@ -83,6 +83,11 @@ export function AppSidebar() {
                       href: '/admin/growth',
                       icon: Megaphone,
                   },
+                  {
+                      title: 'بررسی درخواست حذف حساب',
+                      href: '/admin/account-deletion-requests',
+                      icon: ClipboardList,
+                  },
               ]
             : []),
     ];
