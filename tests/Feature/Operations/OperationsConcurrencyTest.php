@@ -458,6 +458,84 @@ class OperationsConcurrencyTest extends TestCase
         );
     }
 
+    public function test_cash_shift_close_serializes_with_a_concurrent_cash_movement(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+        $shiftId = app(SharedOperationsService::class)->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $accountId,
+            'branch_id' => $branch->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        $movement = [
+            'direction' => 'in',
+            'amount' => '15.0000',
+            'currency' => $currency,
+            'category_id' => $incomeCategoryId,
+            'reason' => 'Concurrent close movement',
+            'idempotency_key' => 'cash-close-race-movement-0001',
+        ];
+
+        $logs = $this->runWorkers(
+            'cash-close-race',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['shift_id' => $shiftId, 'scenario' => 'cash', 'movement' => $movement],
+                [
+                    'shift_id' => $shiftId,
+                    'scenario' => 'cash-close',
+                    'closing' => [
+                        'closing_amount' => '0.0000',
+                        'discrepancy_reason' => 'مغایرت رقابت بستن صندوق',
+                    ],
+                ],
+            ],
+        );
+
+        $this->assertCount(2, $logs);
+        foreach ($logs as $log) {
+            $this->assertTrue(
+                str_contains($log, 'SUCCESS') || str_contains($log, 'EXPECTED_CONFLICT'),
+                'Concurrent cash close/movement returned an unexpected outcome: '.$log,
+            );
+        }
+
+        $shift = DB::table('operations_cash_shifts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $shiftId)
+            ->first();
+        $this->assertNotNull($shift);
+        $this->assertSame('closed', $shift->status);
+
+        $movementCount = DB::table('operations_cash_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('shift_id', $shiftId)
+            ->count();
+        $ledgerMovementCount = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->assertLessThanOrEqual(1, $movementCount);
+        $this->assertSame($movementCount, $ledgerMovementCount);
+        $this->assertSame(
+            $movementCount === 1 ? '15.0000' : '0.0000',
+            (string) $shift->expected_closing_amount,
+        );
+        $this->assertSame(
+            $movementCount === 1 ? '15.0000' : '0.0000',
+            (string) DB::table('operations_cash_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('shift_id', $shiftId)
+                ->sum('amount'),
+        );
+    }
+
     public function test_concurrent_cash_movements_with_the_same_key_create_one_financial_entry(): void
     {
         [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
