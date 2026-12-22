@@ -6175,3 +6175,43 @@ Six tests were added for:
   - Search/filter copy and the overall page are not fully localized across all five locales.
   - Other finance and operations workflows remain to be audited; the comprehensive UX mission is not complete.
 - Next action: continue with receivables and payables, identify writable forms and exact server rules, then connect shared validation and accessible errors without altering ledger postings, permissions or audit history. Keep the full test/build phase for the end.
+
+
+---
+
+## UX continuation checkpoint — branch transfers and financial payment validation — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active development branch: `development`.
+- Latest implementation HEAD before this Checkpoint documentation update: `484ecc0452957f0907c9e1a4ffb00c79bb6852ed`.
+- Previous Checkpoint blob read: `d6a5c49042fc12750a916977aa4d2ce829c44112`.
+- Branch relationship:
+  - Merge base with `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3606 commits ahead and 0 behind at this review.
+  - No write was performed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/branches/transfers/index.tsx`
+  - `resources/js/pages/workspaces/financial-receivables/index.tsx`
+  - `resources/js/pages/workspaces/financial-payables/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Branch transfer draft creation validates destination branch, reason (max 2000), notes (max 5000), each product and source/destination warehouse ID, and positive quantity up to four decimal places. Dynamic row fields receive field-level validation on blur and accessible error links.
+  - Client-side transfer checks now mirror the service’s 100-item ceiling and duplicate combination rule (product + source warehouse + destination warehouse). The form exposes the item count, associates row-level service errors with the row’s product control, and retains server-side tenant/workspace/branch ownership, active product/warehouse, inventory tracking and duplicate checks.
+  - Reject/cancel reason prompt values above 2000 characters are rejected locally, matching the controller. Existing request/approve/reject/ship/receive/complete/cancel endpoints and workflow controls remain unchanged.
+  - Receivable collection now uses shared validation for amount (positive, <= remaining, up to 4 decimals), financial account (required positive integer), conditional exchange rate (required for non-base currency, positive, up to 4 decimals) and note (max 255). Field errors are associated with their inputs; returned server errors are retained per receivable card and focus moves to the failing field.
+  - Existing receivable POST endpoint and per-attempt idempotency key generator are preserved. Account branch/currency checks, posting and journal creation remain server-authoritative.
+  - Payable document posting validates its conditional exchange rate and surfaces server errors by field.
+  - Payable payment validates amount, account, conditional exchange rate and note with field-level feedback; server errors are retained per payable card.
+  - Existing payable payment retry protections remain intact: SHA-256 payload fingerprint, per-attempt idempotency key, sessionStorage retry identity, and success cleanup are unchanged. Existing posting/payment routes and journal behavior are preserved.
+  - Added financial payment field labels and branch-transfer duplicate/limit/reason messages in fa/en/zh/fr/ru.
+- Source verification performed after the implementation writes:
+  - Re-read branch transfer, receivables, payables, locale, smart validator, AdvancedFinancialController and FinancialDocumentService from GitHub.
+  - Confirmed client validation hooks and rules, matching controller/service limits, unchanged routes and idempotency flows, field-level server error rendering, five locale entries for the new keys, and no adjacent translation entries missing a comma.
+  - These are source inspections only. No compiler, test runner or browser executed.
+- Test/build status:
+  - No tests, type-check, lint, formatter, production build, migrations, browser checks, accessibility scan, security audit or CI were run. The consolidated verification phase remains deferred until the end as requested.
+- Remaining:
+  - Other finance workflows (cheques, bank reconciliation, fixed-asset filters, budgets and other ledger/operations forms) still need review for missing shared validation and localized field feedback.
+  - The two financial documents pages remain only partially localized; this slice localizes field labels/errors, not all static page copy.
+  - The comprehensive UX mission remains incomplete.
+- Next action: continue auditing the bank-reconciliation and cheque workflows for exact request rules, adding shared validation to editable fields while preserving statement import safety, reconciliation locks, ledger postings and audit events.
