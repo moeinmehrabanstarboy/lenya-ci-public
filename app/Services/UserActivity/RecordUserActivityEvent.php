@@ -46,30 +46,80 @@ final class RecordUserActivityEvent
             return;
         }
 
-        $timezone = $this->resolveTimezone($actor->activity_timezone);
-        $instant = CarbonImmutable::instance($occurredAt)->utc();
-        $activityDate = $instant->setTimezone($timezone)->toDateString();
-        $dedupeKey = hash('sha256', implode('|', [
-            (string) $actor->getKey(),
-            (string) $tenantId,
+        DB::transaction(function () use (
+            $actor,
+            $tenantId,
+            $sourceAuditEventId,
             $eventKey,
             $subjectType,
-            (string) $subjectId,
-            $instant->format('Y-m-d H:i:s'),
-        ]));
+            $subjectId,
+            $occurredAt,
+        ): void {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at', 'activity_timezone', 'email']);
 
-        DB::table('user_activity_events')->insertOrIgnore([
-            'user_id' => $actor->getKey(),
-            'tenant_id' => $tenantId,
-            'source_audit_event_id' => $sourceAuditEventId,
-            'event_key' => $eventKey,
-            'timezone' => $timezone,
-            'activity_date' => $activityDate,
-            'occurred_at' => $instant,
-            'dedupe_key' => $dedupeKey,
-            'created_at' => $instant,
-            'updated_at' => $instant,
-        ]);
+            if ($account === null || $account->disabled_at !== null) {
+                return;
+            }
+
+            $sourceAuditEventExists = DB::table('audit_events')
+                ->where('id', $sourceAuditEventId)
+                ->where('tenant_id', $tenantId)
+                ->where('actor_user_id', $actor->getKey())
+                ->where('event_key', $eventKey)
+                ->where('subject_type', $subjectType)
+                ->where('subject_id', $subjectId)
+                ->exists();
+
+            if (! $sourceAuditEventExists) {
+                return;
+            }
+
+            $hasActiveTenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            $isOwnDeclinedInvitation = $eventKey === 'workspace.invitation.declined'
+                && DB::table('workspace_invitations')
+                    ->where('id', $subjectId)
+                    ->where('tenant_id', $tenantId)
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim((string) $account->email))])
+                    ->whereNotNull('declined_at')
+                    ->exists();
+
+            if (! $hasActiveTenantMembership && ! $isOwnDeclinedInvitation) {
+                return;
+            }
+
+            $timezone = $this->resolveTimezone($account->activity_timezone);
+            $instant = CarbonImmutable::instance($occurredAt)->utc();
+            $activityDate = $instant->setTimezone($timezone)->toDateString();
+            $dedupeKey = hash('sha256', implode('|', [
+                (string) $actor->getKey(),
+                (string) $tenantId,
+                $eventKey,
+                $subjectType,
+                (string) $subjectId,
+                $instant->format('Y-m-d H:i:s'),
+            ]));
+
+            DB::table('user_activity_events')->insertOrIgnore([
+                'user_id' => $actor->getKey(),
+                'tenant_id' => $tenantId,
+                'source_audit_event_id' => $sourceAuditEventId,
+                'event_key' => $eventKey,
+                'timezone' => $timezone,
+                'activity_date' => $activityDate,
+                'occurred_at' => $instant,
+                'dedupe_key' => $dedupeKey,
+                'created_at' => $instant,
+                'updated_at' => $instant,
+            ]);
+        }, 3);
     }
 
     private function resolveTimezone(?string $timezone): string
