@@ -158,6 +158,7 @@ final class SmsService
                 ->limit(100)
                 ->get([
                     'sms_messages.id',
+                    'sms_messages.provider_message_id',
                     'sms_messages.category',
                     'sms_messages.event_key',
                     'sms_messages.status',
@@ -1126,7 +1127,7 @@ final class SmsService
                 ->where('status', 'unknown')
                 ->update([
                     'status' => $resolution,
-                    'provider_message_id' => $providerMessageId,
+                    'provider_message_id' => $providerMessageId ?? $message->provider_message_id,
                     'sent_at' => in_array($resolution, ['sent', 'delivered'], true)
                         ? ($message->sent_at ?? $now)
                         : $message->sent_at,
