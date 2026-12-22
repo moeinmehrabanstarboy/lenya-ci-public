@@ -32,6 +32,11 @@ class VandarRefundService
             || ! is_array($notifyParts)
             || ! in_array($notifyParts['scheme'] ?? null, ['http', 'https'], true)
             || ! is_string($notifyParts['host'] ?? null)
+            || isset($notifyParts['user'])
+            || isset($notifyParts['pass'])
+            || isset($notifyParts['query'])
+            || isset($notifyParts['fragment'])
+            || strlen($notifyUrl) > 2048
             || (app()->environment('production') && ($notifyParts['scheme'] ?? null) !== 'https')) {
             throw ValidationException::withMessages([
                 'payment' => 'نشانی امن و عمومی اعلان بازپرداخت وندار در APP_URL پیکربندی نشده است.',
@@ -242,7 +247,7 @@ class VandarRefundService
                 ]);
             }
 
-            $eventId = 'vandar-refund:'.$payment->getKey().':'.$transactionId.':'.$callbackId;
+            $eventId = 'vandar-refund:'.$payment->getKey().':'.$transactionId.':'.hash('sha256', $callbackId);
             $alreadyProcessed = PaymentEvent::query()
                 ->where('tenant_id', $payment->tenant_id)
                 ->where('payment_id', $payment->getKey())
