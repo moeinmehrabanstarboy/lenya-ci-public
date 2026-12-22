@@ -20,7 +20,7 @@ import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Props = {
     canDeleteAccount: boolean;
-    pendingDeletionRequest: { public_id: string; requested_at: string } | null;
+    pendingDeletionRequest: { public_id: string; status: 'pending_review' | 'needs_resolution' | 'approved_for_deletion'; requested_at: string } | null;
 };
 
 export default function DeleteUser({
@@ -129,7 +129,18 @@ export default function DeleteUser({
             />
 
             {canDeleteAccount ? (
-                <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
+                <div className="space-y-4">
+                    {pendingDeletionRequest?.status === 'approved_for_deletion' && (
+                        <div className="rounded-lg border bg-muted/40 p-3" role="status" aria-live="polite">
+                            <p className="text-sm font-semibold">
+                                {translate(locale, 'security.delete.requestApprovedTitle')}
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                {translate(locale, 'security.delete.requestApprovedDescription')}
+                            </p>
+                        </div>
+                    )}
+                    <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
                     <div className="lenya-account-delete-warning-copy relative space-y-0.5">
                         <p className="font-medium">{translate(locale, 'security.delete.warningTitle')}</p>
                         <p className="text-sm">
@@ -267,6 +278,7 @@ export default function DeleteUser({
                             </form>
                         </DialogContent>
                     </Dialog>
+                    </div>
                 </div>
             ) : (
                 <div className="lenya-account-delete-blocked space-y-4 rounded-lg border p-4">
@@ -283,10 +295,24 @@ export default function DeleteUser({
                         <div className="space-y-3 rounded-md bg-muted/50 p-3">
                             <div className="space-y-1" role="status" aria-live="polite">
                                 <p className="text-sm font-medium">
-                                    {translate(locale, 'security.delete.requestPendingTitle')}
+                                    {translate(
+                                        locale,
+                                        pendingDeletionRequest.status === 'approved_for_deletion'
+                                            ? 'security.delete.requestApprovedTitle'
+                                            : pendingDeletionRequest.status === 'needs_resolution'
+                                              ? 'security.delete.requestNeedsResolutionTitle'
+                                              : 'security.delete.requestPendingTitle',
+                                    )}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {translate(locale, 'security.delete.requestPendingDescription')}
+                                    {translate(
+                                        locale,
+                                        pendingDeletionRequest.status === 'approved_for_deletion'
+                                            ? 'security.delete.requestApprovedDescription'
+                                            : pendingDeletionRequest.status === 'needs_resolution'
+                                              ? 'security.delete.requestNeedsResolutionDescription'
+                                              : 'security.delete.requestPendingDescription',
+                                    )}
                                 </p>
                             </div>
                             <Button
