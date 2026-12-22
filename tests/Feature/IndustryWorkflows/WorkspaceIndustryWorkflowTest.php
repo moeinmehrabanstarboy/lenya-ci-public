@@ -6220,6 +6220,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('Cache-Control', 'private, no-store');
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $csv = $response->streamedContent();
 
         $this->assertStringContainsString('خودروی نمونه', $csv);
