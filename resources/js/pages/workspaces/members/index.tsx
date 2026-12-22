@@ -55,6 +55,7 @@ type CustomRole = {
     membershipHistoryCount: number;
     invitationHistoryCount: number;
     isUsed: boolean;
+    canAssign: boolean;
 };
 type PermissionGroup = { label: string; permissions: Record<string, string> };
 
@@ -885,7 +886,7 @@ export default function WorkspaceMembers({
                                     {canGrantAdmin && (
                                         <option value="admin">مدیر ارشد</option>
                                     )}
-                                    {customRoles.map((role) => (
+                                    {customRoles.filter((role) => role.canAssign).map((role) => (
                                         <option key={role.key} value={role.key}>
                                             {role.name}
                                         </option>
@@ -1552,7 +1553,7 @@ export default function WorkspaceMembers({
                                                     مدیر ارشد
                                                 </option>
                                             )}
-                                            {customRoles.map((role) => (
+                                            {customRoles.filter((role) => member.manageableRoles.includes(role.key)).map((role) => (
                                                 <option
                                                     key={role.key}
                                                     value={role.key}
