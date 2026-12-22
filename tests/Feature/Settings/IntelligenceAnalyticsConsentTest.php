@@ -253,7 +253,11 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             'active',
             $workspaceMemberships->firstWhere('workspace_id', $workspace->getKey())['status'],
         );
-        $personalWorkspaceId = $personalTenant->personalWorkspace()->value('id');
+        $personalWorkspaceId = DB::table('workspaces')
+            ->where('tenant_id', $personalTenant->getKey())
+            ->where('personal_tenant_id', $personalTenant->getKey())
+            ->where('type', 'personal')
+            ->value('id');
         $this->assertNotNull($personalWorkspaceId);
         $this->assertSame(
             'active',
