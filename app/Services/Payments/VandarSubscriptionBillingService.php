@@ -274,11 +274,6 @@ class VandarSubscriptionBillingService
                     ]);
                 }
 
-                $subscription = Subscription::withoutGlobalScopes()
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
                 $snapshot = $lockedPayment->tax_snapshot ?? [];
                 $isInitial = ($snapshot['vandar_flow'] ?? null) === 'direct_debit_initial';
 
@@ -288,6 +283,39 @@ class VandarSubscriptionBillingService
                 $periodEnd = $isInitial
                     ? $periodStart->copy()->add($lockedPayment->billing_interval === 'year' ? '1 year' : '1 month')
                     : Carbon::parse($snapshot['period_end']);
+
+                if ($isInitial) {
+                    $subscription = Subscription::withoutGlobalScopes()
+                        ->where('tenant_id', $lockedPayment->tenant_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                } else {
+                    $subscription = $this->subscriptionForSuccessfulWithdrawalPeriod(
+                        $lockedPayment,
+                        $authorizationId,
+                        $periodEnd,
+                    );
+
+                    if ($subscription === null) {
+                        // Record the confirmed bank debit, but never let a late,
+                        // duplicate or plan-mismatched renewal overwrite a newer
+                        // subscription period or restore a canceled subscription.
+                        $lockedPayment->forceFill([
+                            'provider_payment_id' => $gatewayTransactionId,
+                            'status' => 'paid',
+                            'paid_at' => now(),
+                            'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                            'tax_snapshot' => [
+                                ...$snapshot,
+                                'vandar_withdrawal_status' => 'DONE',
+                                'vandar_payment_number' => $withdrawal['payment_number'] ?? null,
+                                'vandar_subscription_transition_skipped' => 'stale_or_mismatched_period',
+                            ],
+                        ])->save();
+
+                        return $lockedPayment->fresh();
+                    }
+                }
 
                 app(ApplySubscriptionProviderTransition::class)->execute(
                     $subscription,
@@ -401,6 +429,34 @@ class VandarSubscriptionBillingService
         }
 
         return $updated;
+    }
+
+    private function subscriptionForSuccessfulWithdrawalPeriod(
+        Payment $payment,
+        string $authorizationId,
+        Carbon $paymentPeriodEnd,
+    ): ?Subscription {
+        if ($payment->subscription_id === null) {
+            return null;
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $payment->tenant_id)
+            ->whereKey($payment->subscription_id)
+            ->where('payment_provider', 'vandar')
+            ->where('provider_subscription_id', $authorizationId)
+            ->whereIn('status', [Subscription::STATUS_ACTIVE, Subscription::STATUS_PAST_DUE])
+            ->lockForUpdate()
+            ->first();
+
+        if ($subscription === null
+            || (int) $subscription->plan_id !== (int) $payment->plan_id
+            || $subscription->ends_at === null
+            || $paymentPeriodEnd->lessThanOrEqualTo($subscription->ends_at)) {
+            return null;
+        }
+
+        return $subscription;
     }
 
     private function subscriptionForCurrentWithdrawalPeriod(
