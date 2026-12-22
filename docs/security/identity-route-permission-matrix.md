@@ -346,3 +346,16 @@ A regression test for Workspace membership revoked during context-switch authori
 The API party-creation race regression now deactivates the Workspace membership after token middleware authentication but before the controller's transactional preauthorization. It expects authorization rejection and no party/idempotency row. The test has not been executed.
 
 The repository has two remaining broad lock-order families: actor-first business/Integration services and Workspace-first Workspace lifecycle/role paths. The idempotent API/token-revoke direct inversion is addressed, but cross-family MySQL deadlock/retry verification remains open. Do not treat the source review as proof of concurrency safety.
+
+
+## 15. Account deletion request and data retention
+
+| Operation | Current guard and behavior |
+|---|---|
+| Direct account deletion | Existing route requires current password and rechecks the persisted account under row lock. Physical deletion remains blocked while Tenant ownership, personal-owner reference or Tenant/Workspace membership history would be orphaned. |
+| Submit deletion request | `POST /settings/profile/deletion-request` requires the current password, locks the account, rejects disabled accounts, and refuses the request if direct deletion is already eligible. One `pending_review` request per account is maintained through account-row serialization. |
+| Withdraw request | `DELETE /settings/profile/deletion-request/{publicId}` is owner-scoped, UUID-constrained, throttled, and changes only a pending request to `withdrawn`. |
+| Profile presentation | The profile page displays pending request state and lets the account owner withdraw it. The account remains active and access is unchanged while pending. |
+| Data retention | `docs/ACCOUNT_DATA_RETENTION_POLICY.md` separates personal account data from shared Tenant/Workspace data and security/audit evidence. No retention durations or jurisdiction-specific legal requirements are inferred. |
+
+Not yet implemented: administrator review UI, approval/rejection/needs-resolution actions, approved deletion execution and record-specific anonymization. The current request workflow is intentionally non-destructive and must not be represented as completed deletion.
