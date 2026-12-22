@@ -120,3 +120,30 @@ void test('announcement page payloads do not shadow the global notification prop
         /function AdminAnnouncementsIndex\(\s*\{\s*announcementHistory,/,
     );
 });
+
+void test('individual and bulk announcement reads are guarded and tracked after success', async () => {
+    const [inbox, locale, catalog] = await Promise.all([
+        read('../../../resources/js/pages/announcements/index.tsx'),
+        read('../../../resources/js/lib/locale.ts'),
+        read('../../../app/Support/PlatformIntelligence/PlatformFeatureCatalog.php'),
+    ]);
+
+    assert.match(inbox, /function markAnnouncementRead\(item: Announcement\): void/);
+    assert.match(inbox, /function markAllRead\(\): void/);
+    assert.match(inbox, /markingAnnouncementId !== null/);
+    assert.match(inbox, /aria-busy=\{markingAllRead\}/);
+    assert.match(inbox, /workspace\.announcement\.mark_read/);
+    assert.match(inbox, /workspace\.announcement\.bulk_mark_read/);
+    assert.match(inbox, /notifications\.markRead\.success/);
+    assert.match(inbox, /notifications\.markRead\.error/);
+
+    assert.equal(
+        (locale.match(/'notifications\.markRead\.success'/g) ?? []).length,
+        5,
+    );
+    assert.equal(
+        (locale.match(/'notifications\.markRead\.error'/g) ?? []).length,
+        5,
+    );
+    assert.match(catalog, /'key' => 'workspace\.announcement\.mark_read'/);
+});
