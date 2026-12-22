@@ -118,10 +118,7 @@ void test('contextual guides provide an accessible short tour and remain manuall
 void test('help dismissal is persisted with CSRF and account-scoped backend preferences', () => {
     assert.match(guide, /fetch\(\s*'\/settings\/preferences\/contextual-help'/);
     assert.match(guide, /X-CSRF-TOKEN/);
-    assert.match(
-        guide,
-        /if \(dismissed\) \{\s*setOpen\(false\);\s*return;/,
-    );
+    assert.match(guide, /if \(dismissed\) \{\s*setOpen\(false\);\s*return;/);
     assert.match(preferenceService, /setContextualHelpDismissed/);
     assert.match(preferenceService, /contextual_help_dismissed\./);
     assert.match(
