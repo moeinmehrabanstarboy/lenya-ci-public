@@ -4922,11 +4922,19 @@ export default function OperationsLivePage({
                                         'inventory.stocktake.warehouse_id',
                                         'inventory.stocktake.reason',
                                         'inventory.stocktake.items',
-                                        ...stocktakeLines.flatMap((_, index) => [
-                                            'inventory.stocktake.items.' + index + '.product_id',
-                                            'inventory.stocktake.items.' + index + '.counted_quantity',
-                                            'inventory.stocktake.items.' + index + '.note',
-                                        ]),
+                                        ...stocktakeLines.flatMap(
+                                            (_, index) => [
+                                                'inventory.stocktake.items.' +
+                                                    index +
+                                                    '.product_id',
+                                                'inventory.stocktake.items.' +
+                                                    index +
+                                                    '.counted_quantity',
+                                                'inventory.stocktake.items.' +
+                                                    index +
+                                                    '.note',
+                                            ],
+                                        ),
                                     ],
                                     '/inventory/stocktakes',
                                     () => ({
@@ -5054,7 +5062,11 @@ export default function OperationsLivePage({
                                             className="grid gap-2 rounded-lg border p-3 md:grid-cols-[2fr_1fr_1fr_2fr_auto]"
                                         >
                                             <SelectField
-                                                id={'stocktake-' + index + '-product'}
+                                                id={
+                                                    'stocktake-' +
+                                                    index +
+                                                    '-product'
+                                                }
                                                 label="کالا"
                                                 value={line.product_id}
                                                 onChange={(value) => {
@@ -5084,7 +5096,9 @@ export default function OperationsLivePage({
                                                     );
                                                     clearOperationFieldError(
                                                         productFieldKey,
-                                                        'items.' + index + '.product_id',
+                                                        'items.' +
+                                                            index +
+                                                            '.product_id',
                                                     );
                                                     operationsValidation.clearFieldError(
                                                         'inventory.stocktake.items',
@@ -5142,7 +5156,11 @@ export default function OperationsLivePage({
                                                 required
                                             />
                                             <Field
-                                                id={'stocktake-' + index + '-quantity'}
+                                                id={
+                                                    'stocktake-' +
+                                                    index +
+                                                    '-quantity'
+                                                }
                                                 label="مقدار شمارش‌شده"
                                                 type="number"
                                                 min={0}
@@ -5164,7 +5182,9 @@ export default function OperationsLivePage({
                                                     );
                                                     clearOperationFieldError(
                                                         quantityFieldKey,
-                                                        'items.' + index + '.counted_quantity',
+                                                        'items.' +
+                                                            index +
+                                                            '.counted_quantity',
                                                     );
                                                 }}
                                                 onBlur={() =>
@@ -5174,12 +5194,18 @@ export default function OperationsLivePage({
                                                 }
                                                 error={operationFieldError(
                                                     quantityFieldKey,
-                                                    'items.' + index + '.counted_quantity',
+                                                    'items.' +
+                                                        index +
+                                                        '.counted_quantity',
                                                 )}
                                                 required
                                             />
                                             <Field
-                                                id={'stocktake-' + index + '-note'}
+                                                id={
+                                                    'stocktake-' +
+                                                    index +
+                                                    '-note'
+                                                }
                                                 label="یادداشت"
                                                 value={line.note}
                                                 onChange={(value) => {
@@ -5197,7 +5223,9 @@ export default function OperationsLivePage({
                                                     );
                                                     clearOperationFieldError(
                                                         noteFieldKey,
-                                                        'items.' + index + '.note',
+                                                        'items.' +
+                                                            index +
+                                                            '.note',
                                                     );
                                                 }}
                                                 onBlur={() =>
@@ -5219,7 +5247,9 @@ export default function OperationsLivePage({
                                                 }
                                                 onClick={() => {
                                                     operationsValidation.clearErrors();
-                                                    setOperationServerErrors({});
+                                                    setOperationServerErrors(
+                                                        {},
+                                                    );
                                                     setStocktakeLines((old) =>
                                                         old.filter(
                                                             (_, itemIndex) =>
