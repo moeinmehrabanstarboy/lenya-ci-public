@@ -64,13 +64,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.personal': 'شخصی',
         'workspace.business': 'کسب‌وکار',
         'tenant.members.title': 'مدیریت اعضای حساب',
-        'tenant.members.description': 'اعضای متصل به این Tenant را مدیریت کنید. تعلیق، سابقه عضویت فضای کاری و شعب را حذف نمی‌کند.',
+        'tenant.members.description':
+            'اعضای متصل به این Tenant را مدیریت کنید. تعلیق، سابقه عضویت فضای کاری و شعب را حذف نمی‌کند.',
         'tenant.members.active': 'فعال',
         'tenant.members.inactive': 'غیرفعال',
         'tenant.members.suspend': 'تعلیق دسترسی حساب',
         'tenant.members.restore': 'بازگردانی دسترسی حساب',
-        'tenant.members.disabledAccount': 'حساب اصلی غیرفعال است؛ ابتدا وضعیت امنیتی حساب باید فعال شود.',
-        'tenant.members.workspaceSummary': '{active} فضای کاری فعال · {inactive} غیرفعال',
+        'tenant.members.disabledAccount':
+            'حساب اصلی غیرفعال است؛ ابتدا وضعیت امنیتی حساب باید فعال شود.',
+        'tenant.members.workspaceSummary':
+            '{active} فضای کاری فعال · {inactive} غیرفعال',
         'tenant.members.empty': 'عضوی برای نمایش وجود ندارد.',
         'tenant.members.owner': 'مالک حساب',
         'tenant.members.member': 'عضو حساب',
@@ -267,7 +270,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.unpinShortcut': 'برداشتن سنجاق {title}',
         'navigation.shortcutPinned': 'میانبر «{title}» سنجاق شد.',
         'navigation.shortcutUnpinned': 'سنجاق میانبر «{title}» برداشته شد.',
-        'navigation.pinError': 'ذخیره میانبر انجام نشد. حداکثر ۱۲ میانبر می‌توانید سنجاق کنید.',
+        'navigation.pinError':
+            'ذخیره میانبر انجام نشد. حداکثر ۱۲ میانبر می‌توانید سنجاق کنید.',
         'workspace.group.cafe.title': 'مدیریت کافه',
         'workspace.group.restaurant.title': 'مدیریت رستوران',
         'workspace.group.restaurant.description':
@@ -288,25 +292,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.profile.localTime': 'زمان محلی',
         'dashboard.profile.edit': 'ویرایش پروفایل',
         'dashboard.layout.title': 'چیدمان داشبورد',
-        'dashboard.layout.description': 'کارت‌ها را مرتب یا پنهان کنید. چیدمان فقط برای حساب شما ذخیره می‌شود.',
+        'dashboard.layout.description':
+            'کارت‌ها را مرتب یا پنهان کنید. چیدمان فقط برای حساب شما ذخیره می‌شود.',
         'dashboard.layout.done': 'پایان ویرایش',
         'dashboard.layout.customize': 'شخصی‌سازی',
-        'dashboard.layout.editorHint': 'برای جابه‌جایی از دستگیرهٔ کشیدن یا دکمه‌های بالا و پایین استفاده کنید.',
+        'dashboard.layout.editorHint':
+            'برای جابه‌جایی از دستگیرهٔ کشیدن یا دکمه‌های بالا و پایین استفاده کنید.',
         'dashboard.layout.undo': 'واگرد',
         'forms.validation.required': '{field} نباید خالی باشد.',
         'forms.validation.email': 'لطفاً یک نشانی ایمیل معتبر وارد کنید.',
         'forms.validation.phone': 'شماره تلفن واردشده معتبر نیست.',
         'forms.validation.number': 'مقدار {field} باید یک عدد معتبر باشد.',
-        'forms.validation.decimal': '{field} باید حداکثر {maxIntegerDigits} رقم صحیح و {decimalPlaces} رقم اعشار داشته باشد.',
+        'forms.validation.decimal':
+            '{field} باید حداکثر {maxIntegerDigits} رقم صحیح و {decimalPlaces} رقم اعشار داشته باشد.',
         'forms.validation.date': 'تاریخ واردشده برای {field} معتبر نیست.',
-        'forms.validation.minLength': '{field} باید حداقل {min} نویسه داشته باشد.',
-        'forms.validation.maxLength': '{field} نباید بیشتر از {max} نویسه باشد.',
+        'forms.validation.minLength':
+            '{field} باید حداقل {min} نویسه داشته باشد.',
+        'forms.validation.maxLength':
+            '{field} نباید بیشتر از {max} نویسه باشد.',
         'forms.validation.min': 'مقدار {field} نباید کمتر از {min} باشد.',
         'forms.validation.max': 'مقدار {field} نباید بیشتر از {max} باشد.',
-        'forms.validation.afterOrEqual': '{field} باید برابر یا بعد از {other} باشد.',
+        'forms.validation.afterOrEqual':
+            '{field} باید برابر یا بعد از {other} باشد.',
         'forms.validation.matches': 'مقدار {field} با {other} مطابقت ندارد.',
         'forms.validation.different': '{field} باید با {other} متفاوت باشد.',
-        'forms.validation.summary': 'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.',
+        'forms.validation.summary':
+            'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.',
         'forms.field.projectTitle': 'عنوان پروژه',
         'forms.field.categoryName': 'نام دسته‌بندی',
         'forms.field.categoryType': 'نوع دسته‌بندی',
@@ -353,7 +364,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.field.city': 'شهر',
         'branch.field.address': 'نشانی',
         'branch.field.postalCode': 'کد پستی',
-        'branch.validation.fixErrors': 'ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده را اصلاح کنید.',
+        'branch.validation.fixErrors':
+            'ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده را اصلاح کنید.',
         'ledger.field.type': 'نوع تراکنش',
         'ledger.field.amount': 'مبلغ',
         'ledger.field.currency': 'واحد پول',
@@ -370,7 +382,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'درآمد',
         'ledger.type.expense': 'هزینه',
         'ledger.type.transfer': 'انتقال وجه',
-        'ledger.validation.fixErrors': 'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.',
+        'ledger.validation.fixErrors':
+            'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.',
         'forms.field.branch': 'شعبه',
         'forms.field.client': 'کارفرما',
         'forms.field.contractor': 'پیمانکار اصلی',
@@ -402,9 +415,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.field.occurredAt': 'تاریخ و زمان',
         'forms.field.description': 'شرح',
         'forms.field.transactionType': 'نوع تراکنش',
-        'forms.validation.minItems': '{field} باید دست‌کم {min} مورد داشته باشد.',
-        'forms.validation.maxItems': '{field} نباید بیشتر از {max} مورد داشته باشد.',
-        'forms.validation.maxItemLength': 'هر مورد از {field} نباید بیش از {max} نویسه داشته باشد.',
+        'forms.validation.minItems':
+            '{field} باید دست‌کم {min} مورد داشته باشد.',
+        'forms.validation.maxItems':
+            '{field} نباید بیشتر از {max} مورد داشته باشد.',
+        'forms.validation.maxItemLength':
+            'هر مورد از {field} نباید بیش از {max} نویسه داشته باشد.',
         'forms.validation.uniqueItems': 'مقدار {field} نباید تکراری باشد.',
         'dashboard.layout.redo': 'ازنو',
         'dashboard.layout.revert': 'بازگشت به چیدمان ذخیره‌شده',
@@ -428,7 +444,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.profileName': 'نام پروفایل',
         'dashboard.layout.profileCreate': 'ساخت پروفایل',
         'dashboard.layout.profileDelete': 'حذف پروفایل',
-        'dashboard.layout.profileLimit': 'حداکثر ۵ پروفایل چیدمان می‌توانید ذخیره کنید.',
+        'dashboard.layout.profileLimit':
+            'حداکثر ۵ پروفایل چیدمان می‌توانید ذخیره کنید.',
         'dashboard.layout.profileNewName': 'چیدمان جدید',
         'dashboard.achievements.title': 'دستاوردهای کسب‌شده',
         'dashboard.achievements.all': 'همه مأموریت‌ها',
@@ -508,7 +525,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.slogan': 'شعار برند',
         'brand.field.description': 'معرفی کسب‌وکار',
         'brand.upload.required': 'یک فایل تصویر لوگو انتخاب کنید.',
-        'brand.upload.invalidType': 'فقط فایل JPEG، PNG یا WebP قابل بارگذاری است.',
+        'brand.upload.invalidType':
+            'فقط فایل JPEG، PNG یا WebP قابل بارگذاری است.',
         'brand.upload.tooLarge': 'حجم فایل لوگو نباید بیش از ۵ مگابایت باشد.',
         'apiTokens.field.name': 'نام اتصال',
         'apiTokens.field.scopes': 'مجوزهای توکن',
@@ -542,24 +560,39 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.holderName': 'نام دارنده جدید',
         'cheques.field.holderReference': 'شناسه دارنده',
         'cheques.field.transferType': 'نوع انتقال',
-        'cheques.validation.numberOrder': 'شماره پایانی باید بزرگ‌تر یا مساوی شماره آغازین باشد.',
-        'cheques.validation.numberFormat': 'شماره چک فقط می‌تواند شامل حروف انگلیسی، رقم و خط تیره باشد.',
-        'cheques.validation.currency': 'کد ارز باید دقیقاً سه حرف بزرگ انگلیسی باشد.',
-        'cheques.validation.accountReferenceDigits': 'شناسه حساب نباید بیش از چهار رقم عددی داشته باشد؛ شماره کامل حساب را وارد نکنید.',
-        'cheques.validation.bookRange': 'بازه شماره‌های دسته‌چک نباید بیش از ۱۰٬۰۰۰ برگ باشد.',
-        'cheques.validation.holderDifferent': 'نام دارنده جدید باید با دارنده فعلی متفاوت باشد.',
-        'cheques.validation.holderReferenceDigits': 'شناسه دارنده نباید بیش از چهار رقم عددی داشته باشد؛ شماره کامل یا شناسه حساس را وارد نکنید.',
-        'cheques.validation.allocationSum': 'جمع تخصیص‌ها باید دقیقاً برابر مبلغ چک باشد.',
-        'cheques.validation.allocationUnique': 'هر سند را فقط یک بار در تخصیص‌ها انتخاب کنید.',
+        'cheques.validation.numberOrder':
+            'شماره پایانی باید بزرگ‌تر یا مساوی شماره آغازین باشد.',
+        'cheques.validation.numberFormat':
+            'شماره چک فقط می‌تواند شامل حروف انگلیسی، رقم و خط تیره باشد.',
+        'cheques.validation.currency':
+            'کد ارز باید دقیقاً سه حرف بزرگ انگلیسی باشد.',
+        'cheques.validation.accountReferenceDigits':
+            'شناسه حساب نباید بیش از چهار رقم عددی داشته باشد؛ شماره کامل حساب را وارد نکنید.',
+        'cheques.validation.bookRange':
+            'بازه شماره‌های دسته‌چک نباید بیش از ۱۰٬۰۰۰ برگ باشد.',
+        'cheques.validation.holderDifferent':
+            'نام دارنده جدید باید با دارنده فعلی متفاوت باشد.',
+        'cheques.validation.holderReferenceDigits':
+            'شناسه دارنده نباید بیش از چهار رقم عددی داشته باشد؛ شماره کامل یا شناسه حساس را وارد نکنید.',
+        'cheques.validation.allocationSum':
+            'جمع تخصیص‌ها باید دقیقاً برابر مبلغ چک باشد.',
+        'cheques.validation.allocationUnique':
+            'هر سند را فقط یک بار در تخصیص‌ها انتخاب کنید.',
         'cheques.direction.incoming': 'چک دریافتی',
         'cheques.direction.outgoing': 'چک صادره',
-        'cheques.confirm.settle': 'تسویه {direction} شماره {cheque} با ثبت سند در دفترکل نهایی شود؟ این عملیات اثر مالی دارد.',
-        'cheques.confirm.settleAllocations': 'تسویه چندسندی چک {cheque} با تخصیص {count} سند و جمع دقیق {amount} {currency} نهایی شود؟',
-        'cheques.confirm.reverseSettlement': 'برگشت تسویه چک {cheque} با ثبت سند معکوس در دفترکل انجام شود؟ این عملیات اثر مالی دارد.',
+        'cheques.confirm.settle':
+            'تسویه {direction} شماره {cheque} با ثبت سند در دفترکل نهایی شود؟ این عملیات اثر مالی دارد.',
+        'cheques.confirm.settleAllocations':
+            'تسویه چندسندی چک {cheque} با تخصیص {count} سند و جمع دقیق {amount} {currency} نهایی شود؟',
+        'cheques.confirm.reverseSettlement':
+            'برگشت تسویه چک {cheque} با ثبت سند معکوس در دفترکل انجام شود؟ این عملیات اثر مالی دارد.',
         'cheques.settlement.recorded': 'تسویه چک {cheque} در دفترکل ثبت شد.',
-        'cheques.settlement.failed': 'تسویه انجام نشد؛ وضعیت چک و مجوز مالی را بررسی کنید.',
-        'cheques.settlement.allocated': 'تخصیص‌های چک {cheque} در دفترکل ثبت شد.',
-        'cheques.settlement.reversed': 'برگشت تسویه چک {cheque} در دفترکل ثبت شد.',
+        'cheques.settlement.failed':
+            'تسویه انجام نشد؛ وضعیت چک و مجوز مالی را بررسی کنید.',
+        'cheques.settlement.allocated':
+            'تخصیص‌های چک {cheque} در دفترکل ثبت شد.',
+        'cheques.settlement.reversed':
+            'برگشت تسویه چک {cheque} در دفترکل ثبت شد.',
         'cheques.field.reversalReason': 'دلیل برگشت تسویه',
         'cheques.field.printTemplate': 'نام قالب چاپ',
         'cheques.field.paperSize': 'اندازه کاغذ',
@@ -570,9 +603,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.calendarLabel': 'عنوان استثنا',
         'cheques.field.calendarStatus': 'وضعیت روز',
         'cheques.calendar.title': 'تقویم کاری فضای کاری',
-        'cheques.calendar.description': 'روزهای کاری مشترک برای محاسبه و جابه‌جایی سررسید چک‌ها در سراسر فضای کاری.',
-        'cheques.calendar.defaultPolicy': 'تا پیش از پیکربندی تقویم، همه روزهای هفته کاری محسوب می‌شوند.',
-        'cheques.calendar.adjustmentPolicy': 'سررسید در روز غیرکاری به نخستین روز کاری بعد منتقل می‌شود.',
+        'cheques.calendar.description':
+            'روزهای کاری مشترک برای محاسبه و جابه‌جایی سررسید چک‌ها در سراسر فضای کاری.',
+        'cheques.calendar.defaultPolicy':
+            'تا پیش از پیکربندی تقویم، همه روزهای هفته کاری محسوب می‌شوند.',
+        'cheques.calendar.adjustmentPolicy':
+            'سررسید در روز غیرکاری به نخستین روز کاری بعد منتقل می‌شود.',
         'cheques.calendar.saveWorkingDays': 'ذخیره روزهای کاری',
         'cheques.calendar.overrideTitle': 'استثناهای تقویم',
         'cheques.calendar.addOverride': 'ثبت استثنا',
@@ -583,13 +619,17 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.history': 'تاریخچه تغییرات تقویم',
         'cheques.calendar.noEvents': 'هنوز تغییری در تقویم ثبت نشده است.',
         'cheques.calendar.updatedAt': 'آخرین به‌روزرسانی',
-        'cheques.calendar.readOnly': 'تقویم مشترک فقط توسط مدیر مالی فضای کاری قابل تغییر است.',
-        'cheques.calendar.requiresDays': 'ابتدا روزهای کاری هفته را ذخیره کنید.',
+        'cheques.calendar.readOnly':
+            'تقویم مشترک فقط توسط مدیر مالی فضای کاری قابل تغییر است.',
+        'cheques.calendar.requiresDays':
+            'ابتدا روزهای کاری هفته را ذخیره کنید.',
         'cheques.calendar.event.created': 'تقویم کاری ایجاد شد',
-        'cheques.calendar.event.workingDaysUpdated': 'روزهای کاری هفته تغییر کرد',
+        'cheques.calendar.event.workingDaysUpdated':
+            'روزهای کاری هفته تغییر کرد',
         'cheques.calendar.event.overrideCreated': 'استثنای تقویم ثبت شد',
         'cheques.calendar.event.overrideUpdated': 'استثنای تقویم ویرایش شد',
-        'cheques.calendar.event.overrideReactivated': 'استثنای تقویم دوباره فعال شد',
+        'cheques.calendar.event.overrideReactivated':
+            'استثنای تقویم دوباره فعال شد',
         'cheques.calendar.event.overrideDisabled': 'استثنای تقویم غیرفعال شد',
         'cheques.calendar.weekday.monday': 'دوشنبه',
         'cheques.calendar.weekday.tuesday': 'سه‌شنبه',
@@ -601,7 +641,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.savedDays': 'روزهای کاری ذخیره شد.',
         'cheques.calendar.savedOverride': 'استثنای تقویم ذخیره شد.',
         'cheques.calendar.disabledOverride': 'استثنای تقویم غیرفعال شد.',
-        'cheques.calendar.disableFailed': 'غیرفعال‌سازی استثنا انجام نشد؛ وضعیت آن را دوباره بررسی کنید.',
+        'cheques.calendar.disableFailed':
+            'غیرفعال‌سازی استثنا انجام نشد؛ وضعیت آن را دوباره بررسی کنید.',
         'branchTransfers.field.destinationBranch': 'شعبه مقصد',
         'branchTransfers.field.reason': 'علت انتقال',
         'branchTransfers.field.notes': 'توضیحات تکمیلی',
@@ -610,16 +651,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransfers.field.sourceWarehouse': 'انبار مبدأ',
         'branchTransfers.field.destinationWarehouse': 'انبار مقصد',
         'branchTransfers.field.quantity': 'مقدار',
-        'branchTransfers.validation.duplicateItem': 'ترکیب یکسان کالا و انبار را فقط یک بار در هر انتقال ثبت کنید.',
-        'branchTransfers.validation.maxItems': 'در هر انتقال حداکثر ۱۰۰ قلم قابل ثبت است.',
-        'branchTransfers.validation.reasonMax': 'دلیل رد یا لغو نمی‌تواند بیش از ۲۰۰۰ نویسه باشد.',
+        'branchTransfers.validation.duplicateItem':
+            'ترکیب یکسان کالا و انبار را فقط یک بار در هر انتقال ثبت کنید.',
+        'branchTransfers.validation.maxItems':
+            'در هر انتقال حداکثر ۱۰۰ قلم قابل ثبت است.',
+        'branchTransfers.validation.reasonMax':
+            'دلیل رد یا لغو نمی‌تواند بیش از ۲۰۰۰ نویسه باشد.',
         'financialPayment.field.amount': 'مبلغ پرداخت / دریافت',
         'financialPayment.field.account': 'حساب مالی',
         'financialPayment.field.exchangeRate': 'نرخ تبدیل به ارز مبنا',
         'financialPayment.field.note': 'یادداشت پرداخت / دریافت',
-        'financialPayment.confirm.receiveReceivable': 'دریافت {amount} {currency} برای سند دریافتنی {number} از حساب انتخاب‌شده در دفترکل ثبت شود؟',
-        'financialPayment.confirm.postPayable': 'سند پرداختنی {number} با نرخ تبدیل نمایش‌داده‌شده در دفترکل نهایی شود؟',
-        'financialPayment.confirm.payPayable': 'پرداخت {amount} {currency} برای سند پرداختنی {number} از حساب انتخاب‌شده در دفترکل ثبت شود؟',
+        'financialPayment.confirm.receiveReceivable':
+            'دریافت {amount} {currency} برای سند دریافتنی {number} از حساب انتخاب‌شده در دفترکل ثبت شود؟',
+        'financialPayment.confirm.postPayable':
+            'سند پرداختنی {number} با نرخ تبدیل نمایش‌داده‌شده در دفترکل نهایی شود؟',
+        'financialPayment.confirm.payPayable':
+            'پرداخت {amount} {currency} برای سند پرداختنی {number} از حساب انتخاب‌شده در دفترکل ثبت شود؟',
         'bankReconciliation.field.account': 'حساب بانکی',
         'bankReconciliation.field.file': 'فایل CSV',
         'bankReconciliation.field.ledgerEntry': 'شناسه سند دفترکل',
@@ -627,15 +674,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'bankReconciliation.field.allocations': 'تخصیص‌ها',
         'bankReconciliation.field.allocationAmount': 'مبلغ تخصیص',
         'bankReconciliation.upload.required': 'یک فایل CSV انتخاب کنید.',
-        'bankReconciliation.upload.format': 'فقط فایل CSV یا TXT پذیرفته می‌شود.',
-        'bankReconciliation.upload.size': 'حجم فایل نباید بیشتر از ۵ مگابایت باشد.',
-        'bankReconciliation.validation.ignoreReasonRange': 'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
-        'bankReconciliation.validation.positiveLedgerEntryId': 'شناسه ثبت دفترکل باید یک عدد صحیح مثبت باشد.',
-        'bankReconciliation.confirm.match': 'تراکنش بانکی {transaction} با سند دفترکل #{entry} تطبیق داده شود؟ حساب، مبلغ، جهت و تاریخ باید دقیقاً سازگار باشند.',
-        'bankReconciliation.confirm.chequeMatch': 'تراکنش بانکی {transaction} با چک تسویه‌شده مرتبط تطبیق داده شود؟',
-        'bankReconciliation.confirm.ignore': 'تراکنش بانکی {transaction} با این دلیل از صف تطبیق خارج شود؟ دلیل در سابقه نگهداری می‌شود.',
-        'bankReconciliation.confirm.restore': 'تراکنش بانکی {transaction} دوباره به صف تطبیق بازگردانده شود؟',
-        'bankReconciliation.confirm.allocate': 'تراکنش بانکی {transaction} به {count} سند دفترکل تخصیص داده شود؟ جمع مبالغ باید دقیقاً برابر مبلغ بانکی باشد.',
+        'bankReconciliation.upload.format':
+            'فقط فایل CSV یا TXT پذیرفته می‌شود.',
+        'bankReconciliation.upload.size':
+            'حجم فایل نباید بیشتر از ۵ مگابایت باشد.',
+        'bankReconciliation.validation.ignoreReasonRange':
+            'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+        'bankReconciliation.validation.positiveLedgerEntryId':
+            'شناسه ثبت دفترکل باید یک عدد صحیح مثبت باشد.',
+        'bankReconciliation.confirm.match':
+            'تراکنش بانکی {transaction} با سند دفترکل #{entry} تطبیق داده شود؟ حساب، مبلغ، جهت و تاریخ باید دقیقاً سازگار باشند.',
+        'bankReconciliation.confirm.chequeMatch':
+            'تراکنش بانکی {transaction} با چک تسویه‌شده مرتبط تطبیق داده شود؟',
+        'bankReconciliation.confirm.ignore':
+            'تراکنش بانکی {transaction} با این دلیل از صف تطبیق خارج شود؟ دلیل در سابقه نگهداری می‌شود.',
+        'bankReconciliation.confirm.restore':
+            'تراکنش بانکی {transaction} دوباره به صف تطبیق بازگردانده شود؟',
+        'bankReconciliation.confirm.allocate':
+            'تراکنش بانکی {transaction} به {count} سند دفترکل تخصیص داده شود؟ جمع مبالغ باید دقیقاً برابر مبلغ بانکی باشد.',
         'dataExchange.field.duplicatePolicy': 'سیاست داده تکراری',
         'dataExchange.field.resource': 'نوع اطلاعات',
         'dataExchange.field.file': 'فایل ورودی',
@@ -647,8 +703,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dataExchange.field.search': 'جست‌وجو',
         'dataExchange.field.columns': 'ستون‌های خروجی',
         'dataExchange.upload.required': 'یک فایل ورودی انتخاب کنید.',
-        'dataExchange.upload.format': 'فقط فایل CSV، TXT یا XLSX پذیرفته می‌شود.',
-        'dataExchange.upload.size': 'حجم فایل ورودی نباید از ۱۰ مگابایت بیشتر باشد.',
+        'dataExchange.upload.format':
+            'فقط فایل CSV، TXT یا XLSX پذیرفته می‌شود.',
+        'dataExchange.upload.size':
+            'حجم فایل ورودی نباید از ۱۰ مگابایت بیشتر باشد.',
         'dashboard.workspace.viewPlans': 'مشاهده پلن‌ها',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'فضاهای کاری شما',
@@ -1192,9 +1250,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.disable': 'غیرفعال‌سازی و حذف سوابق تحلیلی',
         'privacy.action.enable': 'موافقت و فعال‌سازی تحلیل استفاده',
         'privacy.action.savedEnabled': 'رضایت تحلیل استفاده فعال شد.',
-        'privacy.action.savedDisabled': 'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
-        'privacy.action.failed': 'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
-        'privacy.export.reauth': 'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.',
+        'privacy.action.savedDisabled':
+            'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
+        'privacy.action.failed':
+            'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
+        'privacy.export.reauth':
+            'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.',
         'privacy.consentDate': 'زمان فعال‌سازی رضایت: {date}',
         'privacy.recorded.title': 'چه اطلاعاتی ثبت می‌شوند؟',
         'privacy.recorded.event':
@@ -1216,9 +1277,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.notRecorded.ai':
             'محتوای آرگومان‌ها و نتایج خصوصی ابزارهای هوش مصنوعی.',
         'privacy.export.title': 'دریافت نسخه‌ای از داده‌های حساب',
-        'privacy.export.description': 'یک فایل JSON از اطلاعات پایه حساب و تاریخچه عضویت‌های Tenant، فضای کاری و شعبه دریافت کنید. این خروجی شامل داده‌های مالی یا عملیاتی مشترک نیست.',
+        'privacy.export.description':
+            'یک فایل JSON از اطلاعات پایه حساب و تاریخچه عضویت‌های Tenant، فضای کاری و شعبه دریافت کنید. این خروجی شامل داده‌های مالی یا عملیاتی مشترک نیست.',
         'privacy.export.action': 'دریافت فایل داده‌های حساب',
-        'privacy.export.scope': 'برای محافظت از دیگر اعضا، محتوای مکالمات AI، سوابق مشترک مالی و عملیاتی، جزئیات رویدادهای ممیزی و اطلاعات ورود یا بازیابی امنیتی در این خروجی قرار نمی‌گیرند.',
+        'privacy.export.scope':
+            'برای محافظت از دیگر اعضا، محتوای مکالمات AI، سوابق مشترک مالی و عملیاتی، جزئیات رویدادهای ممیزی و اطلاعات ورود یا بازیابی امنیتی در این خروجی قرار نمی‌گیرند.',
         'privacy.disableNotice':
             'با خاموش‌کردن این گزینه، رویدادهای تحلیلی قبلی همین حساب حذف می‌شوند و رویداد جدیدی برای آن ثبت نمی‌شود. اطلاعات عملیاتی فضای کاری، سوابق مالی، اشتراک‌ها و مکالمات شعله جزو این حذف نیستند.',
         'feedback.page.title': 'بازخورد محصول لنیا',
@@ -1439,17 +1502,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.status.read': 'خوانده‌شده',
         'announcements.page.action.markRead': 'خواندم',
         'announcements.page.bulk.selected': '{count} انتخاب‌شده',
-        'announcements.page.bulk.available': '{count} اعلان خوانده‌نشده در این صفحه · حداکثر ۵۰ مورد در هر عملیات',
+        'announcements.page.bulk.available':
+            '{count} اعلان خوانده‌نشده در این صفحه · حداکثر ۵۰ مورد در هر عملیات',
         'announcements.page.bulk.clear': 'پاک‌کردن انتخاب',
         'announcements.page.bulk.toolbar': 'عملیات گروهی اعلان‌ها',
         'announcements.page.bulk.selectAll': 'انتخاب اعلان‌های خوانده‌نشده',
         'announcements.page.bulk.markSelectedRead': 'خوانده‌شدن موارد انتخاب‌شده',
         'announcements.page.bulk.selectItem': 'انتخاب اعلان: {title}',
         'announcements.page.bulk.confirmTitle': 'تأیید خوانده‌شدن گروهی',
-        'announcements.page.bulk.confirmDescription': 'اعلان‌های انتخاب‌شده به‌عنوان خوانده‌شده ثبت می‌شوند. فقط اعلان‌های متعلق به حساب شما تغییر می‌کنند.',
+        'announcements.page.bulk.confirmDescription':
+            'اعلان‌های انتخاب‌شده به‌عنوان خوانده‌شده ثبت می‌شوند. فقط اعلان‌های متعلق به حساب شما تغییر می‌کنند.',
         'announcements.page.bulk.confirmAction': 'علامت‌گذاری به‌عنوان خوانده‌شده',
         'announcements.page.bulk.cancel': 'بازگشت',
-        'announcements.page.bulk.warning': 'این عملیات فقط وضعیت خواندن را تغییر می‌دهد؛ محتوای اعلان‌ها حذف نخواهد شد.',
+        'announcements.page.bulk.warning':
+            'این عملیات فقط وضعیت خواندن را تغییر می‌دهد؛ محتوای اعلان‌ها حذف نخواهد شد.',
         'announcements.page.bulk.resultTitle': 'نتیجه عملیات گروهی اعلان‌ها',
         'announcements.page.bulk.requested': '{count} مورد بررسی شد',
         'announcements.page.bulk.updated': 'خوانده‌شده: {count}',
@@ -1771,41 +1837,49 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.reports.month.10': 'دی',
         'personalFinance.reports.month.11': 'بهمن',
         'personalFinance.reports.month.12': 'اسفند',
-        'moneyInput.placeholder': "مثلاً ۱٬۰۰۰٬۰۰۰",
-        'moneyInput.currency.rial': "ریال",
-        'moneyInput.currency.amount': "مبلغ",
-        'moneyInput.helper': "جداکنندهٔ سه‌رقمی خودکار",
-        'moneyInput.suffix': "مبلغ",
-        'moneyInput.toman.title': "نمایش به تومان",
-        'moneyInput.toman.unit': "تومان",
-        'moneyInput.toman.rialEmpty': "با وارد کردن مبلغ ریالی، معادل آن اینجا نمایش داده می‌شود.",
-        'moneyInput.toman.onlyRial': "معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود.",
-        'moneyInput.toman.noCurrency': "با تعیین واحد پول، وضعیت نمایش معادل مشخص می‌شود.",
-        'moneyInput.error.invalid': "مبلغ واردشده معتبر نیست.",
-        'moneyInput.error.minimum': "مبلغ باید حداقل {amount} باشد.",
-        'moneyInput.error.maximum': "مبلغ از سقف مجاز {amount} بیشتر است.",
-        'personalFinance.calendar.title': "تقویم مالی",
-        'personalFinance.calendar.subtitle': "رویدادهای واقعی مالی فضای شخصی «{workspace}»",
-        'personalFinance.calendar.month.title': "برنامه ماهانه",
-        'personalFinance.calendar.month.description': "تقویم تراکنش‌ها، مهلت اهداف پس‌انداز و تاریخ شروع یا پایان بودجه‌های فعال.",
-        'personalFinance.calendar.previousMonth': "ماه قبل",
-        'personalFinance.calendar.nextMonth': "ماه بعد",
-        'personalFinance.calendar.dayEventCount': "{count} رویداد",
-        'personalFinance.calendar.eventsFor': "رویدادهای {date}",
-        'personalFinance.calendar.eventsDescription': "اطلاعات از دفترکل، اهداف پس‌انداز و بودجه‌های فعال خوانده می‌شود.",
-        'personalFinance.calendar.eventType.transaction': "تراکنش ثبت‌شده",
-        'personalFinance.calendar.eventType.goal': "مهلت هدف پس‌انداز",
-        'personalFinance.calendar.eventType.budget': "بازه بودجه",
-        'personalFinance.calendar.event.transaction.income': "دریافت درآمد",
-        'personalFinance.calendar.event.transaction.expense': "ثبت هزینه",
-        'personalFinance.calendar.event.transaction.transfer': "انتقال وجه",
-        'personalFinance.calendar.event.transaction.reversal': "برگشت تراکنش",
-        'personalFinance.calendar.event.transaction.default': "تراکنش مالی",
-        'personalFinance.calendar.event.goalDeadline': "مهلت هدف: {name}",
-        'personalFinance.calendar.event.budgetStart': "شروع بودجه: {name}",
-        'personalFinance.calendar.event.budgetEnd': "پایان بودجه: {name}",
-        'personalFinance.calendar.empty.title': "برای این روز رویدادی ثبت نشده است",
-        'personalFinance.calendar.empty.description': "رویدادهای ماه را با جابه‌جایی بین ماه‌ها مرور کنید.",
+        'moneyInput.placeholder': 'مثلاً ۱٬۰۰۰٬۰۰۰',
+        'moneyInput.currency.rial': 'ریال',
+        'moneyInput.currency.amount': 'مبلغ',
+        'moneyInput.helper': 'جداکنندهٔ سه‌رقمی خودکار',
+        'moneyInput.suffix': 'مبلغ',
+        'moneyInput.toman.title': 'نمایش به تومان',
+        'moneyInput.toman.unit': 'تومان',
+        'moneyInput.toman.rialEmpty':
+            'با وارد کردن مبلغ ریالی، معادل آن اینجا نمایش داده می‌شود.',
+        'moneyInput.toman.onlyRial':
+            'معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود.',
+        'moneyInput.toman.noCurrency':
+            'با تعیین واحد پول، وضعیت نمایش معادل مشخص می‌شود.',
+        'moneyInput.error.invalid': 'مبلغ واردشده معتبر نیست.',
+        'moneyInput.error.minimum': 'مبلغ باید حداقل {amount} باشد.',
+        'moneyInput.error.maximum': 'مبلغ از سقف مجاز {amount} بیشتر است.',
+        'personalFinance.calendar.title': 'تقویم مالی',
+        'personalFinance.calendar.subtitle':
+            'رویدادهای واقعی مالی فضای شخصی «{workspace}»',
+        'personalFinance.calendar.month.title': 'برنامه ماهانه',
+        'personalFinance.calendar.month.description':
+            'تقویم تراکنش‌ها، مهلت اهداف پس‌انداز و تاریخ شروع یا پایان بودجه‌های فعال.',
+        'personalFinance.calendar.previousMonth': 'ماه قبل',
+        'personalFinance.calendar.nextMonth': 'ماه بعد',
+        'personalFinance.calendar.dayEventCount': '{count} رویداد',
+        'personalFinance.calendar.eventsFor': 'رویدادهای {date}',
+        'personalFinance.calendar.eventsDescription':
+            'اطلاعات از دفترکل، اهداف پس‌انداز و بودجه‌های فعال خوانده می‌شود.',
+        'personalFinance.calendar.eventType.transaction': 'تراکنش ثبت‌شده',
+        'personalFinance.calendar.eventType.goal': 'مهلت هدف پس‌انداز',
+        'personalFinance.calendar.eventType.budget': 'بازه بودجه',
+        'personalFinance.calendar.event.transaction.income': 'دریافت درآمد',
+        'personalFinance.calendar.event.transaction.expense': 'ثبت هزینه',
+        'personalFinance.calendar.event.transaction.transfer': 'انتقال وجه',
+        'personalFinance.calendar.event.transaction.reversal': 'برگشت تراکنش',
+        'personalFinance.calendar.event.transaction.default': 'تراکنش مالی',
+        'personalFinance.calendar.event.goalDeadline': 'مهلت هدف: {name}',
+        'personalFinance.calendar.event.budgetStart': 'شروع بودجه: {name}',
+        'personalFinance.calendar.event.budgetEnd': 'پایان بودجه: {name}',
+        'personalFinance.calendar.empty.title':
+            'برای این روز رویدادی ثبت نشده است',
+        'personalFinance.calendar.empty.description':
+            'رویدادهای ماه را با جابه‌جایی بین ماه‌ها مرور کنید.',
     },
     en: {
         'language.title': 'Interface language',
@@ -1877,13 +1951,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'header.documentation': 'Documentation',
         'navigation.platformTagline': 'Unified Lenya workspace',
         'tenant.members.title': 'Manage account members',
-        'tenant.members.description': 'Manage membership in this Tenant. Suspension does not delete Workspace or Branch membership history.',
+        'tenant.members.description':
+            'Manage membership in this Tenant. Suspension does not delete Workspace or Branch membership history.',
         'tenant.members.active': 'Active',
         'tenant.members.inactive': 'Inactive',
         'tenant.members.suspend': 'Suspend Tenant access',
         'tenant.members.restore': 'Restore Tenant access',
-        'tenant.members.disabledAccount': 'The main account is disabled. Enable the account through account security before restoring Tenant access.',
-        'tenant.members.workspaceSummary': '{active} active Workspaces · {inactive} inactive',
+        'tenant.members.disabledAccount':
+            'The main account is disabled. Enable the account through account security before restoring Tenant access.',
+        'tenant.members.workspaceSummary':
+            '{active} active Workspaces · {inactive} inactive',
         'tenant.members.empty': 'There are no members to display.',
         'tenant.members.owner': 'Account owner',
         'tenant.members.member': 'Account member',
@@ -2071,7 +2148,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.unpinShortcut': 'Unpin {title}',
         'navigation.shortcutPinned': 'Pinned “{title}”.',
         'navigation.shortcutUnpinned': 'Unpinned “{title}”.',
-        'navigation.pinError': 'Could not save the shortcut. You can pin up to 12 shortcuts.',
+        'navigation.pinError':
+            'Could not save the shortcut. You can pin up to 12 shortcuts.',
         'workspace.group.cafe.title': 'Cafe management',
         'workspace.group.restaurant.title': 'Restaurant management',
         'workspace.group.restaurant.description':
@@ -2094,25 +2172,31 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.profile.localTime': 'Local time',
         'dashboard.profile.edit': 'Edit profile',
         'dashboard.layout.title': 'Dashboard layout',
-        'dashboard.layout.description': 'Arrange or hide cards. Your layout is saved only for your account.',
+        'dashboard.layout.description':
+            'Arrange or hide cards. Your layout is saved only for your account.',
         'dashboard.layout.done': 'Finish editing',
         'dashboard.layout.customize': 'Customize',
-        'dashboard.layout.editorHint': 'Use the drag handle or the up and down buttons to reorder cards.',
+        'dashboard.layout.editorHint':
+            'Use the drag handle or the up and down buttons to reorder cards.',
         'dashboard.layout.undo': 'Undo',
         'forms.validation.required': '{field} is required.',
         'forms.validation.email': 'Enter a valid email address.',
         'forms.validation.phone': 'Enter a valid phone number.',
         'forms.validation.number': '{field} must be a valid number.',
-        'forms.validation.decimal': '{field} must have at most {maxIntegerDigits} integer digits and {decimalPlaces} decimal places.',
+        'forms.validation.decimal':
+            '{field} must have at most {maxIntegerDigits} integer digits and {decimalPlaces} decimal places.',
         'forms.validation.date': 'Enter a valid date for {field}.',
-        'forms.validation.minLength': '{field} must contain at least {min} characters.',
-        'forms.validation.maxLength': '{field} must contain no more than {max} characters.',
+        'forms.validation.minLength':
+            '{field} must contain at least {min} characters.',
+        'forms.validation.maxLength':
+            '{field} must contain no more than {max} characters.',
         'forms.validation.min': '{field} must be at least {min}.',
         'forms.validation.max': '{field} must be no greater than {max}.',
         'forms.validation.afterOrEqual': '{field} must be on or after {other}.',
         'forms.validation.matches': '{field} does not match {other}.',
         'forms.validation.different': '{field} must be different from {other}.',
-        'forms.validation.summary': 'The form is incomplete or contains invalid values. Review the highlighted fields.',
+        'forms.validation.summary':
+            'The form is incomplete or contains invalid values. Review the highlighted fields.',
         'forms.field.projectTitle': 'Project title',
         'forms.field.categoryName': 'Category name',
         'forms.field.categoryType': 'Category type',
@@ -2122,7 +2206,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialCategoryPicker.save': 'Save category',
         'financialCategoryPicker.search': 'Search categories',
         'financialCategoryPicker.searchPlaceholder': 'Search categories…',
-        'financialCategoryPicker.empty': 'No category with this name was found.',
+        'financialCategoryPicker.empty':
+            'No category with this name was found.',
         'financialCategoryPicker.chooseIcon': 'Choose an icon',
         'financialCategoryPicker.chooseColor': 'Choose a color',
         'financialCategoryPicker.income': 'Income category',
@@ -2159,7 +2244,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.field.city': 'City',
         'branch.field.address': 'Address',
         'branch.field.postalCode': 'Postal code',
-        'branch.validation.fixErrors': 'The form contains errors. Review the highlighted fields and try again.',
+        'branch.validation.fixErrors':
+            'The form contains errors. Review the highlighted fields and try again.',
         'ledger.field.type': 'Transaction type',
         'ledger.field.amount': 'Amount',
         'ledger.field.currency': 'Currency',
@@ -2176,7 +2262,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'Income',
         'ledger.type.expense': 'Expense',
         'ledger.type.transfer': 'Transfer',
-        'ledger.validation.fixErrors': 'The form is incomplete or contains invalid values. Review the highlighted fields.',
+        'ledger.validation.fixErrors':
+            'The form is incomplete or contains invalid values. Review the highlighted fields.',
         'forms.field.branch': 'Branch',
         'forms.field.client': 'Client',
         'forms.field.contractor': 'Main contractor',
@@ -2208,10 +2295,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.field.occurredAt': 'Date and time',
         'forms.field.description': 'Description',
         'forms.field.transactionType': 'Transaction type',
-        'forms.validation.minItems': '{field} must contain at least {min} items.',
-        'forms.validation.maxItems': '{field} must contain no more than {max} items.',
-        'forms.validation.maxItemLength': 'Each {field} item must not exceed {max} characters.',
-        'forms.validation.uniqueItems': '{field} must not contain duplicate values.',
+        'forms.validation.minItems':
+            '{field} must contain at least {min} items.',
+        'forms.validation.maxItems':
+            '{field} must contain no more than {max} items.',
+        'forms.validation.maxItemLength':
+            'Each {field} item must not exceed {max} characters.',
+        'forms.validation.uniqueItems':
+            '{field} must not contain duplicate values.',
         'dashboard.layout.redo': 'Redo',
         'dashboard.layout.revert': 'Revert to saved layout',
         'dashboard.layout.reset': 'Reset layout',
@@ -2234,7 +2325,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.profileName': 'Profile name',
         'dashboard.layout.profileCreate': 'Create profile',
         'dashboard.layout.profileDelete': 'Delete profile',
-        'dashboard.layout.profileLimit': 'You can save up to five layout profiles.',
+        'dashboard.layout.profileLimit':
+            'You can save up to five layout profiles.',
         'dashboard.layout.profileNewName': 'New layout',
         'dashboard.achievements.title': 'Earned achievements',
         'dashboard.achievements.all': 'All missions',
@@ -2315,7 +2407,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.slogan': 'Brand slogan',
         'brand.field.description': 'Business description',
         'brand.upload.required': 'Choose a logo image file.',
-        'brand.upload.invalidType': 'Only JPEG, PNG or WebP image files are accepted.',
+        'brand.upload.invalidType':
+            'Only JPEG, PNG or WebP image files are accepted.',
         'brand.upload.tooLarge': 'The logo file must not exceed 5 MB.',
         'apiTokens.field.name': 'Connection name',
         'apiTokens.field.scopes': 'Token permissions',
@@ -2344,29 +2437,46 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.note': 'Notes',
         'cheques.field.firstNumber': 'First number',
         'cheques.field.lastNumber': 'Last number',
-        'cheques.field.accountReference': 'Non-sensitive reference / last four digits',
+        'cheques.field.accountReference':
+            'Non-sensitive reference / last four digits',
         'cheques.field.series': 'Series',
         'cheques.field.holderName': 'New holder name',
         'cheques.field.holderReference': 'Holder reference',
         'cheques.field.transferType': 'Transfer type',
-        'cheques.validation.numberOrder': 'The last number must be greater than or equal to the first number.',
-        'cheques.validation.numberFormat': 'Cheque number may contain only English letters, digits and hyphens.',
-        'cheques.validation.currency': 'Currency code must be exactly three uppercase English letters.',
-        'cheques.validation.accountReferenceDigits': 'The account reference must contain no more than four digits. Do not enter the full account number.',
-        'cheques.validation.bookRange': 'A cheque-book range cannot contain more than 10,000 leaves.',
-        'cheques.validation.holderDifferent': 'The new holder must be different from the current holder.',
-        'cheques.validation.holderReferenceDigits': 'The holder reference must contain no more than four digits. Do not enter a full or sensitive identifier.',
-        'cheques.validation.allocationSum': 'The allocation total must exactly equal the cheque amount.',
-        'cheques.validation.allocationUnique': 'Select each document only once in the allocations.',
+        'cheques.validation.numberOrder':
+            'The last number must be greater than or equal to the first number.',
+        'cheques.validation.numberFormat':
+            'Cheque number may contain only English letters, digits and hyphens.',
+        'cheques.validation.currency':
+            'Currency code must be exactly three uppercase English letters.',
+        'cheques.validation.accountReferenceDigits':
+            'The account reference must contain no more than four digits. Do not enter the full account number.',
+        'cheques.validation.bookRange':
+            'A cheque-book range cannot contain more than 10,000 leaves.',
+        'cheques.validation.holderDifferent':
+            'The new holder must be different from the current holder.',
+        'cheques.validation.holderReferenceDigits':
+            'The holder reference must contain no more than four digits. Do not enter a full or sensitive identifier.',
+        'cheques.validation.allocationSum':
+            'The allocation total must exactly equal the cheque amount.',
+        'cheques.validation.allocationUnique':
+            'Select each document only once in the allocations.',
         'cheques.direction.incoming': 'incoming',
         'cheques.direction.outgoing': 'issued',
-        'cheques.confirm.settle': 'Finalize settlement of {direction} cheque {cheque} by posting it to the ledger? This action has financial impact.',
-        'cheques.confirm.settleAllocations': 'Finalize multi-document settlement of cheque {cheque} across {count} documents for an exact total of {amount} {currency}?',
-        'cheques.confirm.reverseSettlement': 'Reverse settlement of cheque {cheque} by posting a reversing ledger entry? This action has financial impact.',
-        'cheques.settlement.recorded': 'Settlement of cheque {cheque} was posted to the ledger.',
-        'cheques.settlement.failed': 'Settlement failed. Check the cheque status and financial permissions.',
-        'cheques.settlement.allocated': 'Allocations for cheque {cheque} were posted to the ledger.',
-        'cheques.settlement.reversed': 'Reversal of cheque {cheque} was posted to the ledger.',
+        'cheques.confirm.settle':
+            'Finalize settlement of {direction} cheque {cheque} by posting it to the ledger? This action has financial impact.',
+        'cheques.confirm.settleAllocations':
+            'Finalize multi-document settlement of cheque {cheque} across {count} documents for an exact total of {amount} {currency}?',
+        'cheques.confirm.reverseSettlement':
+            'Reverse settlement of cheque {cheque} by posting a reversing ledger entry? This action has financial impact.',
+        'cheques.settlement.recorded':
+            'Settlement of cheque {cheque} was posted to the ledger.',
+        'cheques.settlement.failed':
+            'Settlement failed. Check the cheque status and financial permissions.',
+        'cheques.settlement.allocated':
+            'Allocations for cheque {cheque} were posted to the ledger.',
+        'cheques.settlement.reversed':
+            'Reversal of cheque {cheque} was posted to the ledger.',
         'cheques.field.reversalReason': 'Settlement reversal reason',
         'cheques.field.printTemplate': 'Print template name',
         'cheques.field.paperSize': 'Paper size',
@@ -2377,27 +2487,37 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.calendarLabel': 'Override label',
         'cheques.field.calendarStatus': 'Day status',
         'cheques.calendar.title': 'Workspace working calendar',
-        'cheques.calendar.description': 'Shared working days used to calculate and move cheque due dates across this workspace.',
-        'cheques.calendar.defaultPolicy': 'Until the calendar is configured, all seven days are treated as working days.',
-        'cheques.calendar.adjustmentPolicy': 'A due date on a non-working day moves to the next working day.',
+        'cheques.calendar.description':
+            'Shared working days used to calculate and move cheque due dates across this workspace.',
+        'cheques.calendar.defaultPolicy':
+            'Until the calendar is configured, all seven days are treated as working days.',
+        'cheques.calendar.adjustmentPolicy':
+            'A due date on a non-working day moves to the next working day.',
         'cheques.calendar.saveWorkingDays': 'Save working days',
         'cheques.calendar.overrideTitle': 'Calendar exceptions',
         'cheques.calendar.addOverride': 'Save exception',
         'cheques.calendar.workingDay': 'Working day',
         'cheques.calendar.holiday': 'Non-working day',
         'cheques.calendar.disableOverride': 'Disable exception',
-        'cheques.calendar.noOverrides': 'No calendar exceptions have been added.',
+        'cheques.calendar.noOverrides':
+            'No calendar exceptions have been added.',
         'cheques.calendar.history': 'Calendar change history',
-        'cheques.calendar.noEvents': 'No calendar changes have been recorded yet.',
+        'cheques.calendar.noEvents':
+            'No calendar changes have been recorded yet.',
         'cheques.calendar.updatedAt': 'Last updated',
-        'cheques.calendar.readOnly': 'Only a workspace finance manager can change the shared calendar.',
-        'cheques.calendar.requiresDays': 'Save the weekly working days before adding date exceptions.',
+        'cheques.calendar.readOnly':
+            'Only a workspace finance manager can change the shared calendar.',
+        'cheques.calendar.requiresDays':
+            'Save the weekly working days before adding date exceptions.',
         'cheques.calendar.event.created': 'Working calendar created',
-        'cheques.calendar.event.workingDaysUpdated': 'Weekly working days updated',
+        'cheques.calendar.event.workingDaysUpdated':
+            'Weekly working days updated',
         'cheques.calendar.event.overrideCreated': 'Calendar exception added',
         'cheques.calendar.event.overrideUpdated': 'Calendar exception updated',
-        'cheques.calendar.event.overrideReactivated': 'Calendar exception reactivated',
-        'cheques.calendar.event.overrideDisabled': 'Calendar exception disabled',
+        'cheques.calendar.event.overrideReactivated':
+            'Calendar exception reactivated',
+        'cheques.calendar.event.overrideDisabled':
+            'Calendar exception disabled',
         'cheques.calendar.weekday.monday': 'Monday',
         'cheques.calendar.weekday.tuesday': 'Tuesday',
         'cheques.calendar.weekday.wednesday': 'Wednesday',
@@ -2408,7 +2528,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.savedDays': 'Working days saved.',
         'cheques.calendar.savedOverride': 'Calendar exception saved.',
         'cheques.calendar.disabledOverride': 'Calendar exception disabled.',
-        'cheques.calendar.disableFailed': 'The exception could not be disabled. Refresh the calendar and try again.',
+        'cheques.calendar.disableFailed':
+            'The exception could not be disabled. Refresh the calendar and try again.',
         'branchTransfers.field.destinationBranch': 'Destination branch',
         'branchTransfers.field.reason': 'Transfer reason',
         'branchTransfers.field.notes': 'Additional notes',
@@ -2417,16 +2538,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransfers.field.sourceWarehouse': 'Source warehouse',
         'branchTransfers.field.destinationWarehouse': 'Destination warehouse',
         'branchTransfers.field.quantity': 'Quantity',
-        'branchTransfers.validation.duplicateItem': 'The same product and warehouse combination can only be added once per transfer.',
-        'branchTransfers.validation.maxItems': 'A transfer can contain at most 100 items.',
-        'branchTransfers.validation.reasonMax': 'The rejection or cancellation reason must not exceed 2,000 characters.',
+        'branchTransfers.validation.duplicateItem':
+            'The same product and warehouse combination can only be added once per transfer.',
+        'branchTransfers.validation.maxItems':
+            'A transfer can contain at most 100 items.',
+        'branchTransfers.validation.reasonMax':
+            'The rejection or cancellation reason must not exceed 2,000 characters.',
         'financialPayment.field.amount': 'Payment / receipt amount',
         'financialPayment.field.account': 'Financial account',
         'financialPayment.field.exchangeRate': 'Exchange rate to base currency',
         'financialPayment.field.note': 'Payment / receipt note',
-        'financialPayment.confirm.receiveReceivable': 'Record receipt of {amount} {currency} for receivable {number} from the selected account in the ledger?',
-        'financialPayment.confirm.postPayable': 'Finalize payable {number} in the ledger using the displayed exchange rate?',
-        'financialPayment.confirm.payPayable': 'Record payment of {amount} {currency} for payable {number} from the selected account in the ledger?',
+        'financialPayment.confirm.receiveReceivable':
+            'Record receipt of {amount} {currency} for receivable {number} from the selected account in the ledger?',
+        'financialPayment.confirm.postPayable':
+            'Finalize payable {number} in the ledger using the displayed exchange rate?',
+        'financialPayment.confirm.payPayable':
+            'Record payment of {amount} {currency} for payable {number} from the selected account in the ledger?',
         'bankReconciliation.field.account': 'Bank account',
         'bankReconciliation.field.file': 'CSV file',
         'bankReconciliation.field.ledgerEntry': 'Ledger entry ID',
@@ -2434,15 +2561,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'bankReconciliation.field.allocations': 'Allocations',
         'bankReconciliation.field.allocationAmount': 'Allocation amount',
         'bankReconciliation.upload.required': 'Choose a CSV file.',
-        'bankReconciliation.upload.format': 'Only CSV or TXT files are accepted.',
+        'bankReconciliation.upload.format':
+            'Only CSV or TXT files are accepted.',
         'bankReconciliation.upload.size': 'The file must not exceed 5 MB.',
-        'bankReconciliation.validation.ignoreReasonRange': 'The reason must be between 5 and 500 characters.',
-        'bankReconciliation.validation.positiveLedgerEntryId': 'The ledger entry ID must be a positive integer.',
-        'bankReconciliation.confirm.match': 'Match bank transaction {transaction} with ledger entry #{entry}? The account, amount, direction and date must match exactly.',
-        'bankReconciliation.confirm.chequeMatch': 'Match bank transaction {transaction} with its related settled cheque?',
-        'bankReconciliation.confirm.ignore': 'Remove bank transaction {transaction} from the reconciliation queue with this reason? The reason will be retained in its history.',
-        'bankReconciliation.confirm.restore': 'Return bank transaction {transaction} to the reconciliation queue?',
-        'bankReconciliation.confirm.allocate': 'Allocate bank transaction {transaction} across {count} ledger entries? The allocation total must exactly equal the bank transaction amount.',
+        'bankReconciliation.validation.ignoreReasonRange':
+            'The reason must be between 5 and 500 characters.',
+        'bankReconciliation.validation.positiveLedgerEntryId':
+            'The ledger entry ID must be a positive integer.',
+        'bankReconciliation.confirm.match':
+            'Match bank transaction {transaction} with ledger entry #{entry}? The account, amount, direction and date must match exactly.',
+        'bankReconciliation.confirm.chequeMatch':
+            'Match bank transaction {transaction} with its related settled cheque?',
+        'bankReconciliation.confirm.ignore':
+            'Remove bank transaction {transaction} from the reconciliation queue with this reason? The reason will be retained in its history.',
+        'bankReconciliation.confirm.restore':
+            'Return bank transaction {transaction} to the reconciliation queue?',
+        'bankReconciliation.confirm.allocate':
+            'Allocate bank transaction {transaction} across {count} ledger entries? The allocation total must exactly equal the bank transaction amount.',
         'dataExchange.field.duplicatePolicy': 'Duplicate data policy',
         'dataExchange.field.resource': 'Data type',
         'dataExchange.field.file': 'Import file',
@@ -2454,7 +2589,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dataExchange.field.search': 'Search',
         'dataExchange.field.columns': 'Export columns',
         'dataExchange.upload.required': 'Choose an import file.',
-        'dataExchange.upload.format': 'Only CSV, TXT or XLSX files are accepted.',
+        'dataExchange.upload.format':
+            'Only CSV, TXT or XLSX files are accepted.',
         'dataExchange.upload.size': 'The import file must not exceed 10 MB.',
         'dashboard.workspace.viewPlans': 'View plans',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
@@ -3053,10 +3189,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.saving': 'Saving…',
         'privacy.action.disable': 'Disable and delete analytics history',
         'privacy.action.enable': 'Agree and enable usage analytics',
-        'privacy.action.savedEnabled': 'Usage analytics consent has been enabled.',
-        'privacy.action.savedDisabled': 'Usage analytics consent was disabled and this account’s analytics history was deleted.',
-        'privacy.action.failed': 'The privacy setting could not be saved. Please try again.',
-        'privacy.export.reauth': 'You may be asked to confirm your account password again before downloading the file.',
+        'privacy.action.savedEnabled':
+            'Usage analytics consent has been enabled.',
+        'privacy.action.savedDisabled':
+            'Usage analytics consent was disabled and this account’s analytics history was deleted.',
+        'privacy.action.failed':
+            'The privacy setting could not be saved. Please try again.',
+        'privacy.export.reauth':
+            'You may be asked to confirm your account password again before downloading the file.',
         'privacy.consentDate': 'Consent enabled at: {date}',
         'privacy.recorded.title': 'What information is recorded?',
         'privacy.recorded.event':
@@ -3079,9 +3219,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.notRecorded.ai':
             'Private arguments and results from AI tools.',
         'privacy.export.title': 'Download a copy of your account data',
-        'privacy.export.description': 'Download a JSON file containing your account details and Tenant, Workspace, and Branch membership history. Shared operational and financial records are not included.',
+        'privacy.export.description':
+            'Download a JSON file containing your account details and Tenant, Workspace, and Branch membership history. Shared operational and financial records are not included.',
         'privacy.export.action': 'Download account data',
-        'privacy.export.scope': 'To protect other members, this export excludes AI conversation content, shared financial and operational records, audit-event details, and sign-in or security recovery secrets.',
+        'privacy.export.scope':
+            'To protect other members, this export excludes AI conversation content, shared financial and operational records, audit-event details, and sign-in or security recovery secrets.',
         'privacy.disableNotice':
             'When this option is turned off, existing analytics events for this account are deleted and no new events are recorded. Workspace operational data, financial records, subscriptions, and Flame conversations are not part of this deletion.',
         'feedback.page.title': 'Lenya product feedback',
@@ -3312,17 +3454,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.status.read': 'Read',
         'announcements.page.action.markRead': 'Mark as read',
         'announcements.page.bulk.selected': '{count} selected',
-        'announcements.page.bulk.available': '{count} unread on this page · up to 50 per action',
+        'announcements.page.bulk.available':
+            '{count} unread on this page · up to 50 per action',
         'announcements.page.bulk.clear': 'Clear selection',
         'announcements.page.bulk.toolbar': 'Announcement bulk actions',
         'announcements.page.bulk.selectAll': 'Select unread announcements',
         'announcements.page.bulk.markSelectedRead': 'Mark selected as read',
         'announcements.page.bulk.selectItem': 'Select announcement: {title}',
         'announcements.page.bulk.confirmTitle': 'Confirm bulk mark as read',
-        'announcements.page.bulk.confirmDescription': 'The selected announcements will be marked as read. Only announcements assigned to your account can be changed.',
+        'announcements.page.bulk.confirmDescription':
+            'The selected announcements will be marked as read. Only announcements assigned to your account can be changed.',
         'announcements.page.bulk.confirmAction': 'Mark as read',
         'announcements.page.bulk.cancel': 'Back',
-        'announcements.page.bulk.warning': 'This changes only read status; announcement content will not be deleted.',
+        'announcements.page.bulk.warning':
+            'This changes only read status; announcement content will not be deleted.',
         'announcements.page.bulk.resultTitle': 'Bulk announcement result',
         'announcements.page.bulk.requested': '{count} reviewed',
         'announcements.page.bulk.updated': 'Marked read: {count}',
@@ -3659,41 +3804,53 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.reports.month.10': 'Dey',
         'personalFinance.reports.month.11': 'Bahman',
         'personalFinance.reports.month.12': 'Esfand',
-        'moneyInput.placeholder': "For example, 1,000,000",
-        'moneyInput.currency.rial': "Iranian rial",
-        'moneyInput.currency.amount': "Amount",
-        'moneyInput.helper': "Thousands separators are added automatically",
-        'moneyInput.suffix': "Amount",
-        'moneyInput.toman.title': "Toman equivalent",
-        'moneyInput.toman.unit': "tomans",
-        'moneyInput.toman.rialEmpty': "Enter an amount in rial to see its toman equivalent.",
-        'moneyInput.toman.onlyRial': "The toman equivalent is available only for rial amounts.",
-        'moneyInput.toman.noCurrency': "Choose a currency to determine whether an equivalent is available.",
-        'moneyInput.error.invalid': "Enter a valid amount.",
-        'moneyInput.error.minimum': "Amount must be at least {amount}.",
-        'moneyInput.error.maximum': "Amount cannot exceed {amount}.",
-        'personalFinance.calendar.title': "Financial calendar",
-        'personalFinance.calendar.subtitle': "Real financial events in personal workspace “{workspace}”",
-        'personalFinance.calendar.month.title': "Monthly schedule",
-        'personalFinance.calendar.month.description': "A calendar of transactions, savings-goal deadlines, and active budget start or end dates.",
-        'personalFinance.calendar.previousMonth': "Previous month",
-        'personalFinance.calendar.nextMonth': "Next month",
-        'personalFinance.calendar.dayEventCount': "{count} events",
-        'personalFinance.calendar.eventsFor': "Events for {date}",
-        'personalFinance.calendar.eventsDescription': "Events are read from the ledger, savings goals, and active budgets.",
-        'personalFinance.calendar.eventType.transaction': "Recorded transaction",
-        'personalFinance.calendar.eventType.goal': "Savings-goal deadline",
-        'personalFinance.calendar.eventType.budget': "Budget period",
-        'personalFinance.calendar.event.transaction.income': "Income received",
-        'personalFinance.calendar.event.transaction.expense': "Expense recorded",
-        'personalFinance.calendar.event.transaction.transfer': "Funds transfer",
-        'personalFinance.calendar.event.transaction.reversal': "Transaction reversal",
-        'personalFinance.calendar.event.transaction.default': "Financial transaction",
-        'personalFinance.calendar.event.goalDeadline': "Goal deadline: {name}",
-        'personalFinance.calendar.event.budgetStart': "Budget starts: {name}",
-        'personalFinance.calendar.event.budgetEnd': "Budget ends: {name}",
-        'personalFinance.calendar.empty.title': "No events scheduled for this day",
-        'personalFinance.calendar.empty.description': "Browse the month by moving between calendar months.",
+        'moneyInput.placeholder': 'For example, 1,000,000',
+        'moneyInput.currency.rial': 'Iranian rial',
+        'moneyInput.currency.amount': 'Amount',
+        'moneyInput.helper': 'Thousands separators are added automatically',
+        'moneyInput.suffix': 'Amount',
+        'moneyInput.toman.title': 'Toman equivalent',
+        'moneyInput.toman.unit': 'tomans',
+        'moneyInput.toman.rialEmpty':
+            'Enter an amount in rial to see its toman equivalent.',
+        'moneyInput.toman.onlyRial':
+            'The toman equivalent is available only for rial amounts.',
+        'moneyInput.toman.noCurrency':
+            'Choose a currency to determine whether an equivalent is available.',
+        'moneyInput.error.invalid': 'Enter a valid amount.',
+        'moneyInput.error.minimum': 'Amount must be at least {amount}.',
+        'moneyInput.error.maximum': 'Amount cannot exceed {amount}.',
+        'personalFinance.calendar.title': 'Financial calendar',
+        'personalFinance.calendar.subtitle':
+            'Real financial events in personal workspace “{workspace}”',
+        'personalFinance.calendar.month.title': 'Monthly schedule',
+        'personalFinance.calendar.month.description':
+            'A calendar of transactions, savings-goal deadlines, and active budget start or end dates.',
+        'personalFinance.calendar.previousMonth': 'Previous month',
+        'personalFinance.calendar.nextMonth': 'Next month',
+        'personalFinance.calendar.dayEventCount': '{count} events',
+        'personalFinance.calendar.eventsFor': 'Events for {date}',
+        'personalFinance.calendar.eventsDescription':
+            'Events are read from the ledger, savings goals, and active budgets.',
+        'personalFinance.calendar.eventType.transaction':
+            'Recorded transaction',
+        'personalFinance.calendar.eventType.goal': 'Savings-goal deadline',
+        'personalFinance.calendar.eventType.budget': 'Budget period',
+        'personalFinance.calendar.event.transaction.income': 'Income received',
+        'personalFinance.calendar.event.transaction.expense':
+            'Expense recorded',
+        'personalFinance.calendar.event.transaction.transfer': 'Funds transfer',
+        'personalFinance.calendar.event.transaction.reversal':
+            'Transaction reversal',
+        'personalFinance.calendar.event.transaction.default':
+            'Financial transaction',
+        'personalFinance.calendar.event.goalDeadline': 'Goal deadline: {name}',
+        'personalFinance.calendar.event.budgetStart': 'Budget starts: {name}',
+        'personalFinance.calendar.event.budgetEnd': 'Budget ends: {name}',
+        'personalFinance.calendar.empty.title':
+            'No events scheduled for this day',
+        'personalFinance.calendar.empty.description':
+            'Browse the month by moving between calendar months.',
     },
     zh: {
         'language.title': '界面语言',
@@ -3773,13 +3930,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.adminLeads': '销售线索',
         'navigation.adminCampaigns': '营销活动',
         'tenant.members.title': '管理账户成员',
-        'tenant.members.description': '管理此 Tenant 中的成员。暂停成员不会删除其工作区或分支成员历史。',
+        'tenant.members.description':
+            '管理此 Tenant 中的成员。暂停成员不会删除其工作区或分支成员历史。',
         'tenant.members.active': '已启用',
         'tenant.members.inactive': '已停用',
         'tenant.members.suspend': '暂停 Tenant 访问',
         'tenant.members.restore': '恢复 Tenant 访问',
-        'tenant.members.disabledAccount': '主账户已停用。请先通过账户安全设置启用账户，再恢复 Tenant 访问。',
-        'tenant.members.workspaceSummary': '{active} 个工作区已启用 · {inactive} 个已停用',
+        'tenant.members.disabledAccount':
+            '主账户已停用。请先通过账户安全设置启用账户，再恢复 Tenant 访问。',
+        'tenant.members.workspaceSummary':
+            '{active} 个工作区已启用 · {inactive} 个已停用',
         'tenant.members.empty': '没有可显示的成员。',
         'tenant.members.owner': '账户所有者',
         'tenant.members.member': '账户成员',
@@ -3968,7 +4128,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.profile.localTime': '本地时间',
         'dashboard.profile.edit': '编辑资料',
         'dashboard.layout.title': '仪表板布局',
-        'dashboard.layout.description': '重新排列或隐藏卡片。布局仅保存在您的账户中。',
+        'dashboard.layout.description':
+            '重新排列或隐藏卡片。布局仅保存在您的账户中。',
         'dashboard.layout.done': '完成编辑',
         'dashboard.layout.customize': '自定义',
         'dashboard.layout.editorHint': '使用拖动手柄或上下按钮重新排列卡片。',
@@ -3977,7 +4138,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.email': '请输入有效的电子邮箱地址。',
         'forms.validation.phone': '请输入有效的电话号码。',
         'forms.validation.number': '{field}必须是有效数字。',
-        'forms.validation.decimal': '{field}最多可包含 {maxIntegerDigits} 位整数和 {decimalPlaces} 位小数。',
+        'forms.validation.decimal':
+            '{field}最多可包含 {maxIntegerDigits} 位整数和 {decimalPlaces} 位小数。',
         'forms.validation.date': '请输入有效的{field}日期。',
         'forms.validation.minLength': '{field}至少需要 {min} 个字符。',
         'forms.validation.maxLength': '{field}不能超过 {max} 个字符。',
@@ -4033,7 +4195,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.field.city': '城市',
         'branch.field.address': '地址',
         'branch.field.postalCode': '邮政编码',
-        'branch.validation.fixErrors': '表单中存在错误。请检查标记的字段并重试。',
+        'branch.validation.fixErrors':
+            '表单中存在错误。请检查标记的字段并重试。',
         'ledger.field.type': '交易类型',
         'ledger.field.amount': '金额',
         'ledger.field.currency': '货币',
@@ -4050,7 +4213,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': '收入',
         'ledger.type.expense': '支出',
         'ledger.type.transfer': '转账',
-        'ledger.validation.fixErrors': '表单信息不完整或无效。请检查标记的字段。',
+        'ledger.validation.fixErrors':
+            '表单信息不完整或无效。请检查标记的字段。',
         'forms.field.branch': '分支',
         'forms.field.client': '客户',
         'forms.field.contractor': '总承包商',
@@ -4084,7 +4248,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.field.transactionType': '交易类型',
         'forms.validation.minItems': '{field}至少需要 {min} 项。',
         'forms.validation.maxItems': '{field}不能超过 {max} 项。',
-        'forms.validation.maxItemLength': '{field} 中的每一项不得超过 {max} 个字符。',
+        'forms.validation.maxItemLength':
+            '{field} 中的每一项不得超过 {max} 个字符。',
         'forms.validation.uniqueItems': '{field} 中不能包含重复值。',
         'dashboard.layout.redo': '重做',
         'dashboard.layout.revert': '恢复到已保存的布局',
@@ -4219,19 +4384,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.holderReference': '持有人标识',
         'cheques.field.transferType': '转移类型',
         'cheques.validation.numberOrder': '结束号码必须大于或等于起始号码。',
-        'cheques.validation.numberFormat': '支票号码只能包含英文字母、数字和连字符。',
+        'cheques.validation.numberFormat':
+            '支票号码只能包含英文字母、数字和连字符。',
         'cheques.validation.currency': '货币代码必须恰好为三个大写英文字母。',
-        'cheques.validation.accountReferenceDigits': '账户标识中的数字不得超过四位；请勿输入完整账号。',
+        'cheques.validation.accountReferenceDigits':
+            '账户标识中的数字不得超过四位；请勿输入完整账号。',
         'cheques.validation.bookRange': '支票簿号段不得超过 10,000 张。',
         'cheques.validation.holderDifferent': '新持有人必须与当前持有人不同。',
-        'cheques.validation.holderReferenceDigits': '持有人标识中的数字不得超过四位；请勿输入完整或敏感标识。',
+        'cheques.validation.holderReferenceDigits':
+            '持有人标识中的数字不得超过四位；请勿输入完整或敏感标识。',
         'cheques.validation.allocationSum': '分配总额必须与支票金额完全相等。',
         'cheques.validation.allocationUnique': '每个单据在分配中只能选择一次。',
         'cheques.direction.incoming': '收款',
         'cheques.direction.outgoing': '付款',
-        'cheques.confirm.settle': '确认将{direction}支票 {cheque} 记入总账并完成结算吗？此操作会产生财务影响。',
-        'cheques.confirm.settleAllocations': '确认将支票 {cheque} 分配到 {count} 份单据进行多单结算吗？分配总额必须精确为 {amount} {currency}。',
-        'cheques.confirm.reverseSettlement': '确认通过记入冲销分录来撤销支票 {cheque} 的结算吗？此操作会产生财务影响。',
+        'cheques.confirm.settle':
+            '确认将{direction}支票 {cheque} 记入总账并完成结算吗？此操作会产生财务影响。',
+        'cheques.confirm.settleAllocations':
+            '确认将支票 {cheque} 分配到 {count} 份单据进行多单结算吗？分配总额必须精确为 {amount} {currency}。',
+        'cheques.confirm.reverseSettlement':
+            '确认通过记入冲销分录来撤销支票 {cheque} 的结算吗？此操作会产生财务影响。',
         'cheques.settlement.recorded': '支票 {cheque} 的结算已记入总账。',
         'cheques.settlement.failed': '结算失败。请检查支票状态和财务权限。',
         'cheques.settlement.allocated': '支票 {cheque} 的分配已记入总账。',
@@ -4246,9 +4417,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.calendarLabel': '例外名称',
         'cheques.field.calendarStatus': '日期状态',
         'cheques.calendar.title': '工作区工作日历',
-        'cheques.calendar.description': '用于计算和顺延此工作区所有支票到期日的共享工作日设置。',
-        'cheques.calendar.defaultPolicy': '配置日历之前，一周七天均视为工作日。',
-        'cheques.calendar.adjustmentPolicy': '到期日落在非工作日时，将顺延至下一个工作日。',
+        'cheques.calendar.description':
+            '用于计算和顺延此工作区所有支票到期日的共享工作日设置。',
+        'cheques.calendar.defaultPolicy':
+            '配置日历之前，一周七天均视为工作日。',
+        'cheques.calendar.adjustmentPolicy':
+            '到期日落在非工作日时，将顺延至下一个工作日。',
         'cheques.calendar.saveWorkingDays': '保存工作日',
         'cheques.calendar.overrideTitle': '日历例外',
         'cheques.calendar.addOverride': '保存例外',
@@ -4286,16 +4460,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransfers.field.sourceWarehouse': '源仓库',
         'branchTransfers.field.destinationWarehouse': '目标仓库',
         'branchTransfers.field.quantity': '数量',
-        'branchTransfers.validation.duplicateItem': '同一商品和仓库组合在一次转移中只能添加一次。',
-        'branchTransfers.validation.maxItems': '一次转移最多可包含 100 个项目。',
-        'branchTransfers.validation.reasonMax': '拒绝或取消原因不得超过 2,000 个字符。',
+        'branchTransfers.validation.duplicateItem':
+            '同一商品和仓库组合在一次转移中只能添加一次。',
+        'branchTransfers.validation.maxItems':
+            '一次转移最多可包含 100 个项目。',
+        'branchTransfers.validation.reasonMax':
+            '拒绝或取消原因不得超过 2,000 个字符。',
         'financialPayment.field.amount': '付款 / 收款金额',
         'financialPayment.field.account': '财务账户',
         'financialPayment.field.exchangeRate': '兑换为本位币的汇率',
         'financialPayment.field.note': '付款 / 收款备注',
-        'financialPayment.confirm.receiveReceivable': '确认从所选账户收取应收单据 {number} 的 {amount} {currency} 并记入总账吗？',
-        'financialPayment.confirm.postPayable': '确认按当前显示的汇率将应付单据 {number} 记入总账并完成入账吗？',
-        'financialPayment.confirm.payPayable': '确认从所选账户支付应付单据 {number} 的 {amount} {currency} 并记入总账吗？',
+        'financialPayment.confirm.receiveReceivable':
+            '确认从所选账户收取应收单据 {number} 的 {amount} {currency} 并记入总账吗？',
+        'financialPayment.confirm.postPayable':
+            '确认按当前显示的汇率将应付单据 {number} 记入总账并完成入账吗？',
+        'financialPayment.confirm.payPayable':
+            '确认从所选账户支付应付单据 {number} 的 {amount} {currency} 并记入总账吗？',
         'bankReconciliation.field.account': '银行账户',
         'bankReconciliation.field.file': 'CSV 文件',
         'bankReconciliation.field.ledgerEntry': '总账分录 ID',
@@ -4305,13 +4485,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'bankReconciliation.upload.required': '请选择 CSV 文件。',
         'bankReconciliation.upload.format': '仅支持 CSV 或 TXT 文件。',
         'bankReconciliation.upload.size': '文件不得超过 5 MB。',
-        'bankReconciliation.validation.ignoreReasonRange': '原因长度必须为 5 到 500 个字符。',
-        'bankReconciliation.validation.positiveLedgerEntryId': '总账分录 ID 必须是正整数。',
-        'bankReconciliation.confirm.match': '确认将银行交易 {transaction} 与总账分录 #{entry} 匹配吗？账户、金额、方向和日期必须完全一致。',
-        'bankReconciliation.confirm.chequeMatch': '确认将银行交易 {transaction} 与相关的已结算支票匹配吗？',
-        'bankReconciliation.confirm.ignore': '确认将银行交易 {transaction} 从对账队列中移除吗？原因将保留在历史记录中。',
-        'bankReconciliation.confirm.restore': '确认将银行交易 {transaction} 重新放回对账队列吗？',
-        'bankReconciliation.confirm.allocate': '确认将银行交易 {transaction} 分配到 {count} 条总账分录吗？分配总额必须与银行交易金额完全一致。',
+        'bankReconciliation.validation.ignoreReasonRange':
+            '原因长度必须为 5 到 500 个字符。',
+        'bankReconciliation.validation.positiveLedgerEntryId':
+            '总账分录 ID 必须是正整数。',
+        'bankReconciliation.confirm.match':
+            '确认将银行交易 {transaction} 与总账分录 #{entry} 匹配吗？账户、金额、方向和日期必须完全一致。',
+        'bankReconciliation.confirm.chequeMatch':
+            '确认将银行交易 {transaction} 与相关的已结算支票匹配吗？',
+        'bankReconciliation.confirm.ignore':
+            '确认将银行交易 {transaction} 从对账队列中移除吗？原因将保留在历史记录中。',
+        'bankReconciliation.confirm.restore':
+            '确认将银行交易 {transaction} 重新放回对账队列吗？',
+        'bankReconciliation.confirm.allocate':
+            '确认将银行交易 {transaction} 分配到 {count} 条总账分录吗？分配总额必须与银行交易金额完全一致。',
         'dataExchange.field.duplicatePolicy': '重复数据策略',
         'dataExchange.field.resource': '数据类型',
         'dataExchange.field.file': '导入文件',
@@ -4786,7 +4973,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.disable': '关闭并删除分析记录',
         'privacy.action.enable': '同意并启用使用分析',
         'privacy.action.savedEnabled': '已启用使用分析授权。',
-        'privacy.action.savedDisabled': '已关闭使用分析授权，并删除此账户的分析记录。',
+        'privacy.action.savedDisabled':
+            '已关闭使用分析授权，并删除此账户的分析记录。',
         'privacy.action.failed': '无法保存隐私设置，请重试。',
         'privacy.export.reauth': '下载文件前，系统可能会要求再次确认账户密码。',
         'privacy.consentDate': '同意启用时间：{date}',
@@ -4807,9 +4995,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '搜索词、表单自由文本、完整页面地址和 IP 地址。',
         'privacy.notRecorded.ai': 'AI 工具的私人参数和结果。',
         'privacy.export.title': '下载账户数据副本',
-        'privacy.export.description': '下载包含账户基本信息以及 Tenant、工作区和分支成员历史记录的 JSON 文件。不包含共享运营和财务记录。',
+        'privacy.export.description':
+            '下载包含账户基本信息以及 Tenant、工作区和分支成员历史记录的 JSON 文件。不包含共享运营和财务记录。',
         'privacy.export.action': '下载账户数据',
-        'privacy.export.scope': '为保护其他成员，此导出不包含 AI 对话内容、共享财务和运营记录、审计事件详情以及登录或安全恢复机密。',
+        'privacy.export.scope':
+            '为保护其他成员，此导出不包含 AI 对话内容、共享财务和运营记录、审计事件详情以及登录或安全恢复机密。',
         'privacy.disableNotice':
             '关闭此选项后，将删除此账户已有的分析事件，并停止记录新事件。工作区运营数据、财务记录、订阅和 Flame 对话不属于此次删除范围。',
         'feedback.page.title': 'Lenya 产品反馈',
@@ -5016,17 +5206,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.status.read': '已读',
         'announcements.page.action.markRead': '标记为已读',
         'announcements.page.bulk.selected': '已选择 {count} 项',
-        'announcements.page.bulk.available': '本页有 {count} 条未读公告 · 每次最多 50 条',
+        'announcements.page.bulk.available':
+            '本页有 {count} 条未读公告 · 每次最多 50 条',
         'announcements.page.bulk.clear': '清除选择',
         'announcements.page.bulk.toolbar': '公告批量操作',
         'announcements.page.bulk.selectAll': '选择未读公告',
         'announcements.page.bulk.markSelectedRead': '将所选标记为已读',
         'announcements.page.bulk.selectItem': '选择公告：{title}',
         'announcements.page.bulk.confirmTitle': '确认批量标记为已读',
-        'announcements.page.bulk.confirmDescription': '所选公告将被标记为已读。只能更改发送给您账户的公告。',
+        'announcements.page.bulk.confirmDescription':
+            '所选公告将被标记为已读。只能更改发送给您账户的公告。',
         'announcements.page.bulk.confirmAction': '标记为已读',
         'announcements.page.bulk.cancel': '返回',
-        'announcements.page.bulk.warning': '此操作仅更改阅读状态，不会删除公告内容。',
+        'announcements.page.bulk.warning':
+            '此操作仅更改阅读状态，不会删除公告内容。',
         'announcements.page.bulk.resultTitle': '公告批量操作结果',
         'announcements.page.bulk.requested': '已检查 {count} 项',
         'announcements.page.bulk.updated': '已标记已读：{count}',
@@ -5329,41 +5522,46 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.reports.month.10': '代月',
         'personalFinance.reports.month.11': '巴赫曼月',
         'personalFinance.reports.month.12': '埃斯凡德月',
-        'moneyInput.placeholder': "例如：1,000,000",
-        'moneyInput.currency.rial': "伊朗里亚尔",
-        'moneyInput.currency.amount': "金额",
-        'moneyInput.helper': "自动添加千位分隔符",
-        'moneyInput.suffix': "金额",
-        'moneyInput.toman.title': "折合土曼",
-        'moneyInput.toman.unit': "土曼",
-        'moneyInput.toman.rialEmpty': "输入里亚尔金额后，这里会显示对应的土曼金额。",
-        'moneyInput.toman.onlyRial': "土曼换算仅适用于里亚尔金额。",
-        'moneyInput.toman.noCurrency': "选择货币后才能确定是否提供换算。",
-        'moneyInput.error.invalid': "请输入有效金额。",
-        'moneyInput.error.minimum': "金额不得低于 {amount}。",
-        'moneyInput.error.maximum': "金额不得超过 {amount}。",
-        'personalFinance.calendar.title': "财务日历",
-        'personalFinance.calendar.subtitle': "个人工作区“{workspace}”中的真实财务事件",
-        'personalFinance.calendar.month.title': "月度安排",
-        'personalFinance.calendar.month.description': "查看交易、储蓄目标截止日期以及有效预算的开始和结束日期。",
-        'personalFinance.calendar.previousMonth': "上个月",
-        'personalFinance.calendar.nextMonth': "下个月",
-        'personalFinance.calendar.dayEventCount': "{count} 个事件",
-        'personalFinance.calendar.eventsFor': "{date}的事件",
-        'personalFinance.calendar.eventsDescription': "事件来自账本、储蓄目标和有效预算。",
-        'personalFinance.calendar.eventType.transaction': "已记录交易",
-        'personalFinance.calendar.eventType.goal': "储蓄目标截止日期",
-        'personalFinance.calendar.eventType.budget': "预算周期",
-        'personalFinance.calendar.event.transaction.income': "收入入账",
-        'personalFinance.calendar.event.transaction.expense': "支出已记录",
-        'personalFinance.calendar.event.transaction.transfer': "资金转账",
-        'personalFinance.calendar.event.transaction.reversal': "交易冲销",
-        'personalFinance.calendar.event.transaction.default': "财务交易",
-        'personalFinance.calendar.event.goalDeadline': "目标截止日期：{name}",
-        'personalFinance.calendar.event.budgetStart': "预算开始：{name}",
-        'personalFinance.calendar.event.budgetEnd': "预算结束：{name}",
-        'personalFinance.calendar.empty.title': "这一天没有安排事件",
-        'personalFinance.calendar.empty.description': "切换月份以浏览该月事件。",
+        'moneyInput.placeholder': '例如：1,000,000',
+        'moneyInput.currency.rial': '伊朗里亚尔',
+        'moneyInput.currency.amount': '金额',
+        'moneyInput.helper': '自动添加千位分隔符',
+        'moneyInput.suffix': '金额',
+        'moneyInput.toman.title': '折合土曼',
+        'moneyInput.toman.unit': '土曼',
+        'moneyInput.toman.rialEmpty':
+            '输入里亚尔金额后，这里会显示对应的土曼金额。',
+        'moneyInput.toman.onlyRial': '土曼换算仅适用于里亚尔金额。',
+        'moneyInput.toman.noCurrency': '选择货币后才能确定是否提供换算。',
+        'moneyInput.error.invalid': '请输入有效金额。',
+        'moneyInput.error.minimum': '金额不得低于 {amount}。',
+        'moneyInput.error.maximum': '金额不得超过 {amount}。',
+        'personalFinance.calendar.title': '财务日历',
+        'personalFinance.calendar.subtitle':
+            '个人工作区“{workspace}”中的真实财务事件',
+        'personalFinance.calendar.month.title': '月度安排',
+        'personalFinance.calendar.month.description':
+            '查看交易、储蓄目标截止日期以及有效预算的开始和结束日期。',
+        'personalFinance.calendar.previousMonth': '上个月',
+        'personalFinance.calendar.nextMonth': '下个月',
+        'personalFinance.calendar.dayEventCount': '{count} 个事件',
+        'personalFinance.calendar.eventsFor': '{date}的事件',
+        'personalFinance.calendar.eventsDescription':
+            '事件来自账本、储蓄目标和有效预算。',
+        'personalFinance.calendar.eventType.transaction': '已记录交易',
+        'personalFinance.calendar.eventType.goal': '储蓄目标截止日期',
+        'personalFinance.calendar.eventType.budget': '预算周期',
+        'personalFinance.calendar.event.transaction.income': '收入入账',
+        'personalFinance.calendar.event.transaction.expense': '支出已记录',
+        'personalFinance.calendar.event.transaction.transfer': '资金转账',
+        'personalFinance.calendar.event.transaction.reversal': '交易冲销',
+        'personalFinance.calendar.event.transaction.default': '财务交易',
+        'personalFinance.calendar.event.goalDeadline': '目标截止日期：{name}',
+        'personalFinance.calendar.event.budgetStart': '预算开始：{name}',
+        'personalFinance.calendar.event.budgetEnd': '预算结束：{name}',
+        'personalFinance.calendar.empty.title': '这一天没有安排事件',
+        'personalFinance.calendar.empty.description':
+            '切换月份以浏览该月事件。',
     },
     fr: {
         'language.title': 'Langue de l’interface',
@@ -5459,13 +5657,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.requiredFieldsSummary':
             '{count} champs obligatoires restent à compléter.',
         'tenant.members.title': 'Gérer les membres du compte',
-        'tenant.members.description': 'Gérez les membres de ce Tenant. La suspension ne supprime pas l’historique des adhésions aux espaces de travail ou aux succursales.',
+        'tenant.members.description':
+            'Gérez les membres de ce Tenant. La suspension ne supprime pas l’historique des adhésions aux espaces de travail ou aux succursales.',
         'tenant.members.active': 'Actif',
         'tenant.members.inactive': 'Inactif',
         'tenant.members.suspend': 'Suspendre l’accès au Tenant',
         'tenant.members.restore': 'Rétablir l’accès au Tenant',
-        'tenant.members.disabledAccount': 'Le compte principal est désactivé. Réactivez-le dans les paramètres de sécurité avant de rétablir l’accès au Tenant.',
-        'tenant.members.workspaceSummary': '{active} espaces actifs · {inactive} inactifs',
+        'tenant.members.disabledAccount':
+            'Le compte principal est désactivé. Réactivez-le dans les paramètres de sécurité avant de rétablir l’accès au Tenant.',
+        'tenant.members.workspaceSummary':
+            '{active} espaces actifs · {inactive} inactifs',
         'tenant.members.empty': 'Aucun membre à afficher.',
         'tenant.members.owner': 'Propriétaire du compte',
         'tenant.members.member': 'Membre du compte',
@@ -5633,7 +5834,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.unpinShortcut': 'Désépingler {title}',
         'navigation.shortcutPinned': '« {title} » a été épinglé.',
         'navigation.shortcutUnpinned': '« {title} » a été désépinglé.',
-        'navigation.pinError': 'Impossible d’enregistrer ce raccourci. Vous pouvez en épingler 12 au maximum.',
+        'navigation.pinError':
+            'Impossible d’enregistrer ce raccourci. Vous pouvez en épingler 12 au maximum.',
         'workspace.group.cafe.title': 'Gestion du café',
         'workspace.group.restaurant.title': 'Gestion du restaurant',
         'workspace.group.restaurant.description':
@@ -5657,25 +5859,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.profile.localTime': 'Heure locale',
         'dashboard.profile.edit': 'Modifier le profil',
         'dashboard.layout.title': 'Disposition du tableau de bord',
-        'dashboard.layout.description': 'Réorganisez ou masquez les cartes. Votre disposition est enregistrée uniquement pour votre compte.',
+        'dashboard.layout.description':
+            'Réorganisez ou masquez les cartes. Votre disposition est enregistrée uniquement pour votre compte.',
         'dashboard.layout.done': 'Terminer la modification',
         'dashboard.layout.customize': 'Personnaliser',
-        'dashboard.layout.editorHint': 'Utilisez la poignée de déplacement ou les boutons haut et bas pour réorganiser les cartes.',
+        'dashboard.layout.editorHint':
+            'Utilisez la poignée de déplacement ou les boutons haut et bas pour réorganiser les cartes.',
         'dashboard.layout.undo': 'Annuler',
         'forms.validation.required': 'Le champ {field} est obligatoire.',
         'forms.validation.email': 'Saisissez une adresse e-mail valide.',
         'forms.validation.phone': 'Saisissez un numéro de téléphone valide.',
         'forms.validation.number': '{field} doit être un nombre valide.',
-        'forms.validation.decimal': '{field} doit comporter au maximum {maxIntegerDigits} chiffres entiers et {decimalPlaces} décimales.',
+        'forms.validation.decimal':
+            '{field} doit comporter au maximum {maxIntegerDigits} chiffres entiers et {decimalPlaces} décimales.',
         'forms.validation.date': 'Saisissez une date valide pour {field}.',
-        'forms.validation.minLength': '{field} doit contenir au moins {min} caractères.',
-        'forms.validation.maxLength': '{field} ne doit pas dépasser {max} caractères.',
+        'forms.validation.minLength':
+            '{field} doit contenir au moins {min} caractères.',
+        'forms.validation.maxLength':
+            '{field} ne doit pas dépasser {max} caractères.',
         'forms.validation.min': '{field} doit être supérieur ou égal à {min}.',
         'forms.validation.max': '{field} doit être inférieur ou égal à {max}.',
-        'forms.validation.afterOrEqual': '{field} doit être égal ou postérieur à {other}.',
+        'forms.validation.afterOrEqual':
+            '{field} doit être égal ou postérieur à {other}.',
         'forms.validation.matches': '{field} ne correspond pas à {other}.',
         'forms.validation.different': '{field} doit être différent de {other}.',
-        'forms.validation.summary': 'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.',
+        'forms.validation.summary':
+            'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.',
         'forms.field.projectTitle': 'Titre du projet',
         'forms.field.categoryName': 'Nom de la catégorie',
         'forms.field.categoryType': 'Type de catégorie',
@@ -5684,8 +5893,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialCategoryPicker.saving': 'Enregistrement…',
         'financialCategoryPicker.save': 'Enregistrer la catégorie',
         'financialCategoryPicker.search': 'Rechercher des catégories',
-        'financialCategoryPicker.searchPlaceholder': 'Rechercher des catégories…',
-        'financialCategoryPicker.empty': 'Aucune catégorie portant ce nom n’a été trouvée.',
+        'financialCategoryPicker.searchPlaceholder':
+            'Rechercher des catégories…',
+        'financialCategoryPicker.empty':
+            'Aucune catégorie portant ce nom n’a été trouvée.',
         'financialCategoryPicker.chooseIcon': 'Choisir une icône',
         'financialCategoryPicker.chooseColor': 'Choisir une couleur',
         'financialCategoryPicker.income': 'Catégorie de revenus',
@@ -5722,7 +5933,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.field.city': 'Ville',
         'branch.field.address': 'Adresse',
         'branch.field.postalCode': 'Code postal',
-        'branch.validation.fixErrors': 'Le formulaire contient des erreurs. Vérifiez les champs signalés puis réessayez.',
+        'branch.validation.fixErrors':
+            'Le formulaire contient des erreurs. Vérifiez les champs signalés puis réessayez.',
         'ledger.field.type': 'Type de transaction',
         'ledger.field.amount': 'Montant',
         'ledger.field.currency': 'Devise',
@@ -5739,7 +5951,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'Revenu',
         'ledger.type.expense': 'Dépense',
         'ledger.type.transfer': 'Virement',
-        'ledger.validation.fixErrors': 'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.',
+        'ledger.validation.fixErrors':
+            'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.',
         'forms.field.branch': 'Agence',
         'forms.field.client': 'Client',
         'forms.field.contractor': 'Entrepreneur principal',
@@ -5771,16 +5984,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.field.occurredAt': 'Date et heure',
         'forms.field.description': 'Description',
         'forms.field.transactionType': 'Type de transaction',
-        'forms.validation.minItems': '{field} doit contenir au moins {min} élément(s).',
-        'forms.validation.maxItems': '{field} ne doit pas contenir plus de {max} élément(s).',
-        'forms.validation.maxItemLength': 'Chaque élément de {field} ne doit pas dépasser {max} caractères.',
-        'forms.validation.uniqueItems': '{field} ne doit pas contenir de valeurs en double.',
+        'forms.validation.minItems':
+            '{field} doit contenir au moins {min} élément(s).',
+        'forms.validation.maxItems':
+            '{field} ne doit pas contenir plus de {max} élément(s).',
+        'forms.validation.maxItemLength':
+            'Chaque élément de {field} ne doit pas dépasser {max} caractères.',
+        'forms.validation.uniqueItems':
+            '{field} ne doit pas contenir de valeurs en double.',
         'dashboard.layout.redo': 'Rétablir',
         'dashboard.layout.revert': 'Revenir à la disposition enregistrée',
         'dashboard.layout.reset': 'Réinitialiser la disposition',
         'dashboard.layout.save': 'Enregistrer la disposition',
-        'dashboard.layout.saved': 'La disposition du tableau de bord a été enregistrée.',
-        'dashboard.layout.saveError': 'Impossible d’enregistrer la disposition du tableau de bord.',
+        'dashboard.layout.saved':
+            'La disposition du tableau de bord a été enregistrée.',
+        'dashboard.layout.saveError':
+            'Impossible d’enregistrer la disposition du tableau de bord.',
         'dashboard.layout.moveUp': 'Déplacer {title} vers le haut',
         'dashboard.layout.moveDown': 'Déplacer {title} vers le bas',
         'dashboard.layout.show': 'Afficher',
@@ -5797,7 +6016,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.profileName': 'Nom du profil',
         'dashboard.layout.profileCreate': 'Créer un profil',
         'dashboard.layout.profileDelete': 'Supprimer le profil',
-        'dashboard.layout.profileLimit': 'Vous pouvez enregistrer jusqu’à cinq profils de disposition.',
+        'dashboard.layout.profileLimit':
+            'Vous pouvez enregistrer jusqu’à cinq profils de disposition.',
         'dashboard.layout.profileNewName': 'Nouvelle disposition',
         'dashboard.achievements.title': 'Succès obtenus',
         'dashboard.achievements.all': 'Toutes les missions',
@@ -5881,8 +6101,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.slogan': 'Slogan de la marque',
         'brand.field.description': 'Présentation de l’activité',
         'brand.upload.required': 'Choisissez un fichier image pour le logo.',
-        'brand.upload.invalidType': 'Seules les images JPEG, PNG ou WebP sont acceptées.',
-        'brand.upload.tooLarge': 'Le fichier du logo ne doit pas dépasser 5 Mo.',
+        'brand.upload.invalidType':
+            'Seules les images JPEG, PNG ou WebP sont acceptées.',
+        'brand.upload.tooLarge':
+            'Le fichier du logo ne doit pas dépasser 5 Mo.',
         'apiTokens.field.name': 'Nom de connexion',
         'apiTokens.field.scopes': 'Autorisations du jeton',
         'apiTokens.field.expiresAt': 'Date d’expiration',
@@ -5910,29 +6132,46 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.note': 'Notes',
         'cheques.field.firstNumber': 'Premier numéro',
         'cheques.field.lastNumber': 'Dernier numéro',
-        'cheques.field.accountReference': 'Référence non sensible / quatre derniers chiffres',
+        'cheques.field.accountReference':
+            'Référence non sensible / quatre derniers chiffres',
         'cheques.field.series': 'Série',
         'cheques.field.holderName': 'Nom du nouveau titulaire',
         'cheques.field.holderReference': 'Référence du titulaire',
         'cheques.field.transferType': 'Type de transfert',
-        'cheques.validation.numberOrder': 'Le dernier numéro doit être supérieur ou égal au premier.',
-        'cheques.validation.numberFormat': 'Le numéro du chèque ne peut contenir que des lettres anglaises, des chiffres et des tirets.',
-        'cheques.validation.currency': 'Le code devise doit comporter exactement trois lettres anglaises majuscules.',
-        'cheques.validation.accountReferenceDigits': 'La référence du compte ne doit pas contenir plus de quatre chiffres. Ne saisissez pas le numéro complet du compte.',
-        'cheques.validation.bookRange': 'Une plage de chéquier ne peut pas dépasser 10 000 feuillets.',
-        'cheques.validation.holderDifferent': 'Le nouveau détenteur doit être différent du détenteur actuel.',
-        'cheques.validation.holderReferenceDigits': 'La référence du détenteur ne doit pas contenir plus de quatre chiffres. Ne saisissez pas d’identifiant complet ou sensible.',
-        'cheques.validation.allocationSum': 'Le total des répartitions doit être exactement égal au montant du chèque.',
-        'cheques.validation.allocationUnique': 'Chaque document ne peut être sélectionné qu’une seule fois.',
+        'cheques.validation.numberOrder':
+            'Le dernier numéro doit être supérieur ou égal au premier.',
+        'cheques.validation.numberFormat':
+            'Le numéro du chèque ne peut contenir que des lettres anglaises, des chiffres et des tirets.',
+        'cheques.validation.currency':
+            'Le code devise doit comporter exactement trois lettres anglaises majuscules.',
+        'cheques.validation.accountReferenceDigits':
+            'La référence du compte ne doit pas contenir plus de quatre chiffres. Ne saisissez pas le numéro complet du compte.',
+        'cheques.validation.bookRange':
+            'Une plage de chéquier ne peut pas dépasser 10 000 feuillets.',
+        'cheques.validation.holderDifferent':
+            'Le nouveau détenteur doit être différent du détenteur actuel.',
+        'cheques.validation.holderReferenceDigits':
+            'La référence du détenteur ne doit pas contenir plus de quatre chiffres. Ne saisissez pas d’identifiant complet ou sensible.',
+        'cheques.validation.allocationSum':
+            'Le total des répartitions doit être exactement égal au montant du chèque.',
+        'cheques.validation.allocationUnique':
+            'Chaque document ne peut être sélectionné qu’une seule fois.',
         'cheques.direction.incoming': 'reçu',
         'cheques.direction.outgoing': 'émis',
-        'cheques.confirm.settle': 'Finaliser le règlement du chèque {direction} {cheque} en enregistrant l’écriture dans le grand livre ? Cette opération a un impact financier.',
-        'cheques.confirm.settleAllocations': 'Finaliser le règlement multi-documents du chèque {cheque} sur {count} documents pour un total exact de {amount} {currency} ?',
-        'cheques.confirm.reverseSettlement': 'Annuler le règlement du chèque {cheque} en enregistrant une écriture d’extourne dans le grand livre ? Cette opération a un impact financier.',
-        'cheques.settlement.recorded': 'Le règlement du chèque {cheque} a été enregistré dans le grand livre.',
-        'cheques.settlement.failed': 'Le règlement a échoué. Vérifiez le statut du chèque et les autorisations financières.',
-        'cheques.settlement.allocated': 'Les répartitions du chèque {cheque} ont été enregistrées dans le grand livre.',
-        'cheques.settlement.reversed': 'L’extourne du règlement du chèque {cheque} a été enregistrée dans le grand livre.',
+        'cheques.confirm.settle':
+            'Finaliser le règlement du chèque {direction} {cheque} en enregistrant l’écriture dans le grand livre ? Cette opération a un impact financier.',
+        'cheques.confirm.settleAllocations':
+            'Finaliser le règlement multi-documents du chèque {cheque} sur {count} documents pour un total exact de {amount} {currency} ?',
+        'cheques.confirm.reverseSettlement':
+            'Annuler le règlement du chèque {cheque} en enregistrant une écriture d’extourne dans le grand livre ? Cette opération a un impact financier.',
+        'cheques.settlement.recorded':
+            'Le règlement du chèque {cheque} a été enregistré dans le grand livre.',
+        'cheques.settlement.failed':
+            'Le règlement a échoué. Vérifiez le statut du chèque et les autorisations financières.',
+        'cheques.settlement.allocated':
+            'Les répartitions du chèque {cheque} ont été enregistrées dans le grand livre.',
+        'cheques.settlement.reversed':
+            'L’extourne du règlement du chèque {cheque} a été enregistrée dans le grand livre.',
         'cheques.field.reversalReason': 'Motif d’annulation du règlement',
         'cheques.field.printTemplate': 'Nom du modèle d’impression',
         'cheques.field.paperSize': 'Format du papier',
@@ -5943,27 +6182,40 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.calendarLabel': 'Libellé de l’exception',
         'cheques.field.calendarStatus': 'Statut du jour',
         'cheques.calendar.title': 'Calendrier ouvré de l’espace de travail',
-        'cheques.calendar.description': 'Jours ouvrés partagés utilisés pour calculer et décaler les échéances des chèques dans cet espace.',
-        'cheques.calendar.defaultPolicy': 'Tant que le calendrier n’est pas configuré, les sept jours sont considérés comme ouvrés.',
-        'cheques.calendar.adjustmentPolicy': 'Une échéance tombant un jour non ouvré est reportée au prochain jour ouvré.',
+        'cheques.calendar.description':
+            'Jours ouvrés partagés utilisés pour calculer et décaler les échéances des chèques dans cet espace.',
+        'cheques.calendar.defaultPolicy':
+            'Tant que le calendrier n’est pas configuré, les sept jours sont considérés comme ouvrés.',
+        'cheques.calendar.adjustmentPolicy':
+            'Une échéance tombant un jour non ouvré est reportée au prochain jour ouvré.',
         'cheques.calendar.saveWorkingDays': 'Enregistrer les jours ouvrés',
         'cheques.calendar.overrideTitle': 'Exceptions du calendrier',
         'cheques.calendar.addOverride': 'Enregistrer l’exception',
         'cheques.calendar.workingDay': 'Jour ouvré',
         'cheques.calendar.holiday': 'Jour non ouvré',
         'cheques.calendar.disableOverride': 'Désactiver l’exception',
-        'cheques.calendar.noOverrides': 'Aucune exception n’a été ajoutée au calendrier.',
-        'cheques.calendar.history': 'Historique des modifications du calendrier',
-        'cheques.calendar.noEvents': 'Aucune modification du calendrier n’a encore été enregistrée.',
+        'cheques.calendar.noOverrides':
+            'Aucune exception n’a été ajoutée au calendrier.',
+        'cheques.calendar.history':
+            'Historique des modifications du calendrier',
+        'cheques.calendar.noEvents':
+            'Aucune modification du calendrier n’a encore été enregistrée.',
         'cheques.calendar.updatedAt': 'Dernière mise à jour',
-        'cheques.calendar.readOnly': 'Seul un responsable financier de l’espace peut modifier le calendrier partagé.',
-        'cheques.calendar.requiresDays': 'Enregistrez d’abord les jours ouvrés hebdomadaires avant d’ajouter des exceptions.',
+        'cheques.calendar.readOnly':
+            'Seul un responsable financier de l’espace peut modifier le calendrier partagé.',
+        'cheques.calendar.requiresDays':
+            'Enregistrez d’abord les jours ouvrés hebdomadaires avant d’ajouter des exceptions.',
         'cheques.calendar.event.created': 'Calendrier ouvré créé',
-        'cheques.calendar.event.workingDaysUpdated': 'Jours ouvrés hebdomadaires mis à jour',
-        'cheques.calendar.event.overrideCreated': 'Exception du calendrier ajoutée',
-        'cheques.calendar.event.overrideUpdated': 'Exception du calendrier mise à jour',
-        'cheques.calendar.event.overrideReactivated': 'Exception du calendrier réactivée',
-        'cheques.calendar.event.overrideDisabled': 'Exception du calendrier désactivée',
+        'cheques.calendar.event.workingDaysUpdated':
+            'Jours ouvrés hebdomadaires mis à jour',
+        'cheques.calendar.event.overrideCreated':
+            'Exception du calendrier ajoutée',
+        'cheques.calendar.event.overrideUpdated':
+            'Exception du calendrier mise à jour',
+        'cheques.calendar.event.overrideReactivated':
+            'Exception du calendrier réactivée',
+        'cheques.calendar.event.overrideDisabled':
+            'Exception du calendrier désactivée',
         'cheques.calendar.weekday.monday': 'Lundi',
         'cheques.calendar.weekday.tuesday': 'Mardi',
         'cheques.calendar.weekday.wednesday': 'Mercredi',
@@ -5972,9 +6224,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.weekday.saturday': 'Samedi',
         'cheques.calendar.weekday.sunday': 'Dimanche',
         'cheques.calendar.savedDays': 'Jours ouvrés enregistrés.',
-        'cheques.calendar.savedOverride': 'Exception du calendrier enregistrée.',
-        'cheques.calendar.disabledOverride': 'Exception du calendrier désactivée.',
-        'cheques.calendar.disableFailed': 'Impossible de désactiver l’exception. Actualisez le calendrier puis réessayez.',
+        'cheques.calendar.savedOverride':
+            'Exception du calendrier enregistrée.',
+        'cheques.calendar.disabledOverride':
+            'Exception du calendrier désactivée.',
+        'cheques.calendar.disableFailed':
+            'Impossible de désactiver l’exception. Actualisez le calendrier puis réessayez.',
         'branchTransfers.field.destinationBranch': 'Agence de destination',
         'branchTransfers.field.reason': 'Motif du transfert',
         'branchTransfers.field.notes': 'Notes complémentaires',
@@ -5983,33 +6238,51 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransfers.field.sourceWarehouse': 'Entrepôt source',
         'branchTransfers.field.destinationWarehouse': 'Entrepôt de destination',
         'branchTransfers.field.quantity': 'Quantité',
-        'branchTransfers.validation.duplicateItem': 'La même combinaison de produit et d’entrepôt ne peut être ajoutée qu’une fois par transfert.',
-        'branchTransfers.validation.maxItems': 'Un transfert peut contenir au maximum 100 articles.',
-        'branchTransfers.validation.reasonMax': 'Le motif de rejet ou d’annulation ne doit pas dépasser 2 000 caractères.',
+        'branchTransfers.validation.duplicateItem':
+            'La même combinaison de produit et d’entrepôt ne peut être ajoutée qu’une fois par transfert.',
+        'branchTransfers.validation.maxItems':
+            'Un transfert peut contenir au maximum 100 articles.',
+        'branchTransfers.validation.reasonMax':
+            'Le motif de rejet ou d’annulation ne doit pas dépasser 2 000 caractères.',
         'financialPayment.field.amount': 'Montant du paiement / encaissement',
         'financialPayment.field.account': 'Compte financier',
-        'financialPayment.field.exchangeRate': 'Taux de change vers la devise de base',
+        'financialPayment.field.exchangeRate':
+            'Taux de change vers la devise de base',
         'financialPayment.field.note': 'Note de paiement / encaissement',
-        'financialPayment.confirm.receiveReceivable': 'Enregistrer dans le grand livre l’encaissement de {amount} {currency} pour la créance {number} depuis le compte sélectionné ?',
-        'financialPayment.confirm.postPayable': 'Valider la dette fournisseur {number} dans le grand livre avec le taux de change affiché ?',
-        'financialPayment.confirm.payPayable': 'Enregistrer dans le grand livre le paiement de {amount} {currency} pour la dette {number} depuis le compte sélectionné ?',
+        'financialPayment.confirm.receiveReceivable':
+            'Enregistrer dans le grand livre l’encaissement de {amount} {currency} pour la créance {number} depuis le compte sélectionné ?',
+        'financialPayment.confirm.postPayable':
+            'Valider la dette fournisseur {number} dans le grand livre avec le taux de change affiché ?',
+        'financialPayment.confirm.payPayable':
+            'Enregistrer dans le grand livre le paiement de {amount} {currency} pour la dette {number} depuis le compte sélectionné ?',
         'bankReconciliation.field.account': 'Compte bancaire',
         'bankReconciliation.field.file': 'Fichier CSV',
-        'bankReconciliation.field.ledgerEntry': 'Identifiant de l’écriture comptable',
+        'bankReconciliation.field.ledgerEntry':
+            'Identifiant de l’écriture comptable',
         'bankReconciliation.field.ignoreReason': 'Motif d’ignorance',
         'bankReconciliation.field.allocations': 'Répartitions',
         'bankReconciliation.field.allocationAmount': 'Montant réparti',
         'bankReconciliation.upload.required': 'Choisissez un fichier CSV.',
-        'bankReconciliation.upload.format': 'Seuls les fichiers CSV ou TXT sont acceptés.',
-        'bankReconciliation.upload.size': 'Le fichier ne doit pas dépasser 5 Mo.',
-        'bankReconciliation.validation.ignoreReasonRange': 'Le motif doit comporter entre 5 et 500 caractères.',
-        'bankReconciliation.validation.positiveLedgerEntryId': 'L’identifiant de l’écriture doit être un entier positif.',
-        'bankReconciliation.confirm.match': 'Associer la transaction bancaire {transaction} à l’écriture comptable #{entry} ? Le compte, le montant, le sens et la date doivent correspondre exactement.',
-        'bankReconciliation.confirm.chequeMatch': 'Associer la transaction bancaire {transaction} au chèque réglé correspondant ?',
-        'bankReconciliation.confirm.ignore': 'Retirer la transaction bancaire {transaction} de la file de rapprochement avec ce motif ? Le motif sera conservé dans l’historique.',
-        'bankReconciliation.confirm.restore': 'Renvoyer la transaction bancaire {transaction} dans la file de rapprochement ?',
-        'bankReconciliation.confirm.allocate': 'Répartir la transaction bancaire {transaction} entre {count} écritures comptables ? Le total réparti doit être exactement égal au montant bancaire.',
-        'dataExchange.field.duplicatePolicy': 'Politique de gestion des doublons',
+        'bankReconciliation.upload.format':
+            'Seuls les fichiers CSV ou TXT sont acceptés.',
+        'bankReconciliation.upload.size':
+            'Le fichier ne doit pas dépasser 5 Mo.',
+        'bankReconciliation.validation.ignoreReasonRange':
+            'Le motif doit comporter entre 5 et 500 caractères.',
+        'bankReconciliation.validation.positiveLedgerEntryId':
+            'L’identifiant de l’écriture doit être un entier positif.',
+        'bankReconciliation.confirm.match':
+            'Associer la transaction bancaire {transaction} à l’écriture comptable #{entry} ? Le compte, le montant, le sens et la date doivent correspondre exactement.',
+        'bankReconciliation.confirm.chequeMatch':
+            'Associer la transaction bancaire {transaction} au chèque réglé correspondant ?',
+        'bankReconciliation.confirm.ignore':
+            'Retirer la transaction bancaire {transaction} de la file de rapprochement avec ce motif ? Le motif sera conservé dans l’historique.',
+        'bankReconciliation.confirm.restore':
+            'Renvoyer la transaction bancaire {transaction} dans la file de rapprochement ?',
+        'bankReconciliation.confirm.allocate':
+            'Répartir la transaction bancaire {transaction} entre {count} écritures comptables ? Le total réparti doit être exactement égal au montant bancaire.',
+        'dataExchange.field.duplicatePolicy':
+            'Politique de gestion des doublons',
         'dataExchange.field.resource': 'Type de données',
         'dataExchange.field.file': 'Fichier à importer',
         'dataExchange.field.format': 'Format d’export',
@@ -6020,8 +6293,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dataExchange.field.search': 'Rechercher',
         'dataExchange.field.columns': 'Colonnes à exporter',
         'dataExchange.upload.required': 'Choisissez un fichier à importer.',
-        'dataExchange.upload.format': 'Seuls les fichiers CSV, TXT ou XLSX sont acceptés.',
-        'dataExchange.upload.size': 'Le fichier d’import ne doit pas dépasser 10 Mo.',
+        'dataExchange.upload.format':
+            'Seuls les fichiers CSV, TXT ou XLSX sont acceptés.',
+        'dataExchange.upload.size':
+            'Le fichier d’import ne doit pas dépasser 10 Mo.',
         'dashboard.workspace.viewPlans': 'Voir les offres',
         'dashboard.workspace.sectionLabel': 'VUE DES ESPACES DE TRAVAIL',
         'dashboard.workspace.sectionTitle': 'Vos espaces de travail',
@@ -6646,10 +6921,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.disable':
             'Désactiver et supprimer l’historique analytique',
         'privacy.action.enable': 'Accepter et activer l’analyse d’utilisation',
-        'privacy.action.savedEnabled': 'Le consentement à l’analyse d’utilisation a été activé.',
-        'privacy.action.savedDisabled': 'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
-        'privacy.action.failed': 'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
-        'privacy.export.reauth': 'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.',
+        'privacy.action.savedEnabled':
+            'Le consentement à l’analyse d’utilisation a été activé.',
+        'privacy.action.savedDisabled':
+            'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
+        'privacy.action.failed':
+            'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
+        'privacy.export.reauth':
+            'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.',
         'privacy.consentDate': 'Consentement activé le : {date}',
         'privacy.recorded.title': 'Quelles informations sont enregistrées ?',
         'privacy.recorded.event':
@@ -6673,9 +6952,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.notRecorded.ai':
             'Les arguments et résultats privés des outils d’intelligence artificielle.',
         'privacy.export.title': 'Télécharger une copie des données du compte',
-        'privacy.export.description': 'Téléchargez un fichier JSON contenant les informations du compte et l’historique des adhésions au Tenant, aux espaces de travail et aux succursales. Les données opérationnelles et financières partagées sont exclues.',
+        'privacy.export.description':
+            'Téléchargez un fichier JSON contenant les informations du compte et l’historique des adhésions au Tenant, aux espaces de travail et aux succursales. Les données opérationnelles et financières partagées sont exclues.',
         'privacy.export.action': 'Télécharger les données du compte',
-        'privacy.export.scope': 'Pour protéger les autres membres, cet export exclut le contenu des conversations IA, les données financières et opérationnelles partagées, les détails des événements d’audit et les secrets de connexion ou de récupération.',
+        'privacy.export.scope':
+            'Pour protéger les autres membres, cet export exclut le contenu des conversations IA, les données financières et opérationnelles partagées, les détails des événements d’audit et les secrets de connexion ou de récupération.',
         'privacy.disableNotice':
             'La désactivation de cette option supprime les événements analytiques existants de ce compte et arrête tout nouvel enregistrement. Les données opérationnelles de l’espace, les données financières, les abonnements et les conversations Flame ne sont pas concernés.',
         'feedback.page.title': 'Retour sur le produit Lenya',
@@ -6917,17 +7198,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.status.read': 'Lu',
         'announcements.page.action.markRead': 'Marquer comme lu',
         'announcements.page.bulk.selected': '{count} sélectionné(s)',
-        'announcements.page.bulk.available': '{count} non lue(s) sur cette page · 50 maximum par action',
+        'announcements.page.bulk.available':
+            '{count} non lue(s) sur cette page · 50 maximum par action',
         'announcements.page.bulk.clear': 'Effacer la sélection',
         'announcements.page.bulk.toolbar': 'Actions groupées des annonces',
-        'announcements.page.bulk.selectAll': 'Sélectionner les annonces non lues',
-        'announcements.page.bulk.markSelectedRead': 'Marquer la sélection comme lue',
-        'announcements.page.bulk.selectItem': 'Sélectionner l’annonce : {title}',
-        'announcements.page.bulk.confirmTitle': 'Confirmer le marquage groupé comme lu',
-        'announcements.page.bulk.confirmDescription': 'Les annonces sélectionnées seront marquées comme lues. Seules celles attribuées à votre compte peuvent être modifiées.',
+        'announcements.page.bulk.selectAll':
+            'Sélectionner les annonces non lues',
+        'announcements.page.bulk.markSelectedRead':
+            'Marquer la sélection comme lue',
+        'announcements.page.bulk.selectItem':
+            'Sélectionner l’annonce : {title}',
+        'announcements.page.bulk.confirmTitle':
+            'Confirmer le marquage groupé comme lu',
+        'announcements.page.bulk.confirmDescription':
+            'Les annonces sélectionnées seront marquées comme lues. Seules celles attribuées à votre compte peuvent être modifiées.',
         'announcements.page.bulk.confirmAction': 'Marquer comme lu',
         'announcements.page.bulk.cancel': 'Retour',
-        'announcements.page.bulk.warning': 'Cette action modifie uniquement le statut de lecture ; le contenu des annonces ne sera pas supprimé.',
+        'announcements.page.bulk.warning':
+            'Cette action modifie uniquement le statut de lecture ; le contenu des annonces ne sera pas supprimé.',
         'announcements.page.bulk.resultTitle': 'Résultat des actions groupées',
         'announcements.page.bulk.requested': '{count} élément(s) vérifié(s)',
         'announcements.page.bulk.updated': 'Marquées comme lues : {count}',
@@ -7276,41 +7564,59 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.reports.month.10': 'Dey',
         'personalFinance.reports.month.11': 'Bahman',
         'personalFinance.reports.month.12': 'Esfand',
-        'moneyInput.placeholder': "Exemple : 1 000 000",
-        'moneyInput.currency.rial': "Rial iranien",
-        'moneyInput.currency.amount': "Montant",
-        'moneyInput.helper': "Les séparateurs de milliers sont ajoutés automatiquement",
-        'moneyInput.suffix': "Montant",
-        'moneyInput.toman.title': "Équivalent en tomans",
-        'moneyInput.toman.unit': "tomans",
-        'moneyInput.toman.rialEmpty': "Saisissez un montant en rials pour voir son équivalent en tomans.",
-        'moneyInput.toman.onlyRial': "L’équivalent en tomans est disponible uniquement pour les montants en rials.",
-        'moneyInput.toman.noCurrency': "Choisissez une devise pour déterminer si un équivalent est disponible.",
-        'moneyInput.error.invalid': "Saisissez un montant valide.",
-        'moneyInput.error.minimum': "Le montant doit être au moins égal à {amount}.",
-        'moneyInput.error.maximum': "Le montant ne peut pas dépasser {amount}.",
-        'personalFinance.calendar.title': "Calendrier financier",
-        'personalFinance.calendar.subtitle': "Événements financiers réels de l’espace personnel « {workspace} »",
-        'personalFinance.calendar.month.title': "Calendrier mensuel",
-        'personalFinance.calendar.month.description': "Calendrier des transactions, échéances des objectifs d’épargne et dates de début ou de fin des budgets actifs.",
-        'personalFinance.calendar.previousMonth': "Mois précédent",
-        'personalFinance.calendar.nextMonth': "Mois suivant",
-        'personalFinance.calendar.dayEventCount': "{count} événements",
-        'personalFinance.calendar.eventsFor': "Événements du {date}",
-        'personalFinance.calendar.eventsDescription': "Les événements proviennent du registre, des objectifs d’épargne et des budgets actifs.",
-        'personalFinance.calendar.eventType.transaction': "Transaction enregistrée",
-        'personalFinance.calendar.eventType.goal': "Échéance d’objectif d’épargne",
-        'personalFinance.calendar.eventType.budget': "Période budgétaire",
-        'personalFinance.calendar.event.transaction.income': "Revenu reçu",
-        'personalFinance.calendar.event.transaction.expense': "Dépense enregistrée",
-        'personalFinance.calendar.event.transaction.transfer': "Transfert de fonds",
-        'personalFinance.calendar.event.transaction.reversal': "Contrepassation",
-        'personalFinance.calendar.event.transaction.default': "Opération financière",
-        'personalFinance.calendar.event.goalDeadline': "Échéance de l’objectif : {name}",
-        'personalFinance.calendar.event.budgetStart': "Début du budget : {name}",
-        'personalFinance.calendar.event.budgetEnd': "Fin du budget : {name}",
-        'personalFinance.calendar.empty.title': "Aucun événement prévu ce jour-là",
-        'personalFinance.calendar.empty.description': "Parcourez le mois en naviguant entre les mois du calendrier.",
+        'moneyInput.placeholder': 'Exemple : 1 000 000',
+        'moneyInput.currency.rial': 'Rial iranien',
+        'moneyInput.currency.amount': 'Montant',
+        'moneyInput.helper':
+            'Les séparateurs de milliers sont ajoutés automatiquement',
+        'moneyInput.suffix': 'Montant',
+        'moneyInput.toman.title': 'Équivalent en tomans',
+        'moneyInput.toman.unit': 'tomans',
+        'moneyInput.toman.rialEmpty':
+            'Saisissez un montant en rials pour voir son équivalent en tomans.',
+        'moneyInput.toman.onlyRial':
+            'L’équivalent en tomans est disponible uniquement pour les montants en rials.',
+        'moneyInput.toman.noCurrency':
+            'Choisissez une devise pour déterminer si un équivalent est disponible.',
+        'moneyInput.error.invalid': 'Saisissez un montant valide.',
+        'moneyInput.error.minimum':
+            'Le montant doit être au moins égal à {amount}.',
+        'moneyInput.error.maximum': 'Le montant ne peut pas dépasser {amount}.',
+        'personalFinance.calendar.title': 'Calendrier financier',
+        'personalFinance.calendar.subtitle':
+            'Événements financiers réels de l’espace personnel « {workspace} »',
+        'personalFinance.calendar.month.title': 'Calendrier mensuel',
+        'personalFinance.calendar.month.description':
+            'Calendrier des transactions, échéances des objectifs d’épargne et dates de début ou de fin des budgets actifs.',
+        'personalFinance.calendar.previousMonth': 'Mois précédent',
+        'personalFinance.calendar.nextMonth': 'Mois suivant',
+        'personalFinance.calendar.dayEventCount': '{count} événements',
+        'personalFinance.calendar.eventsFor': 'Événements du {date}',
+        'personalFinance.calendar.eventsDescription':
+            'Les événements proviennent du registre, des objectifs d’épargne et des budgets actifs.',
+        'personalFinance.calendar.eventType.transaction':
+            'Transaction enregistrée',
+        'personalFinance.calendar.eventType.goal':
+            'Échéance d’objectif d’épargne',
+        'personalFinance.calendar.eventType.budget': 'Période budgétaire',
+        'personalFinance.calendar.event.transaction.income': 'Revenu reçu',
+        'personalFinance.calendar.event.transaction.expense':
+            'Dépense enregistrée',
+        'personalFinance.calendar.event.transaction.transfer':
+            'Transfert de fonds',
+        'personalFinance.calendar.event.transaction.reversal':
+            'Contrepassation',
+        'personalFinance.calendar.event.transaction.default':
+            'Opération financière',
+        'personalFinance.calendar.event.goalDeadline':
+            'Échéance de l’objectif : {name}',
+        'personalFinance.calendar.event.budgetStart':
+            'Début du budget : {name}',
+        'personalFinance.calendar.event.budgetEnd': 'Fin du budget : {name}',
+        'personalFinance.calendar.empty.title':
+            'Aucun événement prévu ce jour-là',
+        'personalFinance.calendar.empty.description':
+            'Parcourez le mois en naviguant entre les mois du calendrier.',
     },
     ru: {
         'language.title': 'Язык интерфейса',
@@ -7417,13 +7723,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.previewFallbackDetails':
             'Сервер вернул предварительный просмотр, но дополнительных сведений нет.',
         'tenant.members.title': 'Управление участниками аккаунта',
-        'tenant.members.description': 'Управляйте участниками этого Tenant. Приостановка не удаляет историю членства в рабочих пространствах и филиалах.',
+        'tenant.members.description':
+            'Управляйте участниками этого Tenant. Приостановка не удаляет историю членства в рабочих пространствах и филиалах.',
         'tenant.members.active': 'Активен',
         'tenant.members.inactive': 'Неактивен',
         'tenant.members.suspend': 'Приостановить доступ к Tenant',
         'tenant.members.restore': 'Восстановить доступ к Tenant',
-        'tenant.members.disabledAccount': 'Основной аккаунт отключён. Включите его в настройках безопасности перед восстановлением доступа к Tenant.',
-        'tenant.members.workspaceSummary': '{active} активных пространств · {inactive} неактивных',
+        'tenant.members.disabledAccount':
+            'Основной аккаунт отключён. Включите его в настройках безопасности перед восстановлением доступа к Tenant.',
+        'tenant.members.workspaceSummary':
+            '{active} активных пространств · {inactive} неактивных',
         'tenant.members.empty': 'Нет участников для отображения.',
         'tenant.members.owner': 'Владелец аккаунта',
         'tenant.members.member': 'Участник аккаунта',
@@ -7576,7 +7885,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.unpinShortcut': 'Открепить «{title}»',
         'navigation.shortcutPinned': 'Ярлык «{title}» закреплён.',
         'navigation.shortcutUnpinned': 'Ярлык «{title}» откреплён.',
-        'navigation.pinError': 'Не удалось сохранить ярлык. Можно закрепить не более 12 ярлыков.',
+        'navigation.pinError':
+            'Не удалось сохранить ярлык. Можно закрепить не более 12 ярлыков.',
         'workspace.group.cafe.title': 'Управление кафе',
         'workspace.group.restaurant.title': 'Управление рестораном',
         'workspace.group.restaurant.description':
@@ -7599,25 +7909,37 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.profile.localTime': 'Местное время',
         'dashboard.profile.edit': 'Изменить профиль',
         'dashboard.layout.title': 'Макет панели',
-        'dashboard.layout.description': 'Меняйте порядок карточек или скрывайте их. Макет сохраняется только для вашей учётной записи.',
+        'dashboard.layout.description':
+            'Меняйте порядок карточек или скрывайте их. Макет сохраняется только для вашей учётной записи.',
         'dashboard.layout.done': 'Завершить редактирование',
         'dashboard.layout.customize': 'Настроить',
-        'dashboard.layout.editorHint': 'Перетаскивайте карточки за маркер или используйте кнопки вверх и вниз.',
+        'dashboard.layout.editorHint':
+            'Перетаскивайте карточки за маркер или используйте кнопки вверх и вниз.',
         'dashboard.layout.undo': 'Отменить',
         'forms.validation.required': 'Поле «{field}» обязательно.',
         'forms.validation.email': 'Введите корректный адрес электронной почты.',
         'forms.validation.phone': 'Введите корректный номер телефона.',
-        'forms.validation.number': 'Поле «{field}» должно содержать корректное число.',
-        'forms.validation.decimal': 'Поле «{field}» должно содержать не более {maxIntegerDigits} цифр до запятой и {decimalPlaces} знаков после запятой.',
+        'forms.validation.number':
+            'Поле «{field}» должно содержать корректное число.',
+        'forms.validation.decimal':
+            'Поле «{field}» должно содержать не более {maxIntegerDigits} цифр до запятой и {decimalPlaces} знаков после запятой.',
         'forms.validation.date': 'Введите корректную дату для поля «{field}».',
-        'forms.validation.minLength': 'Поле «{field}» должно содержать не менее {min} символов.',
-        'forms.validation.maxLength': 'Поле «{field}» должно содержать не более {max} символов.',
-        'forms.validation.min': 'Значение поля «{field}» должно быть не меньше {min}.',
-        'forms.validation.max': 'Значение поля «{field}» должно быть не больше {max}.',
-        'forms.validation.afterOrEqual': 'Поле «{field}» должно быть не раньше поля «{other}».',
-        'forms.validation.matches': 'Поле «{field}» не совпадает с полем «{other}».',
-        'forms.validation.different': 'Поле «{field}» должно отличаться от «{other}».',
-        'forms.validation.summary': 'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.',
+        'forms.validation.minLength':
+            'Поле «{field}» должно содержать не менее {min} символов.',
+        'forms.validation.maxLength':
+            'Поле «{field}» должно содержать не более {max} символов.',
+        'forms.validation.min':
+            'Значение поля «{field}» должно быть не меньше {min}.',
+        'forms.validation.max':
+            'Значение поля «{field}» должно быть не больше {max}.',
+        'forms.validation.afterOrEqual':
+            'Поле «{field}» должно быть не раньше поля «{other}».',
+        'forms.validation.matches':
+            'Поле «{field}» не совпадает с полем «{other}».',
+        'forms.validation.different':
+            'Поле «{field}» должно отличаться от «{other}».',
+        'forms.validation.summary':
+            'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.',
         'forms.field.projectTitle': 'Название проекта',
         'forms.field.categoryName': 'Название категории',
         'forms.field.categoryType': 'Тип категории',
@@ -7627,7 +7949,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialCategoryPicker.save': 'Сохранить категорию',
         'financialCategoryPicker.search': 'Поиск категорий',
         'financialCategoryPicker.searchPlaceholder': 'Поиск категорий…',
-        'financialCategoryPicker.empty': 'Категория с таким названием не найдена.',
+        'financialCategoryPicker.empty':
+            'Категория с таким названием не найдена.',
         'financialCategoryPicker.chooseIcon': 'Выбрать значок',
         'financialCategoryPicker.chooseColor': 'Выбрать цвет',
         'financialCategoryPicker.income': 'Категория доходов',
@@ -7664,7 +7987,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.field.city': 'Город',
         'branch.field.address': 'Адрес',
         'branch.field.postalCode': 'Почтовый индекс',
-        'branch.validation.fixErrors': 'В форме есть ошибки. Проверьте отмеченные поля и повторите попытку.',
+        'branch.validation.fixErrors':
+            'В форме есть ошибки. Проверьте отмеченные поля и повторите попытку.',
         'ledger.field.type': 'Тип операции',
         'ledger.field.amount': 'Сумма',
         'ledger.field.currency': 'Валюта',
@@ -7681,7 +8005,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'Доход',
         'ledger.type.expense': 'Расход',
         'ledger.type.transfer': 'Перевод',
-        'ledger.validation.fixErrors': 'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.',
+        'ledger.validation.fixErrors':
+            'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.',
         'forms.field.branch': 'Филиал',
         'forms.field.client': 'Заказчик',
         'forms.field.contractor': 'Генеральный подрядчик',
@@ -7713,10 +8038,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.field.occurredAt': 'Дата и время',
         'forms.field.description': 'Описание',
         'forms.field.transactionType': 'Тип операции',
-        'forms.validation.minItems': 'Поле «{field}» должно содержать не менее {min} элементов.',
-        'forms.validation.maxItems': 'Поле «{field}» не должно содержать более {max} элементов.',
-        'forms.validation.maxItemLength': 'Каждый элемент поля «{field}» не должен превышать {max} символов.',
-        'forms.validation.uniqueItems': 'Поле «{field}» не должно содержать повторяющиеся значения.',
+        'forms.validation.minItems':
+            'Поле «{field}» должно содержать не менее {min} элементов.',
+        'forms.validation.maxItems':
+            'Поле «{field}» не должно содержать более {max} элементов.',
+        'forms.validation.maxItemLength':
+            'Каждый элемент поля «{field}» не должен превышать {max} символов.',
+        'forms.validation.uniqueItems':
+            'Поле «{field}» не должно содержать повторяющиеся значения.',
         'dashboard.layout.redo': 'Повторить',
         'dashboard.layout.revert': 'Вернуться к сохранённому макету',
         'dashboard.layout.reset': 'Сбросить макет',
@@ -7739,7 +8068,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.profileName': 'Название профиля',
         'dashboard.layout.profileCreate': 'Создать профиль',
         'dashboard.layout.profileDelete': 'Удалить профиль',
-        'dashboard.layout.profileLimit': 'Можно сохранить не более пяти профилей макета.',
+        'dashboard.layout.profileLimit':
+            'Можно сохранить не более пяти профилей макета.',
         'dashboard.layout.profileNewName': 'Новый макет',
         'dashboard.achievements.title': 'Полученные достижения',
         'dashboard.achievements.all': 'Все задания',
@@ -7819,8 +8149,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.slogan': 'Слоган бренда',
         'brand.field.description': 'Описание бизнеса',
         'brand.upload.required': 'Выберите файл изображения логотипа.',
-        'brand.upload.invalidType': 'Допускаются только изображения JPEG, PNG или WebP.',
-        'brand.upload.tooLarge': 'Размер файла логотипа не должен превышать 5 МБ.',
+        'brand.upload.invalidType':
+            'Допускаются только изображения JPEG, PNG или WebP.',
+        'brand.upload.tooLarge':
+            'Размер файла логотипа не должен превышать 5 МБ.',
         'apiTokens.field.name': 'Название подключения',
         'apiTokens.field.scopes': 'Разрешения токена',
         'apiTokens.field.expiresAt': 'Срок действия',
@@ -7848,29 +8180,46 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.note': 'Примечание',
         'cheques.field.firstNumber': 'Первый номер',
         'cheques.field.lastNumber': 'Последний номер',
-        'cheques.field.accountReference': 'Несекретный идентификатор / последние четыре цифры',
+        'cheques.field.accountReference':
+            'Несекретный идентификатор / последние четыре цифры',
         'cheques.field.series': 'Серия',
         'cheques.field.holderName': 'Имя нового держателя',
         'cheques.field.holderReference': 'Идентификатор держателя',
         'cheques.field.transferType': 'Тип передачи',
-        'cheques.validation.numberOrder': 'Последний номер должен быть больше или равен первому.',
-        'cheques.validation.numberFormat': 'Номер чека может содержать только английские буквы, цифры и дефисы.',
-        'cheques.validation.currency': 'Код валюты должен состоять ровно из трёх заглавных английских букв.',
-        'cheques.validation.accountReferenceDigits': 'Идентификатор счёта не должен содержать более четырёх цифр. Не вводите полный номер счёта.',
-        'cheques.validation.bookRange': 'Диапазон чековой книжки не может превышать 10 000 листов.',
-        'cheques.validation.holderDifferent': 'Новый держатель должен отличаться от текущего держателя.',
-        'cheques.validation.holderReferenceDigits': 'Идентификатор держателя не должен содержать более четырёх цифр. Не вводите полный или конфиденциальный идентификатор.',
-        'cheques.validation.allocationSum': 'Общая сумма распределения должна точно равняться сумме чека.',
-        'cheques.validation.allocationUnique': 'Каждый документ можно выбрать в распределении только один раз.',
+        'cheques.validation.numberOrder':
+            'Последний номер должен быть больше или равен первому.',
+        'cheques.validation.numberFormat':
+            'Номер чека может содержать только английские буквы, цифры и дефисы.',
+        'cheques.validation.currency':
+            'Код валюты должен состоять ровно из трёх заглавных английских букв.',
+        'cheques.validation.accountReferenceDigits':
+            'Идентификатор счёта не должен содержать более четырёх цифр. Не вводите полный номер счёта.',
+        'cheques.validation.bookRange':
+            'Диапазон чековой книжки не может превышать 10 000 листов.',
+        'cheques.validation.holderDifferent':
+            'Новый держатель должен отличаться от текущего держателя.',
+        'cheques.validation.holderReferenceDigits':
+            'Идентификатор держателя не должен содержать более четырёх цифр. Не вводите полный или конфиденциальный идентификатор.',
+        'cheques.validation.allocationSum':
+            'Общая сумма распределения должна точно равняться сумме чека.',
+        'cheques.validation.allocationUnique':
+            'Каждый документ можно выбрать в распределении только один раз.',
         'cheques.direction.incoming': 'полученный',
         'cheques.direction.outgoing': 'выданный',
-        'cheques.confirm.settle': 'Завершить погашение {direction} чека {cheque}, записав операцию в главную книгу? Это повлияет на финансовый учёт.',
-        'cheques.confirm.settleAllocations': 'Завершить многодокументное погашение чека {cheque} по {count} документам на точную сумму {amount} {currency}?',
-        'cheques.confirm.reverseSettlement': 'Отменить погашение чека {cheque}, создав обратную запись в главной книге? Это повлияет на финансовый учёт.',
-        'cheques.settlement.recorded': 'Погашение чека {cheque} записано в главную книгу.',
-        'cheques.settlement.failed': 'Не удалось погасить чек. Проверьте его статус и финансовые права.',
-        'cheques.settlement.allocated': 'Распределения по чеку {cheque} записаны в главную книгу.',
-        'cheques.settlement.reversed': 'Сторнирование погашения чека {cheque} записано в главную книгу.',
+        'cheques.confirm.settle':
+            'Завершить погашение {direction} чека {cheque}, записав операцию в главную книгу? Это повлияет на финансовый учёт.',
+        'cheques.confirm.settleAllocations':
+            'Завершить многодокументное погашение чека {cheque} по {count} документам на точную сумму {amount} {currency}?',
+        'cheques.confirm.reverseSettlement':
+            'Отменить погашение чека {cheque}, создав обратную запись в главной книге? Это повлияет на финансовый учёт.',
+        'cheques.settlement.recorded':
+            'Погашение чека {cheque} записано в главную книгу.',
+        'cheques.settlement.failed':
+            'Не удалось погасить чек. Проверьте его статус и финансовые права.',
+        'cheques.settlement.allocated':
+            'Распределения по чеку {cheque} записаны в главную книгу.',
+        'cheques.settlement.reversed':
+            'Сторнирование погашения чека {cheque} записано в главную книгу.',
         'cheques.field.reversalReason': 'Причина отмены погашения',
         'cheques.field.printTemplate': 'Название шаблона печати',
         'cheques.field.paperSize': 'Размер бумаги',
@@ -7881,9 +8230,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.calendarLabel': 'Название исключения',
         'cheques.field.calendarStatus': 'Статус дня',
         'cheques.calendar.title': 'Рабочий календарь пространства',
-        'cheques.calendar.description': 'Общие рабочие дни для расчёта и переноса сроков чеков в этом рабочем пространстве.',
-        'cheques.calendar.defaultPolicy': 'Пока календарь не настроен, все семь дней считаются рабочими.',
-        'cheques.calendar.adjustmentPolicy': 'Срок, выпавший на нерабочий день, переносится на следующий рабочий день.',
+        'cheques.calendar.description':
+            'Общие рабочие дни для расчёта и переноса сроков чеков в этом рабочем пространстве.',
+        'cheques.calendar.defaultPolicy':
+            'Пока календарь не настроен, все семь дней считаются рабочими.',
+        'cheques.calendar.adjustmentPolicy':
+            'Срок, выпавший на нерабочий день, переносится на следующий рабочий день.',
         'cheques.calendar.saveWorkingDays': 'Сохранить рабочие дни',
         'cheques.calendar.overrideTitle': 'Исключения календаря',
         'cheques.calendar.addOverride': 'Сохранить исключение',
@@ -7892,16 +8244,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.disableOverride': 'Отключить исключение',
         'cheques.calendar.noOverrides': 'Исключения календаря не добавлены.',
         'cheques.calendar.history': 'История изменений календаря',
-        'cheques.calendar.noEvents': 'Изменения календаря ещё не зарегистрированы.',
+        'cheques.calendar.noEvents':
+            'Изменения календаря ещё не зарегистрированы.',
         'cheques.calendar.updatedAt': 'Последнее обновление',
-        'cheques.calendar.readOnly': 'Изменять общий календарь может только финансовый администратор рабочего пространства.',
-        'cheques.calendar.requiresDays': 'Сначала сохраните еженедельные рабочие дни, затем добавляйте исключения.',
+        'cheques.calendar.readOnly':
+            'Изменять общий календарь может только финансовый администратор рабочего пространства.',
+        'cheques.calendar.requiresDays':
+            'Сначала сохраните еженедельные рабочие дни, затем добавляйте исключения.',
         'cheques.calendar.event.created': 'Рабочий календарь создан',
-        'cheques.calendar.event.workingDaysUpdated': 'Еженедельные рабочие дни обновлены',
-        'cheques.calendar.event.overrideCreated': 'Добавлено исключение календаря',
-        'cheques.calendar.event.overrideUpdated': 'Исключение календаря обновлено',
-        'cheques.calendar.event.overrideReactivated': 'Исключение календаря повторно включено',
-        'cheques.calendar.event.overrideDisabled': 'Исключение календаря отключено',
+        'cheques.calendar.event.workingDaysUpdated':
+            'Еженедельные рабочие дни обновлены',
+        'cheques.calendar.event.overrideCreated':
+            'Добавлено исключение календаря',
+        'cheques.calendar.event.overrideUpdated':
+            'Исключение календаря обновлено',
+        'cheques.calendar.event.overrideReactivated':
+            'Исключение календаря повторно включено',
+        'cheques.calendar.event.overrideDisabled':
+            'Исключение календаря отключено',
         'cheques.calendar.weekday.monday': 'Понедельник',
         'cheques.calendar.weekday.tuesday': 'Вторник',
         'cheques.calendar.weekday.wednesday': 'Среда',
@@ -7912,7 +8272,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.savedDays': 'Рабочие дни сохранены.',
         'cheques.calendar.savedOverride': 'Исключение календаря сохранено.',
         'cheques.calendar.disabledOverride': 'Исключение календаря отключено.',
-        'cheques.calendar.disableFailed': 'Не удалось отключить исключение. Обновите календарь и повторите попытку.',
+        'cheques.calendar.disableFailed':
+            'Не удалось отключить исключение. Обновите календарь и повторите попытку.',
         'branchTransfers.field.destinationBranch': 'Филиал назначения',
         'branchTransfers.field.reason': 'Причина перемещения',
         'branchTransfers.field.notes': 'Дополнительные примечания',
@@ -7921,16 +8282,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransfers.field.sourceWarehouse': 'Склад отправления',
         'branchTransfers.field.destinationWarehouse': 'Склад назначения',
         'branchTransfers.field.quantity': 'Количество',
-        'branchTransfers.validation.duplicateItem': 'Одну и ту же комбинацию товара и склада можно добавить только один раз в перемещение.',
-        'branchTransfers.validation.maxItems': 'Перемещение может содержать не более 100 позиций.',
-        'branchTransfers.validation.reasonMax': 'Причина отклонения или отмены не должна превышать 2 000 символов.',
+        'branchTransfers.validation.duplicateItem':
+            'Одну и ту же комбинацию товара и склада можно добавить только один раз в перемещение.',
+        'branchTransfers.validation.maxItems':
+            'Перемещение может содержать не более 100 позиций.',
+        'branchTransfers.validation.reasonMax':
+            'Причина отклонения или отмены не должна превышать 2 000 символов.',
         'financialPayment.field.amount': 'Сумма платежа / поступления',
         'financialPayment.field.account': 'Финансовый счёт',
         'financialPayment.field.exchangeRate': 'Курс к базовой валюте',
         'financialPayment.field.note': 'Примечание к платежу / поступлению',
-        'financialPayment.confirm.receiveReceivable': 'Записать в главную книгу поступление {amount} {currency} по дебиторскому документу {number} с выбранного счёта?',
-        'financialPayment.confirm.postPayable': 'Провести кредиторский документ {number} в главную книгу с указанным курсом обмена?',
-        'financialPayment.confirm.payPayable': 'Записать в главную книгу оплату {amount} {currency} по кредиторскому документу {number} с выбранного счёта?',
+        'financialPayment.confirm.receiveReceivable':
+            'Записать в главную книгу поступление {amount} {currency} по дебиторскому документу {number} с выбранного счёта?',
+        'financialPayment.confirm.postPayable':
+            'Провести кредиторский документ {number} в главную книгу с указанным курсом обмена?',
+        'financialPayment.confirm.payPayable':
+            'Записать в главную книгу оплату {amount} {currency} по кредиторскому документу {number} с выбранного счёта?',
         'bankReconciliation.field.account': 'Банковский счёт',
         'bankReconciliation.field.file': 'Файл CSV',
         'bankReconciliation.field.ledgerEntry': 'ID записи главной книги',
@@ -7938,15 +8305,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'bankReconciliation.field.allocations': 'Распределения',
         'bankReconciliation.field.allocationAmount': 'Сумма распределения',
         'bankReconciliation.upload.required': 'Выберите файл CSV.',
-        'bankReconciliation.upload.format': 'Допускаются только файлы CSV или TXT.',
-        'bankReconciliation.upload.size': 'Размер файла не должен превышать 5 МБ.',
-        'bankReconciliation.validation.ignoreReasonRange': 'Причина должна содержать от 5 до 500 символов.',
-        'bankReconciliation.validation.positiveLedgerEntryId': 'ID записи главной книги должен быть положительным целым числом.',
-        'bankReconciliation.confirm.match': 'Сопоставить банковскую операцию {transaction} с записью главной книги №{entry}? Счёт, сумма, направление и дата должны полностью совпадать.',
-        'bankReconciliation.confirm.chequeMatch': 'Сопоставить банковскую операцию {transaction} с соответствующим погашенным чеком?',
-        'bankReconciliation.confirm.ignore': 'Убрать банковскую операцию {transaction} из очереди сверки с этой причиной? Причина будет сохранена в истории.',
-        'bankReconciliation.confirm.restore': 'Вернуть банковскую операцию {transaction} в очередь сверки?',
-        'bankReconciliation.confirm.allocate': 'Распределить банковскую операцию {transaction} между {count} записями главной книги? Общая сумма распределения должна точно совпадать с суммой банковской операции.',
+        'bankReconciliation.upload.format':
+            'Допускаются только файлы CSV или TXT.',
+        'bankReconciliation.upload.size':
+            'Размер файла не должен превышать 5 МБ.',
+        'bankReconciliation.validation.ignoreReasonRange':
+            'Причина должна содержать от 5 до 500 символов.',
+        'bankReconciliation.validation.positiveLedgerEntryId':
+            'ID записи главной книги должен быть положительным целым числом.',
+        'bankReconciliation.confirm.match':
+            'Сопоставить банковскую операцию {transaction} с записью главной книги №{entry}? Счёт, сумма, направление и дата должны полностью совпадать.',
+        'bankReconciliation.confirm.chequeMatch':
+            'Сопоставить банковскую операцию {transaction} с соответствующим погашенным чеком?',
+        'bankReconciliation.confirm.ignore':
+            'Убрать банковскую операцию {transaction} из очереди сверки с этой причиной? Причина будет сохранена в истории.',
+        'bankReconciliation.confirm.restore':
+            'Вернуть банковскую операцию {transaction} в очередь сверки?',
+        'bankReconciliation.confirm.allocate':
+            'Распределить банковскую операцию {transaction} между {count} записями главной книги? Общая сумма распределения должна точно совпадать с суммой банковской операции.',
         'dataExchange.field.duplicatePolicy': 'Политика обработки дубликатов',
         'dataExchange.field.resource': 'Тип данных',
         'dataExchange.field.file': 'Файл для импорта',
@@ -7958,8 +8334,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dataExchange.field.search': 'Поиск',
         'dataExchange.field.columns': 'Столбцы экспорта',
         'dataExchange.upload.required': 'Выберите файл для импорта.',
-        'dataExchange.upload.format': 'Допускаются только файлы CSV, TXT или XLSX.',
-        'dataExchange.upload.size': 'Размер файла импорта не должен превышать 10 МБ.',
+        'dataExchange.upload.format':
+            'Допускаются только файлы CSV, TXT или XLSX.',
+        'dataExchange.upload.size':
+            'Размер файла импорта не должен превышать 10 МБ.',
         'dashboard.workspace.viewPlans': 'Посмотреть планы',
         'dashboard.workspace.sectionLabel': 'ОБЗОР РАБОЧИХ ПРОСТРАНСТВ',
         'dashboard.workspace.sectionTitle': 'Ваши рабочие пространства',
@@ -8565,10 +8943,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.disable': 'Отключить и удалить историю аналитики',
         'privacy.action.enable':
             'Согласиться и включить аналитику использования',
-        'privacy.action.savedEnabled': 'Согласие на аналитику использования включено.',
-        'privacy.action.savedDisabled': 'Согласие отключено, а история аналитики этого аккаунта удалена.',
-        'privacy.action.failed': 'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
-        'privacy.export.reauth': 'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.',
+        'privacy.action.savedEnabled':
+            'Согласие на аналитику использования включено.',
+        'privacy.action.savedDisabled':
+            'Согласие отключено, а история аналитики этого аккаунта удалена.',
+        'privacy.action.failed':
+            'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
+        'privacy.export.reauth':
+            'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.',
         'privacy.consentDate': 'Согласие включено: {date}',
         'privacy.recorded.title': 'Какая информация записывается?',
         'privacy.recorded.event':
@@ -8591,9 +8973,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.notRecorded.ai':
             'Приватные аргументы и результаты инструментов ИИ.',
         'privacy.export.title': 'Скачать копию данных аккаунта',
-        'privacy.export.description': 'Скачайте JSON-файл с основными данными аккаунта и историей членства в Tenant, рабочих пространствах и филиалах. Общие операционные и финансовые записи не включаются.',
+        'privacy.export.description':
+            'Скачайте JSON-файл с основными данными аккаунта и историей членства в Tenant, рабочих пространствах и филиалах. Общие операционные и финансовые записи не включаются.',
         'privacy.export.action': 'Скачать данные аккаунта',
-        'privacy.export.scope': 'Для защиты других участников экспорт не включает содержимое AI-разговоров, общие финансовые и операционные записи, подробности аудита и секреты входа или восстановления доступа.',
+        'privacy.export.scope':
+            'Для защиты других участников экспорт не включает содержимое AI-разговоров, общие финансовые и операционные записи, подробности аудита и секреты входа или восстановления доступа.',
         'privacy.disableNotice':
             'При выключении этой настройки существующие аналитические события аккаунта удаляются, а новые перестают записываться. Операционные данные рабочего пространства, финансовые записи, подписки и разговоры Flame не затрагиваются.',
         'feedback.page.title': 'Отзыв о продукте Lenya',
@@ -8824,18 +9208,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.status.read': 'Прочитано',
         'announcements.page.action.markRead': 'Отметить как прочитанное',
         'announcements.page.bulk.selected': 'Выбрано: {count}',
-        'announcements.page.bulk.available': 'Непрочитанных на странице: {count} · не более 50 за действие',
+        'announcements.page.bulk.available':
+            'Непрочитанных на странице: {count} · не более 50 за действие',
         'announcements.page.bulk.clear': 'Снять выделение',
         'announcements.page.bulk.toolbar': 'Групповые действия с объявлениями',
         'announcements.page.bulk.selectAll': 'Выбрать непрочитанные объявления',
-        'announcements.page.bulk.markSelectedRead': 'Отметить выбранное как прочитанное',
+        'announcements.page.bulk.markSelectedRead':
+            'Отметить выбранное как прочитанное',
         'announcements.page.bulk.selectItem': 'Выбрать объявление: {title}',
-        'announcements.page.bulk.confirmTitle': 'Подтвердите групповую отметку о прочтении',
-        'announcements.page.bulk.confirmDescription': 'Выбранные объявления будут отмечены как прочитанные. Изменить можно только объявления, назначенные вашей учётной записи.',
+        'announcements.page.bulk.confirmTitle':
+            'Подтвердите групповую отметку о прочтении',
+        'announcements.page.bulk.confirmDescription':
+            'Выбранные объявления будут отмечены как прочитанные. Изменить можно только объявления, назначенные вашей учётной записи.',
         'announcements.page.bulk.confirmAction': 'Отметить как прочитанное',
         'announcements.page.bulk.cancel': 'Назад',
-        'announcements.page.bulk.warning': 'Изменится только статус прочтения; содержимое объявлений не удаляется.',
-        'announcements.page.bulk.resultTitle': 'Результат групповой обработки объявлений',
+        'announcements.page.bulk.warning':
+            'Изменится только статус прочтения; содержимое объявлений не удаляется.',
+        'announcements.page.bulk.resultTitle':
+            'Результат групповой обработки объявлений',
         'announcements.page.bulk.requested': 'Проверено: {count}',
         'announcements.page.bulk.updated': 'Отмечено прочитанным: {count}',
         'announcements.page.bulk.unchanged': 'Без изменений: {count}',
@@ -9178,41 +9568,52 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.reports.month.10': 'Дей',
         'personalFinance.reports.month.11': 'Бахман',
         'personalFinance.reports.month.12': 'Эсфанд',
-        'moneyInput.placeholder': "Например: 1 000 000",
-        'moneyInput.currency.rial': "Иранский риал",
-        'moneyInput.currency.amount': "Сумма",
-        'moneyInput.helper': "Разделители тысяч добавляются автоматически",
-        'moneyInput.suffix': "Сумма",
-        'moneyInput.toman.title': "Эквивалент в томанах",
-        'moneyInput.toman.unit': "томанов",
-        'moneyInput.toman.rialEmpty': "Введите сумму в риалах, чтобы увидеть эквивалент в томанах.",
-        'moneyInput.toman.onlyRial': "Эквивалент в томанах доступен только для сумм в риалах.",
-        'moneyInput.toman.noCurrency': "Выберите валюту, чтобы определить доступность пересчёта.",
-        'moneyInput.error.invalid': "Введите корректную сумму.",
-        'moneyInput.error.minimum': "Сумма должна быть не меньше {amount}.",
-        'moneyInput.error.maximum': "Сумма не может превышать {amount}.",
-        'personalFinance.calendar.title': "Финансовый календарь",
-        'personalFinance.calendar.subtitle': "Финансовые события личного пространства «{workspace}»",
-        'personalFinance.calendar.month.title': "План на месяц",
-        'personalFinance.calendar.month.description': "Календарь операций, сроков целей накопления и дат начала или окончания активных бюджетов.",
-        'personalFinance.calendar.previousMonth': "Предыдущий месяц",
-        'personalFinance.calendar.nextMonth': "Следующий месяц",
-        'personalFinance.calendar.dayEventCount': "Событий: {count}",
-        'personalFinance.calendar.eventsFor': "События за {date}",
-        'personalFinance.calendar.eventsDescription': "События загружаются из реестра, целей накопления и активных бюджетов.",
-        'personalFinance.calendar.eventType.transaction': "Записанная операция",
-        'personalFinance.calendar.eventType.goal': "Срок цели накопления",
-        'personalFinance.calendar.eventType.budget': "Период бюджета",
-        'personalFinance.calendar.event.transaction.income': "Поступление дохода",
-        'personalFinance.calendar.event.transaction.expense': "Расход записан",
-        'personalFinance.calendar.event.transaction.transfer': "Перевод средств",
-        'personalFinance.calendar.event.transaction.reversal': "Сторно операции",
-        'personalFinance.calendar.event.transaction.default': "Финансовая операция",
-        'personalFinance.calendar.event.goalDeadline': "Срок цели: {name}",
-        'personalFinance.calendar.event.budgetStart': "Начало бюджета: {name}",
-        'personalFinance.calendar.event.budgetEnd': "Окончание бюджета: {name}",
-        'personalFinance.calendar.empty.title': "На этот день событий нет",
-        'personalFinance.calendar.empty.description': "Переключайте месяцы, чтобы просматривать события.",
+        'moneyInput.placeholder': 'Например: 1 000 000',
+        'moneyInput.currency.rial': 'Иранский риал',
+        'moneyInput.currency.amount': 'Сумма',
+        'moneyInput.helper': 'Разделители тысяч добавляются автоматически',
+        'moneyInput.suffix': 'Сумма',
+        'moneyInput.toman.title': 'Эквивалент в томанах',
+        'moneyInput.toman.unit': 'томанов',
+        'moneyInput.toman.rialEmpty':
+            'Введите сумму в риалах, чтобы увидеть эквивалент в томанах.',
+        'moneyInput.toman.onlyRial':
+            'Эквивалент в томанах доступен только для сумм в риалах.',
+        'moneyInput.toman.noCurrency':
+            'Выберите валюту, чтобы определить доступность пересчёта.',
+        'moneyInput.error.invalid': 'Введите корректную сумму.',
+        'moneyInput.error.minimum': 'Сумма должна быть не меньше {amount}.',
+        'moneyInput.error.maximum': 'Сумма не может превышать {amount}.',
+        'personalFinance.calendar.title': 'Финансовый календарь',
+        'personalFinance.calendar.subtitle':
+            'Финансовые события личного пространства «{workspace}»',
+        'personalFinance.calendar.month.title': 'План на месяц',
+        'personalFinance.calendar.month.description':
+            'Календарь операций, сроков целей накопления и дат начала или окончания активных бюджетов.',
+        'personalFinance.calendar.previousMonth': 'Предыдущий месяц',
+        'personalFinance.calendar.nextMonth': 'Следующий месяц',
+        'personalFinance.calendar.dayEventCount': 'Событий: {count}',
+        'personalFinance.calendar.eventsFor': 'События за {date}',
+        'personalFinance.calendar.eventsDescription':
+            'События загружаются из реестра, целей накопления и активных бюджетов.',
+        'personalFinance.calendar.eventType.transaction': 'Записанная операция',
+        'personalFinance.calendar.eventType.goal': 'Срок цели накопления',
+        'personalFinance.calendar.eventType.budget': 'Период бюджета',
+        'personalFinance.calendar.event.transaction.income':
+            'Поступление дохода',
+        'personalFinance.calendar.event.transaction.expense': 'Расход записан',
+        'personalFinance.calendar.event.transaction.transfer':
+            'Перевод средств',
+        'personalFinance.calendar.event.transaction.reversal':
+            'Сторно операции',
+        'personalFinance.calendar.event.transaction.default':
+            'Финансовая операция',
+        'personalFinance.calendar.event.goalDeadline': 'Срок цели: {name}',
+        'personalFinance.calendar.event.budgetStart': 'Начало бюджета: {name}',
+        'personalFinance.calendar.event.budgetEnd': 'Окончание бюджета: {name}',
+        'personalFinance.calendar.empty.title': 'На этот день событий нет',
+        'personalFinance.calendar.empty.description':
+            'Переключайте месяцы, чтобы просматривать события.',
     },
 };
 
