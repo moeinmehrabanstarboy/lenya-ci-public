@@ -242,9 +242,6 @@ class PostFinancialJournalEntry
                 }
             }
 
-            $localOccurredDate = CarbonImmutable::parse($occurredAt, 'UTC')
-                ->setTimezone((string) $organization->timezone)
-                ->toDateString();
             $this->bankPeriodGuard->assertOpen(
                 (int) $tenant->getKey(),
                 (int) $lockedWorkspace->getKey(),
