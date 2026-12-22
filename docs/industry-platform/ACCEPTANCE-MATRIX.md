@@ -382,13 +382,13 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Regression coverage checks canonical lot and batch links, same-Workspace SKU resolution, inactive product handling, exact selected-branch on-hand totals, report exclusion, redaction and preserving unrelated edits for workflow-only roles. Source tests are authored but not executed before final validation.
 
 
-## Food Retail branch-scoped inventory lot reconciliation
+## Food Retail branch-scoped inventory lot and batch reconciliation
 
-- For a Food Lot linked to a canonical lot-tracked Store product, the page may match the Food Lot's `lot_reference` to generic Inventory traceability lot numbers using the same product and only warehouses in the selected branch.
+- A Food Lot linked to a canonical lot-tracked Store product matches `lot_reference`; a Food Batch linked to the same kind of product matches `batch_reference`. Both look up generic Inventory traceability lot numbers for the same product and only warehouses in the selected branch. Expected expiry is `expires_on` for Food Lots and `best_before` for Food Batches.
 - The read-only summary returns matching trace-unit count, sum of physical remaining quantity, earliest/latest expiry, expired-unit count and expired physical remainder. It flags a mismatch when canonical trace expiries differ from the Food Lot expiry.
 - The summary is available only with `operations.view`. It must not query other branches, expose source IDs/actors, or imply free/available stock; active reservations are not deducted.
 - A missing matching trace unit is shown as “no match” rather than zero Store stock. Food Lot metadata is never used to create, update, receive or reserve inventory.
-- The regression seeds multiple lot units, a past-expiry exhausted unit and a matching lot in another branch; it asserts the selected-branch physical remainder, expiry mismatch, branch exclusion, unmatched case and permission redaction. The source assertion is authored but unexecuted pending final exact-head validation.
+- The regression seeds multiple Food Lot trace units, an expired unit, an unmatched Food Lot, a Food Batch trace unit and the same batch reference in another branch. It asserts branch-only physical remainder, expired remainder, expected-expiry match/mismatch, unmatched state and operations-permission redaction. Source assertions are authored but unexecuted pending final exact-head validation.
  
 ## Food Retail expiry and batch analytics
 
