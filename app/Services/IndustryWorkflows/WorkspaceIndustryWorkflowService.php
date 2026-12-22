@@ -3856,32 +3856,60 @@ final class WorkspaceIndustryWorkflowService
         array $details,
         array $settings,
     ): void {
-        if ($domain !== 'food_retail' || $recordType !== 'food_lot') {
+        if ($domain !== 'food_retail' || ! in_array($recordType, ['food_lot', 'food_batch'], true)) {
             return;
         }
 
         $minimumDays = (int) ($settings['minimum_remaining_shelf_life_days'] ?? 0);
         $requiresExpiry = ($settings['require_expiry_date'] ?? false) === true;
-        $receivedOn = isset($details['received_on'])
-            ? CarbonImmutable::parse((string) $details['received_on'])->startOfDay()
+
+        if ($recordType === 'food_lot') {
+            $receivedOn = isset($details['received_on'])
+                ? CarbonImmutable::parse((string) $details['received_on'])->startOfDay()
+                : null;
+            $expiresOn = isset($details['expires_on'])
+                ? CarbonImmutable::parse((string) $details['expires_on'])->startOfDay()
+                : null;
+
+            if (($requiresExpiry || $minimumDays > 0) && $expiresOn === null) {
+                throw ValidationException::withMessages([
+                    'details.expires_on' => 'برای دریافت این محموله، ثبت تاریخ انقضا طبق سیاست فضای کاری الزامی است.',
+                ]);
+            }
+
+            if (
+                $expiresOn !== null
+                && $receivedOn !== null
+                && $expiresOn->lt($receivedOn->addDays($minimumDays))
+            ) {
+                throw ValidationException::withMessages([
+                    'details.expires_on' => 'ماندگاری محموله از حداقل تعیین‌شده در تنظیمات این فضای کاری کمتر است.',
+                ]);
+            }
+
+            return;
+        }
+
+        $productionOn = isset($details['production_date'])
+            ? CarbonImmutable::parse((string) $details['production_date'])->startOfDay()
             : null;
-        $expiresOn = isset($details['expires_on'])
-            ? CarbonImmutable::parse((string) $details['expires_on'])->startOfDay()
+        $bestBefore = isset($details['best_before'])
+            ? CarbonImmutable::parse((string) $details['best_before'])->startOfDay()
             : null;
 
-        if (($requiresExpiry || $minimumDays > 0) && $expiresOn === null) {
+        if (($requiresExpiry || $minimumDays > 0) && $bestBefore === null) {
             throw ValidationException::withMessages([
-                'details.expires_on' => 'برای دریافت این محموله، ثبت تاریخ انقضا طبق سیاست فضای کاری الزامی است.',
+                'details.best_before' => 'برای این بچ تولید، ثبت بهترین زمان مصرف طبق سیاست فضای کاری الزامی است.',
             ]);
         }
 
         if (
-            $expiresOn !== null
-            && $receivedOn !== null
-            && $expiresOn->lt($receivedOn->addDays($minimumDays))
+            $bestBefore !== null
+            && $productionOn !== null
+            && $bestBefore->lt($productionOn->addDays($minimumDays))
         ) {
             throw ValidationException::withMessages([
-                'details.expires_on' => 'ماندگاری محموله از حداقل تعیین‌شده در تنظیمات این فضای کاری کمتر است.',
+                'details.best_before' => 'ماندگاری بچ تولید از حداقل تعیین‌شده در تنظیمات این فضای کاری کمتر است.',
             ]);
         }
     }
@@ -3951,6 +3979,46 @@ final class WorkspaceIndustryWorkflowService
                 throw ValidationException::withMessages([
                     'details.proof_of_delivery_reference' => 'برای ثبت تحویل، مرجع رسید تحویل طبق تنظیمات این فضای کاری الزامی است.',
                 ]);
+            }
+        }
+
+        if ($item->domain_key === 'food_retail' && $item->record_type === 'food_batch') {
+            if ($toStatus === 'produced' && ($details['actual_quantity'] ?? null) === null) {
+                throw ValidationException::withMessages([
+                    'details.actual_quantity' => 'برای ثبت تولید، مقدار خروجی واقعی بچ باید ثبت شود.',
+                ]);
+            }
+
+            if ($toStatus === 'released') {
+                $minimumDays = (int) ($settings['minimum_remaining_shelf_life_days'] ?? 0);
+                $requiresExpiry = ($settings['require_expiry_date'] ?? false) === true;
+                $bestBefore = isset($details['best_before'])
+                    ? CarbonImmutable::parse((string) $details['best_before'])->startOfDay()
+                    : null;
+
+                if (($requiresExpiry || $minimumDays > 0) && $bestBefore === null) {
+                    throw ValidationException::withMessages([
+                        'details.best_before' => 'پیش از عرضه بچ، بهترین زمان مصرف باید ثبت شود.',
+                    ]);
+                }
+
+                if (
+                    $bestBefore !== null
+                    && $bestBefore->lt(CarbonImmutable::today()->addDays($minimumDays))
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.best_before' => 'ماندگاری باقی‌مانده این بچ برای عرضه کافی نیست.',
+                    ]);
+                }
+
+                if (
+                    ($settings['require_quality_reference_before_release'] ?? false) === true
+                    && trim((string) ($details['quality_check_reference'] ?? '')) === ''
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.quality_check_reference' => 'پیش از عرضه بچ، مرجع کنترل کیفیت باید ثبت شود.',
+                    ]);
+                }
             }
         }
 
