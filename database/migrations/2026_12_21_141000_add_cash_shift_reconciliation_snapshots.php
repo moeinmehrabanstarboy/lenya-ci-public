@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,6 +19,19 @@ return new class extends Migration
 
     public function down(): void
     {
+        $hasReconciliationSnapshots = DB::table('operations_cash_shifts')
+            ->whereNotNull('closing_currency')
+            ->orWhereNotNull('expected_closing_amount')
+            ->orWhereNotNull('closing_difference_amount')
+            ->orWhereNotNull('discrepancy_reason')
+            ->exists();
+
+        if ($hasReconciliationSnapshots) {
+            throw new RuntimeException(
+                'Cash shift reconciliation snapshots are retained operational audit records; migrate them before rolling back this migration.',
+            );
+        }
+
         Schema::table('operations_cash_shifts', function (Blueprint $table): void {
             $table->dropColumn([
                 'closing_currency',
