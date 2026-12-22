@@ -241,8 +241,7 @@ export default function FinancialReceivablesPage() {
             exchangeRate,
             note,
         });
-        const signatureHash =
-            await paymentPayloadFingerprint(payloadSignature);
+        const signatureHash = await paymentPayloadFingerprint(payloadSignature);
         const attempts = paymentAttempts.current[item.id] ?? {};
         const sessionKey =
             'lenya:financial-receivable-payment:' +
