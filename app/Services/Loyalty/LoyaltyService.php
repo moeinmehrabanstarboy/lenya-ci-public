@@ -385,7 +385,7 @@ final class LoyaltyService
     public function lockApiEnrollmentContext(int $workspaceId, User $actor): void
     {
         if (DB::transactionLevel() < 1) {
-            throw new \\LogicException('API loyalty authorization must run inside the idempotency transaction.');
+            throw new \LogicException('API loyalty authorization must run inside the idempotency transaction.');
         }
 
         $this->context($workspaceId, $actor, true);
