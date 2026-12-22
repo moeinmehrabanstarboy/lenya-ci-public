@@ -6630,3 +6630,37 @@ Six tests were added for:
   - Continue coverage for collaboration/approvals across the rest of the product, feature discovery/reporting, and remaining UX mission requirements.
   - Complete WCAG 2.2 AA, full five-language page audit, timezone/date handling, universal drag-and-drop/layout builder, offline/performance work, privacy/login activity audit and final regression suite.
 - Next action: continue the notification/collaboration audit and improve any remaining safe interactions; then proceed through outstanding accessibility and responsive/performance coverage. Keep development-only and do not merge.
+
+
+---
+
+## UX continuation checkpoint — CI defect repair and announcement read interactions — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest branch HEAD observed before this checkpoint: `c7118005f8cfec1e7a26bd10122cabe43f7e5dc6`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion occurred.
+- CI failures reviewed from the earlier full-suite run:
+  - Dashboard layout controller required a non-empty `hidden` array, rejecting the valid empty list. Changed the validation rule from `required|array` to `present|array` so the key is mandatory while an empty list remains valid.
+  - Platform Intelligence test relied on a hard-coded feature usage array index. Changed it to locate the feature by `feature_key`.
+  - Privacy export test expected a personal Tenant ownership row for a user whose fixture had no personal Tenant. Explicitly provisioned one and asserted its ID; production export scope remains unchanged.
+  - Tax fiscal-memory fixture created the same unique workspace profile twice. Updated the helper to reuse the already-created profile in that scenario.
+  - AI request identity fixture created a tenant-scoped Workspace before setting CurrentTenant. Established tenant context before model creation.
+  - Tenant audit metadata test assumed JSON object key order; changed it to compare associative metadata independent of key order.
+- Announcement inbox improvements:
+  - Added explicit single-flight state for mark-all and single-item read actions.
+  - Added disabled/loading accessibility state, success/error feedback with live regions, and success-only feature tracking.
+  - Added structured feature key `workspace.announcement.mark_read` to the catalog (current catalog count observed: 52 entries, including work from other concurrent development since the prior checkpoint).
+  - Added the single-read success/error translations to all five supported locales.
+  - Added a frontend contract test verifying the read handlers, tracking keys, loading states and five-locale messages.
+  - Existing selected-read and notification-center mark-all behavior is preserved.
+- Current verification:
+  - On parent `b5747b412c5f2fe9716c06452cae5e36d983481b`, frontend Oxfmt and security audit completed successfully. Full tests and Operations MySQL runs were cancelled when newer commits superseded that SHA.
+  - Current HEAD `c7118005f8cfec1e7a26bd10122cabe43f7e5dc6`: security audit in progress, Operations MySQL pending, full tests pending at last check. These are not pass results.
+  - No local PHPUnit, MySQL suite, TypeScript, frontend contract, browser, accessibility scan or production build was executed in this slice.
+- Remaining:
+  - Review fresh CI on current HEAD and repair any remaining deterministic test failures.
+  - Project accounting has no evidenced project task/assignee/comment/presence routes; do not invent unsupported APIs. Continue checking existing safe collaboration flows elsewhere.
+  - Continue WCAG 2.2 AA, five-locale page coverage, date/timezone review, shared drag-and-drop/layout builder, offline/performance work and privacy UX.
+  - Revisit bank reconciliation and cheque settlement UI after the consolidated CI pass.
+- Next action: continue auditing existing workspace collaboration and accessibility flows, then perform the consolidated final regression. Keep work on `development`; never merge.
