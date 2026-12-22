@@ -674,4 +674,214 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
         Bus::assertDispatchedTimes(CreateDataExportJob::class, 1);
     }
+
+    public function test_queued_import_stops_when_creator_tenant_membership_is_inactive(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Import suspended Tenant membership');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'party-import-suspended-tenant-0001',
+        );
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            $imports->process($importId);
+            $this->fail('The import worker must stop after its creator loses active Tenant membership.');
+        } catch (AuthorizationException) {
+            // The queued worker must revalidate the actual Tenant membership before row writes.
+        }
+
+        $imports->markFailed($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
+        ]);
+    }
+
+
+    public function test_queued_import_rechecks_creator_account_before_each_row_write(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Import identity recheck');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'party-import-identity-recheck-0001',
+        );
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        $disabledAt = now();
+        $disabledAfterJobContext = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $owner,
+            $disabledAt,
+            &$disabledAfterJobContext,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            // Simulate an account disable immediately after the queued worker
+            // has passed its initial jobContext check, but before row writes.
+            if (
+                ! $disabledAfterJobContext
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is null')
+            ) {
+                $disabledAfterJobContext = true;
+                DB::table('users')
+                    ->where('id', $owner->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        try {
+            $imports->process($importId);
+            $this->fail('The import worker must stop when its creator account is disabled after job authorization.');
+        } catch (AuthorizationException) {
+            $this->assertTrue($disabledAfterJobContext);
+        }
+
+        // A failed queue job invokes this system-owned failure transition.
+        $imports->markFailed($importId);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $owner->getKey(),
+            'disabled_at' => $disabledAt,
+        ]);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseHas('data_import_rows', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'import_id' => $importId,
+            'row_number' => 2,
+            'status' => 'valid',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
+        ]);
+    }
+
+
+    public function test_queued_export_is_not_finalized_when_creator_is_disabled_during_generation(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export identity recheck');
+        $workspaceId = (int) $workspace->getKey();
+
+        app(SharedOperationsService::class)->storeParty($workspaceId, $owner, [
+            'name' => 'Export identity customer',
+            'type' => 'customer',
+        ]);
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-identity-recheck-0001',
+        );
+
+        $disabledAt = now();
+        $enabledAccountChecks = 0;
+        $disabledDuringBuild = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $owner,
+            $disabledAt,
+            &$enabledAccountChecks,
+            &$disabledDuringBuild,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! str_contains($sql, 'users')
+                || ! str_contains($sql, 'disabled_at')
+                || ! str_contains($sql, 'is null')
+            ) {
+                return;
+            }
+
+            $enabledAccountChecks++;
+
+            // The first check belongs to jobContext. Disable the owner just
+            // after the second check in build's initial scope resolution.
+            if ($enabledAccountChecks === 2) {
+                $disabledDuringBuild = true;
+                DB::table('users')
+                    ->where('id', $owner->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        $exports->build($exportId);
+
+        $this->assertTrue($disabledDuringBuild);
+        $this->assertDatabaseHas('users', [
+            'id' => $owner->getKey(),
+            'disabled_at' => $disabledAt,
+        ]);
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'status' => 'failed',
+            'file_path' => null,
+        ]);
+        $this->assertSame(
+            [],
+            Storage::disk('local')->allFiles(
+                'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+            ),
+        );
+    }
+
+
 }
