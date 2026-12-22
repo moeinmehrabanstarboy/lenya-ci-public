@@ -3333,3 +3333,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Trusted Industry Pack schema version is now `1.26.7`. Authored source inventory: 70 Feature, 18 Workflow Catalog Unit and 37 Registry Unit methods/attributes. No test was executed.
 - Exact-head GitHub Actions/status lookup for `f9f64f5a968aade1fe3e4031af85fee0275d1db8` had zero runs/statuses. No local PHPUnit, formatter/static/frontend, MySQL, dependency, security, browser or WAMP validation was run; consolidated checks remain deferred.
 - Comparison: 1,466 ahead / 2,644 behind development; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` at `96f0c501fe05f650dbc23b50f427153a7721f0b8`, `main` at `0339f608ea3055254128e7008210a1311838a14d`; both untouched. PR #174 remains Draft/open/unmerged.
+
+
+## Industry Pack — HVAC service and Catering planning analytics — 2026-12-21
+
+- Work remains only on `feature/lenya-industry-pack-platform`; feature head before checkpoint append: `224296646f6532deb930a5ae2719ae9a35bae45d`.
+- Implemented branch-scoped HVAC report analytics for total service orders, overdue scheduled visits, due within seven days, missing/invalid scheduled timestamps and missing warranty references. Requests still in `received` are not treated as missed appointments; completed/cancelled work is excluded from overdue/upcoming metrics.
+- HVAC analytics select only status, scheduled timestamp and warranty reference. They do not read serial/equipment identifiers, site location, technician or service-description fields.
+- Added Persian report UI and Feature regression source for branch isolation, scheduled dates, missing schedule, warranty completeness and non-disclosure of site/serial data.
+- Catering analytics now also exclude cancelled work from upcoming/past-incomplete windows, food-safety completeness and planned guest-count totals while retaining cancelled orders in total order count.
+- Trusted Industry Pack version is `1.26.8`. Authored source inventory: 71 Feature, 18 Workflow Catalog Unit and 37 Registry Unit test methods/attributes. No tests were run.
+- No local runtime/quality/security/browser/WAMP validation was performed. Exact-head Actions/status lookup at the feature head returned zero runs/statuses; tests remain deferred to the final consolidated stage.
+- Latest comparison: 1,479 ahead / 2,644 behind development, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` at `96f0c501fe05f650dbc23b50f427153a7721f0b8`, `main` at `0339f608ea3055254128e7008210a1311838a14d`; both untouched. PR #174 remains Draft/open/unmerged.
