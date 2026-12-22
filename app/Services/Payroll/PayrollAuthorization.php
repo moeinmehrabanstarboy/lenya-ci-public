@@ -43,11 +43,17 @@ final class PayrollAuthorization
             return null;
         }
 
-        $branchIds = DB::table('branch_memberships')
+        $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
+            ->where('status', 'active');
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        $branchIds = $branchMemberships
             ->orderBy('branch_id')
             ->pluck('branch_id')
             ->map(static fn ($id): int => (int) $id)
@@ -73,24 +79,34 @@ final class PayrollAuthorization
         );
 
         if ($branchId !== null) {
-            Branch::query()
+            $branchQuery = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereKey($branchId)
-                ->where('status', 'active')
-                ->firstOrFail();
+                ->where('status', 'active');
+
+            if ($forWrite && DB::transactionLevel() > 0) {
+                $branchQuery->lockForUpdate();
+            }
+
+            $branchQuery->firstOrFail();
         }
 
         if (in_array($role, ['owner', 'admin'], true)) {
             return;
         }
 
-        $allowedBranchIds = DB::table('branch_memberships')
+        $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->pluck('branch_id')
+            ->where('status', 'active');
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        $allowedBranchIds = $branchMemberships->pluck('branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->all();
 
@@ -122,26 +138,41 @@ final class PayrollAuthorization
 
         abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
 
-        $tenantMembershipExists = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+
+        $tenantMembershipExists = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembershipExists) {
             throw new AuthorizationException('عضویت فعال در مستأجر برای این عملیات لازم است.');
         }
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در فضای کاری لازم است.');
