@@ -1,0 +1,40 @@
+# Account Data Retention and Deletion Workflow
+
+## Purpose and safety boundary
+
+This document describes the current implementation boundary. It is an engineering policy, not a statement of statutory retention periods or legal advice. No jurisdiction-specific deletion deadline or mandatory retention duration is assumed.
+
+## Data ownership
+
+| Data | Ownership boundary | Default handling |
+|---|---|---|
+| Authentication credentials and private profile fields | Individual account | Eligible for account-level deletion only when no retained relationship blocks it |
+| Tenant membership history | Tenant | Preserve status history; never delete it as a side effect of account closure |
+| Workspace and Branch membership history | Workspace / Tenant | Preserve membership and audit references; revoke access independently |
+| Financial transactions, tax invoices, payroll, approvals, reconciliation and audit events | Workspace / Tenant | Never delete as part of a user account operation |
+| Workspace invitations and ownership-transfer history | Workspace / Tenant | Preserve state transitions and review evidence |
+| Personal Workspace and account-owned material | Individual account, subject to linked records | Requires a separate ownership, dependency and retention review before any erasure |
+
+## Implemented account deletion behavior
+
+1. The user must confirm the current password through the existing ProfileDeleteRequest.
+2. Physical account deletion is allowed only when the account has no tenant_user, workspace_user, or branch_memberships history and does not own/create a Tenant (tenants.created_by or personal_owner_id).
+3. The eligibility check is repeated while the user row is locked. The delete is serialized against membership changes and protected by database foreign keys.
+4. If any shared Tenant / Workspace / Branch history exists, the request creates a row in account_deletion_requests with status pending; it does not delete records, disable the account, revoke other users' access, or anonymize shared data.
+5. The user may cancel a request while it is still pending. Platform administrators are allowlisted through EnsureGrowthPlatformAdmin and may move a request to in_review, rejected, or approved_for_manual_processing.
+6. approved_for_manual_processing is intentionally a review decision only. It does not automatically delete, anonymize, or disable an account. A separate verified deprovisioning procedure must first resolve active ownership and identify which personal fields can be removed without breaking shared records.
+
+## Retention and deprovisioning safeguards
+
+- Never cascade an account deletion into Tenant, Workspace, Branch, financial, tax, payroll, audit or invitation records.
+- Workspace closure uses archival (archived_at) and restoration; it does not purge the data. Archived business Workspaces continue to count against relevant plan quotas.
+- Before a linked account can be fully deprovisioned, list every active and historical Tenant / Workspace / Branch membership, ownership role, creator reference, approval reference and audit reference.
+- Ownership must be transferred through the existing ownership workflow before a Workspace is closed or a user is deprovisioned. The last active Workspace owner is never implicitly removed.
+- Keep financial and audit records immutable for application-level account deletion. If a later anonymization policy is approved, it must be field-specific, reviewed against all foreign-key and audit dependencies, and tested against shared-tenant isolation.
+- Do not log passwords, tokens, private notes, full account exports or raw request payloads. Audit logs contain request identifiers and decision metadata only.
+
+## Open policy decisions
+
+- No legal retention durations have been approved in this repository. Product/legal owners must supply jurisdiction and record-category requirements before any scheduled purge or irreversible anonymization is implemented.
+- Cross-Tenant ownership transfer and automated handling of personal Workspaces are not part of this flow yet.
+- An approved manual-processing request still requires an operator-led deprovisioning decision; it is not evidence that deletion has completed.

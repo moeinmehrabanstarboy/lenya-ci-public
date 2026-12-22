@@ -1,0 +1,61 @@
+# Identity and Workspace Access Route Matrix
+
+This is the identity-focused route inventory verified from the current routes/web.php, routes/settings.php, routes/growth.php, routes/api.php, controller and service source. It complements docs/security/access-control-matrix.md; it is not a generated substitute for the complete application route list. The runtime route:list audit remains part of final verification.
+
+## Identity and Workspace routes
+
+| Route | Action | Required boundary |
+|---|---|---|
+| GET /tenant/members | Read Tenant members | Authenticated enabled account; active Tenant context; active Tenant owner |
+| PATCH /tenant/members/{member}/status | Suspend/reactivate a Tenant membership | Active Tenant owner; account and Tenant rows are rechecked under lock; cannot change own or another owner's membership |
+| GET /workspaces/{workspace}/members | Read members, invitations, custom roles and audit activity | Active Tenant + Workspace membership; members.view |
+| POST /workspaces/{workspace}/members | Invite a member | members.manage; writable business Workspace; current member entitlement/quota; only a role the actor may delegate |
+| PATCH /workspaces/{workspace}/members/{user} | Change a member's role/status | members.manage; enabled account; active Tenant membership; actor may not grant permissions above their own; only owner may grant/manage Admin |
+| DELETE /workspaces/{workspace}/members/{user} | Revoke Workspace membership | members.manage; cannot remove the last/only owner or bypass Tenant constraints |
+| POST /workspaces/{workspace}/members/bulk-status | Bulk member status changes | Same service authorization as a single-member update; each target is independently validated |
+| POST /workspaces/{workspace}/leave | Leave a Workspace | Active membership; owner cannot leave while sole active owner |
+| POST /workspaces/{workspace}/roles | Create custom role | Active Workspace owner/Admin; members.manage; keys from the shared permission catalog; only actor-held permissions can be delegated |
+| PUT /workspaces/{workspace}/roles/{roleKey} | Update a custom role | Same owner/Admin and permission-delegation checks; the role is resolved by Tenant + Workspace + key |
+| POST /workspaces/{workspace}/roles/{roleKey}/copy | Copy custom role | Same owner/Admin and scope checks; generates a new UUID role key and records an audit event |
+| DELETE /workspaces/{workspace}/roles/{roleKey} | Delete custom role | Owner/Admin; denied while any membership or invitation references the role |
+| POST /workspaces/{workspace}/members/{user}/transfer-ownership | Request ownership transfer | Current enabled owner; target enabled and active in same Tenant and Workspace; Workspace locked |
+| POST /ownership-transfers/{transfer}/accept | Accept ownership transfer | Intended recipient; pending unexpired transfer; recent password confirmation; enabled account and active Tenant membership; exactly one current active owner |
+| POST /ownership-transfers/{transfer}/decline | Decline ownership transfer | Intended recipient and active Tenant context; transfer must remain pending |
+| POST /workspaces/{workspace}/ownership-transfers/{transfer}/cancel | Cancel pending transfer | Current Workspace owner; transfer bound to the same Tenant and Workspace |
+| POST /workspaces/{workspace}/invitations/bulk-revoke | Revoke invitations in bulk | members.manage; each invitation is scoped to the current Tenant and Workspace |
+| DELETE /workspaces/{workspace}/invitations/{invitation} | Revoke invitation | members.manage; current invitation state and scope rechecked |
+| POST /workspaces/{workspace}/invitations/{invitation}/resend | Resend invitation | members.manage; pending invitation, enabled destination account if it exists, throttled |
+| GET /invitations/{token}, POST /invitations/{token}/accept | View/accept invitation | Hashed token lookup; recipient email binding; enabled account; active Tenant membership if present; Tenant and Workspace scope + entitlements checked |
+| POST /invitations/{token}/decline | Decline invitation | Hashed token lookup and pending-state validation |
+| POST /workspaces/{workspace}/archive | Archive business Workspace | Owner-only; active account and Tenant/Workspace membership; invitations and pending transfers are revoked/cancelled; data retained |
+| POST /workspaces/{workspace}/restore | Restore archived Workspace | Enabled active Tenant owner and Workspace owner; plan quota checked before restore |
+
+## Account, privacy and platform-admin routes
+
+| Route | Action | Required boundary |
+|---|---|---|
+| GET /settings/profile | Read account profile and deletion state | Authenticated account |
+| PATCH /settings/profile | Update own profile | Authenticated account; current-password/validation rules in ProfileUpdateRequest |
+| DELETE /settings/profile | Delete unlinked account or request review for linked account | Current password; physical deletion only with no membership/ownership history; otherwise create a pending request |
+| POST /settings/profile/deletion-request/cancel | Cancel own pending deletion request | Authenticated request owner; pending state locked and rechecked |
+| GET /settings/privacy/export | Export allowlisted identity data | Authenticated account; recent password confirmation; private/no-store response; request throttled |
+| GET /admin/account-deletion-requests | Review queue | Authenticated ID present in growth.platform_admin_ids, enforced by EnsureGrowthPlatformAdmin |
+| PATCH /admin/account-deletion-requests/{deletionRequest} | Move request to review/rejected/manual-processing approval | Same platform-admin allowlist; state transition checked under lock; a manual-processing approval never erases or disables the account |
+
+## API token and module routes
+
+- The public API token middleware rejects disabled users, missing/inactive Tenant membership, inactive Workspace membership, Workspace mismatch and missing scopes. It binds the resolved Workspace ID and allowed Branch IDs to request attributes; controller input cannot replace this scope.
+- API token management routes remain under authenticated Workspace authorization; they are not authorized merely by possession of a route ID.
+- Module routes in routes/*.php must continue to pass through the shared authenticated Tenant / Workspace context middleware and module-specific WorkspaceAuthorization, policy, Branch and entitlement checks. A route identifier or hidden Frontend control is never an authorization decision.
+
+## Resolver and plan behavior
+
+- WorkspacePermission is the authoritative resolver for built-in and custom Workspace permissions. Custom roles are resolved by exact tenant_id + workspace_id + role_key; an unknown key or mismatched context returns no permissions.
+- WorkspacePermissionCatalog remains the single assignable permission catalogue. Custom roles cannot grant reserved owner, member-administration, audit-administration or subscription permissions.
+- WorkspaceAuthorization checks active account, Tenant membership, Workspace membership, role permission, read-only Workspace state and write entitlement in the existing order.
+- Permission resolution currently reads the database directly; there is no role-permission cache requiring invalidation. Do not introduce a cache without a measured need and a tenant/workspace-versioned invalidation design.
+- Permission and plan entitlement are independent gates: a permission does not override a plan quota, and an entitlement does not grant a role permission. Writes must pass both.
+
+## Known verification boundary
+
+The source-level mapping above records the identity routes and their service authorization boundaries. It does not claim that every route in the whole Lenya application was dynamically enumerated. Final verification must run php artisan route:list, compare each route with controller/service/policy middleware and update this matrix for any uncovered route. Full Tenant isolation and authorization test suites remain pending until the final test stage.

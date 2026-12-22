@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature\Settings;
+
+use App\Models\AccountDeletionRequest;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AccountDeletionRequestTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_unlinked_account_can_be_physically_deleted_after_password_confirmation(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect('/');
+
+        $this->assertDatabaseMissing('users', ['id' => $user->getKey()]);
+    }
+
+    public function test_account_with_tenant_history_receives_a_review_request_without_losing_data_or_access(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('status', 'account-deletion-requested');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'disabled_at' => null,
+        ]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $user->getKey(),
+        ]);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'user_id' => $user->getKey(),
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_user_can_cancel_a_pending_account_deletion_request(): void
+    {
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'));
+
+        $this->actingAs($user)
+            ->post(route('profile.deletion-request.cancel'))
+            ->assertRedirect(route('profile.edit'));
+
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'user_id' => $user->getKey(),
+            'status' => 'cancelled',
+        ]);
+    }
+
+    public function test_platform_admin_can_review_request_without_deleting_or_disabling_the_account(): void
+    {
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password']);
+
+        $deletionRequest = AccountDeletionRequest::query()
+            ->where('user_id', $user->getKey())
+            ->firstOrFail();
+
+        $admin = User::factory()->create();
+        config()->set('growth.platform_admin_ids', [(int) $admin->getKey()]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.account-deletion-requests.review', $deletionRequest), [
+                'decision' => 'in_review',
+                'review_note' => 'Initial review started.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.account-deletion-requests.review', $deletionRequest), [
+                'decision' => 'approved_for_manual_processing',
+                'review_note' => 'Approved for a separate ownership and retention review.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'disabled_at' => null,
+        ]);
+        $this->assertDatabaseHas('account_deletion_requests', [
+            'id' => $deletionRequest->getKey(),
+            'status' => 'approved_for_manual_processing',
+            'reviewed_by' => $admin->getKey(),
+        ]);
+    }
+}

@@ -142,6 +142,18 @@ class ProfileController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $hasOpenRequest = AccountDeletionRequest::query()
+                ->where('user_id', $user->getKey())
+                ->whereIn('status', ['pending', 'in_review', 'approved_for_manual_processing'])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($hasOpenRequest) {
+                throw ValidationException::withMessages([
+                    'account' => 'یک درخواست بررسی حذف حساب هنوز باز است.',
+                ]);
+            }
+
             if (! $this->canPhysicallyDeleteAccount($user)) {
                 return false;
             }
