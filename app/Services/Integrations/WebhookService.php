@@ -242,6 +242,9 @@ final class WebhookService
 
     public function createEndpoint(int $workspaceId, User $actor, array $data): array
     {
+        // Reject unauthorized callers before DNS resolution. This preflight is
+        // intentionally repeated under row locks in the write transaction.
+        $this->context($workspaceId, $actor, true);
         $resolved = $this->urlPolicy->resolve((string) $data['url']);
         $events = array_values(array_unique($data['events'] ?? []));
 
