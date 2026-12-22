@@ -379,30 +379,31 @@ function ItemCard({
                             <div className="grid gap-3 sm:grid-cols-3">
                                 <div>
                                     <p className="text-xs text-muted-foreground">دریافت ثبت‌شده در سند مالی</p>
-                                <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                                    {item.collectionSummary.receivedAmount} {item.collectionSummary.currency}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground">مانده سند دریافت</p>
-                                <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                                    {item.collectionSummary.remainingAmount} {item.collectionSummary.currency}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground">وضعیت وصول مالی</p>
-                                <p className="mt-1 font-semibold">
-                                    {item.collectionSummary.status === 'paid'
-                                        ? 'تسویه‌شده'
-                                        : item.collectionSummary.status === 'partially_paid'
-                                            ? 'دریافت جزئی'
-                                            : item.collectionSummary.status === 'open'
-                                                ? 'در انتظار دریافت'
-                                                : item.collectionSummary.status}
-                                </p>
-                                <p className="mt-1 text-[11px] text-muted-foreground">
-                                    از مجموع {item.collectionSummary.totalAmount} {item.collectionSummary.currency}
-                                </p>
+                                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
+                                        {item.collectionSummary.receivedAmount} {item.collectionSummary.currency}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">مانده سند دریافت</p>
+                                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
+                                        {item.collectionSummary.remainingAmount} {item.collectionSummary.currency}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">وضعیت وصول مالی</p>
+                                    <p className="mt-1 font-semibold">
+                                        {item.collectionSummary.status === 'paid'
+                                            ? 'تسویه‌شده'
+                                            : item.collectionSummary.status === 'partially_paid'
+                                                ? 'دریافت جزئی'
+                                                : item.collectionSummary.status === 'open'
+                                                    ? 'در انتظار دریافت'
+                                                    : item.collectionSummary.status}
+                                    </p>
+                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                        از مجموع {item.collectionSummary.totalAmount} {item.collectionSummary.currency}
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     )}
