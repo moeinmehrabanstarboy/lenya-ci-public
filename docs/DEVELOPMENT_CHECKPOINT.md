@@ -6454,3 +6454,42 @@ Six tests were added for:
   - Continue contextual help and onboarding coverage, smart navigation/search/pins, universal drag-and-drop/layout builder, bulk actions, notifications/collaboration, WCAG 2.2 AA, complete five-language translation and RTL/LTR audit, timezone/date handling, Privacy Dashboard, responsive/performance/offline improvements, analytics privacy controls and final regression.
   - Complete form-by-form audit for remaining sales payments, other payment/settlement flows, bank reconciliation and return/void actions.
 - Next action: verify CI for HEAD `14a351f5f18be6afc1e1a7a7f37177ceb544557a`, then continue feature adoption coverage and the remaining navigation/discovery UX work. Keep all development on `development`; do not merge.
+
+
+---
+
+## UX continuation checkpoint — Bulk actions and adoption telemetry — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Latest implementation commit: `89d93144c59bdd2f0559f18070b02d6e84e32e67`.
+- Mission base checked this continuation: `ab0e77f4e99a687d7934d9340a4ad93df43833bc`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+  - `resources/js/pages/workspaces/members/index.tsx`
+  - `resources/js/pages/workspaces/branches/members/index.tsx`
+  - `resources/js/pages/announcements/index.tsx`
+  - `docs/DEVELOPMENT_CHECKPOINT.md` (this entry)
+- Bulk action coverage verified:
+  - Reusable selection hook, toolbar and confirmation dialog already existed.
+  - Workspace Members page supports bulk member status changes and bulk invitation revocation, with a per-item result report.
+  - Branch Members page supports bulk status changes with a per-item result report.
+  - Announcements inbox supports selecting unread items on the current page and marking up to 50 read, with preview/confirmation.
+  - Selection is scoped to eligible items, is cleared when scope/page eligibility changes, and excludes unauthorized members / owner / current user as applicable. Selection cap is 50.
+  - Projects page was inspected, but its current routes do not expose a safe project bulk mutation; no speculative destructive route was invented.
+- Feature adoption telemetry:
+  - Catalog now has 31 structured features.
+  - Added four feature keys for workspace member bulk status, invitation bulk revoke, branch member bulk status and bulk announcement mark-read.
+  - All four are recorded only after successful server response. Event recorder continues to enforce analytics consent.
+  - Smart command navigation already supports grouped shortcuts, contextual availability, search, pin and recent usage; no duplicate Feature Discovery page was created in this slice.
+- Verification:
+  - Re-read latest branch, feature catalog and affected pages after writes; verified all four new keys exist in the catalog and their success handlers call the tracking service.
+  - Current HEAD CI at `89d93144c59bdd2f0559f18070b02d6e84e32e67`: format job pending, security audit queued, tests pending at last check. Earlier intermediate runs were cancelled as newer commits superseded them. Do not report current-HEAD CI as passed.
+  - No local tests, typecheck, lint, browser, a11y or production build was run; comprehensive testing remains deferred to the final stage.
+- Remaining:
+  - Extend adoption tracking to remaining product operations and feature discovery signals without collecting private content.
+  - Expand bulk actions beyond current members, branch members and announcements where the backend already has safe operations; “select all filtered results” still needs deliberate server-side semantics and authorization.
+  - Complete the remaining mission work: universal drag-and-drop/layout builder, contextual help/onboarding coverage, notifications/collaboration, WCAG 2.2 AA, five-language UI coverage, date/timezone audit, Privacy Dashboard, mobile/performance/offline work, and final regression.
+  - Continue auditing financial payment, settlement and bank-reconciliation forms.
+- Next action: continue the remaining financial/bank-reconciliation form audit and then extend bulk-action coverage only where existing backend semantics are established. Keep changes on `development`; do not merge.
