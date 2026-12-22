@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -15,6 +16,8 @@ use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Financial\SetFinancialReferenceStatus;
@@ -91,6 +94,61 @@ class FinancialBudgetTest extends TestCase
             'اصلاح هزینه',
         );
 
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->firstOrFail();
+        $expenseChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $category->getKey())
+            ->firstOrFail();
+        $journalPoster = app(PostFinancialJournalEntry::class);
+
+        // A debit to an expense category increases actual expense.
+        $journalPoster->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'هزینه ثبت‌شده با ژورنال',
+            'idempotency_key' => 'budget-journal-expense-0001',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '30.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '30.0000'],
+            ],
+        ]);
+
+        // A credit to an expense category reduces actual expense.
+        $journalPoster->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'تعدیل بستانکار هزینه',
+            'idempotency_key' => 'budget-journal-expense-0002',
+            'lines' => [
+                ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '10.0000'],
+                ['chart_account_id' => $expenseChart->id, 'side' => 'credit', 'amount' => '10.0000'],
+            ],
+        ]);
+
+        // Reversing a journal must undo the exact category-side contribution.
+        $reversedJournalId = $journalPoster->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ژورنال هزینه قابل برگشت',
+            'idempotency_key' => 'budget-journal-expense-0003',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '5.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '5.0000'],
+            ],
+        ]);
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            LedgerEntry::query()->findOrFail($reversedJournalId),
+            $owner,
+            'برگشت ژورنال بودجه',
+        );
+
         $budgets = app(ListWorkspaceBudgets::class)->execute($workspace, $owner);
         $listedBudget = collect($budgets)->firstWhere('id', $budget->id);
 
@@ -109,7 +167,7 @@ class FinancialBudgetTest extends TestCase
         $encodedBudgetAudit = json_encode($createdEvent->metadata, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('300.0000', $encodedBudgetAudit);
         $this->assertStringNotContainsString('بودجه ماهانه', $encodedBudgetAudit);
-        $this->assertEquals(100, (float) $listedBudget['actualAmount']);
+        $this->assertEquals(120, (float) $listedBudget['actualAmount']);
         $this->assertDatabaseHas('financial_budgets', [
             'id' => $budget->id,
             'tenant_id' => $tenant->id,
