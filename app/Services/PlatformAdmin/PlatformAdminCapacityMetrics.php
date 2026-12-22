@@ -128,8 +128,8 @@ final class PlatformAdminCapacityMetrics
                 'currency' => strtoupper((string) $row->currency),
                 'status' => (string) $row->status,
                 'payment_count' => (int) $row->payment_count,
-                'total_amount_minor' => (int) $row->total_amount_minor,
-                'total_tax_minor' => (int) $row->total_tax_minor,
+                'total_amount_minor' => (string) $row->total_amount_minor,
+                'total_tax_minor' => (string) $row->total_tax_minor,
                 'latest_paid_at' => $row->latest_paid_at,
                 'latest_created_at' => $row->latest_created_at,
             ])
