@@ -60,6 +60,11 @@ export default function DeleteUser({ canDeleteAccount, deletionRequiresReview, a
 
         deleteForm.delete('/settings/profile', {
             preserveScroll: true,
+            onSuccess: () => {
+                deleteForm.reset();
+                deleteForm.clearErrors();
+                validation.clearErrors();
+            },
             onError: () => {
                 deleteForm.reset();
                 validation.clearErrors();
@@ -98,6 +103,17 @@ export default function DeleteUser({ canDeleteAccount, deletionRequiresReview, a
                     </p>
                     <p className="text-sm text-muted-foreground">
                         {translate(locale, 'security.delete.request.noAutomaticRemoval')}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        {translate(locale, 'security.delete.request.reference')} #{accountDeletionRequest.id}
+                        {accountDeletionRequest.requestedAt && (
+                            <>
+                                {' · '}
+                                <time dateTime={accountDeletionRequest.requestedAt}>
+                                    {new Date(accountDeletionRequest.requestedAt).toLocaleString(locale)}
+                                </time>
+                            </>
+                        )}
                     </p>
                     {accountDeletionRequest.status === 'pending' && (
                         <Button

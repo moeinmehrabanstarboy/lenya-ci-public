@@ -48,3 +48,8 @@ The account deletion review timeline is stored separately in `account_deletion_r
 ## MariaDB role integrity
 
 The identity branch ensures MySQL/MariaDB role-assignment validation triggers for membership and invitation insert/update operations are present (Laravel commonly reports the MariaDB PDO connection using the `mysql` driver name). These complement the shared service-level checks and the assigned-role versioning/delete guards. PostgreSQL and SQL Server currently use the application-level resolver and service protections; equivalent database-trigger enforcement is not claimed for those drivers in this branch.
+
+
+## Request lifecycle evidence
+
+A rejected request is a closed outcome, not a deletion decision. The account owner may submit a new request after a rejection or after cancelling a pending request. A pending, in-review or approved-for-manual-processing request remains open and blocks duplicate requests until a reviewer records a final decision or the user cancels while still pending. The user remains authenticated and enabled throughout this review workflow.

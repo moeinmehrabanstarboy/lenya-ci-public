@@ -163,3 +163,14 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 4. Review Workspace closure, membership and ownership transition edge cases, including last-owner behavior and races.
 5. Update this checkpoint with actual final test results and outstanding limitations, then commit/push only this branch.
 6. Deliver the branch URL for local review. Do not merge it into `development` or `main` without Moein's separate explicit permission.
+
+
+### Follow-up implementation — 2026-12-22
+
+- Updated legacy profile deletion feature tests to assert the new review-request contract for linked accounts instead of the superseded validation-error/blocked behavior.
+- Added regression coverage for rejected requests: closed requests disappear from the active request state and a later new request can be submitted without modifying shared data.
+- Fixed AI request identity test setup to set the Tenant context before creating Tenant-scoped Workspace models.
+- Made Tenant membership audit test assertions order-independent while still checking exact before/after status values.
+- Hardened Tenant-member suspension lock ordering: lock Tenant, tenant Workspaces, candidate owner User rows, Tenant membership rows and Workspace owner memberships in a consistent order. Ownership transfer and suspension now serialize around Workspace locks, and suspension remains forbidden if it would leave any Workspace without another eligible active owner.
+- Added a positive Tenant suspension test covering a Workspace owner when another eligible owner remains; Workspace membership history remains active while Tenant access is suspended.
+- CI for the most recent prior code HEAD (21ade2a9dcb4c107754495e5f23e6e98aeed61dc) was queued; this later code HEAD (bd08413f03912580a843f21796c9f89da0fe85cc) has fresh tests, MySQL and security workflows queued at checkpoint time. No test result is claimed yet.
