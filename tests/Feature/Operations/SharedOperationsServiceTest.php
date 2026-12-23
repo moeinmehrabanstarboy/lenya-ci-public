@@ -1609,7 +1609,7 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
@@ -2181,17 +2181,24 @@ class SharedOperationsServiceTest extends TestCase
                 'unit_price' => '4.0000',
             ]],
         ]);
-        $operations->postSale($workspace->getKey(), $saleId, $owner, [
-            'payment_amount' => '2.0000',
-            'financial_account_id' => $cashAccount->id,
-            'category_id' => $income->id,
-        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
 
         $receivable = DB::table('financial_receivables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('sale_order_id', $saleId)
             ->firstOrFail();
+        app(FinancialDocumentService::class)->recordReceivablePayment(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            [
+                'amount' => '2.0000',
+                'financial_account_id' => $cashAccount->id,
+                'idempotency_key' => 'receivable-credit-reversal-payment-create-01',
+            ],
+        );
+
         $payment = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2639,7 +2646,7 @@ class SharedOperationsServiceTest extends TestCase
         $targetSaleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
             'warehouse_id' => $warehouseId,
-            'currency' => 'USD',
+            'currency' => 'EUR',
             'idempotency_key' => 'customer-credit-application-target-sale',
             'items' => [[
                 'product_id' => $productId,
