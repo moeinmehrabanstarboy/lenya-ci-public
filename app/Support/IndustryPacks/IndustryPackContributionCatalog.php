@@ -278,6 +278,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.industry-workflows.recycling-evidence.export',
                 'workspaces.industry-workflows.after-sales-evidence.export',
                 'workspaces.industry-workflows.auto-service-evidence.export',
+                'workspaces.industry-workflows.insurance-evidence.export',
+                'workspaces.industry-workflows.sports-evidence.export',
             ],
             'navigation' => ['operations'],
             'permissions' => ['industry_workflows.view', 'industry_workflows.manage'],
@@ -289,6 +291,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.industry-workflows.recycling-evidence.export',
                 'workspaces.industry-workflows.after-sales-evidence.export',
                 'workspaces.industry-workflows.auto-service-evidence.export',
+                'workspaces.industry-workflows.insurance-evidence.export',
+                'workspaces.industry-workflows.sports-evidence.export',
             ],
         ],
         'rental' => [
