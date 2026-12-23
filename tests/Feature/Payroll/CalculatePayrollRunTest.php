@@ -3,6 +3,7 @@
 namespace Tests\Feature\Payroll;
 
 use App\Models\AuditEvent;
+use App\Models\LedgerEntry;
 use App\Models\Branch;
 use App\Models\PayrollComponent;
 use App\Models\PayrollEmployee;
