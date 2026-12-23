@@ -113,14 +113,10 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                         item.length > rule.maxItemLength!,
                 )
             ) {
-                errors[field] = formatRuleMessage(
-                    locale,
-                    'maxItemLength',
-                    {
-                        field: label,
-                        max: rule.maxItemLength,
-                    },
-                );
+                errors[field] = formatRuleMessage(locale, 'maxItemLength', {
+                    field: label,
+                    max: rule.maxItemLength,
+                });
                 continue;
             }
 
@@ -146,11 +142,9 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                 });
 
                 if (containsDuplicate) {
-                    errors[field] = formatRuleMessage(
-                        locale,
-                        'uniqueItems',
-                        { field: label },
-                    );
+                    errors[field] = formatRuleMessage(locale, 'uniqueItems', {
+                        field: label,
+                    });
                     continue;
                 }
             }
