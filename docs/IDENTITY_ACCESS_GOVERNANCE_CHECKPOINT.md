@@ -388,3 +388,21 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - Latest observed `origin/development`: `c9286f219024fb06edfe1bd2c8dc8b598916d59f`; `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`. This branch is diverged, 157 ahead / 162 behind development at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; no integration operation occurred.
 - All five checkpoint/policy/matrix documents are refreshed in a separate documentation-only commit after the application-code SHA above. Protected branch refs are not changed and this workstream remains unmerged.
 
+### Workspace owner-insert guard — 2026-12-23 (code HEAD `ce95381eab58f4b9eda31999eebc01606c9da687`)
+
+- A final database-boundary review found that the original `workspace_user_validate_role_insert` guard allowed an enabled active Tenant Owner to be inserted as a Workspace Owner even when that Workspace already had an Owner. The insert guard validated the account and Tenant role, but did not limit Owner creation to the initial Workspace owner.
+- Added migration `2026_12_23_120002_prevent_workspace_owner_insert_bypass.php`. On MySQL/MariaDB it replaces the insert trigger and rejects any Owner-role insert if a Workspace already has an Owner membership row (active or inactive). Initial Workspace Owner creation remains available only for an enabled active Tenant Owner before an Owner membership exists. Official ownership transfer still uses the guarded membership update + accepted transfer state machine.
+- Added `test_mysql_rejects_direct_second_workspace_owner_insert` in `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`. It attempts a direct insert for a second active Tenant Owner and asserts the existing Workspace Owner remains and the second Owner row is absent. Vendor-specific trigger tests are skipped on non-MySQL/MariaDB drivers.
+- Files changed in this slice:
+  - `database/migrations/2026_12_23_120002_prevent_workspace_owner_insert_bypass.php` (new)
+  - `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
+- The migration's namespace declarations were re-read from GitHub after commit and confirmed to use valid single namespace separators. No local PHP lint or test command was available in this remote-only session.
+- Previous exact-code run for `26c09f5`: dependency audit succeeded; MySQL 8.4 migrations succeeded and the full MySQL Laravel suite had started, but later pushes superseded the run before a full-suite or rollback/reapply result was recorded. Do not treat that run as verification of this new guard.
+- Exact HEAD CI for `ce95381eab58f4b9eda31999eebc01606c9da687`:
+  - `security-audit` run `51217946130`: in progress (Composer dependency audit step).
+  - `tests` run `51217946133`: pending; no job result available yet.
+  - `operations-mysql` run `51217946173`: in progress at container initialization; migrations, full suite and rollback/reapply have not yet reported.
+  - No exact-HEAD full test or migration rollback/reapply result is claimed.
+- Latest observed `development`: `0d61d5adfa570b6da6c2e71971682c235788d6bd` is the compare base ref, branch is `161 ahead / 164 behind` at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- No commit, merge, rebase or cherry-pick was made to `development` or `main`; this branch remains independent and review-only.
+- Next: inspect exact-HEAD CI results, resolve reproducible failures, confirm the new migration's up/down/reapply path on MySQL 8.4, then confirm SQLite/quality, frontend/static/build and runtime route inventory results before declaring the branch ready.
