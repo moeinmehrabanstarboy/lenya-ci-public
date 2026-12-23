@@ -130,6 +130,38 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'اعتبار مشتری با فاکتور دریافتنی تهاتر شد و سند حسابداری ثبت شد.');
     }
 
+    public function refundCustomerCreditNote(
+        Workspace $workspace,
+        int $receivable,
+        int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $sourceReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', app(CurrentTenant::class)->get()?->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable)
+            ->exists();
+
+        abort_unless($sourceReceivable, 404);
+
+        $documents->refundCustomerCreditNote(
+            (int) $workspace->getKey(),
+            $creditNote,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'بازپرداخت اعتبار مشتری در حساب صندوق/بانک و دفترکل ثبت شد.');
+    }
+
     public function reversePayablePayment(
         Workspace $workspace,
         int $payable,
