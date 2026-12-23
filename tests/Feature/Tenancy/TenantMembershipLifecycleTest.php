@@ -20,6 +20,42 @@ final class TenantMembershipLifecycleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_tenant_suspension_cancels_pending_workspace_ownership_transfers(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->businessScenario();
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+        );
+
+        $changed = app(ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
+
+        $this->assertTrue($changed);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertNotNull($transfer->fresh()->cancelled_at);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.ownership_transfer.cancelled',
+            'subject_id' => $transfer->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+    }
+
     public function test_tenant_owner_can_suspend_and_restore_member_without_changing_workspace_membership_history(): void
     {
         [$owner, $tenant, $workspaceId, $member] = $this->scenario();
