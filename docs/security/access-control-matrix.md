@@ -56,7 +56,7 @@ The matrix describes the centralized built-in capability catalog. A protected op
 | `audit.view` | ✓ | ✓ | — | — |
 | `subscription.manage` | ✓ | — | — | — |
 
-`*` Admin can manage regular Workspace members and custom roles, but cannot grant, manage, or remove another Admin. Only the Workspace owner may grant or manage the Admin role. Neither Admin nor Manager may transfer or modify Workspace ownership.
+`*` Admin can manage regular Workspace members and custom roles, but cannot grant, manage, or remove another Admin. Only the Workspace owner may grant or manage the Admin role. Neither Admin nor Manager may transfer or modify Workspace ownership. The reserved `owner` role cannot be assigned through member updates or invitations; only the recipient's acceptance of a pending ownership transfer can grant it.
 
 A Tenant owner and a Workspace owner are different authority boundaries. Tenant-level subscription and business-Workspace provisioning checks are not inferred from a Workspace role.
 
