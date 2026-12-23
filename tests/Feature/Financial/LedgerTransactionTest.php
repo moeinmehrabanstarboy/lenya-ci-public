@@ -18,6 +18,7 @@ use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -842,6 +843,104 @@ class LedgerTransactionTest extends TestCase
             ['currency' => 'USD', 'reversal_of_id' => $original->getKey()],
             $reversalAudit->metadata,
         );
+    }
+
+
+
+    public function test_generic_ledger_reversal_rejects_customer_credit_note_entries(): void
+    {
+        [$owner, $tenant, $workspace, , ] = $this->createFinancialWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری سند بستانکاری',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'ledger-reversal-credit-product-0001',
+            'sku' => 'LEDGER-REV-CREDIT-01',
+            'name' => 'خدمت مرجوعی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'LEDGER-REV-CREDIT-WH',
+            'name' => 'انبار خدمات مرجوعی',
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'ledger-reversal-credit-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $orderItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'ledger-reversal-credit-return-0001',
+            'reason' => 'صدور اعتبار مشتری برای آزمون برگشت عمومی',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '0.2500',
+            ]],
+        ]);
+
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', function ($query) use ($tenant, $workspace, $saleId): void {
+                $query->select('id')
+                    ->from('financial_receivables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $saleId);
+            })
+            ->firstOrFail();
+        $original = \App\Models\LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $creditNote->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $original,
+                $owner,
+                'تلاش برای برگشت عمومی سند بستانکاری مشتری',
+            );
+            $this->fail('A customer credit-note entry must not be reversed outside its specialized workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $receivable->credited_amount));
+        $this->assertDatabaseHas('financial_receivable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $creditNote->id,
+            'journal_entry_id' => $original->getKey(),
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $original->getKey(),
+        ]);
     }
 
     public function test_long_reversal_reason_cannot_overflow_ledger_description_column(): void
