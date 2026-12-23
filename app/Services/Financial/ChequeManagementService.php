@@ -2949,6 +2949,7 @@ final class ChequeManagementService
         string $reason,
         ?array $payrollBranchScope,
     ): int {
+        $chequeId = (int) $cheque->id;
         $isOutgoing = $cheque->direction === 'outgoing';
         $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
         $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
