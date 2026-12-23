@@ -7,9 +7,9 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Git state
 
 - Dedicated branch: `feature/lenya-identity-access-governance-v5`.
-- Latest source-code commit: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current branch HEAD before this Checkpoint refresh: `8f9dba48a96afa908a326f661aaa4b4fd557f90c`.
-- Latest observed `development`: `409860b87376518ebb271620b8bd512e3f84556d`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: **125 ahead / 58 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. The branches are diverged. No rebase, merge or cherry-pick is authorized.
+- Latest source-code commit: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current branch HEAD before this Checkpoint refresh: `4ec113798dfc9a786ce5e064e9ef355f0345a38a` (docs-only after the source commit).
+- Latest observed `development`: `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: **126 ahead / 61 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. The branches are diverged. No rebase, merge or cherry-pick is authorized.
 - No write to `development` or `main` was made. No PR integration was performed. All changes remain on the dedicated feature branch.
 
 ## Implemented
@@ -123,46 +123,38 @@ The account-deletion event migration uses explicit foreign-key name `acct_del_re
 
 ## Actual CI status
 
-### Last completed dual-engine CI
+### Exact source validation — `d75d6247bafba6bdd5288c9179fdceafd79f1526`
 
-- Source head `372a8567b7aff7774d8ad28f3cc83e4d0b0c8b8b`: full SQLite PHPUnit, SQLite purchase-receipt checks, SQLite workflow regressions, SQLite migration rollback/reapply, Static Quality and OpenAPI lint all succeeded.
-- The same `372a856` MySQL 8.4 run succeeded at migration, complete Laravel PHPUnit suite and migration rollback/reapply.
-- Dependency security audit succeeded on both `372a856` and `d75d624`.
-
-### Latest exact-code CI
-
-- Current source head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`.
 - `security-audit` run `51404411174`: **success**.
-- `operations-mysql` run `51404411144`: **success**. MySQL 8.4 migrations, the complete Laravel PHPUnit suite, and rollback/reapply of the latest migrations all completed successfully.
-- `tests` run `51404411300`: **in progress** at last poll; `quality` job had entered the full SQLite PHPUnit suite. Route inventory export and upload had succeeded; SQLite purchase-receipt, workflow, migration rollback, static quality, OpenAPI, Frontend contracts and Frontend build steps had not yet reached final results.
-- The previous source run `51403401174` on `21cfd99` passed full SQLite PHPUnit, purchase-receipt checks, SQLite workflow regressions, SQLite migration rollback/reapply, Static Quality and OpenAPI lint. Its Frontend contract step reported 38 failures: the two Settings failures were fixed in later commits; one Auth password-label failure was fixed by making the test locale-aware; the other 35 were in parallel workstreams (dashboard, finance, Persian calendar, operations, announcements, design system and UX/navigation). The `d75d624` run is the authoritative validation after all three mission-owned test fixes.
-- Oxfmt workflow run `51403052970` succeeded and formatted the two Settings contract files. The temporary formatter workflow was removed; no temporary CI workflow remains.
-- The Frontend build was skipped in the previous source run because Frontend contracts failed. Do not mark the Frontend build complete until the `d75d624` run reaches that stage.
-- No local PHP/PHPUnit/MySQL/Frontend build was run in this remote-only session.
+- `operations-mysql` run `51404411144`: **success**. MySQL 8.4 migrations, the complete Laravel PHPUnit suite, and rollback/reapply of the latest migrations all completed.
+- `tests` run `51404411300`: **completed with Frontend contract failure**. The following steps succeeded: route inventory export/upload, AI load-test tooling validation, full SQLite PHPUnit, SQLite purchase-receipt integrity tests, SQLite workflow regressions, SQLite migration rollback/reapply, frontend dependency install, Wayfinder generation, Static Quality and public OpenAPI lint.
+- Frontend contract step: **587/624 passed, 37 failed**. None of the three mission-owned Auth/Settings contracts failed: `password visibility controls use locale-aware accessible names`, `security settings use the selected locale and preserve LTR credential fields`, and `appearance controls retain accessible selection and locale wiring` all passed. Session revocation and account deletion permission/password-guard contracts passed too.
+- The remaining 37 failures are outside this mission: Announcements 2; Assistant4 3; CoreWorkspace 1; Dashboard 5; DesignSystem 6; Financial 2; PersianCalendar 6; PersonalFinance 3; SPA 1; SharedOperations 5; WorkstreamThree 3. No identity-access failure was present in the exact run.
+- Two DesignSystem navigation failures are test/fixture issues rather than demonstrated authorization bypasses: one throws `ReferenceError: read is not defined`, and another expects 104 shortcut keys while the current dictionary contains 105. The permission-aware shortcuts test fails before any permission assertion because the test helper is undefined.
+- `Build frontend` was **skipped** by the workflow because the global Frontend contract step failed. The complete application build therefore remains unverified on this exact source SHA.
+- Oxfmt workflow run `51403052970` succeeded on the two Settings contract files. The temporary formatter workflow was removed and is not present on the feature branch.
+- No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session.
 
 ## Remaining work / limitations
 
-1. Complete exact-SHA tests run `51404411300`; confirm SQLite, Frontend contracts and Frontend build on `d75d624`.
-2. The MySQL 8.4 suite and migration rollback/reapply are green on `d75d624`; do not rerun them absent a code change affecting PHP/database/migrations.
-3. If the corrected Settings and locale-aware password assertions pass, leave the remaining parallel-workstream contract failures to their owners rather than expanding this branch into unrelated dashboard/finance/UX fixes.
-4. Dynamic Workspace Permission definitions, scoped role assignment, audit and guarded deletion are implemented. They are metadata and assignable role grants; every concrete business service must explicitly enforce its dynamic key before that key protects a real operation.
-5. The permission resolver reads grants directly from the database, so there is no permission cache to invalidate.
-6. No account anonymization or automatic deletion of linked accounts is implemented. Legal/product retention decisions and shared-data ownership rules must be approved before any irreversible erasure workflow is added.
-7. No permanent Workspace deletion is added; the existing archive/restore flow retains data.
-8. Runtime route inventory remains valid while route files stay unchanged; regenerate it after any route-definition edit.
+1. Frontend contract suite still has 37 failures in parallel non-identity workstreams; those owners should correct their own tests/implementation. Do not copy unrelated dashboard/finance/calendar/operations/announcements/design-system UX changes into this identity branch.
+2. Frontend build was skipped because of the unrelated Frontend contract failures; repeat the full pipeline after those shared test failures are resolved.
+3. Dynamic Workspace Permission definitions, scoped role assignment, audit and guarded deletion are implemented. They are metadata and assignable role grants; every concrete business service must explicitly enforce its dynamic key before that key protects a real operation.
+4. The permission resolver reads grants directly from the database, so there is no permission cache to invalidate.
+5. No account anonymization or automatic deletion of linked accounts is implemented. Legal/product retention decisions and shared-data ownership rules must be approved before any irreversible erasure workflow is added.
+6. No permanent Workspace deletion is added; the existing archive/restore flow retains data.
+7. Runtime route inventory remains valid while route files stay unchanged; regenerate it after any route-definition edit.
 
 ## Exact next step
 
-Poll tests run `51404411300` through completion for source `d75d624`, record Frontend contract and build results, then refresh this Checkpoint. MySQL and security audit are green. The branch is diverged from current development; do not rebase or merge. Never integrate without separate explicit Moein approval.
+The identity-owned Auth/Settings contracts and both database engines are green. Record the 37 external Frontend contract failures as cross-workstream blockers, then wait for their owning workstreams to resolve them before requesting a globally green frontend build. Keep this branch isolated; never merge without explicit Moein approval.
 
 ## Latest continuation checkpoint — 2026-12-23 (Assistant 3)
 
-- Source-code head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; the Checkpoint docs-only refresh follows this source state.
-- Current `development`: `409860b87376518ebb271620b8bd512e3f84556d`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; comparison: 125 ahead / 58 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
-- Oxfmt succeeded on the two Settings contract tests (run `51403052970`); temporary formatter workflow was removed after use.
-- Settings session-date assertion matches the JSX `date: formatLocaleDateTime(..., locale,)` argument shape; appearance contract checks the idempotence guard, update action and onboarding completion.
-- Auth password-visibility contract checks locale-aware `security.password.show` / `security.password.hide` keys and `aria-label`/`aria-pressed` behavior; no hard-coded Persian labels.
-- Security audit run `51404411174` on `d75d624`: **success**.
-- MySQL run `51404411144` on `d75d624`: **success**, including migrations, complete Laravel suite and rollback/reapply.
-- Tests run `51404411300` on `d75d624`: **in progress**, full SQLite PHPUnit suite active at last poll; no failing step recorded yet.
+- Source-code head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current feature HEAD before this documentation commit: `4ec113798dfc9a786ce5e064e9ef355f0345a38a`.
+- Current `development`: `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; comparison: 126 ahead / 61 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- MySQL 8.4 run `51404411144`: **success** (migrations + complete Laravel suite + rollback/reapply). Security audit `51404411174`: **success**.
+- Tests run `51404411300`: complete SQLite PHPUnit, purchase-receipt, workflow and SQLite migration rollback checks; Static Quality; OpenAPI lint; frontend dependency install and Wayfinder succeeded. Frontend contracts: **587/624 pass, 37 fail**, all identified in parallel non-identity workstreams. The three Auth/Settings tests owned by this mission passed.
+- Frontend build was skipped because global Frontend contracts are red; no build success is claimed.
+- Oxfmt succeeded on Settings test files; temporary formatter workflow was removed.
 - No writes to `main`/`development`, no merge/rebase.

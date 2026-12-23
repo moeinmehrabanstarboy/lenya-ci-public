@@ -169,10 +169,13 @@ Latest artifact: `17688540535`. No application route definition file changed aft
 
 ## Verification status
 
-- Static source review completed for the existing identity controllers, services, policies/middleware, role resolver/catalog, EntitlementService and workspace lifecycle services.
-- Added regression coverage for role update/copy, ownership transfer eligibility, account deletion review transitions and Eloquent append-only event behavior.
-- Exact-branch CI is still being corrected/verified. No full SQLite or MySQL suite is claimed as passing yet.
-- Dynamic \`php artisan route:list\` enumeration and a complete route-to-policy/controller coverage report remain in the final verification stage.
+- Identity/Workspace controllers, services, policies/middleware, role resolver/catalog, dynamic Permission registry, EntitlementService and workspace lifecycle services were reviewed.
+- Exact source `d75d624`: MySQL 8.4 migrations + complete Laravel suite + rollback/reapply **passed**; SQLite full PHPUnit, purchase receipt, workflow regression and migration rollback/reapply **passed**; Static Quality and OpenAPI lint **passed**; security dependency audit **passed**.
+- Frontend contract suite completed **587/624 passed, 37 failed**. None of the three mission-owned Auth/Settings contracts failed. Remaining failures are in parallel Announcements, Assistant4, CoreWorkspace, Dashboard, DesignSystem, Financial, PersianCalendar, PersonalFinance, SPA, SharedOperations and WorkstreamThree suites.
+- Frontend build was skipped because global Frontend contract tests failed; full frontend build is not yet verified.
+- Runtime route inventory artifact `17688540535` at route-definition snapshot `71adb14080b0c23f8b48ffb8dc4fb1e461476f27` is current because no later route definition files changed: 748 runtime routes, zero unresolved Controller/method references, 416 browser Workspace routes and 27 token API Workspace routes (443 total).
+- Dynamic Workspace Permission definitions are scoped and assignable to roles, but each consumer service must still explicitly enforce its key. This matrix does not claim that arbitrary custom keys automatically protect every business action.
+- No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session.
 
 ## Latest continuation inventory — 2026-12-23
 
@@ -201,3 +204,11 @@ This section supersedes earlier route inventory counts in this document.
 - Maximum 40 definitions per Workspace; service locks the Workspace and rechecks enabled account, active Tenant membership and active Workspace owner/admin status in the transaction.
 - Custom definitions may be assigned through scoped custom-role create/update/copy flows and are included in audit events. Deletion is blocked while referenced; malformed stored role grants fail closed.
 - Creating a key and assigning it to a role does not automatically protect an arbitrary business action. Every consuming controller/service must explicitly check the custom key; existing service permissions and entitlements remain authoritative until then.
+
+## Exact validation status — source `d75d624`
+
+- SQLite full suite, purchase receipt integrity, workflow regressions and SQLite migration rollback/reapply: **success**.
+- MySQL 8.4 migrations, complete Laravel PHPUnit suite and MySQL rollback/reapply: **success**.
+- Static Quality, OpenAPI lint and dependency security audit: **success**.
+- Frontend contracts: **587/624 pass, 37 failures**. The mission-owned Auth/Settings contracts pass; all remaining failures are in parallel workstreams.
+- Frontend build: skipped because the Frontend contract suite is not globally green.
