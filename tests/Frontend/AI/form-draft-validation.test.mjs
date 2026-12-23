@@ -201,7 +201,6 @@ void test('command-center shortcut preferences use supported Inertia reload opti
     assert.ok(!handler.includes('preserveState'));
 });
 
-
 void test('AI form changes are debounced and autosaved to the server without browser storage', () => {
     assert.ok(form.includes('window.setTimeout'));
     assert.ok(form.includes('window.clearTimeout'));
@@ -224,7 +223,10 @@ void test('AI form changes are debounced and autosaved to the server without bro
     assert.match(backendModel, /'draft_data' => 'encrypted:array'/);
     assert.match(backendService, /where\('user_id', \$actor->getKey\(\)\)/);
     assert.match(backendService, /where\('tenant_id', \$tenant->getKey\(\)\)/);
-    assert.match(backendService, /where\('workspace_id', \$workspace->getKey\(\)\)/);
+    assert.match(
+        backendService,
+        /where\('workspace_id', \$workspace->getKey\(\)\)/,
+    );
 
     const keys = [
         'ai.autoSavingDraft',

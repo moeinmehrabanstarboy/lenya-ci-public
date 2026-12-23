@@ -116,9 +116,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         useState<Record<string, FormValue>>(initialValues);
     const [persistedValues, setPersistedValues] =
         useState<Record<string, FormValue>>(initialValues);
-    const [busy, setBusy] = useState<
-        'save' | 'autosave' | 'preview' | null
-    >(null);
+    const [busy, setBusy] = useState<'save' | 'autosave' | 'preview' | null>(
+        null,
+    );
     const [autoSaveBlockedSignature, setAutoSaveBlockedSignature] = useState<
         string | null
     >(null);
@@ -163,12 +163,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         [draft.fields, values],
     );
 
-
     const saveDraft = useCallback(
-        async (
-            showPreview: boolean,
-            automatic = false,
-        ): Promise<void> => {
+        async (showPreview: boolean, automatic = false): Promise<void> => {
             if (busy) {
                 return;
             }
@@ -201,9 +197,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             const submittedSignature = valuesSignature;
             let draftWasPersisted = false;
 
-            setBusy(
-                showPreview ? 'preview' : automatic ? 'autosave' : 'save',
-            );
+            setBusy(showPreview ? 'preview' : automatic ? 'autosave' : 'save');
             setNotice(null);
             setError(null);
             if (!automatic) {
@@ -212,9 +206,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             }
 
             try {
-                const submittedEntries: Array<
-                    [string, FormValue | null]
-                > = [];
+                const submittedEntries: Array<[string, FormValue | null]> = [];
 
                 for (const [key, value] of Object.entries(submittedValues)) {
                     if (value !== '') {
@@ -281,7 +273,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     if (firstInvalidField && !automatic) {
                         document
                             .getElementById(
-                                'ai-field-' + draft.id + '-' + firstInvalidField,
+                                'ai-field-' +
+                                    draft.id +
+                                    '-' +
+                                    firstInvalidField,
                             )
                             ?.focus();
                     }

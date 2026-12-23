@@ -129,7 +129,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.autoSavingDraft': 'در حال ذخیره خودکار پیش‌نویس…',
         'ai.autoSavedDraft': 'تغییرات پیش‌نویس به‌صورت خودکار ذخیره شد.',
         'ai.unsavedDraftChanges': 'تغییرات ذخیره‌نشده',
-        'ai.autoSaveFailed': 'ذخیره خودکار انجام نشد. برای تلاش دوباره «ذخیره پیش‌نویس» را بزن.',
+        'ai.autoSaveFailed':
+            'ذخیره خودکار انجام نشد. برای تلاش دوباره «ذخیره پیش‌نویس» را بزن.',
         'ai.preparingPreview': 'در حال آماده‌سازی پیش‌نمایش…',
         'ai.previewReceived':
             'پیش‌نمایش تازه از سرور دریافت شد؛ آن را بررسی کنید.',
@@ -6891,9 +6892,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.preview': 'Vérifier et prévisualiser',
         'ai.savingDraft': 'Enregistrement du brouillon…',
         'ai.autoSavingDraft': 'Enregistrement automatique du brouillon…',
-        'ai.autoSavedDraft': 'Modifications du brouillon enregistrées automatiquement.',
+        'ai.autoSavedDraft':
+            'Modifications du brouillon enregistrées automatiquement.',
         'ai.unsavedDraftChanges': 'Modifications non enregistrées',
-        'ai.autoSaveFailed': 'L’enregistrement automatique a échoué. Utilisez Enregistrer le brouillon pour réessayer.',
+        'ai.autoSaveFailed':
+            'L’enregistrement automatique a échoué. Utilisez Enregistrer le brouillon pour réessayer.',
         'ai.preparingPreview': 'Préparation de l’aperçu…',
         'ai.previewReceived':
             'Le serveur a renvoyé un nouvel aperçu. Veuillez le vérifier.',
@@ -9363,7 +9366,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.autoSavingDraft': 'Черновик автоматически сохраняется…',
         'ai.autoSavedDraft': 'Изменения черновика сохранены автоматически.',
         'ai.unsavedDraftChanges': 'Есть несохранённые изменения',
-        'ai.autoSaveFailed': 'Не удалось автоматически сохранить. Нажмите «Сохранить черновик», чтобы повторить попытку.',
+        'ai.autoSaveFailed':
+            'Не удалось автоматически сохранить. Нажмите «Сохранить черновик», чтобы повторить попытку.',
         'ai.preparingPreview': 'Подготовка предварительного просмотра…',
         'ai.previewReceived':
             'Сервер вернул обновлённый предварительный просмотр. Проверьте его.',
