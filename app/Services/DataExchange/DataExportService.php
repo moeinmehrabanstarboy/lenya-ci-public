@@ -708,7 +708,7 @@ final class DataExportService
                 return;
             }
 
-            if ($exception instanceof AuthorizationException) {
+            if ($exception instanceof AuthorizationException || $exception instanceof ValidationException) {
                 $this->markFailed($exportId, $processingToken);
 
                 return;
