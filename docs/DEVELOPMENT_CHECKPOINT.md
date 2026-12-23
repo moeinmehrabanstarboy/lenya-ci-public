@@ -6799,7 +6799,8 @@ Six tests were added for:
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`.
 - Active branch: `development`.
 - Base HEAD before this slice: `04fdea6535af415259ae90285947a9f98d39acf8`.
-- Implementation commit containing this checkpoint: `e7591f193ded53cf33382875bde553c5c33c0492`; this follow-up validation-only commit: recorded after ref update.
+- Feature implementation commit: `e7591f193ded53cf33382875bde553c5c33c0492`.
+- Assertion correction: `436b315b6fdc17c85d36e531c0fb11465435da47`; Oxfmt formatting commit: `ebcdad574c965640d7b81c750b7187c1a580c5ff`.
 - `main` was re-read at `0339f608ea3055254128e7008210a1311838a14d`; no files, refs, commits, or pull requests on `main` were changed.
 - Feature adoption improvements:
   - Customer 360 now displays both first and last observed use timestamps for each catalog feature; the backend already supplied these fields, so no database or telemetry schema change was needed.
@@ -6811,6 +6812,7 @@ Six tests were added for:
   - `docs/DEVELOPMENT_CHECKPOINT.md`
 - Tests:
   - Added a frontend contract verifying both dates and accessible table structure.
+  - Registered `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs` in `npm run test:frontend:contracts` so CI executes the added assertions.
   - No local PHP, Node, browser, or build execution is available through this GitHub-only operation.
   - Exact-head GitHub Actions results must be checked before declaring this slice validated.
 - Remaining:
