@@ -284,7 +284,7 @@ final class CommerceChannelOperationService
                     $payloadJson = Crypt::decryptString((string) $claim->payload_ciphertext);
                     $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
                     if (! is_array($payload)) {
-                        throw new \\UnexpectedValueException('Stored commerce operation payload is invalid.');
+                        throw new \UnexpectedValueException('Stored commerce operation payload is invalid.');
                     }
 
                     $operation = new CommerceChannelOperation(
@@ -297,12 +297,12 @@ final class CommerceChannelOperationService
                     );
                     $result = $adapter->execute($operation);
                 }
-            } catch (AuthorizationException | \\Illuminate\\Database\\Eloquent\\ModelNotFoundException | \\Symfony\\Component\\HttpKernel\\Exception\\HttpException) {
+            } catch (AuthorizationException | \Illuminate\Database\Eloquent\ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpException) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'operation_scope_unavailable',
                 );
-            } catch (\\App\\Exceptions\\Integrations\\CommerceChannelNotConfigured) {
+            } catch (\App\Exceptions\Integrations\CommerceChannelNotConfigured) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'provider_not_configured',
