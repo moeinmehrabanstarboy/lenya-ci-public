@@ -136,7 +136,6 @@ void test('the contextual help control is mounted in both app shell variants', (
     assert.equal((shell.match(/<ContextualHelp \/>/g) ?? []).length, 2);
 });
 
-
 void test('contextual help accessible name begins with its visible button label in every locale', () => {
     const expectedLabels = [
         [
@@ -167,10 +166,11 @@ void test('contextual help accessible name begins with its visible button label 
             localeMessages.includes(accessibleName),
             accessibleName + ' must include the visible button label',
         );
-        assert.ok(accessibleName.includes(visibleLabel.slice(
-            visibleLabel.indexOf(': ') + 2,
-            -1,
-        )));
+        assert.ok(
+            accessibleName.includes(
+                visibleLabel.slice(visibleLabel.indexOf(': ') + 2, -1),
+            ),
+        );
     }
 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);

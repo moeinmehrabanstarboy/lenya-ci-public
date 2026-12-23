@@ -7596,7 +7596,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Consultez les guides et découvrez les fonctions principales de Lenya.',
         'onboarding.step.learning.action': 'Ouvrir le centre d’apprentissage',
         'contextualHelp.button': 'Aide',
-        'contextualHelp.openAria': 'Aide — Ouvrir l’aide contextuelle de cette page',
+        'contextualHelp.openAria':
+            'Aide — Ouvrir l’aide contextuelle de cette page',
         'contextualHelp.tipsHeading': 'Conseils utiles',
         'contextualHelp.tourHeading': 'Visite guidée rapide',
         'contextualHelp.progressAria': 'Progression du guide de la page',
@@ -9953,7 +9954,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Изучите руководства и основные функции Lenya.',
         'onboarding.step.learning.action': 'Перейти к обучению',
         'contextualHelp.button': 'Справка',
-        'contextualHelp.openAria': 'Справка — Открыть контекстную справку этой страницы',
+        'contextualHelp.openAria':
+            'Справка — Открыть контекстную справку этой страницы',
         'contextualHelp.tipsHeading': 'Полезные советы',
         'contextualHelp.tourHeading': 'Краткий обзор',
         'contextualHelp.progressAria': 'Прогресс руководства страницы',
