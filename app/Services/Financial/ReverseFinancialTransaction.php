@@ -94,6 +94,7 @@ class ReverseFinancialTransaction
                         'financial_payable_payments',
                         'financial_receivable_payments',
                         'financial_cheque_settlement_allocations',
+                        'financial_bank_cheque_reconciliation_items',
                     ], true)) {
                     continue;
                 }
