@@ -89,6 +89,9 @@ type Props = {
         data_exchange_command: string;
         data_exchange_scheduler_declared: boolean;
         data_exchange_declared_cadence: string;
+        commerce_command: string;
+        commerce_scheduler_declared: boolean;
+        commerce_declared_cadence: string;
         runtime_verified: boolean;
         note: string;
     };
@@ -529,7 +532,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                         <RefreshCw className="size-5" />
                         بازیابی خودکار تحویل‌ها
                     </div>
-                    <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
                         <Metric
                             label="فرمان بازیابی"
                             value={recovery.command}
@@ -546,6 +549,13 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             note={recovery.data_exchange_scheduler_declared
                                 ? 'بازه طبق Scheduler: ' + (recovery.data_exchange_declared_cadence === 'everyFifteenMinutes' ? 'هر ۱۵ دقیقه' : recovery.data_exchange_declared_cadence) + '؛ اجرای زنده تأیید نشده است.'
                                 : 'زمان‌بندی بازیابی خروجی‌ها ثبت نشده است.'}
+                        />
+                        <Metric
+                            label="فرمان بازیابی کانال فروش"
+                            value={recovery.commerce_command}
+                            note={recovery.commerce_scheduler_declared
+                                ? 'بازیابی صف هر ۵ دقیقه زمان‌بندی شده است.'
+                                : 'زمان‌بندی بازیابی کانال فروش ثبت نشده است.'}
                         />
                         <Metric
                             label="وضعیت اجرای زنده"
