@@ -24,11 +24,11 @@ class AccountDeletionRequestEvent extends Model
     protected static function booted(): void
     {
         static::updating(static function (): never {
-            throw new \\LogicException('Account deletion request events are append-only.');
+            throw new \LogicException('Account deletion request events are append-only.');
         });
 
         static::deleting(static function (): never {
-            throw new \\LogicException('Account deletion request events are append-only.');
+            throw new \LogicException('Account deletion request events are append-only.');
         });
     }
 
