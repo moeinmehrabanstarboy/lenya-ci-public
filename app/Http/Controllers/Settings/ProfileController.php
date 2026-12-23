@@ -47,7 +47,6 @@ class ProfileController extends Controller
                 'id' => (int) $deletionRequest->getKey(),
                 'status' => (string) $deletionRequest->status,
                 'requestedAt' => $deletionRequest->requested_at?->toIso8601String(),
-                'reviewNote' => $deletionRequest->review_note,
             ] : null,
         ]);
     }
