@@ -14,6 +14,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ final class FinancialBalanceItemsDataExchangeTest extends TestCase
         $this->assertNotNull($balance);
         $this->assertSame('asset', $balance->kind);
         $this->assertSame('ERP-OPENING-ASSET-001', $balance->reference);
-        $this->assertSame('1250.0000', $balance->amount);
+        $this->assertSame('1250.0000', Decimal::add('0.0000', (string) $balance->amount));
         $this->assertSame((int) $branch->getKey(), (int) $balance->branch_id);
 
         $journal = DB::table('ledger_entries')->where('id', $balance->journal_entry_id)->first();
