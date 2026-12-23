@@ -7308,3 +7308,12 @@ Six tests were added for:
 - Exact-HEAD formatter, static quality, frontend contracts/build, SQLite/MySQL, security and browser validation must be checked after this commit; no unrun result is claimed as passing.
 - Next: verify current CI, then continue remaining WCAG 2.2 AA page acceptance and safe bulk-action surfaces.
 - No PR, merge, rebase or change to `main` was performed.
+
+
+## Workspace sidebar contract alignment — 2026-12-23
+
+- Base HEAD: `d471b10d13b6b317835d98572b78896e3ccdfa06` on `development`.
+- Aligned `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` with the route-based navigation usage observer: the test now expects `recordNavigationShortcutUse(currentShortcut.href)` from the post-navigation effect and asserts that the Command Center click handler does not write usage before navigation.
+- This resolves a stale assertion introduced by the parallel Recent Items sidebar test after the usage-recording behavior moved from click time to successful Inertia route changes.
+- No application code changed in this correction. Exact-head tests and static quality remain required.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was created.
