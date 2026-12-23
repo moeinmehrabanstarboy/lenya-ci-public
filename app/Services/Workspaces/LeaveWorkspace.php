@@ -34,7 +34,7 @@ class LeaveWorkspace
             }
 
             $lockedUser = User::query()
-                ->whereKey($lockedUser->getKey())
+                ->whereKey($user->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -101,7 +101,7 @@ class LeaveWorkspace
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
-                $user,
+                $lockedUser,
                 'workspace.member.removed',
                 (int) $lockedUser->getKey(),
                 [
