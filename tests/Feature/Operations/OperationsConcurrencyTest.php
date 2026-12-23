@@ -728,7 +728,7 @@ class OperationsConcurrencyTest extends TestCase
         $transactionExists = DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('idempotency_key', hash('sha256', $transactionPayload['idempotency_key']))
+            ->where('idempotency_key', $transactionPayload['idempotency_key'])
             ->exists();
 
         if ($transactionExists) {
