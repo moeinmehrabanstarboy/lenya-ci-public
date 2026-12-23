@@ -169,3 +169,38 @@ await test('legacy FX snapshot controls are read-only without workspace-wide fin
     assert.ok(service.includes('assertCanManageWorkspaceWide('));
     assert.ok(listing.includes("'canManage' => $this->authorization->canManage"));
 });
+
+
+await test('payable and receivable payments expose audited reversals without bypassing cheque settlement', () => {
+    const service = read('app/Services/Financial/FinancialDocumentService.php');
+    const controller = read('app/Http/Controllers/Workspaces/AdvancedFinancialController.php');
+    const routes = read('routes/advanced-finance.php');
+    const payables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
+    const receivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
+    const chequeService = read('app/Services/Financial/ChequeManagementService.php');
+
+    assert.ok(service.includes('public function reversePayablePayment('));
+    assert.ok(service.includes('public function reverseReceivablePayment('));
+    assert.ok(service.includes('private function reverseDocumentPayment('));
+    assert.ok(service.includes('allowFinancialDocumentPayment: true'));
+    assert.ok(service.includes('reversal_idempotency_key'));
+    assert.ok(service.includes('financial_cheque_settlement_allocations'));
+    assert.ok(service.includes('financial.payable.payment_reversed'));
+    assert.ok(service.includes('financial.receivable.payment_reversed'));
+
+    assert.ok(controller.includes("public function reversePayablePayment("));
+    assert.ok(controller.includes("public function reverseReceivablePayment("));
+    assert.ok(routes.includes("/financial-payables/{payable}/payments/{payment}/reverse"));
+    assert.ok(routes.includes("/financial-receivables/{receivable}/payments/{payment}/reverse"));
+
+    assert.ok(payables.includes("function reversePayment(item: Payable, payment: Payment)"));
+    assert.ok(payables.includes("props.canManage && item.sourceType !== 'payroll'"));
+    assert.ok(payables.includes("payment.reversedAt === null"));
+    assert.ok(payables.includes("reversalReasons[payment.id]"));
+    assert.ok(receivables.includes("function reversePayment(item: Receivable, payment: Payment)"));
+    assert.ok(receivables.includes("props.canManage && payment.reversedAt === null"));
+    assert.ok(receivables.includes("payment.reversalJournalEntryId"));
+
+    assert.ok(chequeService.includes("'payment_id' => $paymentId"));
+    assert.ok(chequeService.includes('paymentReversalAttributes('));
+});

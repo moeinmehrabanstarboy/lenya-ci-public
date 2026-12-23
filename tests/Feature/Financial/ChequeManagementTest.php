@@ -1019,6 +1019,152 @@ class ChequeManagementTest extends TestCase
         ]);
     }
 
+    public function test_direct_receivable_payment_reversal_restores_balance_and_replays_idempotently(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('برگشت مستقیم دریافت');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
+
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری برگشت مستقیم',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'direct-reversal-product-0001',
+            'sku' => 'DIRECT-REV-001',
+            'name' => 'خدمت برگشت مستقیم',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'DIRECT-REV-WH',
+            'name' => 'انبار برگشت مستقیم',
+            'branch_id' => $branch->id,
+        ]);
+        $orderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'direct-reversal-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $orderId, $owner, []);
+
+        $receivableId = (int) DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('sale_order_id', $orderId)
+            ->value('id');
+        $accountId = (int) DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->value('id');
+
+        $paymentId = app(FinancialDocumentService::class)->receiveReceivable(
+            (int) $workspace->getKey(),
+            $receivableId,
+            $owner,
+            [
+                'amount' => '3.0000',
+                'financial_account_id' => $accountId,
+                'exchange_rate' => '1',
+                'received_at' => now()->toDateTimeString(),
+                'note' => 'دریافت مستقیم برای آزمون برگشت',
+                'idempotency_key' => 'direct-receivable-payment-0001',
+            ],
+        );
+
+        $this->assertSame(
+            '3.0000',
+            (string) DB::table('financial_receivables')->where('id', $receivableId)->value('received_amount'),
+        );
+        $this->assertSame(
+            'partially_paid',
+            DB::table('financial_receivables')->where('id', $receivableId)->value('status'),
+        );
+
+        $reversalService = app(FinancialDocumentService::class);
+        $reversalId = $reversalService->reverseReceivablePayment(
+            (int) $workspace->getKey(),
+            $receivableId,
+            $paymentId,
+            $owner,
+            'اصلاح دریافت اشتباه مشتری',
+            'direct-receivable-reversal-0001',
+        );
+
+        $this->assertGreaterThan(0, $reversalId);
+        $this->assertSame(
+            '0.0000',
+            (string) DB::table('financial_receivables')->where('id', $receivableId)->value('received_amount'),
+        );
+        $this->assertSame(
+            'open',
+            DB::table('financial_receivables')->where('id', $receivableId)->value('status'),
+        );
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $paymentId,
+            'reversed_by' => $owner->getKey(),
+            'reversal_reason' => 'اصلاح دریافت اشتباه مشتری',
+            'reversal_idempotency_key' => 'direct-receivable-reversal-0001',
+            'reversal_journal_entry_id' => $reversalId,
+        ]);
+        $this->assertMatchesRegularExpression(
+            '/^[a-f0-9]{64}$/',
+            (string) DB::table('financial_receivable_payments')->where('id', $paymentId)->value('reversal_payload_hash'),
+        );
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'event_key' => 'financial.receivable.payment_reversed',
+            'subject_type' => 'financial_receivable_payments',
+            'subject_id' => $paymentId,
+        ]);
+
+        $replayedId = $reversalService->reverseReceivablePayment(
+            (int) $workspace->getKey(),
+            $receivableId,
+            $paymentId,
+            $owner,
+            'اصلاح دریافت اشتباه مشتری',
+            'direct-receivable-reversal-0001',
+        );
+        $this->assertSame($reversalId, $replayedId);
+        $this->assertSame(
+            1,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('reversal_of_id', DB::table('financial_receivable_payments')
+                    ->where('id', $paymentId)
+                    ->value('journal_entry_id'))
+                ->count(),
+        );
+
+        try {
+            $reversalService->reverseReceivablePayment(
+                (int) $workspace->getKey(),
+                $receivableId,
+                $paymentId,
+                $owner,
+                'دلیل متفاوت برای همان شناسه',
+                'direct-receivable-reversal-0001',
+            );
+            $this->fail('An idempotency key must not be replayed with a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+    }
+
     public function test_multi_document_cheque_settlement_reverses_each_allocation_atomically(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تسویه چندسندی چک');
@@ -1160,6 +1306,31 @@ class ChequeManagementTest extends TestCase
             'currency' => 'USD',
         ]);
         $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
+
+        $chequePaymentId = (int) DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('receivable_id', $receivableIds[0])
+            ->whereNotNull('reversed_at')
+            ->value('id') ?: (int) DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('receivable_id', $receivableIds[0])
+                ->value('id');
+
+        try {
+            app(FinancialDocumentService::class)->reverseReceivablePayment(
+                (int) $workspace->getKey(),
+                $receivableIds[0],
+                $chequePaymentId,
+                $owner,
+                'تلاش برای دور زدن برگشت چک',
+                'cheque-direct-reversal-block-0001',
+            );
+            $this->fail('Cheque-linked payments must be reversed through the cheque settlement workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
 
         $reversalId = app(ChequeManagementService::class)->reverseSettlement(
             $workspace->getKey(),
