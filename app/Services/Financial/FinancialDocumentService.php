@@ -5885,6 +5885,12 @@ class FinancialDocumentService
                     ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
+            ->leftJoinSub($purchaseReturnRefundAccountMovements, 'purchase_return_refund_account_movements', function ($join): void {
+                $join->on('purchase_return_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('purchase_return_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
             ->where('lines.tenant_id', $tenantId)
             ->where('lines.workspace_id', $workspaceId)
             ->where('lines.financial_account_id', $accountId)
@@ -7986,7 +7992,19 @@ class FinancialDocumentService
             ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, immediate_credit_note_refund_account_movements.account_amount, lines.amount)';
+        $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('amount AS account_amount');
+
+        $purchaseReturnRefundAccountMovements = DB::query()
+            ->fromSub($purchaseReturnRefundRows, 'purchase_return_refund_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, immediate_credit_note_refund_account_movements.account_amount, purchase_return_refund_account_movements.account_amount, lines.amount)';
         $bankBalanceAsOf = CarbonImmutable::now((string) $organization->timezone)
             ->utc()
             ->toDateTimeString();
