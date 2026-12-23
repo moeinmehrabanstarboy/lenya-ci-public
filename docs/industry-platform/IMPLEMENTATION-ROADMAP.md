@@ -636,3 +636,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Projects and Project Accounting each declare the complete 28-route project surface and the period report.
 - Added Registry Unit assertions for route allowlist inclusion, actual named-route existence and the expected profile middleware.
 - Registry Unit source count is now 41. No test result is implied until exact-head CI completes.
+
+
+## Core module route coverage expanded — 2026-12-22
+
+- Server-owned route contribution sets are now aligned with all currently named routes in Operations (62), Store (15), Restaurant (37), Gaming (31), Hospitality (24), Finance (83), Rental (26), Manufacturing (24), Projects/Project Accounting (28) and Industry Workflows (12).
+- Business-wide route contributions include all 33 Payroll endpoints plus Loyalty entry. Store purchase-payment endpoints are associated with Store profile middleware. Procurement evidence CSVs are report contributions under Operations; advanced finance exports are report contributions under Finance.
+- Registry Unit source count is 41. The existing all-manifest named-route invariant will validate the expanded lists. No passing result is claimed until the final exact-head run.
