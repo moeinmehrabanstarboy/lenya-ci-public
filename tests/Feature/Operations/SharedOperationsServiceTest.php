@@ -1728,6 +1728,13 @@ class SharedOperationsServiceTest extends TestCase
                 'timezone' => 'UTC',
             ]);
 
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+
         $operations = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'CUSTOMER-CREDIT-PAYOUT-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'CUSTOMER-CREDIT-PAYOUT-WH');
@@ -1760,7 +1767,7 @@ class SharedOperationsServiceTest extends TestCase
         $sourceSaleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
             'warehouse_id' => $warehouseId,
-            'currency' => 'USD',
+            'currency' => 'EUR',
             'idempotency_key' => 'customer-credit-payout-source-sale',
             'items' => [[
                 'product_id' => $productId,
@@ -1772,6 +1779,7 @@ class SharedOperationsServiceTest extends TestCase
             'payment_amount' => '2.0000',
             'financial_account_id' => $cashAccount->id,
             'category_id' => $income->id,
+            'exchange_rate' => '1.1000',
         ]);
         $sourceItemId = (int) DB::table('operations_sales_order_items')
             ->where('tenant_id', $tenant->getKey())
@@ -1800,7 +1808,7 @@ class SharedOperationsServiceTest extends TestCase
         $targetSaleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
             'warehouse_id' => $warehouseId,
-            'currency' => 'USD',
+            'currency' => 'EUR',
             'idempotency_key' => 'customer-credit-payout-target-sale',
             'items' => [[
                 'product_id' => $productId,
@@ -1857,8 +1865,8 @@ class SharedOperationsServiceTest extends TestCase
             ->where('id', $refundId)
             ->firstOrFail();
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->amount));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->source_base_amount));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->refund_base_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $refund->source_base_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $refund->refund_base_amount));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $refund->fx_difference));
         $this->assertSame($cashAccount->id, (int) $refund->financial_account_id);
         $this->assertSame('USD', strtoupper((string) $refund->account_currency));
@@ -1884,7 +1892,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('debit', $liabilityLine->side);
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $liabilityLine->amount));
         $this->assertSame('credit', $cashLine->side);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $cashLine->amount));
 
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -1893,8 +1901,8 @@ class SharedOperationsServiceTest extends TestCase
         $bankDate = now($timezone)->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',-1.0100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
-            $bankDate.',-1.0000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
+            $bankDate.',-1.1100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
+            $bankDate.',-1.1000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
         ]);
         $bankImport = $documents->importBankCsv(
             (int) $workspace->getKey(),
@@ -1942,7 +1950,7 @@ class SharedOperationsServiceTest extends TestCase
         $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankBalance);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $bankBalance['balance']));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $bankBalance['balance']));
 
         $reconciliationRunId = $documents->createBankReconciliationRun(
             (int) $workspace->getKey(),
@@ -1951,7 +1959,7 @@ class SharedOperationsServiceTest extends TestCase
                 'financial_account_id' => $cashAccount->id,
                 'period_start' => $bankDate,
                 'period_end' => $bankDate,
-                'opening_statement_balance' => '2.0000',
+                'opening_statement_balance' => '2.2000',
                 'closing_statement_balance' => '-0.0100',
                 'discrepancy_reason' => 'ردیف نامنطبق آزمایشی برای بررسی تطبیق بازپرداخت اعتبار.',
                 'idempotency_key' => 'customer-credit-refund-bank-close-0001',
@@ -1961,7 +1969,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'id' => $reconciliationRunId,
-            'ledger_balance' => '1.0000',
+            'ledger_balance' => '1.1000',
             'unmatched_count' => 1,
             'status' => 'closed_with_discrepancy',
         ]);
