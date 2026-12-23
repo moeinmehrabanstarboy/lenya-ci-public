@@ -28,6 +28,7 @@ class ReverseFinancialTransaction
         User $actor,
         ?string $reason = null,
         bool $allowFinancialDocumentPayment = false,
+        bool $allowPayrollRunCorrection = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -38,6 +39,7 @@ class ReverseFinancialTransaction
             $actor,
             $reason,
             $allowFinancialDocumentPayment,
+            $allowPayrollRunCorrection,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -92,6 +94,7 @@ class ReverseFinancialTransaction
                 'financial_bank_cheque_reconciliation_items' => ['journal_entry_id'],
                 'financial_bank_transactions' => ['matched_ledger_entry_id'],
                 'financial_balance_items' => ['journal_entry_id'],
+                'payroll_runs' => ['journal_entry_id'],
                 'payroll_run_corrections' => [
                     'original_journal_entry_id',
                     'journal_entry_id',
@@ -106,6 +109,14 @@ class ReverseFinancialTransaction
             ];
 
             foreach ($immutableEvidenceTables as $table => $entryColumns) {
+                // Payroll corrections use this same reversal service as part of
+                // their independently reviewed posting workflow. Only that
+                // internal caller may bypass the payroll-source guards.
+                if ($allowPayrollRunCorrection
+                    && in_array($table, ['payroll_runs', 'payroll_run_corrections'], true)) {
+                    continue;
+                }
+
                 $hasEvidence = DB::table($table)
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
