@@ -2605,3 +2605,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Test source inventories: Registry Unit 41 methods, Workflow Catalog Unit 19 methods, Workflow Feature 79 methods. No test execution result is claimed yet.
 - `development` and `main` were not modified; no merge/rebase/cherry-pick. PR #174 remains Draft/unmerged. Latest refs/comparison must be refreshed after the implementation commit.
 - Next: continue the remaining safe scope review and route/security matrix audit, then run the consolidated exact-head tests, MySQL 8.4, static/OpenAPI/frontend/build and dependency audits. WAMP/browser acceptance remains owner-side.
+
+
+## Checkpoint refresh — full existing-module route registry — 2026-12-22
+
+- Feature branch implementation now includes complete named-route contribution sets for the existing business modules in addition to specialist Industry modules.
+- Route counts: Operations 62, Store 15, Restaurant 37, Gaming 31, Hospitality 24, Finance 83, Rental 26, Manufacturing 24, Projects/Project Accounting 28, Industry Workflows 12; business-wide Payroll adds 33 routes plus Loyalty.
+- Store purchase-payment routes were moved out of Finance into Store because their actual route middleware is `workspace.profile:commercial,store`. Finance retains Advanced Finance endpoints.
+- The all-manifest named-route invariant in Registry Unit tests will validate these new contributions. Registry source count remains 41; exact-head tests/build/audit still pending.
