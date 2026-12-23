@@ -417,8 +417,8 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.feature_usage_summary.unregistered_features', 1)
                 ->where('data.feature_usage.2.feature_key', 'workspace.branch.create')
                 ->where('data.feature_usage.2.uses', 2)
-                ->where('data.feature_usage.9.feature_key', 'financial.transaction.record')
-                ->where('data.feature_usage.9.uses', 1)
+                ->where('data.feature_usage.13.feature_key', 'financial.transaction.record')
+                ->where('data.feature_usage.13.uses', 1)
                 ->where('data.unknown_features.0.feature_key', 'workspace.experimental.unlisted')
                 ->where('data.unknown_features.0.uses', 1));
 
