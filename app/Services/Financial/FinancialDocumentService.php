@@ -3713,6 +3713,14 @@ class FinancialDocumentService
 
             abort_unless($sourceReceivable && $targetReceivable, 404);
 
+            $creditNoteBranchId = $creditNote->branch_id === null ? null : (int) $creditNote->branch_id;
+            $sourceReceivableBranchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if ($creditNoteBranchId !== $sourceReceivableBranchId || $sourceReceivable->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'سند اعتبار با شعبه یا دفترکل فاکتور مبدأ سازگار نیست.',
+                ]);
+            }
+
             $this->assertFinancialBranchAccess(
                 $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id,
                 $branchScope,
@@ -3761,7 +3769,13 @@ class FinancialDocumentService
                 ]);
             }
 
-            $reason = mb_substr(trim((string) ($data['reason'] ?? 'تهاتر اعتبار مشتری با فاکتور')), 0, 500, 'UTF-8');
+            $reasonInput = trim((string) ($data['reason'] ?? ''));
+            $reason = mb_substr(
+                $reasonInput !== '' ? $reasonInput : 'تهاتر اعتبار مشتری با فاکتور',
+                0,
+                500,
+                'UTF-8',
+            );
             $payloadHash = hash('sha256', json_encode([
                 'credit_note_id' => $creditNoteId,
                 'receivable_id' => $receivableId,
@@ -3840,6 +3854,14 @@ class FinancialDocumentService
                 ? $availableBaseAmount
                 : Decimal::multiplyDivide($amount, $availableBaseAmount, $availableAmount);
             $receivableBaseAmount = $this->baseAmount($amount, $targetRate, $organization);
+
+            if (Decimal::compare($sourceBaseAmount, '0') <= 0
+                || Decimal::compare($receivableBaseAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ اعتبار پس از تبدیل به ارز مبنا کمتر از حداقل دقت حسابداری است.',
+                ]);
+            }
+
             $fxDifference = Decimal::subtract($receivableBaseAmount, $sourceBaseAmount);
             $this->chart->ensure($workspace, $actor);
 
