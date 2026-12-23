@@ -15,6 +15,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
@@ -771,6 +772,117 @@ class FinancialReportTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
+
+
+    public function test_financial_analytics_compares_multiple_currencies_without_implicit_conversion(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $usdAccount] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+                'timezone' => 'UTC',
+            ]);
+
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => '2026-02-01',
+            'source' => 'manual',
+            'source_reference' => 'FX-REPORT-TEST-2026-02',
+        ]);
+
+        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب ارزی گزارش',
+            'type' => 'bank',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد چندارزی',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه چندارزی',
+        );
+        $record = app(RecordFinancialTransaction::class);
+
+        $entries = [
+            ['USD', $usdAccount, 'income', '10.0000', '2026-02-01 10:00:00'],
+            ['USD', $usdAccount, 'expense', '4.0000', '2026-02-01 11:00:00'],
+            ['USD', $usdAccount, 'income', '20.0000', '2026-02-02 10:00:00'],
+            ['USD', $usdAccount, 'expense', '5.0000', '2026-02-02 11:00:00'],
+            ['EUR', $eurAccount, 'income', '100.0000', '2026-02-01 12:00:00'],
+            ['EUR', $eurAccount, 'expense', '20.0000', '2026-02-01 13:00:00'],
+            ['EUR', $eurAccount, 'income', '200.0000', '2026-02-02 12:00:00'],
+            ['EUR', $eurAccount, 'expense', '30.0000', '2026-02-02 13:00:00'],
+        ];
+
+        foreach ($entries as $index => [$currency, $account, $type, $amount, $occurredAt]) {
+            $record->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData(
+                        $type,
+                        $account,
+                        $type === 'income' ? $incomeCategory : $expenseCategory,
+                        $branch,
+                    ),
+                    'amount' => $amount,
+                    'occurred_at' => $occurredAt,
+                    'idempotency_key' => 'financial-multicurrency-report-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ],
+            );
+        }
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'from' => '2026-02-02',
+                'to' => '2026-02-02',
+            ],
+        );
+
+        $comparison = $analytics['profitLoss']['comparison'];
+        $this->assertNotNull($comparison);
+        $this->assertSame('2026-02-01', $comparison['from']);
+        $this->assertSame('2026-02-01', $comparison['to']);
+        $this->assertSame(1, $comparison['periodDays']);
+        $this->assertSame(
+            ['EUR', 'USD'],
+            array_column($comparison['byCurrency'], 'currency'),
+        );
+
+        $eur = collect($comparison['byCurrency'])->firstWhere('currency', 'EUR');
+        $usd = collect($comparison['byCurrency'])->firstWhere('currency', 'USD');
+
+        $this->assertSame('100.0000', $eur['previousIncome']);
+        $this->assertSame('200.0000', $eur['currentIncome']);
+        $this->assertSame('20.0000', $eur['previousExpense']);
+        $this->assertSame('30.0000', $eur['currentExpense']);
+        $this->assertSame('80.0000', $eur['previousNet']);
+        $this->assertSame('170.0000', $eur['currentNet']);
+        $this->assertSame('90.0000', $eur['netChange']);
+
+        $this->assertSame('10.0000', $usd['previousIncome']);
+        $this->assertSame('20.0000', $usd['currentIncome']);
+        $this->assertSame('4.0000', $usd['previousExpense']);
+        $this->assertSame('5.0000', $usd['currentExpense']);
+        $this->assertSame('6.0000', $usd['previousNet']);
+        $this->assertSame('15.0000', $usd['currentNet']);
+        $this->assertSame('9.0000', $usd['netChange']);
+    }
+
     private function createFinancialWorkspace(): array
     {
         $owner = User::factory()->create();
