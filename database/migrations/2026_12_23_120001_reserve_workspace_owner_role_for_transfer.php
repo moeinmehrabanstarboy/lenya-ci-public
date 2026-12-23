@@ -14,6 +14,7 @@ return new class extends Migration
         'workspace_user_prevent_owner_delete',
         'workspace_ownership_transfer_validate_insert',
         'workspace_ownership_transfer_validate_update',
+        'workspace_ownership_transfer_prevent_delete',
         'tenant_user_prevent_pending_owner_recipient_suspend',
     ];
 
@@ -227,57 +228,60 @@ return new class extends Migration
                 BEFORE INSERT ON workspace_ownership_transfers
                 FOR EACH ROW
                 BEGIN
-                    IF NEW.status = 'pending' AND (
-                        NEW.from_user_id IS NULL
-                        OR NEW.to_user_id IS NULL
-                        OR NEW.from_user_id = NEW.to_user_id
-                        OR NEW.expires_at <= CURRENT_TIMESTAMP
-                        OR NOT EXISTS (
+                    IF NEW.status <> 'pending'
+                       OR NEW.accepted_at IS NOT NULL
+                       OR NEW.declined_at IS NOT NULL
+                       OR NEW.cancelled_at IS NOT NULL
+                       OR NEW.expired_at IS NOT NULL
+                       OR NEW.from_user_id IS NULL
+                       OR NEW.to_user_id IS NULL
+                       OR NEW.from_user_id = NEW.to_user_id
+                       OR NEW.expires_at <= CURRENT_TIMESTAMP
+                       OR NOT EXISTS (
                             SELECT 1 FROM users
                             WHERE id = NEW.from_user_id
                               AND disabled_at IS NULL
-                        )
-                        OR NOT EXISTS (
+                       )
+                       OR NOT EXISTS (
                             SELECT 1 FROM users
                             WHERE id = NEW.to_user_id
                               AND disabled_at IS NULL
-                        )
-                        OR NOT EXISTS (
+                       )
+                       OR NOT EXISTS (
                             SELECT 1 FROM tenant_user
                             WHERE tenant_id = NEW.tenant_id
                               AND user_id = NEW.from_user_id
                               AND status = 'active'
-                        )
-                        OR NOT EXISTS (
+                       )
+                       OR NOT EXISTS (
                             SELECT 1 FROM tenant_user
                             WHERE tenant_id = NEW.tenant_id
                               AND user_id = NEW.to_user_id
                               AND status = 'active'
-                        )
-                        OR NOT EXISTS (
+                       )
+                       OR NOT EXISTS (
                             SELECT 1 FROM workspace_user
                             WHERE tenant_id = NEW.tenant_id
                               AND workspace_id = NEW.workspace_id
                               AND user_id = NEW.from_user_id
                               AND role = 'owner'
                               AND status = 'active'
-                        )
-                        OR NOT EXISTS (
+                       )
+                       OR NOT EXISTS (
                             SELECT 1 FROM workspace_user
                             WHERE tenant_id = NEW.tenant_id
                               AND workspace_id = NEW.workspace_id
                               AND user_id = NEW.to_user_id
                               AND role <> 'owner'
                               AND status = 'active'
-                        )
-                        OR (
+                       )
+                       OR (
                             SELECT COUNT(*) FROM workspace_user
                             WHERE tenant_id = NEW.tenant_id
                               AND workspace_id = NEW.workspace_id
                               AND role = 'owner'
                               AND status = 'active'
-                        ) <> 1
-                    ) THEN
+                       ) <> 1 THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Ownership transfers require one active owner and an enabled active Workspace recipient';
                     END IF;
@@ -302,6 +306,60 @@ return new class extends Migration
                             OLD.to_user_id IS NOT NULL
                             AND NEW.to_user_id IS NOT NULL
                             AND NEW.to_user_id <> OLD.to_user_id
+                        )
+                        OR (
+                            OLD.status <> 'pending'
+                            AND (
+                                NOT (NEW.accepted_at <=> OLD.accepted_at)
+                                OR NOT (NEW.declined_at <=> OLD.declined_at)
+                                OR NOT (NEW.cancelled_at <=> OLD.cancelled_at)
+                                OR NOT (NEW.expired_at <=> OLD.expired_at)
+                            )
+                        )
+                        OR (
+                            NEW.status = 'pending'
+                            AND (
+                                NEW.accepted_at IS NOT NULL
+                                OR NEW.declined_at IS NOT NULL
+                                OR NEW.cancelled_at IS NOT NULL
+                                OR NEW.expired_at IS NOT NULL
+                            )
+                        )
+                        OR (
+                            NEW.status = 'accepted'
+                            AND (
+                                NEW.accepted_at IS NULL
+                                OR NEW.declined_at IS NOT NULL
+                                OR NEW.cancelled_at IS NOT NULL
+                                OR NEW.expired_at IS NOT NULL
+                            )
+                        )
+                        OR (
+                            NEW.status = 'declined'
+                            AND (
+                                NEW.declined_at IS NULL
+                                OR NEW.accepted_at IS NOT NULL
+                                OR NEW.cancelled_at IS NOT NULL
+                                OR NEW.expired_at IS NOT NULL
+                            )
+                        )
+                        OR (
+                            NEW.status = 'cancelled'
+                            AND (
+                                NEW.cancelled_at IS NULL
+                                OR NEW.accepted_at IS NOT NULL
+                                OR NEW.declined_at IS NOT NULL
+                                OR NEW.expired_at IS NOT NULL
+                            )
+                        )
+                        OR (
+                            NEW.status = 'expired'
+                            AND (
+                                NEW.expired_at IS NULL
+                                OR NEW.accepted_at IS NOT NULL
+                                OR NEW.declined_at IS NOT NULL
+                                OR NEW.cancelled_at IS NOT NULL
+                            )
                         )
                     ) THEN
                         SIGNAL SQLSTATE '45000'
@@ -369,6 +427,16 @@ return new class extends Migration
                                 SET MESSAGE_TEXT = 'Ownership transfer state transition is invalid';
                         END IF;
                     END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER workspace_ownership_transfer_prevent_delete
+                BEFORE DELETE ON workspace_ownership_transfers
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Workspace ownership transfer history is immutable and cannot be deleted';
                 END
             SQL);
 
