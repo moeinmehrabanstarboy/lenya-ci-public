@@ -46,3 +46,15 @@ void test('bulk confirmation summaries are localized and announce pending state'
         }
     }
 });
+
+void test('bulk selection count is announced to assistive technology', () => {
+    const toolbar = read(
+        'resources/js/components/workspaces/core/BulkActionToolbar.tsx',
+    );
+
+    assert.ok(toolbar.includes('role="status"'));
+    assert.ok(toolbar.includes('aria-live="polite"'));
+    assert.ok(toolbar.includes('aria-atomic="true"'));
+    assert.ok(toolbar.includes('{selectionLabel}'));
+});
+
