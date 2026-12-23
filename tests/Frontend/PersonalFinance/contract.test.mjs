@@ -336,9 +336,9 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     assert.match(financeSelect, /option\.metadata/);
     assert.match(financeSelect, /sideOffset=\{8\}/);
     const transactionSource = read(paths[0]);
-    assert.match(transactionSource, /نوع دسته‌بندی را انتخاب کنید/);
-    assert.match(transactionSource, /مخارج، خریدها و پرداخت‌ها/);
-    assert.match(transactionSource, /حقوق، فروش و سایر دریافتی‌ها/);
+    assert.match(transactionSource, /personalFinance\\.transactions\\.category\\.typeMenu/);
+    assert.match(transactionSource, /personalFinance\\.transactions\\.category\\.expenseDescription/);
+    assert.match(transactionSource, /personalFinance\\.transactions\\.category\\.incomeDescription/);
     assert.match(transactionSource, /FinancialCategoryPicker/);
     assert.match(transactionSource, /toast\.success/);
     assert.match(transactionSource, /only: \['categories'\]/);
@@ -363,11 +363,49 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
         transactionSource,
         /form\.setData\('category_id', String\(created\.id\)\)/,
     );
-    assert.match(transactionSource, /انتخاب آیکون/);
-    assert.match(transactionSource, /انتخاب رنگ/);
+    assert.match(transactionSource, /personalFinance\\.transactions\\.category\\.iconSelect/);
+    assert.match(transactionSource, /personalFinance\\.transactions\\.category\\.colorSelect/);
     assert.match(transactionSource, /toast\.success/);
     assert.match(transactionSource, /only: \['categories'\]/);
-    assert.equal((transactionSource.match(/افزودن دسته‌بندی/g) ?? []).length, 2);
+    assert.match(transactionSource, /personalFinance\\.transactions\\.actions\\.addCategory/);
+});
+
+
+void test('Personal Finance transactions are fully localized in all supported languages', () => {
+    const transactionSource = read(
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    );
+    const localeSource = read('resources/js/lib/locale.ts');
+    const keys = [
+        ...new Set(
+            [...transactionSource.matchAll(/\\bt\\('([^']+)'/g)].map(
+                ([, key]) => key,
+            ),
+        ),
+    ];
+
+    assert.ok(keys.length >= 70, 'Transaction UI should use the central locale dictionary.');
+    for (const key of keys) {
+        const occurrences = localeSource.split(
+            "'personalFinance.transactions." + key + "':",
+        ).length - 1;
+        assert.equal(
+            occurrences,
+            5,
+            'Every transaction key must exist in fa, en, zh, fr and ru: ' + key,
+        );
+    }
+
+    assert.doesNotMatch(transactionSource, /[\\u0600-\\u06FF]/);
+    assert.match(transactionSource, /formatCurrencyAmountInLocale/);
+    assert.match(transactionSource, /formatLocaleDateTime/);
+    assert.match(transactionSource, /typeLabelKeys/);
+    assert.match(transactionSource, /return formatLocaleDateTime\\(value, locale, timezone\\)/);
+    assert.match(transactionSource, /return formatCurrencyAmountInLocale\\(amount, currency, locale\\)/);
+    assert.doesNotMatch(
+        transactionSource,
+        /formatPersianDateTime|formatCurrencyAmount\\(/,
+    );
 });
 
 void test('Personal Finance form abstractions expose visible keyboard focus', () => {

@@ -11,11 +11,10 @@ import {
     Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatCurrencyAmount } from '@/lib/finance';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { formatCurrencyAmountInLocale } from '@/lib/finance';
+import { formatLocaleDateTime, normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     FinancialCategoryPicker,
     financialCategoryColors,
@@ -71,11 +70,11 @@ type Props = {
     filters: Filters;
 };
 
-const typeLabels: Record<TransactionType, string> = {
-    income: 'درآمد',
-    expense: 'هزینه',
-    transfer: 'انتقال',
-    reversal: 'برگشت',
+const typeLabelKeys: Record<TransactionType, string> = {
+    income: 'personalFinance.overview.transactionType.income',
+    expense: 'personalFinance.overview.transactionType.expense',
+    transfer: 'personalFinance.overview.transactionType.transfer',
+    reversal: 'personalFinance.overview.transactionType.reversal',
 };
 
 function localDateTimeValue(): string {
@@ -84,12 +83,20 @@ function localDateTimeValue(): string {
     return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
-function formatAmount(amount: string, currency: string): string {
-    return formatCurrencyAmount(amount, currency);
+function formatAmount(
+    amount: string,
+    currency: string,
+    locale: ReturnType<typeof normalizeLocale>,
+): string {
+    return formatCurrencyAmountInLocale(amount, currency, locale);
 }
 
-function formatDate(value: string, timezone: string): string {
-    return formatPersianDateTime(value, timezone);
+function formatDate(
+    value: string,
+    timezone: string,
+    locale: ReturnType<typeof normalizeLocale>,
+): string {
+    return formatLocaleDateTime(value, locale, timezone);
 }
 
 export default function PersonalFinanceTransactions({
@@ -107,6 +114,10 @@ export default function PersonalFinanceTransactions({
     const [to, setTo] = useState(filters.to);
     const [reversingId, setReversingId] = useState<number | null>(null);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const t = (
+        key: string,
+        replacements?: Readonly<Record<string, string | number>>,
+    ) => translate(locale, 'personalFinance.transactions.' + key, replacements);
     const idempotencyKey = useRef('');
     const form = useForm({
         type: 'expense' as 'income' | 'expense' | 'transfer',
@@ -302,19 +313,17 @@ export default function PersonalFinanceTransactions({
 
                         if (!created) {
                             toast.error(
-                                'دسته‌بندی ذخیره شد، اما در فهرست پیدا نشد. دوباره صفحه را تازه‌سازی کنید.',
+                                t('category.toast.notFound'),
                             );
                             return;
                         }
 
                         form.setData('category_id', String(created.id));
                         toast.success(
-                            'دسته‌بندی «' +
-                                created.name +
-                                '» با موفقیت ساخته شد.',
+                            t('category.toast.created', { name: created.name }),
                             {
                                 description:
-                                    'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
+                                    t('category.toast.createdDescription'),
                             },
                         );
                         categoryForm.reset();
@@ -323,7 +332,7 @@ export default function PersonalFinanceTransactions({
                     },
                     onError: () => {
                         toast.error(
-                            'دسته ذخیره شد، اما دریافت فهرست تازه ناموفق بود. صفحه را تازه‌سازی کنید.',
+                            t('category.toast.refreshFailed'),
                         );
                     },
                 });
@@ -331,7 +340,7 @@ export default function PersonalFinanceTransactions({
             onError: (errors) => {
                 toast.error(
                     String(
-                        Object.values(errors)[0] ?? 'ذخیره دسته‌بندی انجام نشد.',
+                        Object.values(errors)[0] ?? t('category.toast.saveFailed'),
                     ),
                 );
             },
@@ -366,39 +375,35 @@ export default function PersonalFinanceTransactions({
 
     return (
         <FinanceShell
-            title="تراکنش‌ها"
-            subtitle={
-                'دفتر ثبت درآمد، هزینه و انتقال‌های فضای شخصی «' +
-                workspace.name +
-                '».'
-            }
+            title={t('title')}
+            subtitle={t('subtitle', { workspace: workspace.name })}
             active="/personal-finance/transactions"
             live
             actions={
                 <>
                     <Button onClick={openCreate}>
-                        <Plus className="size-4" /> ثبت تراکنش
+                        <Plus className="size-4" /> {t('actions.create')}
                     </Button>
                     <Button
                         variant="outline"
                         onClick={() => setShowCategoryForm((value) => !value)}
                     >
-                        افزودن دسته‌بندی
+                        {t('actions.addCategory')}
                     </Button>
                 </>
             }
         >
             {showCategoryForm && (
                 <SectionCard
-                    title="افزودن دسته‌بندی"
-                    description="نوع، نام، نماد و رنگ دسته را یک‌جا انتخاب کنید؛ پس از ذخیره، دسته فوراً به فهرست اضافه و انتخاب می‌شود."
+                    title={t('category.title')}
+                    description={t('category.description')}
                 >
                     <form
                         onSubmit={submitCategory}
                         className="grid items-start gap-4 sm:grid-cols-2"
                     >
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            نوع دسته‌بندی
+                            {t('category.type')}
                             <FinanceSelect
                                 value={categoryForm.data.type}
                                 onValueChange={(value) =>
@@ -407,15 +412,15 @@ export default function PersonalFinanceTransactions({
                                         value as 'income' | 'expense',
                                     )
                                 }
-                                ariaLabel="نوع دسته‌بندی"
-                                placeholder="انتخاب نوع دسته‌بندی"
-                                menuLabel="نوع دسته‌بندی را انتخاب کنید"
+                                ariaLabel={t('category.type')}
+                                placeholder={t('category.typePlaceholder')}
+                                menuLabel={t('category.typeMenu')}
                                 density="comfortable"
                                 options={[
                                     {
                                         value: 'expense',
-                                        label: 'هزینه',
-                                        description: 'مخارج، خریدها و پرداخت‌ها',
+                                        label: translate(locale, 'personalFinance.overview.transactionType.expense'),
+                                        description: t('category.expenseDescription'),
                                         tone: 'rose',
                                         icon: (
                                             <TrendingDown className="size-5" />
@@ -423,9 +428,9 @@ export default function PersonalFinanceTransactions({
                                     },
                                     {
                                         value: 'income',
-                                        label: 'درآمد',
+                                        label: translate(locale, 'personalFinance.overview.transactionType.income'),
                                         description:
-                                            'حقوق، فروش و سایر دریافتی‌ها',
+                                            t('category.incomeDescription'),
                                         tone: 'emerald',
                                         icon: <TrendingUp className="size-5" />,
                                     },
@@ -433,7 +438,7 @@ export default function PersonalFinanceTransactions({
                             />
                         </label>
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            نام دسته‌بندی
+                            {t('category.name')}
                             <Input
                                 value={categoryForm.data.name}
                                 onChange={(event) =>
@@ -444,14 +449,14 @@ export default function PersonalFinanceTransactions({
                                 }
                                 maxLength={120}
                                 required
-                                placeholder="مثلاً خوراک یا حقوق"
+                                placeholder={t('category.namePlaceholder')}
                             />
                         </label>
                         <div className="space-y-2 sm:col-span-2">
-                            <p className="text-sm font-medium">نماد دسته‌بندی</p>
+                            <p className="text-sm font-medium">{t('category.iconLabel')}</p>
                             <div
                                 className="flex flex-wrap gap-2"
-                                aria-label="انتخاب آیکون"
+                                aria-label={t('category.iconSelect')}
                             >
                                 {financialCategoryIconChoices.map(
                                     ([name, Icon]) => (
@@ -464,7 +469,7 @@ export default function PersonalFinanceTransactions({
                                                     name,
                                                 )
                                             }
-                                            aria-label={'انتخاب آیکون ' + name}
+                                            aria-label={t('category.iconOption', { name })}
                                             aria-pressed={
                                                 categoryForm.data.icon === name
                                             }
@@ -482,10 +487,10 @@ export default function PersonalFinanceTransactions({
                             </div>
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                            <p className="text-sm font-medium">رنگ دسته‌بندی</p>
+                            <p className="text-sm font-medium">{t('category.colorLabel')}</p>
                             <div
                                 className="flex flex-wrap items-center gap-3"
-                                aria-label="انتخاب رنگ"
+                                aria-label={t('category.colorSelect')}
                             >
                                 {financialCategoryColors.map((color) => (
                                     <button
@@ -494,7 +499,7 @@ export default function PersonalFinanceTransactions({
                                         onClick={() =>
                                             categoryForm.setData('color', color)
                                         }
-                                        aria-label={'انتخاب رنگ ' + color}
+                                        aria-label={t('category.colorOption', { color })}
                                         aria-pressed={
                                             categoryForm.data.color === color
                                         }
@@ -518,15 +523,15 @@ export default function PersonalFinanceTransactions({
                                 }
                             >
                                 {categoryForm.processing
-                                    ? 'در حال ذخیره…'
-                                    : 'ساخت و افزودن دسته'}
+                                    ? t('category.saving')
+                                    : t('category.create')}
                             </Button>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => setShowCategoryForm(false)}
                             >
-                                انصراف
+                                {t('actions.cancel')}
                             </Button>
                         </div>
                         {Object.values(categoryForm.errors).length > 0 && (
@@ -543,8 +548,8 @@ export default function PersonalFinanceTransactions({
 
             {showForm && (
                 <SectionCard
-                    title="ثبت تراکنش جدید"
-                    description="ثبت نهایی در دفترکل دوطرفه انجام می‌شود و پس از ثبت قابل ویرایش یا حذف نیست؛ اصلاح با ثبت معکوس انجام می‌شود."
+                    title={t('form.title')}
+                    description={t('form.description')}
                 >
                     <form
                         onSubmit={submitTransaction}
@@ -564,7 +569,7 @@ export default function PersonalFinanceTransactions({
                             </ul>
                         ) : null}
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            نوع تراکنش
+                            {t('form.type')}
                             <FinanceSelect
                                 value={form.data.type}
                                 onValueChange={(value) =>
@@ -575,15 +580,15 @@ export default function PersonalFinanceTransactions({
                                             | 'transfer',
                                     )
                                 }
-                                ariaLabel="نوع تراکنش"
-                                placeholder="انتخاب نوع تراکنش"
-                                menuLabel="نوع حرکت مالی"
+                                ariaLabel={t('form.type')}
+                                placeholder={t('form.typePlaceholder')}
+                                menuLabel={t('form.typeMenu')}
                                 density="comfortable"
                                 options={[
                                     {
                                         value: 'expense',
-                                        label: 'هزینه',
-                                        description: 'ثبت پرداخت‌ها و مخارج',
+                                        label: translate(locale, 'personalFinance.overview.transactionType.expense'),
+                                        description: t('form.expenseDescription'),
                                         tone: 'rose',
                                         icon: (
                                             <TrendingDown className="size-5" />
@@ -591,16 +596,16 @@ export default function PersonalFinanceTransactions({
                                     },
                                     {
                                         value: 'income',
-                                        label: 'درآمد',
-                                        description: 'ثبت دریافتی‌ها و ورودی‌ها',
+                                        label: translate(locale, 'personalFinance.overview.transactionType.income'),
+                                        description: t('form.incomeDescription'),
                                         tone: 'emerald',
                                         icon: <TrendingUp className="size-5" />,
                                     },
                                     {
                                         value: 'transfer',
-                                        label: 'انتقال بین حساب‌ها',
+                                        label: t('form.transferLabel'),
                                         description:
-                                            'جابجایی وجه بدون ثبت درآمد یا هزینه',
+                                            t('form.transferDescription'),
                                         tone: 'sky',
                                         icon: (
                                             <ArrowLeftRight className="size-5" />
@@ -610,7 +615,7 @@ export default function PersonalFinanceTransactions({
                             />
                         </label>
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            مبلغ
+                            {t('form.amount')}
                             <MoneyInput
                                 id="transaction-amount"
                                 className="w-full"
@@ -638,7 +643,7 @@ export default function PersonalFinanceTransactions({
                             />
                         </label>
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            حساب مبدا
+                            {t('form.sourceAccount')}
                             <FinanceSelect
                                 value={form.data.financial_account_id}
                                 onValueChange={(value) => {
@@ -664,24 +669,23 @@ export default function PersonalFinanceTransactions({
                                         'currency',
                                     );
                                 }}
-                                ariaLabel="حساب مبدا"
+                                ariaLabel={t('form.sourceAccount')}
                                 ariaInvalid={Boolean(
                                     transactionValidation.errors
                                         .financial_account_id ||
                                     form.errors.financial_account_id,
                                 )}
                                 ariaDescribedBy={transactionErrorSummaryId}
-                                placeholder="انتخاب حساب مبدا"
-                                menuLabel="حساب‌های شما"
-                                emptyLabel="ابتدا یک حساب فعال ایجاد کنید."
+                                placeholder={t('form.sourceAccountPlaceholder')}
+                                menuLabel={t('form.sourceAccountMenu')}
+                                emptyLabel={t('form.sourceAccountEmpty')}
                                 required
                                 density="comfortable"
                                 options={accounts.map((account) => ({
                                     value: String(account.id),
                                     label: account.name,
                                     description:
-                                        'حساب فعال · واحد پول ' +
-                                        account.currency,
+                                        t('form.sourceAccountHint', { currency: account.currency }),
                                     metadata: account.currency,
                                     tone: 'sky',
                                     icon: <Wallet className="size-5" />,
@@ -690,7 +694,7 @@ export default function PersonalFinanceTransactions({
                         </label>
                         {form.data.type === 'transfer' ? (
                             <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                                حساب مقصد
+                                {t('form.destinationAccount')}
                                 <FinanceSelect
                                     value={form.data.destination_account_id}
                                     onValueChange={(value) => {
@@ -705,16 +709,16 @@ export default function PersonalFinanceTransactions({
                                             'destination_account_id',
                                         );
                                     }}
-                                    ariaLabel="حساب مقصد"
+                                    ariaLabel={t('form.destinationAccount')}
                                     ariaInvalid={Boolean(
                                         transactionValidation.errors
                                             .destination_account_id ||
                                         form.errors.destination_account_id,
                                     )}
                                     ariaDescribedBy={transactionErrorSummaryId}
-                                    placeholder="انتخاب حساب مقصد"
-                                    menuLabel="حساب‌های هم‌واحد"
-                                    emptyLabel="حسابی با واحد پول مشابه موجود نیست."
+                                    placeholder={t('form.destinationAccountPlaceholder')}
+                                    menuLabel={t('form.destinationAccountMenu')}
+                                    emptyLabel={t('form.destinationAccountEmpty')}
                                     required
                                     density="comfortable"
                                     options={destinationOptions.map(
@@ -722,8 +726,7 @@ export default function PersonalFinanceTransactions({
                                             value: String(account.id),
                                             label: account.name,
                                             description:
-                                                'حساب مقصد · واحد پول ' +
-                                                account.currency,
+                                                t('form.destinationAccountHint', { currency: account.currency }),
                                             metadata: account.currency,
                                             tone: 'violet',
                                             icon: <Wallet className="size-5" />,
@@ -736,7 +739,7 @@ export default function PersonalFinanceTransactions({
                                 className="min-w-0 sm:col-span-2 lg:col-span-3"
                                 role="group"
                                 tabIndex={-1}
-                                aria-label="دسته‌بندی"
+                                aria-label={t('form.categoryAria')}
                                 aria-invalid={Boolean(
                                     transactionValidation.errors.category_id ||
                                     form.errors.category_id,
@@ -758,14 +761,13 @@ export default function PersonalFinanceTransactions({
                                 />
                                 {!form.data.category_id && (
                                     <span className="mt-1 block text-xs text-muted-foreground">
-                                        برای ثبت درآمد یا هزینه، یک دسته انتخاب
-                                        کنید.
+                                        {t('form.categoryRequired')}
                                     </span>
                                 )}
                             </div>
                         )}
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            واحد پول
+                            {t('form.currency')}
                             <Input
                                 id="transaction-currency"
                                 value={form.data.currency}
@@ -775,12 +777,12 @@ export default function PersonalFinanceTransactions({
                                     form.errors.currency,
                                 )}
                                 aria-describedby={transactionErrorSummaryId}
-                                placeholder="با انتخاب حساب تعیین می‌شود"
+                                placeholder={t('form.currencyPlaceholder')}
                                 required
                             />
                         </label>
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-                            تاریخ و زمان
+                            {t('form.dateTime')}
                             <PersianDateInput
                                 id="transaction-occurred-at"
                                 type="datetime-local"
@@ -809,7 +811,7 @@ export default function PersonalFinanceTransactions({
                             />
                         </label>
                         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">
-                            شرح (اختیاری)
+                            {t('form.descriptionLabel')}
                             <Input
                                 id="transaction-description"
                                 value={form.data.description}
@@ -834,7 +836,7 @@ export default function PersonalFinanceTransactions({
                                     );
                                 }}
                                 maxLength={255}
-                                placeholder="شرح کوتاه تراکنش"
+                                placeholder={t('form.descriptionPlaceholder')}
                             />
                         </label>
                         <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
@@ -845,19 +847,19 @@ export default function PersonalFinanceTransactions({
                                 }
                             >
                                 {form.processing
-                                    ? 'در حال ثبت…'
-                                    : 'ثبت در دفتر مالی'}
+                                    ? t('form.saving')
+                                    : t('form.submit')}
                             </Button>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => setShowForm(false)}
                             >
-                                انصراف
+                                {t('actions.cancel')}
                             </Button>
                             {accounts.length === 0 && (
                                 <span className="text-xs text-muted-foreground">
-                                    ابتدا یک حساب فعال ایجاد کنید.
+                                    {t('form.accountRequired')}
                                 </span>
                             )}
                         </div>
@@ -866,8 +868,8 @@ export default function PersonalFinanceTransactions({
             )}
 
             <SectionCard
-                title="دفتر تراکنش‌ها"
-                description={String(entries.total) + ' ثبت مالی در فضای شخصی'}
+                title={t('ledger.title')}
+                description={t('ledger.description', { count: entries.total })}
             >
                 <form
                     onSubmit={applyFilters}
@@ -880,8 +882,8 @@ export default function PersonalFinanceTransactions({
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             className="pr-9"
-                            placeholder="جست‌وجوی شرح، حساب یا دسته…"
-                            aria-label="جست‌وجوی تراکنش"
+                            placeholder={t('ledger.searchPlaceholder')}
+                            aria-label={t('ledger.searchAria')}
                         />
                     </div>
                     <FinanceSelect
@@ -889,42 +891,42 @@ export default function PersonalFinanceTransactions({
                         onValueChange={(value) =>
                             setKind(value === 'all' ? '' : value)
                         }
-                        ariaLabel="فیلتر نوع تراکنش"
-                        placeholder="همه انواع"
-                        menuLabel="نمایش تراکنش‌ها"
+                        ariaLabel={t('ledger.typeFilterAria')}
+                        placeholder={t('ledger.typeFilterPlaceholder')}
+                        menuLabel={t('ledger.typeFilterMenu')}
                         density="compact"
                         options={[
                             {
                                 value: 'all',
-                                label: 'همه',
-                                description: 'نمایش تمام تراکنش‌ها',
+                                label: t('ledger.all'),
+                                description: t('ledger.allDescription'),
                                 tone: 'slate',
                             },
                             {
                                 value: 'income',
-                                label: 'درآمد',
-                                description: 'دریافتی‌ها و ورودی‌ها',
+                                label: translate(locale, 'personalFinance.overview.transactionType.income'),
+                                description: t('ledger.incomeDescription'),
                                 tone: 'emerald',
                                 icon: <TrendingUp className="size-4" />,
                             },
                             {
                                 value: 'expense',
-                                label: 'هزینه',
-                                description: 'پرداخت‌ها و مخارج',
+                                label: translate(locale, 'personalFinance.overview.transactionType.expense'),
+                                description: t('ledger.expenseDescription'),
                                 tone: 'rose',
                                 icon: <TrendingDown className="size-4" />,
                             },
                             {
                                 value: 'transfer',
-                                label: 'انتقال',
-                                description: 'جابجایی بین حساب‌ها',
+                                label: translate(locale, 'personalFinance.overview.transactionType.transfer'),
+                                description: t('ledger.transferDescription'),
                                 tone: 'sky',
                                 icon: <ArrowLeftRight className="size-4" />,
                             },
                             {
                                 value: 'reversal',
-                                label: 'برگشت',
-                                description: 'تراکنش‌های معکوس‌شده',
+                                label: translate(locale, 'personalFinance.overview.transactionType.reversal'),
+                                description: t('ledger.reversalDescription'),
                                 tone: 'amber',
                             },
                         ]}
@@ -933,17 +935,17 @@ export default function PersonalFinanceTransactions({
                         type="date"
                         value={from}
                         onChange={(event) => setFrom(event.target.value)}
-                        aria-label="از تاریخ"
+                        aria-label={translate(locale, 'personalFinance.reports.filter.from')}
                     />
                     <PersianDateInput
                         type="date"
                         value={to}
                         onChange={(event) => setTo(event.target.value)}
-                        aria-label="تا تاریخ"
+                        aria-label={translate(locale, 'personalFinance.reports.filter.to')}
                     />
                     <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
                         <Button type="submit" size="sm">
-                            اعمال فیلتر
+                            {t('ledger.apply')}
                         </Button>
                         <Button
                             type="button"
@@ -957,7 +959,7 @@ export default function PersonalFinanceTransactions({
                                 router.get('/personal-finance/transactions');
                             }}
                         >
-                            پاک کردن فیلترها
+                            {t('ledger.clear')}
                         </Button>
                     </div>
                 </form>
@@ -973,37 +975,37 @@ export default function PersonalFinanceTransactions({
                                     <div className="min-w-0 space-y-2">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <TypeBadge
-                                                type={typeLabels[entry.type]}
+                                                type={translate(locale, typeLabelKeys[entry.type])}
                                             />
                                             <span className="text-xs text-muted-foreground">
                                                 #{entry.id}
                                             </span>
                                             {entry.reversedById && (
                                                 <span className="rounded-full bg-muted px-2 py-1 text-xs">
-                                                    برگشت خورده
+                                                    {t('entry.reversed')}
                                                 </span>
                                             )}
                                             {entry.reversalOfId && (
                                                 <span className="rounded-full bg-muted px-2 py-1 text-xs">
-                                                    برگشت ثبت #
-                                                    {entry.reversalOfId}
+                                                    {t('entry.reversalOf', { id: entry.reversalOfId })}
                                                 </span>
                                             )}
                                         </div>
                                         <p className="font-medium">
-                                            {entry.description || 'بدون شرح'}
+                                            {entry.description || t('entry.noDescription')}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             {[entry.category, ...entry.accounts]
                                                 .filter(Boolean)
                                                 .join(' · ') ||
-                                                'بدون دسته‌بندی'}{' '}
+                                                translate(locale, 'personalFinance.overview.transactionCategoryUncategorized')}{' '}
                                             ·{' '}
-                                            {entry.workspaceName ?? 'فضای شخصی'}
+                                            {entry.workspaceName ?? translate(locale, 'personalFinance.overview.transactionWorkspacePersonal')}
                                             ·{' '}
                                             {formatDate(
                                                 entry.occurredAt,
                                                 workspace.timezone,
+                                                locale,
                                             )}
                                         </p>
                                     </div>
@@ -1014,6 +1016,7 @@ export default function PersonalFinanceTransactions({
                                         {formatAmount(
                                             entry.amount,
                                             entry.currency,
+                                            locale,
                                         )}
                                     </p>
                                 </div>
@@ -1040,7 +1043,7 @@ export default function PersonalFinanceTransactions({
                                                         )
                                                     }
                                                     maxLength={255}
-                                                    placeholder="دلیل برگشت (اختیاری)"
+                                                    placeholder={t('reverse.reasonPlaceholder')}
                                                 />
                                                 <Button
                                                     size="sm"
@@ -1050,7 +1053,7 @@ export default function PersonalFinanceTransactions({
                                                     }
                                                 >
                                                     <Undo2 className="size-4" />{' '}
-                                                    تأیید برگشت
+                                                    {t('reverse.confirm')}
                                                 </Button>
                                                 <Button
                                                     size="sm"
@@ -1060,7 +1063,7 @@ export default function PersonalFinanceTransactions({
                                                         setReversingId(null)
                                                     }
                                                 >
-                                                    انصراف
+                                                    {t('actions.cancel')}
                                                 </Button>
                                             </form>
                                         ) : (
@@ -1074,7 +1077,7 @@ export default function PersonalFinanceTransactions({
                                                 }}
                                             >
                                                 <Undo2 className="size-4" />{' '}
-                                                برگشت تراکنش
+                                                {t('reverse.action')}
                                             </Button>
                                         )}
                                         {Object.values(reverseForm.errors)
@@ -1098,18 +1101,17 @@ export default function PersonalFinanceTransactions({
                     <div className="rounded-xl border border-dashed p-8 text-center">
                         <ArrowLeftRight className="mx-auto size-7 text-muted-foreground" />
                         <p className="mt-3 font-medium">
-                            تراکنشی برای نمایش وجود ندارد.
+                            {t('empty.title')}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            با ثبت اولین درآمد، هزینه یا انتقال، دفتر مالی شخصی
-                            شما تکمیل می‌شود.
+                            {t('empty.description')}
                         </p>
                     </div>
                 )}
 
                 {entries.last_page > 1 && (
                     <nav
-                        aria-label="صفحه‌بندی تراکنش‌ها"
+                        aria-label={t('pagination')}
                         className="mt-5 flex flex-wrap items-center justify-center gap-1"
                     >
                         {entries.links.map((link, index) => {
