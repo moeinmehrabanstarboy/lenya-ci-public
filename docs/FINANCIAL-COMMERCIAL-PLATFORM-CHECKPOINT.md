@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `9544222b3ea117d10967480054541cfff98f6c5c`
-- Current observed `development` HEAD: `212bdb0343b8ad1115d6cd4039fa17b55c13509c`
+- Latest implementation commit before this checkpoint update: `6e66c7edac5904d648fd2adce7ac4ee3f3a70afc`
+- Current observed `development` HEAD: `42628a6da5feebf95560c5a3c9337096279b65a5`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 676 / behind 541; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 685 / behind 544; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1595,3 +1595,19 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this metadata commit was `9544222b3ea117d10967480054541cfff98f6c5c`; latest observed `development` HEAD was `212bdb0343b8ad1115d6cd4039fa17b55c13509c`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 676 ahead / 541 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue cross-module settlement/refund/reconciliation gaps and remaining external/platform operational work; run consolidated validation only after all implementation domains are complete.
+
+
+## CSV export formula-injection regression, security dependency remediation, and CI syntax repair — 2026-12-22
+
+- Active branch: `feature/lenya-financial-commercial-platform`; branch HEAD immediately before this checkpoint update: `6e66c7edac5904d648fd2adce7ac4ee3f3a70afc`.
+- Updated `tests/Feature/DataExchange/SpreadsheetWriterSecurityTest.php` to use the exact PSR-4 namespace `Tests\\Feature\\DataExchange`; CI had warned that the first version's over-escaped namespace was not autoloadable. The corrected file verifies that the shared CSV writer prefixes formula-like text in headers and cells (including leading whitespace/tab) while preserving ordinary negative decimals, numeric values and SKU-like strings. This is a regression test for the existing `SpreadsheetWriter::safeRow` defense; the implementation itself already neutralizes formula starters for CSV and XLSX output.
+- Added test initially in commit `4d269b822381002d62148b498f74ac0f754395bf`; corrected namespace and tab string in `48e9a543c2a58e9388a5d5e2ecb520a53ae4696d`.
+- Resolved two Composer advisories discovered by CI. `composer.lock` now records `laravel/fortify v1.45.0` (previously v1.44.0; fixed package commit `d798e92bf0ff36e230e2d4c522517d8794678bd7`) and `league/commonmark 2.11.1` (previously 2.10.11; fixed package commit `8e4f42619bc20a38add5d6b901420d5fea19b98d`). Both updated package manifests were checked against their tagged Composer metadata; dependency requirements remain unchanged. Root `composer.json` was not changed and the lock content hash remains `909637882e66ae0e15f08643aa653618`.
+- Lockfile security remediation commit: `628e48b69cd374c032f8e5b8cfa2432f0a72b63f`.
+- Fixed an independent syntax error exposed by the prior full-suite CI run: `tests/Feature/DataExchange/FinancialDocumentExportAdapterTest.php` started a new public test method before closing the preceding method. Added only the missing method terminator, preserving the tests and statements already present. Commit: `f4451a662a9464d02bd3dd2142c3cfd8ab06cedc`.
+- Prior CI evidence: run `51210164971` (commit `48e9a543...`) failed the SQLite PHPUnit suite with `syntax error, unexpected token "public"` at `FinancialDocumentExportAdapterTest.php:49`; that defect was fixed in `f4451a662a9464d02bd3dd2142c3cfd8ab06cedc`. Run `51210164953` was the Security Audit for the pre-lock-update commit `48e9a543...`, so its findings for Fortify 1.44.0 and CommonMark 2.10.11 do not assess the updated lockfile.
+- Latest CI for `f4451a662a9464d02bd3dd2142c3cfd8ab06cedc` at checkpoint time: `tests` run `51210407991` = in progress; `operations-mysql` run `51210408018` = in progress; `security-audit` run `51210408108` = queued. No success is claimed until these complete. No local PHPUnit, Composer audit, migration, frontend or browser test was run in this GitHub-only environment.
+- Files changed in this slice: `tests/Feature/DataExchange/SpreadsheetWriterSecurityTest.php`, `composer.lock`, `tests/Feature/DataExchange/FinancialDocumentExportAdapterTest.php`.
+- Current observed `development` HEAD: `42628a6da5feebf95560c5a3c9337096279b65a5`; current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`. Comparison at this snapshot: ahead `685`, behind `544`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No changes were made to `development` or `main`; no merge, rebase, cherry-pick or PR was performed. No database or production data was touched.
+- Next: inspect the CI results for the current HEAD; fix any confirmed failures, then continue the remaining financial/commercial and platform coverage. Keep the consolidated mission-wide test matrix until implementation of all four domains is complete.
