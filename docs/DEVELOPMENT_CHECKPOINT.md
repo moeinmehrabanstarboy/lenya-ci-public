@@ -6879,6 +6879,7 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 
 - Application code HEAD before this documentation-only refresh: `26c09f53d2aba2094ffa689d07149be51206d044` on `feature/lenya-identity-access-governance-v4`.
 - MySQL/MariaDB identity migration now also rejects direct changes to `tenant_user.role`, direct Tenant Owner suspension/demotion, and direct Tenant membership deletion where Workspace membership history exists. The Tenant status service remains responsible for authorized suspensions and cancelling/auditing pending ownership transfers before changing status.
-- CI for exact code HEAD: security audit run 51216020241 queued/in progress; tests/quality run 51216020290 pending; MySQL operations run 51216020221 initializing. Do not mark the suite or rollback/reapply successful until those exact-HEAD jobs report completion.
+- CI for exact code HEAD: security audit run 51216020241 completed / success; tests/quality run 51216020290 pending; MySQL operations run 51216020221 in progress, with MySQL 8.4 migrations still running at the last status check. Do not mark the suite or rollback/reapply successful until those exact-HEAD jobs report completion.
+- Latest observed development is `c9286f219024fb06edfe1bd2c8dc8b598916d59f`; main is `0339f608ea3055254128e7008210a1311838a14d`. This branch is 157 commits ahead / 162 behind development at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; no integration operation occurred.
 - See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`, `docs/ACCOUNT_DATA_RETENTION_POLICY.md`, and the security matrices for the updated lifecycle boundaries and known limitations. No changes were made to `development` or `main`; no merge was performed.
 
