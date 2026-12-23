@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import test from 'node:test';
+
+const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
+const component = read(
+    'resources/js/components/workspaces/core/BulkActionConfirmDialog.tsx',
+);
+const locale = read('resources/js/lib/locale.ts');
+
+void test('bulk confirmation summaries are localized and announce pending state', () => {
+    assert.match(component, /usePage<\{ locale\?: string \}>\(\)/);
+    assert.match(component, /normalizeLocale\(/);
+    assert.match(component, /bulkAction\.preview\.selectedCount/);
+    assert.match(component, /bulkAction\.preview\.moreItems/);
+    assert.match(component, /bulkAction\.preview\.processing/);
+    assert.match(component, /aria-busy=\{pending\}/);
+    assert.match(component, /items\.slice\(0, 8\)/);
+    assert.match(component, /toLocaleString\(resolvedNumberLocale\)/);
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const keys = [
+        'bulkAction.preview.selectedCount',
+        'bulkAction.preview.moreItems',
+        'bulkAction.preview.processing',
+    ];
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
+});
