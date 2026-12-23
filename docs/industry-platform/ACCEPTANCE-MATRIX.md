@@ -475,3 +475,10 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Counts include total/open cases, awaiting-parts, in-service and ready-for-delivery, plus incomplete warranty/purchase evidence and replacement cases missing RMA reference. Terminal cases are not included in open-case completeness counters.
 - The aggregate CSV is throttled and profile guarded. It contains only metric labels and integer counts, uses UTF-8 BOM, `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
 - Feature regression source checks selected-branch isolation, counts, CSV labels and headers, and private-value exclusion. Exact-head tests remain pending.
+
+
+## Rental module route and report contribution coverage
+
+- The server-owned Rental module contribution catalogue includes all 26 named Rental routes: Workspace entry, branch overview/assets/bookings/calendar/contracts/maintenance, five CSV exports, contract print, maintenance create/edit/transition, asset create/edit/status/transfer, booking create/cancel/handover, contract return, deposit refund and payment receipt.
+- All five report endpoints are declared as report contributions and are throttled at 10 requests/minute per route identity. Every route is protected by the Rental profile middleware `workspace.profile:commercial,rental`.
+- Registry regression checks catalogue inclusion, named-route existence, profile middleware and export throttles. Tests are authored and await final consolidated validation.
