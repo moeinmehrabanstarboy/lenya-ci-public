@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\DataExchange;
 
+use Carbon\CarbonImmutable;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataExportService;
@@ -293,8 +294,8 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         ]);
         $importedBudget = DB::table('financial_budgets')->where('id', $budgetId)->firstOrFail();
         $this->assertSame('1800.0000', Decimal::add('0.0000', (string) $importedBudget->target_amount));
-        $this->assertSame('2026-01-01', \\Carbon\\CarbonImmutable::parse($importedBudget->starts_on)->toDateString());
-        $this->assertSame('2026-12-31', \\Carbon\\CarbonImmutable::parse($importedBudget->ends_on)->toDateString());
+        $this->assertSame('2026-01-01', CarbonImmutable::parse($importedBudget->starts_on)->toDateString());
+        $this->assertSame('2026-12-31', CarbonImmutable::parse($importedBudget->ends_on)->toDateString());
 
         // The Dry Run lookup may be stale. The application path must find the
         // overlap again, even if the caller passes no duplicate snapshot.
