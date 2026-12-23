@@ -420,3 +420,24 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - `operations-mysql` run `51217946173`: MySQL 8.4 migrations completed successfully, including migration `2026_12_23_120002_prevent_workspace_owner_insert_bypass.php`; the full Laravel MySQL suite is in progress; rollback/reapply is pending.
 - `tests` / quality run `51217946133`: still pending; no job result is available yet.
 - No full-suite or rollback/reapply success is claimed for this code HEAD. No local PHP/PHPUnit run was performed.
+
+### Ownership transfer actor identity guard — 2026-12-23 (code HEAD `0ff49400c9ef563846035d5fe95a630d87b2c9c4`)
+
+- A database review found that the existing ownership-transfer immutability trigger compared sender/recipient IDs only when both old and new values were non-null. Because the historical FK columns are nullable with `ON DELETE SET NULL`, a direct SQL update could previously null an actor reference or repopulate a nulled reference.
+- Added migration `2026_12_23_120003_enforce_workspace_transfer_actor_immutability.php`. On MySQL/MariaDB it adds a separate `BEFORE UPDATE` trigger using null-safe equality (`<=>`) to reject any direct sender/recipient identity change, including nulling, filling or rebinding either ID.
+- The migration does not change the existing FK `ON DELETE SET NULL` definition. MySQL/MariaDB FK cascades are distinct from direct `UPDATE` statements; account-delete retention behavior remains configured through the original FK. This session did not execute a separate account-deletion/FK cascade integration test.
+- Added `test_mysql_rejects_direct_mutation_of_transfer_actor_identity` to `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`. It asserts direct attempts to null or rebind either actor ID are rejected and original sender/recipient IDs and pending status remain unchanged.
+- The preceding slice also added `2026_12_23_120002_prevent_workspace_owner_insert_bypass.php` and `test_mysql_rejects_direct_second_workspace_owner_insert` to prevent creating a second Workspace Owner by direct insert. Both new migration files are present on the current code branch.
+- Files changed in the two latest code slices:
+  - `database/migrations/2026_12_23_120002_prevent_workspace_owner_insert_bypass.php` (new)
+  - `database/migrations/2026_12_23_120003_enforce_workspace_transfer_actor_immutability.php` (new)
+  - `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
+- The source of migration 120003 was fetched back from GitHub after commit; the PHP namespace/imports and null-safe trigger SQL were verified textually. No local PHP lint or PHPUnit run was available in this remote-only session.
+- Exact-code CI for `0ff49400c9ef563846035d5fe95a630d87b2c9c4` at last poll:
+  - `security-audit` run `51218429919`: Composer and npm dependency audit steps succeeded; job was still in post-setup cleanup, so final run status had not yet been marked complete.
+  - `operations-mysql` run `51218429970`: in progress at MySQL container initialization; migration 120002/120003, full Laravel suite and rollback/reapply had not yet reported.
+  - `tests` / quality run `51218429921`: pending; no job result was available.
+  - Older runs on `ce95381` and `08f0856` were cancelled by subsequent pushes. They are not final test evidence for `0ff4940`.
+- Latest observed `development`: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`; comparison is diverged, 166 commits ahead / 165 behind at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- No write, merge, rebase or cherry-pick was made to `development` or `main`. The branch remains independent and review-only.
+- Next: confirm migration 120003 applies on MySQL 8.4; complete the full MySQL suite and migration rollback/reapply; obtain SQLite/quality, static/frontend/build and route-inventory results for the current code; inspect any failing logs and update this checkpoint before declaring readiness.
