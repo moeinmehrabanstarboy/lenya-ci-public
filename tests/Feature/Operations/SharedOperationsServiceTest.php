@@ -1714,6 +1714,268 @@ class SharedOperationsServiceTest extends TestCase
 
 
 
+
+
+    public function test_customer_credit_can_be_paid_out_once_and_only_remaining_value_can_be_applied(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازپرداخت و تهاتر مانده اعتبار مشتری');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'timezone' => 'UTC',
+            ]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'CUSTOMER-CREDIT-PAYOUT-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'CUSTOMER-CREDIT-PAYOUT-WH');
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری بازپرداخت اعتبار',
+            'type' => 'customer',
+        ]);
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک بازپرداخت اعتبار مشتری',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت فروش اعتبار مشتری',
+        );
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-payout-stock',
+        ]);
+
+        $sourceSaleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-payout-source-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $sourceSaleId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $cashAccount->id,
+            'category_id' => $income->id,
+        ]);
+        $sourceItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $sourceSaleId)
+            ->value('id');
+
+        $operations->returnSale($workspace->getKey(), $sourceSaleId, $owner, [
+            'idempotency_key' => 'customer-credit-payout-return-0001',
+            'reason' => 'صدور اعتبار مازاد برای بازپرداخت یا تهاتر بعدی',
+            'items' => [['order_item_id' => $sourceItemId, 'quantity' => '1.0000']],
+        ]);
+
+        $sourceReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $sourceSaleId)
+            ->firstOrFail();
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $sourceReceivable->id)
+            ->firstOrFail();
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->customer_credit_amount));
+
+        $targetSaleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-payout-target-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $targetSaleId, $owner, []);
+        $targetReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $targetSaleId)
+            ->firstOrFail();
+
+        $documents = app(FinancialDocumentService::class);
+        $refundPayload = [
+            'amount' => '1.0000',
+            'financial_account_id' => $cashAccount->id,
+            'reason' => 'بازپرداخت بخشی از اعتبار باقیمانده',
+            'idempotency_key' => 'customer-credit-refund-0001',
+        ];
+        $refundId = $documents->refundCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $sourceReceivable->id,
+            (int) $creditNote->id,
+            $owner,
+            $refundPayload,
+        );
+        $replayedRefundId = $documents->refundCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $sourceReceivable->id,
+            (int) $creditNote->id,
+            $owner,
+            $refundPayload,
+        );
+        $this->assertSame($refundId, $replayedRefundId);
+
+        try {
+            $documents->refundCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $sourceReceivable->id,
+                (int) $creditNote->id,
+                $owner,
+                [...$refundPayload, 'amount' => '0.9000'],
+            );
+            $this->fail('A refund idempotency key must not replay a different amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $refund = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $refundId)
+            ->firstOrFail();
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->source_base_amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->refund_base_amount));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $refund->fx_difference));
+        $this->assertSame($cashAccount->id, (int) $refund->financial_account_id);
+
+        $accounts = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '2200')
+            ->pluck('id', 'code');
+        $cashChartId = app(ChartOfAccounts::class)->idForFinancialAccount(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $cashAccount->id,
+        );
+        $refundLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $refund->journal_entry_id)
+            ->get()
+            ->keyBy('chart_account_id');
+        $liabilityLine = $refundLines->get((int) $accounts['2200']);
+        $cashLine = $refundLines->get($cashChartId);
+        $this->assertSame('debit', $liabilityLine->side);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $liabilityLine->amount));
+        $this->assertSame('credit', $cashLine->side);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $cashLine->amount));
+
+        $sourcePage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
+        $sourceCard = collect($sourcePage['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
+        $this->assertSame('1.0000', $sourceCard['creditNotes'][0]['availableCustomerCreditAmount']);
+        $this->assertSame('1.0000', $sourceCard['creditNotes'][0]['refundedAmount']);
+        $this->assertCount(1, $sourceCard['creditNotes'][0]['refunds']);
+        $this->assertSame('بانک بازپرداخت اعتبار مشتری', $sourceCard['creditNotes'][0]['refunds'][0]['financialAccountName']);
+
+        $targetPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
+        $targetCard = collect($targetPage['receivables'])->firstWhere('id', (int) $targetReceivable->id);
+        $this->assertSame('1.0000', $targetCard['availableCredits'][0]['availableAmount']);
+
+        try {
+            $documents->applyCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $creditNote->id,
+                (int) $targetReceivable->id,
+                $owner,
+                [
+                    'amount' => '1.0001',
+                    'reason' => 'نباید مبلغ پرداخت‌شده دوباره تهاتر شود',
+                    'idempotency_key' => 'customer-credit-application-after-refund',
+                ],
+            );
+            $this->fail('A customer credit refund must reduce the amount still eligible for application.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        $applicationId = $documents->applyCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $creditNote->id,
+            (int) $targetReceivable->id,
+            $owner,
+            [
+                'amount' => '1.0000',
+                'reason' => 'تهاتر مانده پس از بازپرداخت نقدی',
+                'idempotency_key' => 'customer-credit-application-after-refund-0001',
+            ],
+        );
+        $this->assertGreaterThan(0, $applicationId);
+
+        $remainingPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
+        $sourceAfterSettlement = collect($remainingPage['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
+        $targetAfterSettlement = collect($remainingPage['receivables'])->firstWhere('id', (int) $targetReceivable->id);
+        $this->assertSame('0.0000', $sourceAfterSettlement['creditNotes'][0]['availableCustomerCreditAmount']);
+        $this->assertCount(0, $targetAfterSettlement['availableCredits']);
+
+        $this->assertTrue(AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.receivable.credit_note.refunded')
+            ->where('subject_id', $refundId)
+            ->exists());
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
+                DB::table('financial_receivable_credit_note_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $refundId)
+                    ->update(['reason' => 'تغییر غیرمجاز بازپرداخت']);
+                $this->fail('Customer credit refund evidence must reject updates.');
+            } catch (QueryException) {
+                // Refund history is protected by database immutability triggers.
+            }
+
+            try {
+                DB::table('financial_receivable_credit_note_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $refundId)
+                    ->delete();
+                $this->fail('Customer credit refund evidence must reject deletes.');
+            } catch (QueryException) {
+                // Refund history is protected by database immutability triggers.
+            }
+        }
+
+        try {
+            (require database_path('migrations/2026_12_23_000600_create_financial_receivable_credit_note_refunds.php'))->down();
+            $this->fail('A migration rollback must not delete customer credit refund evidence.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable accounting evidence', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('financial_receivable_credit_note_refunds', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $refundId,
+        ]);
+    }
+
     public function test_anonymous_sale_return_cannot_create_an_unassigned_customer_credit(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جلوگیری از اعتبار مشتری ناشناس');
