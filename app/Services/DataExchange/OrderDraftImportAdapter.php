@@ -292,7 +292,10 @@ abstract class OrderDraftImportAdapter implements BatchImportAdapter
             'warehouse_id' => (int) $warehouseId,
             'currency' => strtoupper(trim((string) $first['currency'])),
             'source_reference' => trim((string) $first['source_reference']),
-            'idempotency_key' => $idempotencyKey,
+            // The import group key can include a 64-character source hash
+            // and exceed the legacy order column limit. Hash the entire scoped
+            // key to a stable, fixed-size value before creating the order.
+            'idempotency_key' => hash('sha256', $idempotencyKey),
             'items' => $items,
         ];
 
