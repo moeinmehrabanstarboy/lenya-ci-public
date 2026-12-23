@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -22,6 +24,11 @@ return new class extends Migration
 
     public function up(): void
     {
+        // Do not let a Workspace cascade erase ownership-transfer history.
+        // This FK is restricted on every supported database driver, not just
+        // MySQL/MariaDB where the additional lifecycle triggers are installed.
+        $this->restrictWorkspaceDeletion();
+
         if (! $this->supportsRoleTriggers()) {
             return;
         }
@@ -32,13 +39,41 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (! $this->supportsRoleTriggers()) {
-            return;
+        if ($this->supportsRoleTriggers()) {
+            // Restore the role-integrity trigger behavior from migration 120005.
+            $this->dropTriggers();
+            $this->createTriggers(reserveOwner: false);
         }
 
-        // Restore the role-integrity trigger behavior from migration 120005.
-        $this->dropTriggers();
-        $this->createTriggers(reserveOwner: false);
+        $this->restoreWorkspaceCascadeDeletion();
+    }
+
+    private function restrictWorkspaceDeletion(): void
+    {
+        Schema::table('workspace_ownership_transfers', function (Blueprint $table): void {
+            $table->dropForeign('workspace_ownership_transfers_workspace_fk');
+            $table->foreign(
+                ['tenant_id', 'workspace_id'],
+                'workspace_ownership_transfers_workspace_fk',
+            )
+                ->references(['tenant_id', 'id'])
+                ->on('workspaces')
+                ->restrictOnDelete();
+        });
+    }
+
+    private function restoreWorkspaceCascadeDeletion(): void
+    {
+        Schema::table('workspace_ownership_transfers', function (Blueprint $table): void {
+            $table->dropForeign('workspace_ownership_transfers_workspace_fk');
+            $table->foreign(
+                ['tenant_id', 'workspace_id'],
+                'workspace_ownership_transfers_workspace_fk',
+            )
+                ->references(['tenant_id', 'id'])
+                ->on('workspaces')
+                ->cascadeOnDelete();
+        });
     }
 
     private function supportsRoleTriggers(): bool
