@@ -1388,6 +1388,24 @@ class ChequeManagementTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => null,
         ]);
+
+        try {
+            (require database_path('migrations/2026_12_05_280000_create_financial_cheque_settlement_allocations.php'))->down();
+            $this->fail('A migration rollback must not delete cheque settlement allocation evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
+        }
+
+        try {
+            (require database_path('migrations/2026_12_05_282000_create_financial_bank_cheque_reconciliations.php'))->down();
+            $this->fail('A migration rollback must not delete bank-cheque reconciliation evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('financial_cheque_settlement_allocations', 2);
+        $this->assertDatabaseCount('financial_bank_cheque_reconciliations', 1);
+        $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
     }
 
     public function test_bank_csv_preserves_identical_statement_rows_and_deduplicates_reuploads(): void
