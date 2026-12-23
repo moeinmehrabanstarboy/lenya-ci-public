@@ -342,4 +342,4 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
             );
         }
     }
-});;
+});

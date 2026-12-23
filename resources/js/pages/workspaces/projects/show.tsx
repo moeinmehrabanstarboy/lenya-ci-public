@@ -496,14 +496,6 @@ function Empty({ children }: { children: string }) {
         </p>
     );
 }
-function send(url: string, prefix: string, body: Record<string, unknown> = {}) {
-    router.post(
-        url,
-        { ...body, idempotency_key: key(prefix) },
-        { preserveScroll: true },
-    );
-}
-
 function sendConfirmed(
     url: string,
     prefix: string,
