@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `af8c4b7319f2e9c528239fb05223eea91f3f2024`
-- Latest branch HEAD before this checkpoint update: `af8c4b7319f2e9c528239fb05223eea91f3f2024`
-- Current observed `development` HEAD: `2641ab061968686dc66ae07e84854eea30f2e020`
+- Latest implementation commit before this checkpoint update: `f69c51f684cbf7e7f0a9aed9e1b9838c70e63165`
+- Latest branch HEAD before this checkpoint update: `f69c51f684cbf7e7f0a9aed9e1b9838c70e63165`
+- Current observed `development` HEAD: `7417283fb9cf78f97c7c730996f7bb26ede1bd19`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1008 / behind 620; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1048 / behind 661; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1999,3 +1999,38 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature vs development: ahead **1008**, behind **620**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: verify this regression in the current CI run, address any exact failing logs, then continue cross-branch bank/cheque settlement, broader commercial purchase/sale/stock reconciliation, external integration verification, and platform backup/retention operations.
+
+
+## CI regression corrections and supplier credit-note page contract — 2026-12-23
+
+### Confirmed fixes from the previous full SQLite suite
+- Added the missing `App\Models\LedgerEntry` import to `CalculatePayrollRunTest`; the earlier model lookup error is corrected.
+- Corrected the unbalanced-legacy-journal period-close fixture to close exactly the workspace-local completed date range containing the malformed journal, rather than a host-timezone date that could exclude it.
+- Corrected customer-credit application expectations to preserve the original and target receivable exchange-rate snapshots: a 1.0000 EUR application at 1.1000 USD/EUR records 1.1000 USD on both source and target; the corresponding liability/receivable journal lines use the base amount while the subledger credited amount remains 1.0000 EUR.
+- Normalized supplier credit-note page amounts, historical exchange rate, inventory valuation, price variance and payable before/after balances to stable four-decimal strings in `payablePageData`, independent of SQLite/MySQL decimal result formatting.
+- These edits address the full test result at previous HEAD `705e209782de6132449dcef5263b3f92b2348b28`: 2,049 tests executed, 1 error and 3 failures. The previous failure list included the payroll model import, unbalanced period fixture, FX source-base amount expectation and page amount precision; the errors are now corrected in this branch and are awaiting a fresh complete run.
+
+### Supplier credit-note history UI
+- The payable page now renders the immutable supplier credit-note history for the related payable, including issue time, return id, credit-note number, document-currency amount, payable balance before/after, inventory cost and variance in Workspace base currency, historical FX rate, base amount, reason and journal id.
+- The payable page contract test asserts the returned history data. Frontend formatting distinguishes invoice currency from Workspace base currency.
+
+### Current CI result and outstanding blocker
+- Latest implementation HEAD before this checkpoint update: `f69c51f684cbf7e7f0a9aed9e1b9838c70e63165`.
+- SQLite/tests workflow `51457113300`: **pending**; jobs `[]`.
+- Operations MySQL workflow `51457113360`: **in_progress**; jobs `[{"id":159012858084,"name":"mysql","status":"in_progress","conclusion":null,"failedSteps":[],"inProgress":["Run complete Laravel suite against MySQL 8.4"]}]`.
+- Security Audit `51457113289`: **completed / failure**. Confirmed cause: Composer audit reports `spomky-labs/pki-framework 1.6.4`, medium advisory `PKSA-5fcg-ymjr-sx1z`, affected `>=1.6.2,<1.6.5`. Audit ran on 2026-12-23 and still reports the package in the locked install.
+- Packagist metadata available during this work still lists 1.6.4 as the latest stable and shows its last package update on 2026-12-12. The advisory was reported 2026-12-23. Do not mask the audit or claim remediation; await/verify an upstream fixed stable release or an explicitly reviewed compatible replacement. Current dependency chain includes `web-auth/cose-lib 4.9.0` and `web-auth/webauthn-lib 5.3.18` used through Laravel Passkeys/Fortify.
+- No local PHP/Pint/PHPUnit/MySQL command was run in this GitHub-only environment. Only GitHub Actions provides test execution evidence.
+
+### Changed files in this slice
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php`
+- `tests/Feature/Financial/FinancialAccountingPeriodCloseTest.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- This checkpoint.
+
+### Branch separation and next steps
+- Current observed `development`: `7417283fb9cf78f97c7c730996f7bb26ede1bd19`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development: ahead **1048**, behind **661**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: verify current SQLite and MySQL run outcomes; fix only confirmed remaining failures. Keep the Composer advisory visible until upstream supplies an audited fixed stable release; do not suppress the audit finding or introduce an unverified development dependency.
