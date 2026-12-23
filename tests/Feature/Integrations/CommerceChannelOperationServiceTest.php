@@ -38,8 +38,8 @@ final class CommerceChannelOperationServiceTest extends TestCase
 
         $payload = [
             'product' => [
-                'sku' => 'PRIVATE-SKU-01',
                 'description' => 'private supplier mapping',
+                'sku' => 'PRIVATE-SKU-01',
             ],
         ];
         $service = app(CommerceChannelOperationService::class);
