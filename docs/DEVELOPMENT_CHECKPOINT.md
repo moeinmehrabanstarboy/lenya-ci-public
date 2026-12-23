@@ -6837,3 +6837,12 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 - Exact-HEAD security audit succeeded (run `51208621563`); full tests pending (run `51208621580`); MySQL 8.4 workflow still initializing (run `51208621631`). No local test/static/frontend command was run during this continuation.
 - Known limits remain: no PostgreSQL/SQL Server append-only trigger equivalents, no cross-Tenant ownership transfer, no automated account anonymization or permanent Workspace purge; archive/restore remains the Workspace closure lifecycle. Do not infer legal retention periods.
 - Next: inspect exact-HEAD CI, run final test/migration/frontend/static/route audits, refresh the dedicated identity checkpoint, and deliver this isolated feature branch only. No merge to development or main without separate explicit permission.
+
+
+## Identity route inventory / CI refresh — 2026-12-23 (code 606cbbe1dd3e8ab79510904172b2a3816a160621)
+- Runtime route inventory artifact `17609439015` from test workflow `51208621580`: 740 routes, zero unresolved controller/method references.
+- All 453 identity-sensitive web routes in the path sample have `auth`; all 86 `/admin/*` routes have `EnsureGrowthPlatformAdmin`; 87 total routes carry that middleware.
+- All 27 Workspace public API routes carry `api.token` plus `api.scope:*`; all 39 AI API routes carry `AiApiSessionAuth`; SMS delivery report carries signature verification.
+- Four public growth endpoints were reviewed and are limited to published media preview, lead intake, experiment assignment and allowlisted pseudonymous tracking; all four are throttled and are not admin controllers.
+- Exact-code security audit succeeded (run `51208621563`). SQLite PHPUnit had started (run `51208621580`); MySQL 8.4 migrations succeeded and the full suite had started (run `51208621631`). No complete suite/rollback/frontend result was available at checkpoint time.
+- The route audit is for application code commit `606cbbe...`; subsequent commits were documentation-only checkpoint refreshes. Object-level authorization still requires service/regression tests.

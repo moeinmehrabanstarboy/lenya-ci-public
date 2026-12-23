@@ -318,3 +318,23 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 3. Review the complete access-control matrix and test object-level cross-Tenant/Workspace denials on the final HEAD.
 4. Keep known limitations explicit: PostgreSQL/SQL Server vendor-specific append-only triggers are not implemented; cross-Tenant Workspace ownership transfer is not implemented; automated account anonymization and permanent Workspace purge are disabled; no statutory retention durations are assumed. Workspace closure remains archive/restore.
 5. Deliver only this feature branch for local review. Do not merge it into `development` or `main` without Moein's separate explicit permission.
+
+
+### Runtime route / middleware audit refresh — code commit 606cbbe1dd3e8ab79510904172b2a3816a160621
+
+- CI successfully exported the runtime Laravel route inventory (artifact `17609439015`, run `51208621580`).
+- 740 registered routes; 0 unresolved controller or method references.
+- 453 identity-sensitive web routes (Tenant, Workspace, Branch, invitation, profile/privacy and account-deletion path sample) all carry `auth`.
+- All 86 `/admin/*` routes carry `EnsureGrowthPlatformAdmin`; 87 routes in the full inventory carry that platform-admin middleware.
+- All 27 `/api/v1/workspaces/*` routes carry both `api.token` and an `api.scope:*` guard.
+- All 39 AI API routes in the route sample carry `AiApiSessionAuth`.
+- The SMS delivery-report route carries `sms.delivery-signature`.
+- Four intentionally public `/growth/*` routes were reviewed at controller level and are not admin actions: published-media preview checks that the asset is referenced by published content; lead intake validates contact fields and uses a honeypot; experiment assignment validates a 64-hex visitor key; tracking accepts an explicit event allowlist and HMACs pseudonymous visitor/session keys. All four have route-level throttles.
+- This route inventory is for code commit `606cbbe...`, the code parent of the subsequent checkpoint-only commit(s). It confirms route/controller resolution and middleware attachment, not every service-level object authorization rule.
+
+### CI progress refresh — code commit 606cbbe1dd3e8ab79510904172b2a3816a160621
+
+- `security-audit`: completed / success, run `51208621563`.
+- `tests` / `quality`: in progress, run `51208621580`; route inventory upload succeeded and the full SQLite PHPUnit suite had started. Frontend contracts, static checks, OpenAPI lint, TypeScript build and remaining regression/migration steps had not yet reported completion.
+- `operations-mysql`: in progress, run `51208621631`; MySQL 8.4 migrations completed successfully and the full Laravel MySQL suite had started; rollback/reapply remained pending.
+- No full test suite is marked passed until the corresponding exact-commit job reports success. The workflows target code commit `606cbbe...`; later checkpoint-only documentation commits do not change application code.
