@@ -60,7 +60,7 @@ final class CommerceChannelOperationService
             ]);
         }
 
-        [$tenantId, $workspace, $branch] = $this->authorizedScope($workspaceId, $branchId, $actor);
+        [$tenantId, $workspace, $branch] = $this->authorizedScope($workspaceId, $branchId, $actor, false, $type);
 
         $adapter = $this->channels->get($provider);
         if (! in_array($type, $adapter->capabilities(), true)) {
@@ -106,6 +106,7 @@ final class CommerceChannelOperationService
                 $branchId,
                 $actor,
                 true,
+                $type,
             );
 
             $existing = DB::table('commerce_channel_operations')
@@ -269,6 +270,8 @@ final class CommerceChannelOperationService
                     (int) $claim->workspace_id,
                     (int) $claim->branch_id,
                     $actor,
+                    false,
+                    (string) $claim->operation_type,
                 );
                 if ($tenantId !== (int) $claim->tenant_id || (int) $branch->id !== (int) $claim->branch_id) {
                     throw new AuthorizationException('Commerce operation scope no longer matches its persisted request.');
@@ -433,6 +436,7 @@ final class CommerceChannelOperationService
         int $branchId,
         User $actor,
         bool $forUpdate = false,
+        ?string $operationType = null,
     ): array {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
@@ -487,6 +491,19 @@ final class CommerceChannelOperationService
             $modulePermission.'.manage',
             (int) $workspace->getKey(),
         );
+
+        if (in_array($operationType, [
+            CommerceChannelOperation::REFUND_ORDER,
+            CommerceChannelOperation::PULL_SETTLEMENTS,
+        ], true)) {
+            $this->profileAccess->assertSupportsModule($workspace, 'finance');
+            $this->permissions->assert(
+                (string) $membership->role,
+                'finance.manage',
+                (int) $workspace->getKey(),
+            );
+        }
+
         $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
 
         $branchQuery = DB::table('branches')
