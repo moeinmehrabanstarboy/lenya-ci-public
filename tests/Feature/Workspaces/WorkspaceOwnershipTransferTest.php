@@ -5,6 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
+use App\Services\Tenancy\ManageTenantMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
@@ -969,7 +970,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
     }
 
-    public function test_tenant_suspended_recipient_cannot_decline_ownership_transfer(): void
+    public function test_tenant_suspension_cancels_pending_transfer_before_recipient_can_respond(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         $recipient = User::factory()->create();
@@ -987,10 +988,27 @@ class WorkspaceOwnershipTransferTest extends TestCase
             $owner,
             $recipient,
         );
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $recipient->getKey())
-            ->update(['status' => 'inactive']);
+
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageTenantMembers::class)->updateStatus($owner, $recipient, 'inactive');
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $recipient->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertNotNull($transfer->fresh()->cancelled_at);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.ownership_transfer.cancelled',
+            'subject_id' => $transfer->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
 
         try {
             app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
@@ -999,13 +1017,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 $recipient,
                 false,
             );
-            $this->fail('A Tenant-suspended account must not decline an ownership transfer.');
-        } catch (AuthorizationException) {
-            $this->assertDatabaseHas('workspace_ownership_transfers', [
-                'id' => $transfer->getKey(),
-                'status' => 'pending',
-                'declined_at' => null,
-            ]);
+            $this->fail('A cancelled transfer must not accept a later recipient response.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('ownership', $exception->errors());
         }
 
         $this->assertDatabaseHas('workspace_user', [
