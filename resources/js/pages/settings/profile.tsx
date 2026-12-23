@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
-import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type PageProps = {
@@ -38,6 +38,13 @@ export default function Profile() {
     } = usePage<PageProps>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
+    const accountDeletionStatusLabel = accountDeletionRequest
+        ? (({
+              pending: translate(locale, 'accountDeletion.review.status.pending'),
+              in_review: translate(locale, 'accountDeletion.review.status.in_review'),
+              approved_for_manual_processing: translate(locale, 'accountDeletion.review.status.approved'),
+          } as Record<string, string>)[accountDeletionRequest.status] ?? accountDeletionRequest.status)
+        : null;
     const verificationForm = useForm({});
     const deletionRequestForm = useForm({});
     const deletionRequestErrors = deletionRequestForm.errors as Record<string, string | undefined>;
@@ -370,15 +377,11 @@ export default function Profile() {
                     {accountDeletionRequest ? (
                         <div className="space-y-2 rounded-md bg-muted/40 p-3">
                             <p className="text-sm font-medium">
-                                وضعیت: {{
-                                    pending: translate(locale, 'accountDeletion.review.status.pending'),
-                                    in_review: translate(locale, 'accountDeletion.review.status.in_review'),
-                                    approved_for_manual_processing: translate(locale, 'accountDeletion.review.status.approved'),
-                                }[accountDeletionRequest.status] ?? accountDeletionRequest.status}
+                                {translate(locale, 'accountDeletion.review.status.label')}: {accountDeletionStatusLabel}
                             </p>
                             {accountDeletionRequest.requestedAt && (
                                 <p className="text-xs text-muted-foreground">
-                                    {translate(locale, 'accountDeletion.review.requestedAt')}: {new Date(accountDeletionRequest.requestedAt).toLocaleString('fa-IR')}
+                                    {translate(locale, 'accountDeletion.review.requestedAt')}: {formatLocaleDateTime(accountDeletionRequest.requestedAt, locale)}
                                 </p>
                             )}
                             {accountDeletionRequest.status === 'pending' && (
