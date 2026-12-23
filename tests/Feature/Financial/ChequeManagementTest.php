@@ -364,7 +364,7 @@ class ChequeManagementTest extends TestCase
                 'idempotency_key' => 'cheque-fx-incoming-invalid-0001',
             ]);
             $this->fail('A cheque must not override its Workspace rate for the issue date.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('exchange_rate', $exception->errors());
         }
 
