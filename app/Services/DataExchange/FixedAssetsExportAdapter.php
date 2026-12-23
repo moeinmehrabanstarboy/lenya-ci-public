@@ -2,6 +2,7 @@
 
 namespace App\Services\DataExchange;
 
+use Carbon\\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class FixedAssetsExportAdapter implements ExportAdapter
@@ -142,7 +143,9 @@ final class FixedAssetsExportAdapter implements ExportAdapter
                 'custodian_name' => $row->custodian_name,
                 'location' => $row->location,
                 'status' => (string) $row->status,
-                'disposed_at' => $row->disposed_at === null ? null : (string) $row->disposed_at,
+                'disposed_at' => $row->disposed_at === null
+                    ? null
+                    : CarbonImmutable::parse($row->disposed_at)->toDateString(),
                 'has_disposal_reason' => filled($row->disposed_reason) ? 1 : 0,
                 'revision' => (int) $row->revision,
                 'updated_at' => (string) $row->updated_at,
