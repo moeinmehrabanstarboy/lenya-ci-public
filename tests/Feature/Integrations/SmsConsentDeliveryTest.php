@@ -514,6 +514,7 @@ final class SmsConsentDeliveryTest extends TestCase
         $this->app->instance(SmsProvider::class, $provider);
 
         $sms = app(SmsService::class);
+        app(CurrentTenant::class)->set($tenantA);
         $sms->deliver($messageA);
 
         $this->assertDatabaseHas('sms_messages', [
@@ -535,6 +536,7 @@ final class SmsConsentDeliveryTest extends TestCase
             // The global unique index is the final cross-Workspace boundary.
         }
 
+        app(CurrentTenant::class)->set($tenantB);
         $sms->deliver($messageB);
 
         $this->assertDatabaseHas('sms_messages', [
@@ -552,6 +554,7 @@ final class SmsConsentDeliveryTest extends TestCase
         ]);
 
         Bus::fake();
+        app(CurrentTenant::class)->set($tenantA);
         $sms->recordDeliveryReport($providerMessageId, true, 200);
 
         $this->assertDatabaseHas('sms_messages', [
