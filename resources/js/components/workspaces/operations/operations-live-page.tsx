@@ -4861,16 +4861,16 @@ export default function OperationsLivePage({
                                                         {canManageFinancials ? (
                                                             <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
                                                                 <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                    ثبت دریافت
-                                                                    مالی اختیاری
-                                                                    است؛ مبلغ
-                                                                    باید برابر
-                                                                    ارزش اقلام
-                                                                    مرجوعی باشد.
-                                                                    بدون مبلغ،
-                                                                    فقط مرجوعی
-                                                                    کالا ثبت
-                                                                    می‌شود.
+                                                                    ثبت بازپرداخت نقدی
+                                                                    اختیاری است؛ سند
+                                                                    متوازن با بهای
+                                                                    میانگین موزون
+                                                                    موجودی و اختلاف
+                                                                    قیمت خرید ثبت
+                                                                    می‌شود. اقلام
+                                                                    غیرانبارگردانی
+                                                                    از این مسیر نقدی
+                                                                    پشتیبانی نمی‌شوند.
                                                                 </p>
                                                                 <label className="grid gap-1 text-xs">
                                                                     مبلغ دریافتی
@@ -4926,6 +4926,9 @@ export default function OperationsLivePage({
                                                                                 (
                                                                                     account,
                                                                                 ) =>
+                                                                                    ['cash', 'bank'].includes(
+                                                                                        String(account.type).toLowerCase(),
+                                                                                    ) &&
                                                                                     String(
                                                                                         account.currency,
                                                                                     ).toUpperCase() ===
@@ -4953,49 +4956,6 @@ export default function OperationsLivePage({
                                                                                     </option>
                                                                                 ),
                                                                             )}
-                                                                    </select>
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    دسته درآمد
-                                                                    <select
-                                                                        aria-label={`دسته درآمد برگشت خرید ${display(row.number)}`}
-                                                                        value={val(
-                                                                            `purchase_return_category_${row.id}`,
-                                                                        )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `purchase_return_category_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    >
-                                                                        <option value="">
-                                                                            انتخاب
-                                                                            دسته
-                                                                        </option>
-                                                                        {incomeCategories.map(
-                                                                            (
-                                                                                category,
-                                                                            ) => (
-                                                                                <option
-                                                                                    key={
-                                                                                        category.id
-                                                                                    }
-                                                                                    value={String(
-                                                                                        category.id,
-                                                                                    )}
-                                                                                >
-                                                                                    {display(
-                                                                                        category.name,
-                                                                                    )}
-                                                                                </option>
-                                                                            ),
-                                                                        )}
                                                                     </select>
                                                                 </label>
                                                             </div>
@@ -5132,24 +5092,19 @@ export default function OperationsLivePage({
                                                                     val(
                                                                         `purchase_return_account_${row.id}`,
                                                                     );
-                                                                const categoryId =
-                                                                    val(
-                                                                        `purchase_return_category_${row.id}`,
-                                                                    );
                                                                 if (
                                                                     refundAmount &&
                                                                     (compareDecimalAmounts(
                                                                         refundAmount,
                                                                         '0',
                                                                     ) !== 1 ||
-                                                                        !financialAccountId ||
-                                                                        !categoryId)
+                                                                        !financialAccountId)
                                                                 ) {
                                                                     setFeedbackType(
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.',
+                                                                        'برای ثبت بازپرداخت نقدی، مبلغ مثبت و حساب نقدی/بانکی هم‌ارز ارز مبنا را انتخاب کنید.',
                                                                     );
                                                                     return;
                                                                 }
@@ -5157,7 +5112,7 @@ export default function OperationsLivePage({
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        'مرجوعی اقلام این سفارش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، دریافت مالی نیز ثبت می‌شود؛ در غیر این صورت فقط مرجوعی کالا ثبت خواهد شد.',
+                                                                        'مرجوعی اقلام این سفارش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، بازپرداخت نقدی با بهای میانگین موزون موجودی ثبت می‌شود؛ در غیر این صورت فقط مرجوعی کالا ثبت خواهد شد.',
                                                                         `/purchasing/${row.id}/returns`,
                                                                         {
                                                                             idempotency_key:
@@ -5174,11 +5129,7 @@ export default function OperationsLivePage({
                                                                                           Number(
                                                                                               financialAccountId,
                                                                                           ),
-                                                                                      category_id:
-                                                                                          Number(
-                                                                                              categoryId,
-                                                                                          ),
-                                                                                  }
+                                                                                                                                                                        }
                                                                                 : {}),
                                                                         },
                                                                         'post',
@@ -5193,10 +5144,6 @@ export default function OperationsLivePage({
                                                                             );
                                                                             set(
                                                                                 `purchase_return_account_${row.id}`,
-                                                                                '',
-                                                                            );
-                                                                            set(
-                                                                                `purchase_return_category_${row.id}`,
                                                                                 '',
                                                                             );
                                                                             orderLines(
