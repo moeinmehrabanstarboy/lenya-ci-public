@@ -1809,6 +1809,17 @@ class SharedOperationsServiceTest extends TestCase
             ->where('receivable_id', $sourceReceivable->id)
             ->firstOrFail();
         $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->customer_credit_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $creditNote->exchange_rate));
+        $this->assertSame('2.2000', Decimal::add('0.0000', (string) $creditNote->customer_credit_base_amount));
+
+        // The source sale and credit note keep their original 1.1000 rate;
+        // later settlement uses a new dated revision at 1.2000.
+        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.2000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
 
         $targetSaleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
@@ -1871,8 +1882,9 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->amount));
         $this->assertSame('1.1000', Decimal::add('0.0000', (string) $refund->source_base_amount));
-        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $refund->refund_base_amount));
-        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $refund->fx_difference));
+        $this->assertSame('1.2000', Decimal::add('0.0000', (string) $refund->refund_base_amount));
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $refund->fx_difference));
+        $this->assertSame('1.2000', Decimal::add('0.0000', (string) $refund->refund_exchange_rate));
         $this->assertSame($cashAccount->id, (int) $refund->financial_account_id);
         $this->assertSame('USD', strtoupper((string) $refund->account_currency));
 
@@ -1897,7 +1909,15 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('debit', $liabilityLine->side);
         $this->assertSame('1.1000', Decimal::add('0.0000', (string) $liabilityLine->amount));
         $this->assertSame('credit', $cashLine->side);
-        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $this->assertSame('1.2000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $fxLossAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '7100')
+            ->value('id');
+        $fxLossLine = $refundLines->get($fxLossAccountId);
+        $this->assertSame('debit', $fxLossLine->side);
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $fxLossLine->amount));
 
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -1906,8 +1926,8 @@ class SharedOperationsServiceTest extends TestCase
         $bankDate = now($timezone)->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',-1.1100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
-            $bankDate.',-1.1000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
+            $bankDate.',-1.2100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
+            $bankDate.',-1.2000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
         ]);
         $bankImport = $documents->importBankCsv(
             (int) $workspace->getKey(),
@@ -1955,7 +1975,7 @@ class SharedOperationsServiceTest extends TestCase
         $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankBalance);
-        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $bankBalance['balance']));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $bankBalance['balance']));
 
         $reconciliationRunId = $documents->createBankReconciliationRun(
             (int) $workspace->getKey(),
@@ -1965,7 +1985,7 @@ class SharedOperationsServiceTest extends TestCase
                 'period_start' => $bankDate,
                 'period_end' => $bankDate,
                 'opening_statement_balance' => '2.2000',
-                'closing_statement_balance' => '-0.0100',
+                'closing_statement_balance' => '-0.2100',
                 'discrepancy_reason' => 'ردیف نامنطبق آزمایشی برای بررسی تطبیق بازپرداخت اعتبار.',
                 'idempotency_key' => 'customer-credit-refund-bank-close-0001',
             ],
@@ -1974,7 +1994,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'id' => $reconciliationRunId,
-            'ledger_balance' => '1.1000',
+            'ledger_balance' => '1.0000',
             'unmatched_count' => 1,
             'status' => 'closed_with_discrepancy',
         ]);
