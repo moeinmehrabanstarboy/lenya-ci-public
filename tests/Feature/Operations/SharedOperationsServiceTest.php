@@ -2346,6 +2346,7 @@ class SharedOperationsServiceTest extends TestCase
             'rate' => '1.1000',
             'effective_on' => now('UTC')->subDay()->toDateString(),
             'source' => 'manual',
+            'source_reference' => '',
         ]);
 
         $operations = app(SharedOperationsService::class);
@@ -2358,7 +2359,7 @@ class SharedOperationsServiceTest extends TestCase
         $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'حساب بانکی بازپرداخت مرجوعی',
             'type' => 'bank',
-            'currency' => 'USD',
+            'currency' => 'EUR',
         ]);
         $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت فروش اعتبار');
 
@@ -2467,7 +2468,8 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('EUR', strtoupper((string) $creditNote->currency));
         $this->assertSame('1.1000', Decimal::add('0.0000', (string) $creditNote->exchange_rate));
         $this->assertSame('1.1000', Decimal::add('0.0000', (string) $creditNote->refund_exchange_rate));
-        $this->assertSame('USD', strtoupper((string) $creditNote->refund_account_currency));
+        $this->assertSame('EUR', strtoupper((string) $creditNote->refund_account_currency));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $creditNote->refund_base_amount));
 
         // This refund is part of the original sales-return credit-note journal,
         // not a later standalone customer-credit payout. It must still match a
@@ -2475,8 +2477,8 @@ class SharedOperationsServiceTest extends TestCase
         $bankDate = now('UTC')->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',-1.1100,USD,بازپرداخت اولیه مبلغ نامنطبق,INITIAL-RETURN-REFUND-INVALID',
-            $bankDate.',-1.1000,USD,بازپرداخت اولیه مرجوعی فروش,INITIAL-RETURN-REFUND-VALID',
+            $bankDate.',-1.0100,EUR,بازپرداخت اولیه مبلغ نامنطبق,INITIAL-RETURN-REFUND-INVALID',
+            $bankDate.',-1.0000,EUR,بازپرداخت اولیه مرجوعی فروش,INITIAL-RETURN-REFUND-VALID',
         ]);
         $bankImport = app(FinancialDocumentService::class)->importBankCsv(
             (int) $workspace->getKey(),
@@ -2528,7 +2530,8 @@ class SharedOperationsServiceTest extends TestCase
         $accountBalance = collect($bankAnalytics['bankBalances'])
             ->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($accountBalance);
-        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $accountBalance['balance']));
+        $this->assertSame('EUR', strtoupper((string) $accountBalance['currency']));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $accountBalance['balance']));
 
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             try {
