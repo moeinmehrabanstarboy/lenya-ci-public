@@ -1466,7 +1466,7 @@ class ProcurementPolicyTest extends TestCase
             $this->assertArrayHasKey('supplier_party_id', $exception->errors());
         }
 
-        $this->assertDatabaseHas('procurement_requests', ['id' => $requestId, 'status' => 'approved']);
+        $this->assertDatabaseHas('procurement_requests', ['id' => $requestId, 'status' => 'sourcing']);
         $this->assertDatabaseHas('procurement_supplier_quotes', ['id' => $quoteId, 'status' => 'submitted']);
 
         DB::table('operations_parties')
