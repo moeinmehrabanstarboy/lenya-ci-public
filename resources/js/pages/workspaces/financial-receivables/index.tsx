@@ -44,6 +44,18 @@ type Payment = {
     reversedBy: number | null;
     reversalReason: string | null;
 };
+type CreditNoteApplication = {
+    id: number;
+    targetReceivableNumber: string;
+    amount: string;
+    sourceBaseAmount: string;
+    receivableBaseAmount: string;
+    fxDifference: string;
+    currency: string;
+    reason: string;
+    journalEntryId: number;
+    createdAt: string;
+};
 type CreditNote = {
     id: number;
     number: string;
@@ -51,6 +63,8 @@ type CreditNote = {
     appliedAmount: string;
     refundAmount: string;
     customerCreditAmount: string;
+    availableCustomerCreditAmount: string;
+    applications: CreditNoteApplication[];
     currency: string;
     reason: string;
     createdAt: string;
@@ -202,6 +216,7 @@ export default function FinancialReceivablesPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete creditApplicationAttempts.current[attemptKey];
+                    setCreditSelections((current) => ({ ...current, [item.id]: '' }));
                     setCreditAmounts((current) => ({ ...current, [item.id]: '' }));
                     setCreditReasons((current) => ({ ...current, [item.id]: '' }));
                     setNotice('اعتبار مشتری با فاکتور ' + item.number + ' تهاتر شد.');
@@ -490,6 +505,37 @@ export default function FinancialReceivablesPage() {
                                                 <p className="text-xs text-muted-foreground">
                                                     {note.reason} · سند دفترکل #{note.journalEntryId}
                                                 </p>
+                                                {Number(note.customerCreditAmount) > 0 && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        اعتبار قابل استفاده: {note.availableCustomerCreditAmount} {note.currency}
+                                                    </p>
+                                                )}
+                                                {note.applications.length > 0 && (
+                                                    <details className="rounded-md bg-muted/40 p-2 text-xs">
+                                                        <summary className="cursor-pointer font-medium">
+                                                            سوابق تهاتر ({note.applications.length})
+                                                        </summary>
+                                                        <ul className="mt-2 space-y-2">
+                                                            {note.applications.map((application) => (
+                                                                <li key={application.id} className="border-t pt-2">
+                                                                    <p>
+                                                                        فاکتور {application.targetReceivableNumber}
+                                                                        {' · '}{application.amount} {application.currency}
+                                                                    </p>
+                                                                    <p className="text-muted-foreground">
+                                                                        ارزش دفتری مبدأ: {application.sourceBaseAmount}
+                                                                        {' · '}ارزش دفتری مقصد: {application.receivableBaseAmount}
+                                                                        {' · '}اختلاف ارز: {application.fxDifference}
+                                                                    </p>
+                                                                    <p className="text-muted-foreground">
+                                                                        {application.reason} · سند دفترکل #{application.journalEntryId}
+                                                                        {' · '}{formatPersianDateTime(application.createdAt, props.policy.timezone)}
+                                                                    </p>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </details>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>
