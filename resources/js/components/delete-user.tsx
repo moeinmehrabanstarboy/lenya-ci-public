@@ -1,13 +1,12 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -26,6 +25,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const deleteForm = useForm({ password: '' });
     const validation = useSmartFormValidation(
         deleteForm.data,
@@ -100,7 +100,13 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         </p>
                     </div>
 
-                    <Dialog>
+                    <Dialog
+                        open={dialogOpen}
+                        onOpenChange={(open) => {
+                            if (!open && deleteForm.processing) return;
+                            setDialogOpen(open);
+                        }}
+                    >
                         <DialogTrigger asChild>
                             <Button
                                 variant="destructive"
@@ -212,18 +218,17 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 )}
 
                                 <DialogFooter className="gap-2">
-                                    <DialogClose
+                                    <Button
                                         type="button"
+                                        variant="secondary"
                                         disabled={deleteForm.processing}
-                                        className={buttonVariants({
-                                            variant: 'secondary',
-                                        })}
+                                        onClick={() => setDialogOpen(false)}
                                     >
                                         {translate(
                                             locale,
                                             'security.delete.cancel',
                                         )}
-                                    </DialogClose>
+                                    </Button>
 
                                     <Button
                                         type="submit"

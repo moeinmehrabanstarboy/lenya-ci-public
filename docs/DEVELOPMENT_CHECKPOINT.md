@@ -7638,3 +7638,13 @@ Six tests were added for:
 - These updated tests have not yet been executed by CI on their new commit. Do not mark the 13 failures fixed until exact-head frontend contracts/build finish green.
 - Browser acceptance of the account-deletion Cancel action remains unverified on current code. The latest known old browser run was 11/12 on an older SHA and must not be counted as acceptance.
 - Next: publish the docs/checkpoint follow-up and verify exact-head CI; investigate only real remaining failures, then rerun the Settings browser scenario. Continue the open UX roadmap without touching main or merging any branch.
+
+## Account deletion dialog Cancel — controlled-state repair — 2026-12-23
+
+- Active branch: development; exact base HEAD: f374aa51ce93e7847518c804fe088006479bc36e.
+- Main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The previous native Radix DialogClose attempts did not close the dialog in Playwright. The dialog root is now controlled by React state; the Cancel button is a regular type=button action that explicitly sets open=false.
+- Closing only resets the local password form through the existing onCloseAutoFocus callback. While a delete request is processing, Escape/outside close is guarded and Cancel remains disabled. No deletion request is sent by Cancel.
+- The existing browser test checks that the dialog becomes hidden and that no mutating request is sent. This exact behavior must pass on the new head before acceptance.
+- Frontend contract refresh commit 1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb is present and Oxfmt advanced the branch to f374aa51ce93e7847518c804fe088006479bc36e; its tests are still running/pending at the time of this update.
+- Next: run Settings browser/axe on this exact code, then full frontend, PHP SQLite/MySQL and security validation. No PR, merge, rebase or change to main.

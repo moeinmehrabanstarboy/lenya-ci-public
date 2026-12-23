@@ -312,3 +312,10 @@ This section records work performed after the original isolated-branch implement
 4. به‌روزرسانی همین ماتریس با شواهد هر SHA؛ هیچ دامنه‌ای پیش از تست واقعی Complete اعلام نشود.
 
 `main` در SHA `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند. هیچ PR، merge یا تغییر مستقیمی روی `main` انجام نشده است.
+
+## Account deletion Cancel — state-controlled dialog follow-up — 2026-12-23
+
+- The native Radix close primitive remained visibly open in the 11/12 Playwright run, so the delete-account dialog now has explicit controlled open state.
+- Cancel is a non-submitting button that sets the controlled state to false. It never calls the account deletion route; the local password draft/errors reset on the dialog's normal close autofocus lifecycle.
+- The browser QA must verify hidden state and zero mutation requests on the new SHA before marking this behavior complete.
+- Exact-head CI is pending; main remains untouched.
