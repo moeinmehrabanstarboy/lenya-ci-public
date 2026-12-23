@@ -131,7 +131,11 @@ final class FixedAssetsExportTest extends TestCase
         $this->assertSame('USD', $filters['currency']);
         $this->assertSame('disposed', $filters['status']);
         $this->assertSame((int) $otherBranch->getKey(), $filters['branch_id']);
-        $this->assertSame('disposed', FixedAsset::query()->findOrFail($disposed->getKey())->status);
+        $this->assertSame('disposed', DB::table('fixed_assets')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $disposed->getKey())
+            ->value('status'));
         $this->assertDatabaseHas('fixed_assets', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
