@@ -6025,7 +6025,11 @@ class FinancialDocumentService
                 ]);
             }
 
-            $periodDays = (int) $selectedStart->diffInDays($selectedEnd) + 1;
+            // Count calendar dates in UTC so a daylight-saving transition
+            // cannot shorten a two-day reporting interval to one full day.
+            $selectedStartDate = CarbonImmutable::parse((string) $filters['from'], 'UTC')->startOfDay();
+            $selectedEndDate = CarbonImmutable::parse((string) $filters['to'], 'UTC')->startOfDay();
+            $periodDays = (int) $selectedStartDate->diffInDays($selectedEndDate) + 1;
             $comparisonEnd = $selectedStart->subDay();
             $comparisonStart = $comparisonEnd->subDays($periodDays - 1);
             $comparisonStartUtc = $comparisonStart->startOfDay()->utc()->toDateTimeString();
