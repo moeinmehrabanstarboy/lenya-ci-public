@@ -208,7 +208,7 @@ class RecordAuditEvent
         'workspace.brand.updated' => ['changed_fields'],
         'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
-        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after'],
+        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after', 'role_id_before', 'role_id_after', 'role_key_before', 'role_key_after'],
         'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
@@ -1023,11 +1023,26 @@ class RecordAuditEvent
                 }
             }
 
+            $roleIdBefore = $this->positiveIdentifier($metadata['role_id_before'] ?? null);
+            $roleIdAfter = $this->positiveIdentifier($metadata['role_id_after'] ?? null);
+            $roleKeyBefore = $metadata['role_key_before'] ?? null;
+            $roleKeyAfter = $metadata['role_key_after'] ?? null;
+
+            foreach ([$roleKeyBefore, $roleKeyAfter] as $roleKey) {
+                if (! is_string($roleKey) || ! \Illuminate\Support\Str::isUuid($roleKey)) {
+                    throw new InvalidArgumentException('Invalid Workspace role update audit identity.');
+                }
+            }
+
             return [
                 'name_before' => trim($beforeName),
                 'name_after' => trim($afterName),
                 'permissions_before' => $this->workspaceRolePermissions($beforePermissions),
                 'permissions_after' => $this->workspaceRolePermissions($afterPermissions),
+                'role_id_before' => $roleIdBefore,
+                'role_id_after' => $roleIdAfter,
+                'role_key_before' => $roleKeyBefore,
+                'role_key_after' => $roleKeyAfter,
             ];
         }
 
