@@ -609,3 +609,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The setting does not submit an RMA request, establish warranty or purchase proof, approve the provider's decision, or reserve/consume replacement parts. Existing installations retain the disabled default; other support-case resolutions are unaffected.
 - Added regression source to the existing After-sales settings Feature method for the two missing-evidence cases and successful completion with a valid active provider. Added a unit default assertion. Tests remain unexecuted pending final consolidated validation.
 - Trusted Industry Pack version advanced from `1.26.23` to `1.26.24`; 22 bounded settings schemas remain.
+
+
+## Industry Pack — after-sales aggregate report and route registry closure — 2026-12-22
+
+- Added After-sales aggregate-only analytics and CSV report; the report query and UI are branch-scoped, use only a bounded status/reference projection, and exclude case/customer/product/serial/supplier values and all free text.
+- Registered the After-sales CSV, Recycling evidence CSV and both Distribution exports in the server-owned `industry_workflows` route/report contribution catalogue. Also registered the detail-update and delivery-line mutation routes that were previously absent from the contribution allowlist.
+- Added a registry unit test ensuring every operational industry workflow route/report is included in the trusted module contribution set; the existing manifest-wide route existence test verifies the names resolve through Laravel's route registry.
+- Updated the route/permission matrix and coverage counts: 12 industry workflow routes, six report endpoints, 38 Registry Unit methods, 19 Catalog Unit methods and 78 Feature methods.
+- These tests are authored and await the consolidated final run; no successful test result is claimed here.
