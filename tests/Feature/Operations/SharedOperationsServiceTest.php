@@ -1686,8 +1686,13 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $return->ledger_entry_id,
             'type' => 'journal',
-            'source_type' => 'sale_return_credit_note',
             'idempotency_key' => 'financial.sale.return.credit-note:'.$return->id,
+        ]);
+        $this->assertDatabaseHas('financial_receivable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_return_id' => $return->id,
+            'journal_entry_id' => $return->ledger_entry_id,
         ]);
         $this->assertDatabaseHas('financial_receivables', [
             'sale_order_id' => $order,
