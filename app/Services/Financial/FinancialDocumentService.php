@@ -840,7 +840,7 @@ class FinancialDocumentService
 
             $inventoryChartAccountId = $this->inventoryChartAccountId($tenantId, $lockedWorkspaceId);
             $purchasePriceVarianceAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '5200');
-            $priceVariance = Decimal::subtract($refundAmount, $inventoryCost);
+            $priceVariance = Decimal::subtractSigned($refundAmount, $inventoryCost);
 
             $journalLines = [
                 [
@@ -1084,7 +1084,7 @@ class FinancialDocumentService
                         ->on('products.tenant_id', '=', 'order_items.tenant_id')
                         ->on('products.workspace_id', '=', 'order_items.workspace_id');
                 })
-                ->join('operations_purchase_receipt_items as receipt_items', function ($join): void {
+                ->join('operations_purchase_receipt_items as receipt_items', function ($join) use ($payable): void {
                     $join->on('receipt_items.purchase_order_item_id', '=', 'order_items.id')
                         ->on('receipt_items.tenant_id', '=', 'order_items.tenant_id')
                         ->on('receipt_items.workspace_id', '=', 'order_items.workspace_id')
@@ -1268,7 +1268,7 @@ class FinancialDocumentService
             $payableControlAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '2000');
             $inventoryChartAccountId = $this->inventoryChartAccountId($tenantId, $lockedWorkspaceId);
             $purchasePriceVarianceAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '5200');
-            $priceVariance = Decimal::subtract($baseCreditAmount, $inventoryCost);
+            $priceVariance = Decimal::subtractSigned($baseCreditAmount, $inventoryCost);
 
             $journalLines = [
                 [
@@ -3726,7 +3726,7 @@ class FinancialDocumentService
                     'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
                     'reversalReason' => $payment->reversal_reason,
                 ])->values(),
-                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(function ($creditNote) use ($creditNoteApplicationsForHistory, $creditNoteRefundsForHistory): array {
+                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(function ($creditNote) use ($creditNoteApplicationsForHistory, $creditNoteRefundsForHistory, $organization): array {
                     $applications = $creditNoteApplicationsForHistory->get($creditNote->id, collect());
                     $refunds = $creditNoteRefundsForHistory->get($creditNote->id, collect());
                     $appliedToFutureInvoices = '0.0000';
@@ -4476,6 +4476,19 @@ class FinancialDocumentService
 
             return $refundId;
         });
+    }
+
+    /**
+     * Backward-compatible entry point for callers that use the payment-record
+     * terminology. The same authorization and transaction path is retained.
+     */
+    public function recordReceivablePayment(
+        int $workspaceId,
+        int $receivableId,
+        User $actor,
+        array $data,
+    ): int {
+        return $this->receiveReceivable($workspaceId, $receivableId, $actor, $data);
     }
 
     public function receiveReceivable(
