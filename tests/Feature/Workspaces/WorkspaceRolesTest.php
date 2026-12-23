@@ -788,6 +788,20 @@ class WorkspaceRolesTest extends TestCase
         ));
     }
 
+    public function test_owner_is_a_resolvable_role_but_never_an_assignable_role(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $permissions = app(WorkspacePermission::class);
+
+        $this->assertFalse($permissions->isAssignableRole($workspace, $tenant, 'owner'));
+        $this->assertTrue($permissions->allows(
+            'owner',
+            'members.manage',
+            (int) $workspace->getKey(),
+        ));
+    }
+
     public function test_owner_role_cannot_be_granted_through_direct_workspace_member_management(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
