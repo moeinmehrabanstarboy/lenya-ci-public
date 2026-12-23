@@ -15,6 +15,7 @@
 6. Permission and entitlement are independent gates. A role grant does not override member/workspace plan limits; an entitlement does not grant a role permission.
 7. The existing resolver reads custom-role permissions from the database for the current Tenant and Workspace. There is no custom-role permission cache in this implementation, so updates become effective on the next resolver call; no cache invalidation mechanism is required.
 8. Tenant membership, Workspace membership and Branch membership status are independent. Inactive/removed lower-level memberships retain history and do not provide access.
+9. Workspace-specific permission definitions are assignable grant identifiers, not automatic route grants. A concrete backend operation is protected only when its service calls the authoritative Workspace authorization boundary with the exact `workspace.custom.<code>` key. The frontend and the permission resolver alone do not secure a business action; the new regression test exercises this backend boundary for a granted custom role and a denied ordinary member.
 
 ## Identity and Workspace routes
 
