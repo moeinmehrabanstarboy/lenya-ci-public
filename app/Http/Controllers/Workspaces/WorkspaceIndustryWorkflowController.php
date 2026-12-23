@@ -733,6 +733,206 @@ final class WorkspaceIndustryWorkflowController extends Controller
         return back()->with('status', 'distribution-delivery-lines-updated');
     }
 
+    public function exportBakeryOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (($report['definition']['key'] ?? null) !== 'bakery_grains'
+            || ! is_array($report['bakeryAnalytics'] ?? null)) {
+            abort(404);
+        }
+
+        $analytics = $report['bakeryAnalytics'];
+        $labels = [
+            'totalBatches' => 'کل بچ‌های تولید',
+            'plannedBatches' => 'برنامه‌ریزی‌شده',
+            'preparingBatches' => 'در حال آماده‌سازی',
+            'producedBatches' => 'تولیدشده',
+            'qualityHoldBatches' => 'در انتظار کنترل کیفیت',
+            'releasedBatches' => 'آزاد برای فروش',
+            'soldBatches' => 'فروخته‌شده',
+            'cancelledBatches' => 'لغوشده',
+            'missingActualQuantity' => 'فاقد مقدار تولید واقعی',
+            'missingQualityCheckReference' => 'فاقد مرجع کنترل کیفیت',
+            'missingBestBefore' => 'فاقد تاریخ بهترین زمان مصرف',
+            'expiredBatches' => 'گذشته از بهترین زمان مصرف',
+            'expiresWithin7Days' => 'بهترین زمان مصرف تا ۷ روز',
+            'expiresWithin8To30Days' => 'بهترین زمان مصرف از ۸ تا ۳۰ روز',
+            'invalidBestBeforeDates' => 'تاریخ بهترین زمان مصرف نامعتبر',
+        ];
+        $rows = [];
+        foreach ($labels as $key => $label) {
+            $rows[] = ['خلاصه', $label, (string) ($analytics[$key] ?? 0), ''];
+        }
+
+        foreach ($analytics['totalsByUnit'] ?? [] as $unitTotals) {
+            $unit = (string) ($unitTotals['unit'] ?? '');
+            foreach ([
+                'plannedQuantity' => 'مقدار برنامه‌ریزی‌شده',
+                'actualQuantity' => 'مقدار تولید واقعی',
+                'wasteQuantity' => 'مقدار ضایعات',
+            ] as $key => $label) {
+                $rows[] = ['جمع مقدار به تفکیک واحد', $label, (string) ($unitTotals[$key] ?? '0.0000'), $unit];
+            }
+        }
+
+        return $this->aggregateEvidenceCsv($rows, 'bakery-operational-evidence.csv');
+    }
+
+    public function exportWoodMdfOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (($report['definition']['key'] ?? null) !== 'wood_mdf'
+            || ! is_array($report['woodMdfAnalytics'] ?? null)) {
+            abort(404);
+        }
+
+        $analytics = $report['woodMdfAnalytics'];
+        $labels = [
+            'totalJobs' => 'کل سفارش‌های ساخت',
+            'draftJobs' => 'پیش‌نویس',
+            'measuredJobs' => 'اندازه‌گیری‌شده',
+            'plannedJobs' => 'برنامه‌ریزی‌شده',
+            'quotedJobs' => 'پیش‌فاکتور ثبت‌شده',
+            'approvedJobs' => 'تأییدشده',
+            'inProductionJobs' => 'در حال ساخت',
+            'assembledJobs' => 'مونتاژشده',
+            'deliveredJobs' => 'تحویل‌شده',
+            'cancelledJobs' => 'لغوشده',
+            'totalSheets' => 'مجموع ورق‌های ثبت‌شده',
+            'missingQuotationReference' => 'فاقد مرجع پیش‌فاکتور',
+            'missingCustomerApprovalReference' => 'فاقد مرجع تأیید مشتری',
+            'missingMaterialIssueReference' => 'فاقد مرجع حواله مواد',
+            'missingQualityCheckReference' => 'فاقد مرجع کنترل کیفیت',
+            'missingDeliveryEvidence' => 'فاقد مدرک تحویل',
+        ];
+        $rows = [];
+        foreach ($labels as $key => $label) {
+            $rows[] = ['خلاصه', $label, (string) ($analytics[$key] ?? 0), ''];
+        }
+
+        return $this->aggregateEvidenceCsv($rows, 'wood-mdf-operational-evidence.csv');
+    }
+
+    public function exportMedicalAdministrativeEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (($report['definition']['key'] ?? null) !== 'medical_practice'
+            || ! is_array($report['medicalAnalytics'] ?? null)) {
+            abort(404);
+        }
+
+        $analytics = $report['medicalAnalytics'];
+        $labels = [
+            'totalAppointments' => 'کل نوبت‌های اداری',
+            'scheduledAppointments' => 'برنامه‌ریزی‌شده',
+            'confirmedAppointments' => 'تأییدشده',
+            'checkedInAppointments' => 'مراجعه ثبت‌شده',
+            'completedAppointments' => 'انجام‌شده',
+            'noShowAppointments' => 'عدم حضور',
+            'cancelledAppointments' => 'لغوشده',
+            'overdueAppointments' => 'موعد گذشته و باز',
+            'upcoming7Days' => 'نوبت در ۷ روز آینده',
+            'missingConfirmationReference' => 'فاقد مرجع تأیید',
+            'missingAttendanceReference' => 'فاقد مرجع حضور اداری',
+            'invalidScheduleDates' => 'زمان نوبت نامعتبر',
+        ];
+        $rows = [];
+        foreach ($labels as $key => $label) {
+            $rows[] = ['خلاصه اداری', $label, (string) ($analytics[$key] ?? 0), ''];
+        }
+
+        return $this->aggregateEvidenceCsv($rows, 'medical-administrative-evidence.csv');
+    }
+
+    public function exportBeautyOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (($report['definition']['key'] ?? null) !== 'beauty_clinic'
+            || ! is_array($report['beautyAnalytics'] ?? null)) {
+            abort(404);
+        }
+
+        $analytics = $report['beautyAnalytics'];
+        $labels = [
+            'totalAppointments' => 'کل رزروهای خدمت',
+            'scheduledAppointments' => 'برنامه‌ریزی‌شده',
+            'confirmedAppointments' => 'تأییدشده',
+            'checkedInAppointments' => 'مراجعه ثبت‌شده',
+            'inServiceAppointments' => 'در حال ارائه خدمت',
+            'completedAppointments' => 'تکمیل‌شده',
+            'cancelledAppointments' => 'لغوشده',
+            'overdueAppointments' => 'موعد گذشته و باز',
+            'upcoming7Days' => 'رزرو در ۷ روز آینده',
+            'missingConsentReference' => 'فاقد مرجع رضایت در مرحله خدمت',
+            'missingCompletionReference' => 'فاقد مرجع تکمیل خدمت',
+            'invalidScheduleDates' => 'زمان رزرو نامعتبر',
+            'totalPackages' => 'کل بسته‌های خدمت',
+            'activePackages' => 'بسته فعال',
+            'pausedPackages' => 'بسته متوقف',
+            'consumedPackages' => 'بسته استفاده‌شده',
+            'expiredPackages' => 'بسته منقضی',
+            'packagesExpiringWithin30Days' => 'بسته با اعتبار تا ۳۰ روز',
+            'missingPackageExpiryDate' => 'بسته فعال بدون تاریخ اعتبار',
+            'invalidPackageExpiryDates' => 'تاریخ اعتبار نامعتبر',
+        ];
+        $rows = [];
+        foreach ($labels as $key => $label) {
+            $rows[] = ['خلاصه اداری', $label, (string) ($analytics[$key] ?? 0), ''];
+        }
+
+        return $this->aggregateEvidenceCsv($rows, 'beauty-operational-evidence.csv');
+    }
+
+    private function aggregateEvidenceCsv(array $rows, string $filename): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($rows): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\t\r\n ]*[=+\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['بخش', 'شاخص', 'مقدار', 'واحد']);
+            foreach ($rows as $row) {
+                fputcsv($stream, array_map($safe, array_pad(array_slice($row, 0, 4), 4, '')));
+            }
+
+            fclose($stream);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function transition(
         Request $request,
         Workspace $workspace,
