@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `9d96806d8baab2878edc44ab9f9cc1b5cf33f2d8`
-- Latest branch HEAD before this checkpoint update: `9d96806d8baab2878edc44ab9f9cc1b5cf33f2d8`
-- Current observed `development` HEAD: `bb393d74d81ba1ef04658720fe975d10c7c167a4`
+- Latest implementation commit before this checkpoint update: `af8c4b7319f2e9c528239fb05223eea91f3f2024`
+- Latest branch HEAD before this checkpoint update: `af8c4b7319f2e9c528239fb05223eea91f3f2024`
+- Current observed `development` HEAD: `2641ab061968686dc66ae07e84854eea30f2e020`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 993 / behind 615; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1008 / behind 620; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 84% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Financial platform | 85% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
 | Commercial operations | 47% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
@@ -1963,3 +1963,39 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature vs development: ahead **993**, behind **615**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: address confirmed CI failures, then continue remaining branch-scoped bank/cheque reconciliation, commercial order/inventory workflows, integration verification and platform backup/retention tasks.
+
+
+## Immediate sales-return refund reconciliation and account-currency reporting — 2026-12-23
+
+### Implemented
+- Added `refund_account_currency CHAR(3) NULL` to `financial_receivable_credit_notes` in the feature migration. Immediate sales-return refunds now snapshot the exact currency of the selected cash/bank account as an immutable part of the issued customer credit note.
+- `FinancialDocumentService::recordSaleReturnCreditNote` now initializes the optional account safely, requires an active `cash` or `bank` account, and restricts it to the invoice currency or Workspace base currency. Branch access and branch equality checks remain in place.
+- `matchBankTransaction` now recognizes a withdrawal against the original sales-return credit-note journal by exact Workspace, journal, and financial account. It compares the bank amount in the account's currency (refund amount when document and account currencies match; otherwise the booked base-currency amount), plus exact decimal value and local transaction date. Immediate refunds and later standalone customer-credit payouts use separate evidence rows.
+- Both balance projections now include immediate credit-note refunds:
+  - `accountBalanceAsOf` (used when closing a bank reconciliation period)
+  - analytics `bankBalances`
+  They choose the actual account-currency amount from the saved currency snapshot and retain the existing separate projection for later refunds.
+- Receivable detail data now exposes `refundAccountCurrency` and `refundAccountAmount`; the UI distinguishes the original invoice-currency refund from the amount actually posted to the bank/cash account.
+- Extended `test_sale_return_applies_receivable_before_customer_credit_and_cash_refund` into a multi-currency bank reconciliation scenario: EUR sale/receivable, EUR bank account, USD Workspace base currency, 1.1000 FX snapshot, immediate 1.0000 EUR refund / 1.1000 USD booked credit. It rejects a -1.0100 EUR bank row, matches -1.0000 EUR, asserts the analytics EUR bank balance remains 1.0000, and closes the period with a 1.0000 EUR ledger snapshot while retaining one declared discrepancy row.
+- The same test asserts the credit-note history returns the account-currency snapshot and account-currency refund amount.
+
+### Files changed
+- `database/migrations/2026_12_23_000400_create_financial_receivable_credit_notes.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- `resources/js/pages/workspaces/financial-receivables/index.tsx`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- This checkpoint.
+
+### Validation status
+- The regression is authored but has not yet run to completion on GitHub Actions. No local PHP, Pint, PHPUnit, MySQL or SQLite command was executed in this GitHub-only environment.
+- Latest implementation HEAD before this checkpoint update: `af8c4b7319f2e9c528239fb05223eea91f3f2024`.
+- Tests run `51402217666`: **pending**; jobs `[]`.
+- Operations MySQL run `51402217533`: **pending**; jobs `[{"id":158824397272,"name":"mysql","status":"in_progress","conclusion":null,"failedSteps":[],"inProgress":["Stop containers"]}]`.
+- Security Audit run `51402217613`: **completed / success**.
+- A queued workflow or initializing container is not a pass. No PHPUnit/MySQL success is claimed.
+
+### Branch separation and next work
+- Current observed `development`: `2641ab061968686dc66ae07e84854eea30f2e020`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development: ahead **1008**, behind **620**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: verify this regression in the current CI run, address any exact failing logs, then continue cross-branch bank/cheque settlement, broader commercial purchase/sale/stock reconciliation, external integration verification, and platform backup/retention operations.
