@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `108e7fe8f540a2ed70e79eeafc1bfebbe96500bc`
-- Latest branch HEAD before this checkpoint update: `108e7fe8f540a2ed70e79eeafc1bfebbe96500bc`
-- Current observed `development` HEAD: `3910f6049534b65a74ee5217e4c051202e8f9064`
+- Latest implementation commit before this checkpoint update: `b47c17d5077ed27fa44aba79d429a1a943f38e00`
+- Latest branch HEAD before this checkpoint update: `b47c17d5077ed27fa44aba79d429a1a943f38e00`
+- Current observed `development` HEAD: `7ecc2cfb79853b5c0275d7ed306f528edf94b765`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 844 / behind 583; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 988 / behind 613; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 83% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Financial platform | 84% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
 | Commercial operations | 46% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
@@ -1895,3 +1895,44 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Remaining policy work: multi-currency statutory reports and local source requirements must be reviewed with the actual deployment jurisdiction/accounting rules. Workspace source references are not treated as verified external source feeds.
 - Next: resolve latest-head CI results; continue cross-branch bank/cheque settlement and multi-currency financial reports before the final consolidated validation run.
+
+
+## Financial subledger protection and cheque/customer-credit consistency — 2026-12-23
+
+### Reversal consistency
+- Generic `ReverseFinancialTransaction` now refuses journal entries already referenced by specialized immutable financial/subledger evidence. The guard checks supplier/customer credit notes, customer-credit applications, customer-credit cash refunds, cheque settlement allocations, bank transaction allocations, bank-cheque reconciliation items, and inventory-cost journal links.
+- The evidence table lookup is column-aware: most subledgers reference `journal_entry_id`; `operations_inventory_cost_journal_links` references `ledger_entry_id`. This was verified against their migrations before the guard was committed.
+- This prevents a user from reversing a credit-note/application/refund or inventory-cost journal directly while leaving the corresponding receivable, payable, customer-credit, cheque, bank reconciliation or stock-cost record unchanged. Those postings require a dedicated compensating workflow rather than an untracked ledger-only reversal.
+- Added a regression proving a customer sales-return credit-note journal cannot be generically reversed, the receivable's credited balance remains intact and no reversal entry is created.
+- Extended customer-credit payout/application regression coverage to verify both customer-credit refund and application journals are rejected by generic reversal and retain their original evidence.
+- Added a separate reversal regression covering customer-credit notes plus receipt reversal: after the original cash receipt is reversed, the receivable retains its credited amount and its status/remaining balance are recalculated correctly.
+- Corrected cheque workflows so multi-document settlement allocation checks the receivable's net balance `total_amount - received_amount - credited_amount`; single and multi-allocation cheque reversal restore receivable status using both received and credited amounts, rather than only the cash-received column.
+- Added regressions for cheque reversal after a customer credit has been posted and for rejecting an allocation that exceeds the net receivable balance after customer credit. Existing cheque allocation and reversal histories remain immutable.
+
+### Files changed in this slice
+- `app/Services/Financial/ReverseFinancialTransaction.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- `app/Services/Financial/ChequeManagementService.php`
+- `tests/Feature/Financial/LedgerTransactionTest.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Feature/Financial/ChequeManagementTest.php`
+- This checkpoint.
+
+### Validation status
+- Regression tests authored for generic credit-note reversal, generic application/refund reversal, ordinary receivable payment reversal with a customer credit, cheque settlement reversal with a customer credit, and multi-document cheque allocation against net receivable balance.
+- No local PHP/Pint/PHPUnit/MySQL/SQLite/TypeScript/browser test was executed. These tests are written but must be verified by GitHub Actions on this head.
+- Latest branch HEAD before this checkpoint update: `b47c17d5077ed27fa44aba79d429a1a943f38e00`.
+- GitHub Actions at last observation for this exact HEAD:
+  - Tests run `51397093657`: **in_progress**; jobs: `[{"id":158808014611,"name":"quality","status":"in_progress","conclusion":null,"failedSteps":[]},{"id":158808014651,"name":"assistant4-browser","status":"completed","conclusion":"skipped","failedSteps":[]},{"id":158808016065,"name":"Gated authenticated AI staging load","status":"completed","conclusion":"skipped","failedSteps":[]},{"id":158808016459,"name":"format-commit","status":"completed","conclusion":"skipped","failedSteps":[]},{"id":158808080896,"name":"Live Persian Piper and Faster-Whisper round trip","status":"completed","conclusion":"skipped","failedSteps":[]},{"id":158808113138,"name":"Live Qwen3.5 Persian inference and tool calls","status":"completed","conclusion":"skipped","failedSteps":[]},{"id":158808131516,"name":"format","status":"completed","conclusion":"skipped","failedSteps":[]}]`.
+  - Operations MySQL run `51397093670`: **in_progress**; jobs: `[{"id":158806639719,"name":"mysql","status":"in_progress","conclusion":null,"failedSteps":[]}]`.
+  - Security Audit run `51397093897`: **completed / success**.
+- A queued/pending workflow is not a pass. No test success is claimed before the job concludes.
+
+### Remaining work and next step
+- Financial: statutory/country-specific multi-currency reports; complete cross-branch bank/cheque settlement cases; validate customer-credit and supplier-credit reversal paths through purpose-built compensating operations; run full AP/AR, fixed-asset, opening-balance and report reconciliation matrix.
+- Commercial: remaining end-to-end sales, purchase, inventory reservation/consumption, cash movement and multi-level approvals; validate all return paths and concurrent branch operations.
+- Integrations: live provider sandbox checks only after real credentials and external service access exist; OTA/marketplace contract adapters remain unverified/not claimed as connected.
+- Platform management: backup/restore rehearsal, operational retention policy approvals and service-support SLA/availability verification remain.
+- Current observed `development`: `7ecc2cfb79853b5c0275d7ed306f528edf94b765`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. Comparison: ahead **988**, behind **613**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: use the latest-head CI outcome to address confirmed regressions; continue the remaining commercial and financial workflows, then run one final consolidated validation only after implementation scope is complete.
