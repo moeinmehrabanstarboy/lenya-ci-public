@@ -3830,6 +3830,18 @@ class FinancialDocumentService
                 $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorApplication->source_base_amount);
             }
 
+            $priorRefunds = DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->orderBy('id')
+                ->get(['amount', 'source_base_amount']);
+
+            foreach ($priorRefunds as $priorRefund) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $priorRefund->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorRefund->source_base_amount);
+            }
+
             $receivableRemaining = Decimal::subtract(
                 Decimal::subtract(
                     (string) $targetReceivable->total_amount,
