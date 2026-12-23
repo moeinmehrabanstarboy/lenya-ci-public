@@ -57,7 +57,7 @@ The public API route group in routes/api.php uses api.token, SetUserLocale and a
 
 ## API token and module routes
 
-- The public API token middleware rejects disabled users, missing/inactive Tenant membership, inactive Workspace membership, Workspace mismatch and missing scopes. It binds the resolved Workspace ID and allowed Branch IDs to request attributes; controller input cannot replace this scope.
+- The public API token middleware rejects disabled users, missing/inactive Tenant membership, inactive Workspace membership, Workspace mismatch and missing scopes. Account enabled-state and active Tenant membership are re-read for each request before the token owner is bound to the request. It binds the resolved Workspace ID and allowed Branch IDs to request attributes; controller input cannot replace this scope.
 - API token management routes remain under authenticated Workspace authorization; they are not authorized merely by possession of a route ID.
 - Module routes in routes/*.php must continue to pass through the shared authenticated Tenant / Workspace context middleware and module-specific WorkspaceAuthorization, policy, Branch and entitlement checks. A route identifier or hidden Frontend control is never an authorization decision.
 
