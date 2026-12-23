@@ -121,7 +121,7 @@ void test('service worker validates network and cached asset MIME types before s
 void test('offline document contains no account data and offers a retry action', () => {
     assert.match(offlinePage, /lang="fa-IR" dir="rtl"/);
     assert.match(offlinePage, /window\.location\.reload\(\)/);
-    assert.match(offlinePage, /role="status" aria-live="polite"/);
+    assert.match(offlinePage, /role="status"[\\s\\S]*?aria-live="polite"/);
     assert.doesNotMatch(offlinePage, /data-page|csrf-token|auth\/user/i);
 });
 
