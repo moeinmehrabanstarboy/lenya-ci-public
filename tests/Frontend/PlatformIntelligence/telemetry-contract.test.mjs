@@ -55,8 +55,8 @@ void test('Customer 360 feature adoption table exposes first and last use with a
     );
 
     assert.match(customer, /<caption className="sr-only">/);
-    assert.match(customer, /<th scope="col">اولین استفاده<\\/th>/);
-    assert.match(customer, /<th scope="col">آخرین استفاده<\\/th>/);
+    assert.ok(customer.includes('<th scope="col">اولین استفاده</th>'));
+    assert.ok(customer.includes('<th scope="col">آخرین استفاده</th>'));
     assert.ok(customer.includes('feature.first_used_at'));
     assert.ok(customer.includes('feature.last_used_at'));
 });

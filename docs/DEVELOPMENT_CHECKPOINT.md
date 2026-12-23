@@ -6799,7 +6799,7 @@ Six tests were added for:
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`.
 - Active branch: `development`.
 - Base HEAD before this slice: `04fdea6535af415259ae90285947a9f98d39acf8`.
-- Implementation/checkpoint commit: recorded by the GitHub ref after this entry is committed.
+- Implementation commit containing this checkpoint: `e7591f193ded53cf33382875bde553c5c33c0492`; this follow-up validation-only commit: recorded after ref update.
 - `main` was re-read at `0339f608ea3055254128e7008210a1311838a14d`; no files, refs, commits, or pull requests on `main` were changed.
 - Feature adoption improvements:
   - Customer 360 now displays both first and last observed use timestamps for each catalog feature; the backend already supplied these fields, so no database or telemetry schema change was needed.
