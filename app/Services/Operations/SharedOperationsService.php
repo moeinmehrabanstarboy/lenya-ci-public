@@ -7241,7 +7241,7 @@ class SharedOperationsService
                 (string) $shift->opening_amount,
                 (string) ($movementTotal ?? '0.0000'),
             );
-            $differenceAmount = Decimal::subtract($closingAmount, $expectedAmount);
+            $differenceAmount = Decimal::subtractSigned($closingAmount, $expectedAmount);
 
             if (Decimal::compare($differenceAmount, '0') !== 0 && $reason === '') {
                 throw ValidationException::withMessages([
