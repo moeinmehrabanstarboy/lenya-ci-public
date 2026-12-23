@@ -43,7 +43,7 @@ final class IndustryPackInstallationTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'pack_id' => 'commercial.retail',
-            'pack_version' => '1.0.0',
+            'pack_version' => config('industry-packs.pack_version'),
             'platform_version' => '1.0.0',
             'profile_id' => 'commercial.retail',
             'status' => 'active',
@@ -55,7 +55,7 @@ final class IndustryPackInstallationTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'event_type' => 'installed',
-            'to_version' => '1.0.0',
+            'to_version' => config('industry-packs.pack_version'),
             'actor_id' => $owner->getKey(),
         ]);
     }
@@ -338,7 +338,7 @@ final class IndustryPackInstallationTest extends TestCase
         );
 
         $installation = $workspace->industryPackInstallations()->firstOrFail();
-        $this->assertSame('1.0.0', $installation->pack_version);
+        $this->assertSame(config('industry-packs.pack_version'), $installation->pack_version);
         $this->assertSame(1, (int) $installation->revision);
         $this->assertSame(1, $installation->events()->count());
 
@@ -561,7 +561,7 @@ final class IndustryPackInstallationTest extends TestCase
         $this->assertDatabaseHas('industry_pack_installation_events', [
             'installation_id' => $adopted->id,
             'event_type' => 'adopted',
-            'to_version' => '1.0.0',
+            'to_version' => config('industry-packs.pack_version'),
         ]);
 
         $migration->up();
