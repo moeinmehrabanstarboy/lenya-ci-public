@@ -4086,6 +4086,7 @@ class FinancialDocumentService
      */
     public function refundCustomerCreditNote(
         int $workspaceId,
+        int $sourceReceivableId,
         int $creditNoteId,
         User $actor,
         array $data,
@@ -4100,6 +4101,7 @@ class FinancialDocumentService
         return DB::transaction(function () use (
             $tenant,
             $workspace,
+            $sourceReceivableId,
             $creditNoteId,
             $actor,
             $data,
@@ -4119,6 +4121,7 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($creditNote, 404);
+            abort_unless((int) $creditNote->receivable_id === $sourceReceivableId, 404);
 
             $sourceReceivable = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
