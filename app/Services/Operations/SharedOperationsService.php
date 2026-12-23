@@ -7194,18 +7194,6 @@ class SharedOperationsService
                 ]);
             }
 
-            $existingMovement = DB::table('operations_cash_movements')
-                ->where('tenant_id', $tenant->id)
-                ->where('workspace_id', $workspace->id)
-                ->where('idempotency_key', $idempotencyKey)
-                ->lockForUpdate()
-                ->first();
-
-            if ($existingMovement) {
-                throw ValidationException::withMessages([
-                    'idempotency_key' => 'این پرداخت قبلاً ثبت شده است.',
-                ]);
-            }
             $direction = $data['direction'] ?? null;
             if (! in_array($direction, ['in', 'out'], true)) {
                 throw ValidationException::withMessages([
@@ -7224,6 +7212,36 @@ class SharedOperationsService
             if (mb_strlen($reason) > 180) {
                 throw ValidationException::withMessages([
                     'reason' => 'شرح گردش صندوق نباید بیشتر از ۱۸۰ نویسه باشد.',
+                ]);
+            }
+
+            $existingMovement = DB::table('operations_cash_movements')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingMovement) {
+                $categoryMatches = DB::table('ledger_lines')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('ledger_entry_id', $existingMovement->ledger_entry_id)
+                    ->where('category_id', (int) ($data['category_id'] ?? 0))
+                    ->exists();
+                $sameRequest = (int) $existingMovement->shift_id === $shiftId
+                    && (int) $existingMovement->created_by === (int) $actor->getKey()
+                    && (string) $existingMovement->direction === $direction
+                    && Decimal::compare((string) $existingMovement->amount, $amount) === 0
+                    && (string) ($existingMovement->reason ?? '') === $reason
+                    && $categoryMatches;
+
+                if ($sameRequest) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این شناسه برای گردش صندوق با اطلاعات متفاوت قبلاً استفاده شده است.',
                 ]);
             }
 
