@@ -532,7 +532,8 @@ export default function ManufacturingOrderPage() {
             serial_numbers: data.serial_numbers_text.trim()
                 ? data.serial_numbers_text.split(/[\\n,;]+/).map((value) => value.trim()).filter(Boolean)
                 : [],
-        })).post(orderUrl + '/outputs', {
+        }));
+        outputForm.post(orderUrl + '/outputs', {
             preserveScroll: true,
             onSuccess: () => {
                 outputForm.reset('quantity', 'note', 'lot_number', 'serial_numbers_text', 'expires_on');
