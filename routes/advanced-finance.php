@@ -4,6 +4,7 @@ use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
 use App\Http\Controllers\Workspaces\WorkspaceAccountingPeriodController;
 use App\Http\Controllers\Workspaces\WorkspaceExchangeRateController;
+use App\Http\Controllers\Workspaces\WorkspaceLegacyLedgerFxController;
 use App\Http\Controllers\Workspaces\WorkspaceFixedAssetController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
@@ -238,6 +239,14 @@ Route::middleware($dashboardMiddleware)
         Route::post('/financial-periods', [WorkspaceAccountingPeriodController::class, 'store'])
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.financial-periods.store');
+
+        Route::get('/financial-legacy-fx', [WorkspaceLegacyLedgerFxController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.financial-legacy-fx.index');
+        Route::post('/financial-legacy-fx/{entry}', [WorkspaceLegacyLedgerFxController::class, 'store'])
+            ->whereNumber('entry')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.financial-legacy-fx.store');
 
         Route::get('/exchange-rates', [WorkspaceExchangeRateController::class, 'index'])
             ->middleware('workspace.module:finance')
