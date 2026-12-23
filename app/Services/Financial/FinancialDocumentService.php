@@ -2848,6 +2848,8 @@ class FinancialDocumentService
                 ? $this->baseAmount($refund, $refundRate, $organization)
                 : '0.0000';
 
+            $this->chart->ensure($workspace, $actor);
+
             $cashChartId = null;
             if (Decimal::compare($refund, '0') > 0) {
                 if (! $cashAccountId) {
@@ -2897,7 +2899,6 @@ class FinancialDocumentService
                 }
             }
 
-            $this->chart->ensure($workspace, $actor);
             $revenueAccountId = $this->accountId(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
