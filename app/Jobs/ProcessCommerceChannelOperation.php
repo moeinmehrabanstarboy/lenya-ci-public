@@ -15,10 +15,7 @@ final class ProcessCommerceChannelOperation implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $operationId)
-    {
-        $this->afterCommit();
-    }
+    public function __construct(public readonly int $operationId) {}
 
     public function handle(CommerceChannelOperationService $operations): void
     {
