@@ -3771,6 +3771,14 @@ class FinancialDocumentService
                         'amount' => (string) $creditNote->amount,
                         'appliedAmount' => (string) $creditNote->applied_amount,
                         'refundAmount' => (string) $creditNote->refund_amount,
+                        'refundAccountCurrency' => $creditNote->refund_account_currency === null
+                            ? null
+                            : strtoupper((string) $creditNote->refund_account_currency),
+                        'refundAccountAmount' => $creditNote->refund_account_currency === null
+                            ? null
+                            : (strtoupper((string) $creditNote->currency) === strtoupper((string) $creditNote->refund_account_currency)
+                                ? (string) $creditNote->refund_amount
+                                : (string) $creditNote->refund_base_amount),
                         'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
                         'availableCustomerCreditAmount' => Decimal::subtract(
                             Decimal::subtract((string) $creditNote->customer_credit_amount, $appliedToFutureInvoices),
