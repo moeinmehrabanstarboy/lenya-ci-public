@@ -4366,6 +4366,7 @@ class FinancialDocumentService
                 'financial_account_id' => $financialAccountId,
                 'journal_entry_id' => $journalEntryId,
                 'currency' => $currency,
+                'account_currency' => strtoupper((string) $account->currency),
                 'amount' => $amount,
                 'source_base_amount' => $sourceBaseAmount,
                 'refund_base_amount' => $refundBaseAmount,
