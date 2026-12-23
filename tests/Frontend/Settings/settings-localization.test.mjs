@@ -124,7 +124,7 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.match(profile, /value=\{profileForm\.data\.name\}/);
     assert.match(profile, /value=\{profileForm\.data\.email\}/);
     assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
-    assert.match(profile, /canRequestDeletionReview={canRequestDeletionReview}/);
+    assert.match(profile, /canRequestDeletionReview=\{canRequestDeletionReview\}/);
     assert.match(profile, /accountDeletionRequest/);
     assert.match(profile, /deletionRequestForm\.post\('\/settings\/profile\/deletion-request'/);
     assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
