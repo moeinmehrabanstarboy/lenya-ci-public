@@ -12,8 +12,8 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
@@ -492,62 +492,86 @@ final class SmsConsentDeliveryTest extends TestCase
             ->count());
     }
 
-    public function test_ambiguous_sms_provider_message_ids_never_update_another_workspace(): void
+    public function test_provider_message_id_collision_cannot_cross_workspace_sms_messages(): void
     {
         [, $tenantA, $workspaceA, , $messageA] = $this->queuedMessage();
         [, $tenantB, $workspaceB, , $messageB] = $this->queuedMessage();
-        $providerMessageId = 'sms-shared-provider-id-ambiguous-001';
+        $providerMessageId = 'sms-shared-provider-id-collision-001';
+        config(['services.sms.idempotency_supported' => true]);
 
-        DB::table('sms_messages')
-            ->where('tenant_id', $tenantA->getKey())
-            ->where('workspace_id', $workspaceA->getKey())
-            ->where('id', $messageA)
-            ->update([
-                'status' => 'unknown',
-                'provider_message_id' => $providerMessageId,
-                'sent_at' => now(),
-                'updated_at' => now(),
-            ]);
-        DB::table('sms_messages')
-            ->where('tenant_id', $tenantB->getKey())
-            ->where('workspace_id', $workspaceB->getKey())
-            ->where('id', $messageB)
-            ->update([
-                'status' => 'unknown',
-                'provider_message_id' => $providerMessageId,
-                'sent_at' => now(),
-                'updated_at' => now(),
-            ]);
-        DB::table('sms_delivery_reports')->insert([
+        $provider = new class($providerMessageId) implements SmsProvider
+        {
+            public function __construct(private readonly string $providerMessageId) {}
+
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                return [
+                    'provider_message_id' => $this->providerMessageId,
+                    'status_code' => 200,
+                ];
+            }
+        };
+        $this->app->instance(SmsProvider::class, $provider);
+
+        $sms = app(SmsService::class);
+        $sms->deliver($messageA);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantA->getKey(),
+            'workspace_id' => $workspaceA->getKey(),
+            'id' => $messageA,
+            'status' => 'sent',
             'provider_message_id' => $providerMessageId,
-            'status' => 'delivered',
-            'provider_status_code' => 200,
-            'received_at' => now()->subMinute(),
-            'applied_at' => null,
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
 
-        app(SmsService::class)->applyDeliveryReport($providerMessageId);
+        try {
+            DB::table('sms_messages')
+                ->where('tenant_id', $tenantB->getKey())
+                ->where('workspace_id', $workspaceB->getKey())
+                ->where('id', $messageB)
+                ->update(['provider_message_id' => $providerMessageId]);
+            $this->fail('The database must reject a Provider ID already assigned to another Workspace.');
+        } catch (QueryException) {
+            // The global unique index is the final cross-Workspace boundary.
+        }
 
-        $this->assertSame('unknown', DB::table('sms_messages')
-            ->where('tenant_id', $tenantA->getKey())
-            ->where('workspace_id', $workspaceA->getKey())
-            ->where('id', $messageA)
-            ->value('status'));
-        $this->assertSame('unknown', DB::table('sms_messages')
-            ->where('tenant_id', $tenantB->getKey())
-            ->where('workspace_id', $workspaceB->getKey())
-            ->where('id', $messageB)
-            ->value('status'));
-        $this->assertDatabaseHas('sms_delivery_reports', [
-            'provider_message_id' => $providerMessageId,
-            'applied_at' => null,
+        $sms->deliver($messageB);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantB->getKey(),
+            'workspace_id' => $workspaceB->getKey(),
+            'id' => $messageB,
+            'status' => 'unknown',
+            'provider_message_id' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenantB->getKey(),
+            'workspace_id' => $workspaceB->getKey(),
+            'event_key' => 'sms.message.outcome_unknown',
+            'subject_id' => $messageB,
         ]);
 
         Bus::fake();
-        Artisan::call('integrations:recover-stuck-deliveries', ['--limit' => 100]);
-        Bus::assertNotDispatched(ApplySmsDeliveryReportJob::class);
+        $sms->recordDeliveryReport($providerMessageId, true, 200);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantA->getKey(),
+            'workspace_id' => $workspaceA->getKey(),
+            'id' => $messageA,
+            'status' => 'delivered',
+            'provider_message_id' => $providerMessageId,
+        ]);
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantB->getKey(),
+            'workspace_id' => $workspaceB->getKey(),
+            'id' => $messageB,
+            'status' => 'unknown',
+            'provider_message_id' => null,
+        ]);
+        $this->assertNotNull(DB::table('sms_delivery_reports')
+            ->where('provider_message_id', $providerMessageId)
+            ->value('applied_at'));
+        Bus::assertDispatched(ApplySmsDeliveryReportJob::class);
     }
 
 }
