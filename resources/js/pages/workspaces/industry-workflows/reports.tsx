@@ -357,6 +357,21 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
 
 export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
+    const showRecordLists = ![
+        'auto_service',
+        'after_sales',
+        'insurance_agency',
+        'sports_facility',
+        'bakery_grains',
+        'wood_mdf',
+        'medical_practice',
+        'beauty_clinic',
+        'food_retail',
+        'recycling',
+        'print_service',
+        'hvac_service',
+        'catering_service',
+    ].includes(definition.key);
 
     return (
         <>
@@ -1145,10 +1160,12 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                     </section>
                 ) : null}
 
-                <section className="grid gap-4 xl:grid-cols-2">
-                    <ItemList title="سررسیدهای گذشته" items={overdueItems} dateKey="dueOn" />
-                    <ItemList title="برنامه هفته آینده" items={upcomingItems} dateKey="scheduledAt" />
-                </section>
+                {showRecordLists ? (
+                    <section className="grid gap-4 xl:grid-cols-2">
+                        <ItemList title="سررسیدهای گذشته" items={overdueItems} dateKey="dueOn" />
+                        <ItemList title="برنامه هفته آینده" items={upcomingItems} dateKey="scheduledAt" />
+                    </section>
+                ) : null}
                 <p className="rounded-xl border border-dashed p-3 text-xs leading-6 text-muted-foreground">
                     این گزارش فقط شمارش‌ها و وضعیت‌های عملیاتی همین شعبه را نشان می‌دهد. اطلاعات تماس مشتری، جزئیات آزاد پرونده و مبالغ مالی در این خروجی درج نمی‌شوند.
                 </p>
