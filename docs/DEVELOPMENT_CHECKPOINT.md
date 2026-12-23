@@ -7545,3 +7545,42 @@ For source implementation head \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`:
 - Poll runs \`51348958000\` and \`51348957897\`; inspect actual failures and fix only confirmed defects on this dedicated branch. Keep \`main\` and \`development\` untouched and never integrate without separate explicit Moein approval.
 - Detailed file/migration list and implementation decisions: \`docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md\`.
 
+
+## Assistant 3 — owner assignment security hardening (2026-12-23)
+
+- Dedicated branch: `feature/lenya-identity-access-governance-v5`.
+- Latest source code head reviewed: `72e37fd29af12920bdc9dd0165d2888984f5e28d`.
+- Current observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 84 commits ahead / 8 behind; merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No merge/rebase/cherry-pick performed. `main` and `development` were not written.
+
+### Owner role is now transfer-only
+
+A cross-layer review found `WorkspacePermission::isAssignableRole()` previously returned true for the built-in `owner` role. That could let direct member-management or invitation paths attempt to promote a second owner, although the accepted ownership-transfer flow already maintained the single-owner invariant.
+
+The following controls are now in place:
+- `WorkspacePermission::isAssignableRole()` returns false for `owner`; `permissionsFor('owner')` remains unchanged so the actual owner keeps their built-in grants.
+- `ManageWorkspaceMembers` rejects `owner` on direct add and role update.
+- `CreateWorkspaceInvitation` rejects `owner` at invitation creation.
+- `AcceptWorkspaceInvitation` rejects `owner` even for legacy/forged invitation rows inserted outside the supported creation service.
+- Workspace ownership promotion continues only through `RespondToWorkspaceOwnershipTransfer`, which locks the transfer/account/Tenant/Workspace membership state and atomically promotes the recipient and demotes the prior owner.
+
+The role-management UI only includes the owner value for the existing owner row, whose role selector is disabled; it does not offer promotion to other members.
+
+### Regression coverage
+
+Three focused cases were added:
+1. The owner role remains resolvable but is not assignable.
+2. Direct Workspace member add/update cannot grant a second owner.
+3. Invitation creation and acceptance both reject owner role, including a direct legacy/forged invitation record.
+
+The mission branch now tracks **24** focused/extended identity regression cases.
+
+### Current exact-head CI
+
+For source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`:
+- Dependency security audit run `51353957468`: success.
+- SQLite/quality run `51353957467`: queued at last poll.
+- MySQL 8.4 run `51353957313`: migrations succeeded; full Laravel suite in progress and migration rollback/reapply not yet reached.
+- The previous exact full-suite baseline at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339` passed SQLite with 1,952 passed / 13 skipped / 23,446 assertions and MySQL 8.4 with 1,950 passed / 2 skipped / 22,778 assertions; both engines' migration rollback/reapply steps passed. The c8 quality stage then exposed two formatting/JSX issues, both fixed in later commits. Do not treat c8 results as final validation for this newer source head.
+
+See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-route-permission-matrix.md` for detailed changes and verification boundaries. Keep `main` and `development` untouched; do not merge without separate explicit Moein approval.
