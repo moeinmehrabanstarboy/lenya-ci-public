@@ -5559,6 +5559,29 @@ class SharedOperationsServiceTest extends TestCase
             ->value('id');
         $this->assertGreaterThan(0, $payableId);
         $payableJournalId = $documents->postPayable($workspace->getKey(), $payableId, $owner, []);
+        $payableEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($payableJournalId)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $payableEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند اصلی پرداختنی',
+            );
+            $this->fail('A payable invoice journal must not be reversed without its subledger workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $payableJournalId,
+        ]);
 
         $eligiblePayables = $operations->pageData($workspace->getKey(), $owner, 'purchasing')['records']['supplierPayables'];
         $this->assertCount(1, $eligiblePayables);
