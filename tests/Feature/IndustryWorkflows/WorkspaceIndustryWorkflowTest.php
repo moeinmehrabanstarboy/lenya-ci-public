@@ -7666,6 +7666,88 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_after_sales_aggregate_report_is_readable_only_by_active_branch_members(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->getKey(), ['role' => 'member', 'status' => 'active']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $member->getKey(), 'employee');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create($workspace, $branch, $owner, [
+            'record_type' => 'support_case',
+            'title' => 'پرونده مرجع مجاز مشاهده',
+            'idempotency_key' => 'industry-workflow.after-sales-report-read-member.0001',
+            'details' => [
+                'product_name' => 'کالای مرجع',
+                'issue_summary' => 'شرح خصوصی پرونده',
+            ],
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/reports')
+                ->where('afterSalesAnalytics.totalCases', 1)
+            );
+
+        $csvResponse = $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.after-sales-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $csvResponse->assertOk();
+        $this->assertStringNotContainsString('پرونده مرجع مجاز مشاهده', $csvResponse->streamedContent());
+        $this->assertStringNotContainsString('شرح خصوصی پرونده', $csvResponse->streamedContent());
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.transition', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), [
+                'to_status' => 'triaged',
+                'revision' => 1,
+                'idempotency_key' => 'industry-workflow.after-sales-report-read-member.transition.0001',
+            ])
+            ->assertForbidden();
+
+        $unassigned = User::factory()->create();
+        $tenant->users()->attach($unassigned->getKey(), ['role' => 'member', 'status' => 'active']);
+        $workspace->users()->attach($unassigned->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($unassigned)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.after-sales-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $item->getKey(),
+            'revision' => 1,
+            'status' => 'opened',
+        ]);
+    }
+
     public function test_after_sales_report_aggregates_branch_cases_without_exposing_customer_or_case_details(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
