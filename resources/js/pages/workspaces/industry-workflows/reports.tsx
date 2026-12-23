@@ -110,6 +110,84 @@ type CateringAnalytics = {
     invalidGuestCount: number;
 };
 
+type BakeryAnalytics = {
+    totalBatches: number;
+    plannedBatches: number;
+    preparingBatches: number;
+    producedBatches: number;
+    qualityHoldBatches: number;
+    releasedBatches: number;
+    soldBatches: number;
+    cancelledBatches: number;
+    missingActualQuantity: number;
+    missingQualityCheckReference: number;
+    missingBestBefore: number;
+    expiredBatches: number;
+    expiresWithin7Days: number;
+    expiresWithin8To30Days: number;
+    invalidBestBeforeDates: number;
+    totalsByUnit: {
+        unit: string;
+        batches: number;
+        plannedQuantity: string;
+        actualQuantity: string;
+        wasteQuantity: string;
+    }[];
+};
+type WoodMdfAnalytics = {
+    totalJobs: number;
+    draftJobs: number;
+    measuredJobs: number;
+    plannedJobs: number;
+    quotedJobs: number;
+    approvedJobs: number;
+    inProductionJobs: number;
+    assembledJobs: number;
+    deliveredJobs: number;
+    cancelledJobs: number;
+    totalSheets: number;
+    missingQuotationReference: number;
+    missingCustomerApprovalReference: number;
+    missingMaterialIssueReference: number;
+    missingQualityCheckReference: number;
+    missingDeliveryEvidence: number;
+};
+type MedicalAnalytics = {
+    totalAppointments: number;
+    scheduledAppointments: number;
+    confirmedAppointments: number;
+    checkedInAppointments: number;
+    completedAppointments: number;
+    noShowAppointments: number;
+    cancelledAppointments: number;
+    overdueAppointments: number;
+    upcoming7Days: number;
+    missingConfirmationReference: number;
+    missingAttendanceReference: number;
+    invalidScheduleDates: number;
+};
+type BeautyAnalytics = {
+    totalAppointments: number;
+    scheduledAppointments: number;
+    confirmedAppointments: number;
+    checkedInAppointments: number;
+    inServiceAppointments: number;
+    completedAppointments: number;
+    cancelledAppointments: number;
+    overdueAppointments: number;
+    upcoming7Days: number;
+    missingConsentReference: number;
+    missingCompletionReference: number;
+    invalidScheduleDates: number;
+    totalPackages: number;
+    activePackages: number;
+    pausedPackages: number;
+    consumedPackages: number;
+    expiredPackages: number;
+    packagesExpiringWithin30Days: number;
+    missingPackageExpiryDate: number;
+    invalidPackageExpiryDates: number;
+};
 type InsuranceAnalytics = {
     totalPolicies: number;
     activePolicies: number;
@@ -215,6 +293,10 @@ type Props = {
     hvacAnalytics: HvacAnalytics | null;
     afterSalesAnalytics: AfterSalesAnalytics | null;
     autoServiceAnalytics: AutoServiceAnalytics | null;
+    bakeryAnalytics: BakeryAnalytics | null;
+    woodMdfAnalytics: WoodMdfAnalytics | null;
+    medicalAnalytics: MedicalAnalytics | null;
+    beautyAnalytics: BeautyAnalytics | null;
     insuranceAnalytics: InsuranceAnalytics | null;
     sportsAnalytics: SportsAnalytics | null;
     statusLabels: Record<string, string>;
@@ -273,7 +355,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -290,6 +372,26 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         <a href={branchBase + '/reports.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             خروجی گزارش (CSV)
                         </a>
+                        {bakeryAnalytics && (
+                            <a href={branchBase + '/reports/bakery-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی بچ و ضایعات نانوایی (CSV)
+                            </a>
+                        )}
+                        {woodMdfAnalytics && (
+                            <a href={branchBase + '/reports/wood-mdf-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی سفارش‌های MDF (CSV)
+                            </a>
+                        )}
+                        {medicalAnalytics && (
+                            <a href={branchBase + '/reports/medical-administration.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی نوبت‌های اداری مطب (CSV)
+                            </a>
+                        )}
+                        {beautyAnalytics && (
+                            <a href={branchBase + '/reports/beauty-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی رزرو و بسته خدمات (CSV)
+                            </a>
+                        )}
                         {insuranceAnalytics && (
                             <a href={branchBase + '/reports/insurance-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی شاخص‌های بیمه (CSV)
@@ -485,6 +587,156 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         {hvacAnalytics.invalidScheduledAt > 0 && (
                             <p className="text-xs text-destructive" role="status">
                                 {hvacAnalytics.invalidScheduledAt.toLocaleString('fa-IR')} تاریخ زمان‌بندی نامعتبر در سوابق قدیمی شناسایی شد.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {bakeryAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">گزارش تولید نانوایی و غلات</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                فقط شمار بچ‌ها و جمع مقدارهای برنامه، تولید واقعی و ضایعات به تفکیک واحد نمایش داده می‌شود؛ نام محصول، شناسه بچ، فرمول، مواد اولیه، SKU و مرجع کنترل کیفیت در گزارش نیست.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل بچ‌های تولید" value={bakeryAnalytics.totalBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={bakeryAnalytics.plannedBatches} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="در حال آماده‌سازی" value={bakeryAnalytics.preparingBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تولیدشده" value={bakeryAnalytics.producedBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در انتظار کنترل کیفیت" value={bakeryAnalytics.qualityHoldBatches} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="آزاد برای فروش" value={bakeryAnalytics.releasedBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فروخته‌شده" value={bakeryAnalytics.soldBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فاقد مقدار واقعی" value={bakeryAnalytics.missingActualQuantity} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع کنترل کیفیت" value={bakeryAnalytics.missingQualityCheckReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد تاریخ بهترین زمان مصرف" value={bakeryAnalytics.missingBestBefore} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="گذشته از بهترین زمان مصرف" value={bakeryAnalytics.expiredBatches} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بهترین زمان مصرف تا ۷ روز" value={bakeryAnalytics.expiresWithin7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بهترین زمان مصرف از ۸ تا ۳۰ روز" value={bakeryAnalytics.expiresWithin8To30Days} icon={<CalendarClock className="size-4" />} />
+                        </div>
+                        {bakeryAnalytics.totalsByUnit.length > 0 && (
+                            <div className="overflow-x-auto rounded-xl border">
+                                <table className="w-full min-w-[560px] text-sm">
+                                    <thead className="bg-muted/50 text-right text-xs text-muted-foreground">
+                                        <tr>
+                                            <th className="p-3 font-medium">واحد</th>
+                                            <th className="p-3 font-medium">تعداد بچ</th>
+                                            <th className="p-3 font-medium">مقدار برنامه</th>
+                                            <th className="p-3 font-medium">تولید واقعی</th>
+                                            <th className="p-3 font-medium">ضایعات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {bakeryAnalytics.totalsByUnit.map((row) => (
+                                            <tr key={row.unit}>
+                                                <td className="p-3 font-medium">{row.unit}</td>
+                                                <td className="p-3 tabular-nums">{row.batches.toLocaleString('fa-IR')}</td>
+                                                <td className="p-3 tabular-nums">{formatExactQuantity(row.plannedQuantity)}</td>
+                                                <td className="p-3 tabular-nums">{formatExactQuantity(row.actualQuantity)}</td>
+                                                <td className="p-3 tabular-nums">{formatExactQuantity(row.wasteQuantity)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                        {bakeryAnalytics.invalidBestBeforeDates > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {bakeryAnalytics.invalidBestBeforeDates.toLocaleString('fa-IR')} تاریخ بهترین زمان مصرف نامعتبر در سوابق قدیمی شناسایی شد.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {woodMdfAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت سفارش‌های ساخت MDF</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط وضعیت سفارش، تعداد ورق و کامل‌بودن مراجع مراحل ساخت را جمع‌بندی می‌کند؛ ابعاد پروژه، نام مشتری، نوع ورق، یادداشت مونتاژ و ارقام مالی نمایش داده نمی‌شوند.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سفارش‌های ساخت" value={woodMdfAnalytics.totalJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="پیش‌نویس" value={woodMdfAnalytics.draftJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="اندازه‌گیری‌شده" value={woodMdfAnalytics.measuredJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={woodMdfAnalytics.plannedJobs} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="پیش‌فاکتور ثبت‌شده" value={woodMdfAnalytics.quotedJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تأییدشده" value={woodMdfAnalytics.approvedJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در حال ساخت" value={woodMdfAnalytics.inProductionJobs} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="مونتاژشده" value={woodMdfAnalytics.assembledJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تحویل‌شده" value={woodMdfAnalytics.deliveredJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="مجموع ورق‌های ثبت‌شده" value={woodMdfAnalytics.totalSheets} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فاقد مرجع پیش‌فاکتور" value={woodMdfAnalytics.missingQuotationReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع تأیید مشتری" value={woodMdfAnalytics.missingCustomerApprovalReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع حواله مواد" value={woodMdfAnalytics.missingMaterialIssueReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع کنترل کیفیت" value={woodMdfAnalytics.missingQualityCheckReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مدرک تحویل" value={woodMdfAnalytics.missingDeliveryEvidence} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                    </section>
+                ) : null}
+
+                {medicalAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">گزارش نوبت‌های اداری مطب</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                این گزارش فقط برنامه‌ریزی و حضور اداری را شمارش می‌کند؛ هیچ شناسه بیمار، نام ارائه‌دهنده، نوع مراجعه یا داده بالینی در آن ذخیره یا نمایش داده نمی‌شود.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل نوبت‌های اداری" value={medicalAnalytics.totalAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={medicalAnalytics.scheduledAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تأییدشده" value={medicalAnalytics.confirmedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="مراجعه ثبت‌شده" value={medicalAnalytics.checkedInAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="انجام‌شده" value={medicalAnalytics.completedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="عدم حضور" value={medicalAnalytics.noShowAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="لغوشده" value={medicalAnalytics.cancelledAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="موعد گذشته و باز" value={medicalAnalytics.overdueAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="نوبت در ۷ روز آینده" value={medicalAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="فاقد مرجع تأیید" value={medicalAnalytics.missingConfirmationReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع حضور اداری" value={medicalAnalytics.missingAttendanceReference} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {medicalAnalytics.invalidScheduleDates > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {medicalAnalytics.invalidScheduleDates.toLocaleString('fa-IR')} زمان نوبت نامعتبر در سوابق قدیمی شناسایی شد.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {beautyAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">گزارش رزرو و بسته خدمات کلینیک</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط وضعیت رزرو و شمار بسته‌ها و اعتبار را نشان می‌دهد؛ نام مراجعه‌کننده، خدمت، متخصص، اتاق، مرجع رضایت و اطلاعات مالی در خروجی نیست.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل رزروهای خدمت" value={beautyAnalytics.totalAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={beautyAnalytics.scheduledAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تأییدشده" value={beautyAnalytics.confirmedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="مراجعه ثبت‌شده" value={beautyAnalytics.checkedInAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در حال ارائه خدمت" value={beautyAnalytics.inServiceAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تکمیل‌شده" value={beautyAnalytics.completedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="لغوشده" value={beautyAnalytics.cancelledAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="موعد گذشته و باز" value={beautyAnalytics.overdueAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="رزرو در ۷ روز آینده" value={beautyAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="فاقد مرجع رضایت" value={beautyAnalytics.missingConsentReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع تکمیل خدمت" value={beautyAnalytics.missingCompletionReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="کل بسته‌های خدمت" value={beautyAnalytics.totalPackages} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بسته فعال" value={beautyAnalytics.activePackages} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بسته متوقف" value={beautyAnalytics.pausedPackages} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بسته استفاده‌شده" value={beautyAnalytics.consumedPackages} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بسته منقضی" value={beautyAnalytics.expiredPackages} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بسته با اعتبار تا ۳۰ روز" value={beautyAnalytics.packagesExpiringWithin30Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بسته فعال بدون تاریخ اعتبار" value={beautyAnalytics.missingPackageExpiryDate} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {beautyAnalytics.invalidScheduleDates + beautyAnalytics.invalidPackageExpiryDates > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {(beautyAnalytics.invalidScheduleDates + beautyAnalytics.invalidPackageExpiryDates).toLocaleString('fa-IR')} تاریخ نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
                     </section>
