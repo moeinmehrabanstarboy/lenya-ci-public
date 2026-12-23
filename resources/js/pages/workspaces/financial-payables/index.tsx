@@ -56,6 +56,22 @@ type Payment = {
     reversedBy: number | null;
     reversalReason: string | null;
 };
+type SupplierCreditNote = {
+    id: number;
+    number: string;
+    purchaseReturnId: number;
+    amount: string;
+    baseAmount: string;
+    inventoryCost: string;
+    purchasePriceVariance: string;
+    currency: string;
+    exchangeRate: string;
+    payableBalanceBefore: string;
+    payableBalanceAfter: string;
+    reason: string;
+    createdAt: string;
+    journalEntryId: number;
+};
 type Payable = {
     id: number;
     number: string;
@@ -75,6 +91,7 @@ type Payable = {
     remaining: string;
     status: string;
     journalEntryId: number | null;
+    creditNotes: SupplierCreditNote[];
     payments: Payment[];
 };
 type PaymentAttemptMap = Record<number, Record<string, string>>;
@@ -668,6 +685,59 @@ export default function FinancialPayablesPage() {
                                                 </Button>
                                             </div>
                                         )}
+
+                                    {item.creditNotes.length > 0 && (
+                                        <section className="space-y-2">
+                                            <h3 className="text-sm font-semibold">
+                                                سوابق اعتبار تأمین‌کننده
+                                            </h3>
+                                            {item.creditNotes.map((creditNote) => (
+                                                <div
+                                                    key={creditNote.id}
+                                                    className="space-y-2 rounded-lg border p-3 text-sm"
+                                                >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="text-muted-foreground">
+                                                            {formatPersianDateTime(
+                                                                creditNote.createdAt,
+                                                                props.policy.timezone,
+                                                            )}
+                                                            {' · '}مرجوعی خرید #{creditNote.purchaseReturnId}
+                                                            {' · '}{creditNote.number}
+                                                        </span>
+                                                        <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+                                                            <Badge variant="outline">اعتبار ثبت‌شده</Badge>
+                                                            {money(creditNote.amount, creditNote.currency)}
+                                                            {' · '}سند #{creditNote.journalEntryId}
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2 xl:grid-cols-3">
+                                                        <p>
+                                                            مانده پیش از اعتبار: {money(creditNote.payableBalanceBefore, creditNote.currency)}
+                                                        </p>
+                                                        <p>
+                                                            مانده پس از اعتبار: {money(creditNote.payableBalanceAfter, creditNote.currency)}
+                                                        </p>
+                                                        <p>
+                                                            بهای موجودی برگشتی: {money(creditNote.inventoryCost, creditNote.currency)}
+                                                        </p>
+                                                        <p>
+                                                            انحراف قیمت خرید: {money(creditNote.purchasePriceVariance, creditNote.currency)}
+                                                        </p>
+                                                        <p>
+                                                            نرخ ثبت‌شده: {creditNote.exchangeRate}
+                                                        </p>
+                                                        <p>
+                                                            ارزش مبنا: {money(creditNote.baseAmount, props.policy.currency)}
+                                                        </p>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        دلیل: {creditNote.reason}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </section>
+                                    )}
 
                                     {item.payments.length > 0 && (
                                         <section className="space-y-2">
