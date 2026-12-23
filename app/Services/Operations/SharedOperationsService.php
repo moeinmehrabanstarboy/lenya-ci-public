@@ -6631,6 +6631,81 @@ class SharedOperationsService
             if (! $order || $order->status !== 'posted') {
                 throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
             }
+
+            // Preserve any order-level loyalty discount when returning individual
+            // items. The total discount is allocated proportionally across the
+            // cumulative returned net subtotal, with the final return receiving
+            // the exact remaining fraction.
+            $originalReturnableSubtotal = '0.0000';
+            $originalSaleItems = DB::table('operations_sales_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $orderId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['quantity', 'unit_price', 'discount_amount']);
+
+            foreach ($originalSaleItems as $originalItem) {
+                $originalReturnableSubtotal = Decimal::add(
+                    $originalReturnableSubtotal,
+                    Decimal::subtract(
+                        Decimal::multiply((string) $originalItem->quantity, (string) $originalItem->unit_price),
+                        (string) ($originalItem->discount_amount ?? '0.0000'),
+                    ),
+                );
+            }
+
+            $previousReturnableSubtotal = '0.0000';
+            $previousReturnedItems = DB::table('operations_sales_return_items as return_items')
+                ->join('operations_sales_returns as returns', function ($join): void {
+                    $join->on('returns.id', '=', 'return_items.sale_return_id')
+                        ->on('returns.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('returns.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_sales_order_items as order_items', function ($join): void {
+                    $join->on('order_items.id', '=', 'return_items.sale_order_item_id')
+                        ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->where('return_items.tenant_id', $tenant->getKey())
+                ->where('return_items.workspace_id', $workspace->getKey())
+                ->where('returns.sale_order_id', $orderId)
+                ->orderBy('return_items.id')
+                ->get([
+                    'return_items.quantity',
+                    'return_items.discount_amount',
+                    'order_items.unit_price',
+                ]);
+
+            foreach ($previousReturnedItems as $previousItem) {
+                $previousReturnableSubtotal = Decimal::add(
+                    $previousReturnableSubtotal,
+                    Decimal::subtract(
+                        Decimal::multiply((string) $previousItem->quantity, (string) $previousItem->unit_price),
+                        (string) $previousItem->discount_amount,
+                    ),
+                );
+            }
+
+            $orderLevelDiscount = Decimal::add(
+                '0.0000',
+                (string) ($order->loyalty_discount_amount ?? '0.0000'),
+            );
+            $previousOrderDiscountAllocation = Decimal::add(
+                '0.0000',
+                (string) DB::table('operations_sales_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->sum('order_discount_amount'),
+            );
+
+            if (Decimal::compare($previousOrderDiscountAllocation, $orderLevelDiscount) > 0) {
+                throw ValidationException::withMessages([
+                    'order_discount' => 'تخصیص تخفیف سفارش از تخفیف ثبت‌شده بیشتر است؛ مرجوعی متوقف شد.',
+                ]);
+            }
+
             $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data);
             $existingReturn = DB::table('operations_sales_returns')
                 ->where('tenant_id', $tenant->getKey())
@@ -6776,6 +6851,69 @@ class SharedOperationsService
                     'discount_amount' => $returnDiscountAmount,
                     'created_at' => now(),
                     'updated_at' => now(),
+                ]);
+            }
+
+            $currentOrderDiscountAllocation = '0.0000';
+            if (Decimal::compare($orderLevelDiscount, '0') > 0) {
+                if (Decimal::compare($originalReturnableSubtotal, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'order_discount' => 'مبنای تخصیص تخفیف سطح سفارش معتبر نیست.',
+                    ]);
+                }
+
+                $cumulativeReturnedSubtotal = Decimal::add(
+                    $previousReturnableSubtotal,
+                    $returnTotal,
+                );
+                if (Decimal::compare($cumulativeReturnedSubtotal, $originalReturnableSubtotal) >= 0) {
+                    $targetOrderDiscountAllocation = $orderLevelDiscount;
+                } else {
+                    $targetOrderDiscountAllocation = Decimal::multiplyDivide(
+                        $orderLevelDiscount,
+                        $cumulativeReturnedSubtotal,
+                        $originalReturnableSubtotal,
+                    );
+                }
+
+                $currentOrderDiscountAllocation = Decimal::subtract(
+                    $targetOrderDiscountAllocation,
+                    $previousOrderDiscountAllocation,
+                );
+                if (Decimal::compare($currentOrderDiscountAllocation, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'order_discount' => 'تخصیص تخفیف مرجوعی با سابقه مرجوعی‌های قبلی سازگار نیست.',
+                    ]);
+                }
+
+                $remainingOrderDiscount = Decimal::subtract(
+                    $orderLevelDiscount,
+                    $previousOrderDiscountAllocation,
+                );
+                if (Decimal::compare($currentOrderDiscountAllocation, $remainingOrderDiscount) > 0) {
+                    $currentOrderDiscountAllocation = $remainingOrderDiscount;
+                }
+
+                if (Decimal::compare($currentOrderDiscountAllocation, $returnTotal) > 0) {
+                    throw ValidationException::withMessages([
+                        'order_discount' => 'تخفیف تخصیص‌یافته از ارزش اقلام مرجوعی بیشتر است.',
+                    ]);
+                }
+
+                $returnTotal = Decimal::subtract($returnTotal, $currentOrderDiscountAllocation);
+                DB::table('operations_sales_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $returnId)
+                    ->update([
+                        'order_discount_amount' => $currentOrderDiscountAllocation,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            if (Decimal::compare($returnTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'ارزش خالص مرجوعی پس از تخصیص تخفیف باید بزرگ‌تر از صفر باشد.',
                 ]);
             }
 
