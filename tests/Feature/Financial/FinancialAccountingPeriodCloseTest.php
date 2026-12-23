@@ -235,27 +235,6 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
 
     public function test_current_and_future_accounting_periods_cannot_be_closed(): void
     {
-        [$owner, , $workspace] = $this->createFinancialWorkspace();
-        $service = app(CloseFinancialAccountingPeriod::class);
-
-        foreach ([now()->toDateString(), now()->addDay()->toDateString()] as $index => $periodEnd) {
-            try {
-                $service->execute($workspace, $owner, [
-                    'period_start' => $secondPeriod['start'],
-                    'period_end' => $periodEnd,
-                    'idempotency_key' => 'accounting-close-future-000'.$index,
-                ]);
-                $this->fail('Current and future periods must not be closed.');
-            } catch (ValidationException $exception) {
-                $this->assertArrayHasKey('period_end', $exception->errors());
-            }
-        }
-
-        $this->assertDatabaseCount('financial_accounting_period_closures', 0);
-    }
-
-    public function test_current_and_future_accounting_periods_cannot_be_closed(): void
-    {
         [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -444,8 +423,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
     private function completedPeriod(Workspace $workspace): array
     {
         $timezone = (string) DB::table('organizations')
-            ->where('tenant_id', $account->tenant_id)
-            ->where('workspace_id', $account->workspace_id)
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
 
         $localNow = CarbonImmutable::now($timezone !== '' ? $timezone : config('app.timezone', 'UTC'));
