@@ -234,6 +234,14 @@ class ChequeManagementTest extends TestCase
             'amount' => '3.0000',
             'currency' => 'USD',
         ]);
+
+        $receivablePage = app(FinancialDocumentService::class)->receivablePageData(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $receivableCard = collect($receivablePage['receivables'])->firstWhere('id', (int) $receivable->id);
+        $chequePayment = collect($receivableCard['payments'])->firstWhere('id', $paymentId);
+        $this->assertTrue($chequePayment['chequeLinked'], 'Single-cheque payments must be marked as cheque-linked in the receivables UI data.');
         $this->assertDatabaseHas('financial_receivables', [
             'id' => $receivable->id,
             'received_amount' => '5.0000',
@@ -1301,6 +1309,19 @@ class ChequeManagementTest extends TestCase
         ]);
         $this->assertSame('5.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableIds[0])->value('received_amount')));
         $this->assertSame('3.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableIds[1])->value('received_amount')));
+
+        $receivablePage = app(FinancialDocumentService::class)->receivablePageData(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        foreach ($receivableIds as $receivableId) {
+            $receivableCard = collect($receivablePage['receivables'])->firstWhere('id', $receivableId);
+            $this->assertNotEmpty($receivableCard['payments']);
+            $this->assertTrue(
+                $receivableCard['payments'][0]['chequeLinked'],
+                'Allocation-based cheque payments must be marked as cheque-linked in the receivables UI data.',
+            );
+        }
 
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->id)
