@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -1732,7 +1733,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'driver_name' => 'راننده نمونه',
                 'dispatch_date' => '2027-01-15',
                 'stop_count' => 2,
-                'order_references' => "ORDER-MANIFEST-001; ORDER-MANIFEST-002",
+                'order_references' => 'ORDER-MANIFEST-001; ORDER-MANIFEST-002',
             ],
         ]);
 
@@ -6992,7 +6993,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 2);
     }
 
-
     public function test_auto_service_pack_settings_gate_promises_parts_and_vehicle_mileage(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
@@ -7354,7 +7354,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('received', $lot->fresh()->status);
     }
 
-
     public function test_hair_salon_settings_require_schedule_and_price_references_and_limit_duration(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.hair_salon');
@@ -7582,7 +7581,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(3, (int) $confirmed->revision);
     }
 
-
     public function test_car_wash_settings_gate_bay_staff_and_service_price_references(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
@@ -7664,7 +7662,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('in_service', $inService->status);
     }
-
 
     public function test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references(): void
     {
@@ -8823,7 +8820,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('ready', $ready->status);
     }
 
-
     public function test_stone_processing_settings_require_measurement_basis_and_quality_reference(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.stone_processing');
@@ -8904,7 +8900,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('ready', $ready->status);
     }
-
 
     public function test_print_service_settings_gate_file_date_and_finishing_evidence(): void
     {
@@ -9088,7 +9083,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('in_service', $inService->status);
     }
 
-
     public function test_catering_settings_gate_menu_preparation_and_food_safety_evidence(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.catering');
@@ -9183,7 +9177,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('ready', $ready->status);
     }
 
-
     public function test_general_manufacturing_settings_require_actual_output_and_quality_reference_before_release(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.workshop');
@@ -9253,7 +9246,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('released', $released->status);
     }
 
-
     public function test_general_manufacturing_can_require_a_completed_same_branch_manufacturing_order_before_release(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.workshop');
@@ -9265,7 +9257,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'require_completed_manufacturing_order_before_release' => true,
         ]);
 
-        $operations = app(\App\Services\Operations\SharedOperationsService::class);
+        $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'industry-mfg-bridge-product-0001',
             'sku' => 'INDUSTRY-MFG-BRIDGE-001',
@@ -9587,7 +9579,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('completed', $completed->status);
     }
-
 
     public function test_insurance_policy_references_are_case_insensitively_unique_on_create_and_edit(): void
     {
@@ -10508,8 +10499,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $recyclingCsv);
         }
-
-
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];
