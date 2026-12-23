@@ -254,7 +254,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinFailed': 'ذخیره سنجاق انجام نشد. دوباره تلاش کن.',
         'featureDiscovery.copyLink': 'کپی پیوند داخلی',
         'featureDiscovery.linkCopied': 'پیوند داخلی کپی شد.',
-        'featureDiscovery.copyFailed': 'امکان کپی پیوند وجود ندارد. دوباره تلاش کن.',
+        'featureDiscovery.copyFailed':
+            'امکان کپی پیوند وجود ندارد. دوباره تلاش کن.',
         'featureDiscovery.emptyTitle': 'قابلیتی پیدا نشد',
         'featureDiscovery.emptyDescription':
             'عبارت جست‌وجو یا گروه انتخابی را تغییر بده.',
@@ -1653,21 +1654,28 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.appearance': 'ظاهر',
         'settings.nav.notifications': 'اعلان‌ها',
         'notificationsSettings.page.title': 'تنظیمات اعلان‌ها',
-        'notificationsSettings.page.description': 'انتخاب کنید کدام دسته از اعلان‌ها در صندوق شما نمایش داده شوند.',
+        'notificationsSettings.page.description':
+            'انتخاب کنید کدام دسته از اعلان‌ها در صندوق شما نمایش داده شوند.',
         'notificationsSettings.section.title': 'ترجیحات دریافت اعلان',
-        'notificationsSettings.section.description': 'این انتخاب‌ها برای اعلان‌های جدید اعمال می‌شوند و تنظیمات هر حساب مستقل است.',
+        'notificationsSettings.section.description':
+            'این انتخاب‌ها برای اعلان‌های جدید اعمال می‌شوند و تنظیمات هر حساب مستقل است.',
         'notificationsSettings.category.product.title': 'محصول و به‌روزرسانی‌ها',
-        'notificationsSettings.category.product.description': 'قابلیت‌های تازه، انتشار نسخه و خبرهای محصول.',
+        'notificationsSettings.category.product.description':
+            'قابلیت‌های تازه، انتشار نسخه و خبرهای محصول.',
         'notificationsSettings.category.workspace.title': 'فعالیت فضای کاری',
-        'notificationsSettings.category.workspace.description': 'دعوت‌ها، تغییرات اعضا و اطلاعیه‌های عمومی فضای کاری.',
+        'notificationsSettings.category.workspace.description':
+            'دعوت‌ها، تغییرات اعضا و اطلاعیه‌های عمومی فضای کاری.',
         'notificationsSettings.category.billing.title': 'اشتراک و پرداخت',
-        'notificationsSettings.category.billing.description': 'یادآوری تمدید، فاکتور و وضعیت پرداخت.',
+        'notificationsSettings.category.billing.description':
+            'یادآوری تمدید، فاکتور و وضعیت پرداخت.',
         'notificationsSettings.category.security.title': 'امنیت حساب',
-        'notificationsSettings.category.security.description': 'ورودها و رخدادهای امنیتی؛ این اعلان‌ها همیشه فعال می‌مانند.',
+        'notificationsSettings.category.security.description':
+            'ورودها و رخدادهای امنیتی؛ این اعلان‌ها همیشه فعال می‌مانند.',
         'notificationsSettings.action.save': 'ذخیره تنظیمات',
         'notificationsSettings.action.saving': 'در حال ذخیره…',
         'notificationsSettings.action.saved': 'تنظیمات اعلان ذخیره شد.',
-        'notificationsSettings.action.failed': 'ذخیره تنظیمات اعلان ناموفق بود. دوباره تلاش کنید.',
+        'notificationsSettings.action.failed':
+            'ذخیره تنظیمات اعلان ناموفق بود. دوباره تلاش کنید.',
         'notificationsSettings.mandatory': 'همیشه فعال',
         'notifications.category.product': 'محصول',
         'notifications.category.workspace': 'فضای کاری',
@@ -2514,7 +2522,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinFailed': 'Could not save this pin. Try again.',
         'featureDiscovery.copyLink': 'Copy internal link',
         'featureDiscovery.linkCopied': 'Internal link copied.',
-        'featureDiscovery.copyFailed': 'Could not copy the internal link. Try again.',
+        'featureDiscovery.copyFailed':
+            'Could not copy the internal link. Try again.',
         'featureDiscovery.emptyTitle': 'No features found',
         'featureDiscovery.emptyDescription':
             'Change the search text or selected section.',
@@ -3987,21 +3996,29 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.appearance': 'Appearance',
         'settings.nav.notifications': 'Notifications',
         'notificationsSettings.page.title': 'Notification settings',
-        'notificationsSettings.page.description': 'Choose which categories of announcements appear in your inbox.',
+        'notificationsSettings.page.description':
+            'Choose which categories of announcements appear in your inbox.',
         'notificationsSettings.section.title': 'Delivery preferences',
-        'notificationsSettings.section.description': 'These choices apply to new announcements and are private to your account.',
+        'notificationsSettings.section.description':
+            'These choices apply to new announcements and are private to your account.',
         'notificationsSettings.category.product.title': 'Product updates',
-        'notificationsSettings.category.product.description': 'New features, releases and product news.',
+        'notificationsSettings.category.product.description':
+            'New features, releases and product news.',
         'notificationsSettings.category.workspace.title': 'Workspace activity',
-        'notificationsSettings.category.workspace.description': 'Invitations, member changes and general workspace notices.',
-        'notificationsSettings.category.billing.title': 'Subscription and billing',
-        'notificationsSettings.category.billing.description': 'Renewal reminders, invoices and payment status.',
+        'notificationsSettings.category.workspace.description':
+            'Invitations, member changes and general workspace notices.',
+        'notificationsSettings.category.billing.title':
+            'Subscription and billing',
+        'notificationsSettings.category.billing.description':
+            'Renewal reminders, invoices and payment status.',
         'notificationsSettings.category.security.title': 'Account security',
-        'notificationsSettings.category.security.description': 'Sign-ins and security events; these notices are always enabled.',
+        'notificationsSettings.category.security.description':
+            'Sign-ins and security events; these notices are always enabled.',
         'notificationsSettings.action.save': 'Save preferences',
         'notificationsSettings.action.saving': 'Saving…',
         'notificationsSettings.action.saved': 'Notification preferences saved.',
-        'notificationsSettings.action.failed': 'Could not save notification preferences. Try again.',
+        'notificationsSettings.action.failed':
+            'Could not save notification preferences. Try again.',
         'notificationsSettings.mandatory': 'Always on',
         'notifications.category.product': 'Product',
         'notifications.category.workspace': 'Workspace',
@@ -6126,17 +6143,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.appearance': '外观',
         'settings.nav.notifications': '通知',
         'notificationsSettings.page.title': '通知设置',
-        'notificationsSettings.page.description': '选择要在收件箱中显示的公告类别。',
+        'notificationsSettings.page.description':
+            '选择要在收件箱中显示的公告类别。',
         'notificationsSettings.section.title': '接收偏好',
-        'notificationsSettings.section.description': '这些选择仅对新公告生效，并且按账户独立保存。',
+        'notificationsSettings.section.description':
+            '这些选择仅对新公告生效，并且按账户独立保存。',
         'notificationsSettings.category.product.title': '产品更新',
-        'notificationsSettings.category.product.description': '新功能、版本发布和产品消息。',
+        'notificationsSettings.category.product.description':
+            '新功能、版本发布和产品消息。',
         'notificationsSettings.category.workspace.title': '工作区动态',
-        'notificationsSettings.category.workspace.description': '邀请、成员变更和工作区公告。',
+        'notificationsSettings.category.workspace.description':
+            '邀请、成员变更和工作区公告。',
         'notificationsSettings.category.billing.title': '订阅与账单',
-        'notificationsSettings.category.billing.description': '续订提醒、发票和付款状态。',
+        'notificationsSettings.category.billing.description':
+            '续订提醒、发票和付款状态。',
         'notificationsSettings.category.security.title': '账户安全',
-        'notificationsSettings.category.security.description': '登录和安全事件；此类通知始终开启。',
+        'notificationsSettings.category.security.description':
+            '登录和安全事件；此类通知始终开启。',
         'notificationsSettings.action.save': '保存设置',
         'notificationsSettings.action.saving': '正在保存…',
         'notificationsSettings.action.saved': '通知偏好已保存。',
@@ -6953,7 +6976,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Impossible d’enregistrer cette épingle. Réessayez.',
         'featureDiscovery.copyLink': 'Copier le lien interne',
         'featureDiscovery.linkCopied': 'Lien interne copié.',
-        'featureDiscovery.copyFailed': 'Impossible de copier le lien interne. Réessayez.',
+        'featureDiscovery.copyFailed':
+            'Impossible de copier le lien interne. Réessayez.',
         'featureDiscovery.emptyTitle': 'Aucune fonctionnalité trouvée',
         'featureDiscovery.emptyDescription':
             'Modifiez la recherche ou la section sélectionnée.',
@@ -8482,21 +8506,31 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.appearance': 'Apparence',
         'settings.nav.notifications': 'Notifications',
         'notificationsSettings.page.title': 'Paramètres des notifications',
-        'notificationsSettings.page.description': 'Choisissez les catégories d’annonces affichées dans votre boîte de réception.',
+        'notificationsSettings.page.description':
+            'Choisissez les catégories d’annonces affichées dans votre boîte de réception.',
         'notificationsSettings.section.title': 'Préférences de réception',
-        'notificationsSettings.section.description': 'Ces choix s’appliquent aux nouvelles annonces et restent propres à votre compte.',
+        'notificationsSettings.section.description':
+            'Ces choix s’appliquent aux nouvelles annonces et restent propres à votre compte.',
         'notificationsSettings.category.product.title': 'Actualités du produit',
-        'notificationsSettings.category.product.description': 'Nouvelles fonctionnalités, versions et actualités du produit.',
-        'notificationsSettings.category.workspace.title': 'Activité de l’espace de travail',
-        'notificationsSettings.category.workspace.description': 'Invitations, changements de membres et annonces générales.',
-        'notificationsSettings.category.billing.title': 'Abonnement et facturation',
-        'notificationsSettings.category.billing.description': 'Rappels de renouvellement, factures et état des paiements.',
+        'notificationsSettings.category.product.description':
+            'Nouvelles fonctionnalités, versions et actualités du produit.',
+        'notificationsSettings.category.workspace.title':
+            'Activité de l’espace de travail',
+        'notificationsSettings.category.workspace.description':
+            'Invitations, changements de membres et annonces générales.',
+        'notificationsSettings.category.billing.title':
+            'Abonnement et facturation',
+        'notificationsSettings.category.billing.description':
+            'Rappels de renouvellement, factures et état des paiements.',
         'notificationsSettings.category.security.title': 'Sécurité du compte',
-        'notificationsSettings.category.security.description': 'Connexions et événements de sécurité ; ces avis restent toujours activés.',
+        'notificationsSettings.category.security.description':
+            'Connexions et événements de sécurité ; ces avis restent toujours activés.',
         'notificationsSettings.action.save': 'Enregistrer les préférences',
         'notificationsSettings.action.saving': 'Enregistrement…',
-        'notificationsSettings.action.saved': 'Préférences de notification enregistrées.',
-        'notificationsSettings.action.failed': 'Impossible d’enregistrer les préférences. Réessayez.',
+        'notificationsSettings.action.saved':
+            'Préférences de notification enregistrées.',
+        'notificationsSettings.action.failed':
+            'Impossible d’enregistrer les préférences. Réessayez.',
         'notificationsSettings.mandatory': 'Toujours activé',
         'notifications.category.product': 'Produit',
         'notifications.category.workspace': 'Espace de travail',
@@ -9406,7 +9440,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Не удалось сохранить закрепление. Повторите попытку.',
         'featureDiscovery.copyLink': 'Скопировать внутреннюю ссылку',
         'featureDiscovery.linkCopied': 'Внутренняя ссылка скопирована.',
-        'featureDiscovery.copyFailed': 'Не удалось скопировать внутреннюю ссылку. Повторите попытку.',
+        'featureDiscovery.copyFailed':
+            'Не удалось скопировать внутреннюю ссылку. Повторите попытку.',
         'featureDiscovery.emptyTitle': 'Функции не найдены',
         'featureDiscovery.emptyDescription':
             'Измените поисковый запрос или выбранный раздел.',
@@ -10900,21 +10935,31 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.appearance': 'Внешний вид',
         'settings.nav.notifications': 'Уведомления',
         'notificationsSettings.page.title': 'Настройки уведомлений',
-        'notificationsSettings.page.description': 'Выберите категории объявлений, которые будут отображаться во входящих.',
+        'notificationsSettings.page.description':
+            'Выберите категории объявлений, которые будут отображаться во входящих.',
         'notificationsSettings.section.title': 'Настройки получения',
-        'notificationsSettings.section.description': 'Эти параметры действуют для новых объявлений и сохраняются отдельно для аккаунта.',
+        'notificationsSettings.section.description':
+            'Эти параметры действуют для новых объявлений и сохраняются отдельно для аккаунта.',
         'notificationsSettings.category.product.title': 'Обновления продукта',
-        'notificationsSettings.category.product.description': 'Новые функции, выпуски и новости продукта.',
-        'notificationsSettings.category.workspace.title': 'Активность рабочего пространства',
-        'notificationsSettings.category.workspace.description': 'Приглашения, изменения участников и общие объявления.',
+        'notificationsSettings.category.product.description':
+            'Новые функции, выпуски и новости продукта.',
+        'notificationsSettings.category.workspace.title':
+            'Активность рабочего пространства',
+        'notificationsSettings.category.workspace.description':
+            'Приглашения, изменения участников и общие объявления.',
         'notificationsSettings.category.billing.title': 'Подписка и оплата',
-        'notificationsSettings.category.billing.description': 'Напоминания о продлении, счета и статус платежей.',
-        'notificationsSettings.category.security.title': 'Безопасность аккаунта',
-        'notificationsSettings.category.security.description': 'Входы и события безопасности; такие уведомления всегда включены.',
+        'notificationsSettings.category.billing.description':
+            'Напоминания о продлении, счета и статус платежей.',
+        'notificationsSettings.category.security.title':
+            'Безопасность аккаунта',
+        'notificationsSettings.category.security.description':
+            'Входы и события безопасности; такие уведомления всегда включены.',
         'notificationsSettings.action.save': 'Сохранить настройки',
         'notificationsSettings.action.saving': 'Сохранение…',
-        'notificationsSettings.action.saved': 'Настройки уведомлений сохранены.',
-        'notificationsSettings.action.failed': 'Не удалось сохранить настройки уведомлений. Повторите попытку.',
+        'notificationsSettings.action.saved':
+            'Настройки уведомлений сохранены.',
+        'notificationsSettings.action.failed':
+            'Не удалось сохранить настройки уведомлений. Повторите попытку.',
         'notificationsSettings.mandatory': 'Всегда включено',
         'notifications.category.product': 'Продукт',
         'notifications.category.workspace': 'Рабочее пространство',
