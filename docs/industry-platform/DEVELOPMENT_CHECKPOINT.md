@@ -2613,3 +2613,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Route counts: Operations 62, Store 15, Restaurant 37, Gaming 31, Hospitality 24, Finance 83, Rental 26, Manufacturing 24, Projects/Project Accounting 28, Industry Workflows 12; business-wide Payroll adds 33 routes plus Loyalty.
 - Store purchase-payment routes were moved out of Finance into Store because their actual route middleware is `workspace.profile:commercial,store`. Finance retains Advanced Finance endpoints.
 - The all-manifest named-route invariant in Registry Unit tests will validate these new contributions. Registry source count remains 41; exact-head tests/build/audit still pending.
+
+
+## Auto Service aggregate reporting — 2026-12-22
+
+- Parent source HEAD: `3d41716a480bff353a99fd08ae056a32bd509a66`.
+- Implemented `autoServiceAnalytics` in the branch-scoped report service, a Persian dashboard panel, and the aggregate `reports/auto-service-evidence.csv` endpoint. Counts lifecycle stages and missing inspection/estimate/approval/technician/QC/delivery evidence plus promised-date risks.
+- Report projections never read vehicle plate/model, odometer, customer name/contact, technician name, narrative fields, raw references or financial fields.
+- Added Feature regression source with three selected-branch service orders, one other-branch order, exact counts, private-value exclusion and CSV security headers.
+- Added the route to Industry Pack route/report contributions and the Registry Unit route invariant. Industry Workflow Feature source count is now 80; Registry Unit source count is 41; Workflow Catalog Unit remains 19.
+- Tests are still deferred pending implementation closure; no pass is claimed.
