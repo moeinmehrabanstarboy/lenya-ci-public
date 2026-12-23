@@ -33,6 +33,7 @@ class ListWorkspaceAuditEvents
             (string) $membership->pivot->role,
             'audit.view',
             (int) $workspace->getKey(),
+            (int) $tenant->getKey(),
         );
 
         $query = AuditEvent::query()
