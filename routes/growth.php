@@ -23,6 +23,7 @@ use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
+use App\Http\Controllers\PlatformAdmin\AccountDeletionRequestController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -82,6 +83,14 @@ Route::get('/admin/intelligence/customers/{userId}', [PlatformIntelligenceContro
     ->whereNumber('userId')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.intelligence.customers.show');
+
+Route::get('/admin/account-deletion-requests', [AccountDeletionRequestController::class, 'index'])
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.account-deletion-requests.index');
+Route::patch('/admin/account-deletion-requests/{deletionRequest}', [AccountDeletionRequestController::class, 'review'])
+    ->whereNumber('deletionRequest')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.account-deletion-requests.review');
 
 Route::prefix('admin/growth')
     ->name('admin.growth.')
