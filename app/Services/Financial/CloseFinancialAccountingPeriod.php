@@ -23,6 +23,7 @@ final class CloseFinancialAccountingPeriod
     public function pageData(Workspace $workspace, User $actor): array
     {
         $tenant = $this->currentTenant->require();
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
 
         $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
@@ -91,6 +92,12 @@ final class CloseFinancialAccountingPeriod
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+                throw ValidationException::withMessages([
+                    'workspace' => 'بستن دوره حسابداری فقط برای Workspace تجاری فعال مجاز است.',
+                ]);
+            }
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             $this->authorization->assertCanManageWorkspaceWide($lockedWorkspace, $tenant, $actor);
