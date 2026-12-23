@@ -10,6 +10,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 class ArchiveBusinessWorkspace
@@ -42,7 +43,7 @@ class ArchiveBusinessWorkspace
                 ->firstOrFail();
 
             if ($lockedActor->disabled_at !== null) {
-                throw new \\Illuminate\\Auth\\Access\\AuthorizationException(
+                throw new AuthorizationException(
                     'Disabled accounts cannot archive a Workspace.',
                 );
             }
@@ -54,7 +55,7 @@ class ArchiveBusinessWorkspace
                 ->first();
 
             if (! $tenantMembership || $tenantMembership->status !== 'active') {
-                throw new \\Illuminate\\Auth\\Access\\AuthorizationException(
+                throw new AuthorizationException(
                     'An active Tenant membership is required to archive a Workspace.',
                 );
             }
