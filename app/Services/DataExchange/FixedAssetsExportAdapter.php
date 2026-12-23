@@ -2,7 +2,7 @@
 
 namespace App\Services\DataExchange;
 
-use Carbon\\CarbonImmutable;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class FixedAssetsExportAdapter implements ExportAdapter
