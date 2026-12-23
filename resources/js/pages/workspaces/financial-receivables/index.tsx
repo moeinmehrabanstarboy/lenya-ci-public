@@ -151,7 +151,7 @@ export default function FinancialReceivablesPage() {
     function clearFieldError(item: Receivable, field: string): void {
         validation.clearFieldError(validationKey(item, field));
         setPaymentErrors((current) => {
-            const itemErrors = { ...(current[item.id] ?? {}) };
+            const itemErrors = { ...current[item.id] };
             delete itemErrors[field];
             return { ...current, [item.id]: itemErrors };
         });

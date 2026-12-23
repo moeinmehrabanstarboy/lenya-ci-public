@@ -208,7 +208,7 @@ export default function FinancialPayablesPage() {
     function clearPaymentFieldError(item: Payable, field: string): void {
         validation.clearFieldError(validationKey(item, 'payment', field));
         setPaymentErrors((current) => {
-            const itemErrors = { ...(current[item.id] ?? {}) };
+            const itemErrors = { ...current[item.id] };
             delete itemErrors[field];
             return { ...current, [item.id]: itemErrors };
         });
@@ -217,7 +217,7 @@ export default function FinancialPayablesPage() {
     function clearPostingFieldError(item: Payable, field: string): void {
         validation.clearFieldError(validationKey(item, 'post', field));
         setPostingErrors((current) => {
-            const itemErrors = { ...(current[item.id] ?? {}) };
+            const itemErrors = { ...current[item.id] };
             delete itemErrors[field];
             return { ...current, [item.id]: itemErrors };
         });
