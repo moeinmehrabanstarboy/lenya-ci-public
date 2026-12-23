@@ -2,11 +2,10 @@
 
 namespace Tests\Feature\Workspaces;
 
-use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Routing\Route;
-use Tests\TestCase as BaseTestCase;
+use Tests\TestCase;
 
-class WorkspaceRouteGuardCoverageTest extends BaseTestCase
+class WorkspaceRouteGuardCoverageTest extends TestCase
 {
     public function test_every_workspace_scoped_route_has_a_session_or_token_authentication_boundary(): void
     {
