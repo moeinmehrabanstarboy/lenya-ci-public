@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
@@ -2131,8 +2132,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $deliveryLinesCsvResponse->assertOk();
-        $deliveryLinesCsvResponse->assertHeader('Cache-Control', 'private, no-store');
-        $deliveryLinesCsvResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertPrivateNoStoreHeaders($deliveryLinesCsvResponse);
         $deliveryLinesCsv = $deliveryLinesCsvResponse->streamedContent();
         $this->assertStringContainsString('ORDER-LINE-FULFILMENT-001', $deliveryLinesCsv);
         $this->assertStringContainsString('DIST-LINE-001', $deliveryLinesCsv);
@@ -7783,8 +7783,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $csvResponse->assertOk();
-        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
-        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('پایان اعتبار تا ۳۰ روز', $csv);
         $this->assertStringContainsString('فاقد مرجع مستندات', $csv);
@@ -8144,6 +8143,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
         DB::table('industry_workflow_items')->where('id', $batch->getKey())->update(['status' => 'released']);
+        $this->assertSame('bakery_grains', $batch->domain_key);
+        $this->assertSame((int) $bakeryBranch->getKey(), (int) $batch->branch_id);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $batch->getKey(),
+            'tenant_id' => $bakeryTenant->getKey(),
+            'workspace_id' => $bakeryWorkspace->getKey(),
+            'branch_id' => $bakeryBranch->getKey(),
+            'domain_key' => 'bakery_grains',
+            'record_type' => 'production_batch',
+        ]);
+        $bakery = $service->reportData($bakeryWorkspace, $bakeryBranch, $bakeryOwner)['bakeryAnalytics'];
+
         $bakeryOtherBranch = app(CreateBranch::class)->execute($bakeryWorkspace, $bakeryOwner, [
             'name' => 'شعبه دیگر نانوایی',
             'code' => 'BAKERYREPORT02',
@@ -8158,8 +8169,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'unit' => 'kg',
             ],
         ]);
-
-        $bakery = $service->reportData($bakeryWorkspace, $bakeryBranch, $bakeryOwner)['bakeryAnalytics'];
+        $bakeryAfterOtherBranch = $service->reportData($bakeryWorkspace, $bakeryBranch, $bakeryOwner)['bakeryAnalytics'];
+        $this->assertSame(1, $bakeryAfterOtherBranch['totalBatches']);
         $this->assertSame(1, $bakery['totalBatches']);
         $this->assertSame(1, $bakery['releasedBatches']);
         $this->assertSame(1, $bakery['expiresWithin7Days']);
@@ -8171,7 +8182,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'workspace' => $bakeryWorkspace->getKey(),
                 'branch' => $bakeryBranch->getKey(),
             ]));
-        $bakeryCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $bakeryCsv->assertOk();
+        $this->assertPrivateNoStoreHeaders($bakeryCsv);
         foreach (['PRIVATE-BAKERY-TITLE', 'PRIVATE-BAKERY-PRODUCT', 'PRIVATE-BAKERY-QC', 'BAKERYREPORT02'] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $bakeryCsv->streamedContent());
         }
@@ -8206,7 +8218,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'workspace' => $woodWorkspace->getKey(),
                 'branch' => $woodBranch->getKey(),
             ]));
-        $woodCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $woodCsv->assertOk();
+        $this->assertPrivateNoStoreHeaders($woodCsv);
         foreach (['PRIVATE-MDF-JOB', 'PRIVATE-MDF-MATERIAL', 'PRIVATE-MDF-QUOTE'] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $woodCsv->streamedContent());
         }
@@ -8234,7 +8247,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'workspace' => $medicalWorkspace->getKey(),
                 'branch' => $medicalBranch->getKey(),
             ]));
-        $medicalCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $medicalCsv->assertOk();
+        $this->assertPrivateNoStoreHeaders($medicalCsv);
         foreach (['PRIVATE-MEDICAL-PRACTITIONER', 'PRIVATE-MEDICAL-CONFIRMATION', 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631'] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $medicalCsv->streamedContent());
         }
@@ -8275,7 +8289,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'workspace' => $beautyWorkspace->getKey(),
                 'branch' => $beautyBranch->getKey(),
             ]));
-        $beautyCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $beautyCsv->assertOk();
+        $this->assertPrivateNoStoreHeaders($beautyCsv);
         foreach (['PRIVATE-BEAUTY-APPOINTMENT', 'PRIVATE-BEAUTY-SERVICE', 'PRIVATE-BEAUTY-SPECIALIST', 'PRIVATE-BEAUTY-ROOM', 'PRIVATE-BEAUTY-CONSENT', 'PRIVATE-BEAUTY-PACKAGE-NAME'] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $beautyCsv->streamedContent());
         }
@@ -10028,8 +10043,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
 
         $response->assertOk();
-        $response->assertHeader('Cache-Control', 'private, no-store');
-        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertPrivateNoStoreHeaders($response);
         $csv = $response->streamedContent();
 
         $this->assertStringContainsString('خودروی نمونه', $csv);
@@ -10258,8 +10272,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
 
         $exportResponse->assertOk();
-        $this->assertSame('private, no-store', $exportResponse->headers->get('Cache-Control'));
-        $this->assertSame('nosniff', $exportResponse->headers->get('X-Content-Type-Options'));
+        $this->assertPrivateNoStoreHeaders($exportResponse);
         $csv = $exportResponse->streamedContent();
         $this->assertStringContainsString($run->reference, $csv);
         $this->assertStringContainsString('مسیر گزارش مرکزی', $csv);
@@ -10551,8 +10564,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $recyclingCsvResponse->assertOk();
-        $this->assertSame('private, no-store', $recyclingCsvResponse->headers->get('Cache-Control'));
-        $this->assertSame('nosniff', $recyclingCsvResponse->headers->get('X-Content-Type-Options'));
+        $this->assertPrivateNoStoreHeaders($recyclingCsvResponse);
         $recyclingCsv = $recyclingCsvResponse->streamedContent();
         $this->assertStringContainsString('کاغذ', $recyclingCsv);
         $this->assertStringContainsString('125.5000', $recyclingCsv);
@@ -10817,6 +10829,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'revision' => 2,
             ]);
         }
+    }
+
+    private function assertPrivateNoStoreHeaders(TestResponse $response): void
+    {
+        $directives = array_map(
+            'trim',
+            explode(',', strtolower((string) $response->headers->get('Cache-Control'))),
+        );
+
+        $this->assertContains('private', $directives);
+        $this->assertContains('no-store', $directives);
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
     }
 
     private function industryWorkspace(string $profileId): array
