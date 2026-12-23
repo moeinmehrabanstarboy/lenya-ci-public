@@ -466,3 +466,12 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - When the Workspace setting `require_parts_summary_before_service` is enabled, moving a service order to `in_service` requires either the legacy `parts_summary` or at least one `requested` part_request attached to that same service order in the same tenant/Workspace/branch. A cancelled part request does not satisfy the policy. The `require_odometer_before_service` setting remains independently enforced.
 - The regression creates and cancels one part request, verifies the parts gate still blocks service start, then creates an active request and verifies the parts gate passes while the missing-odometer gate still blocks. After mileage is provided, the service order advances. Test is authored but unexecuted.
 - Feature regression covers parent approval gating, cross-branch parent rejection, duplicate/mixed-case part references, canonical SKU and unit matching, branch-only book stock, hidden SKU/link preservation for a workflow-only role, CSV field minimization and no movement/balance mutation. Tests are authored but remain unexecuted until final consolidated validation.
+
+
+## After-sales aggregate operational analytics and CSV
+
+- Report is available only for the selected After-sales workflow profile and is scoped to the active tenant, Workspace and branch.
+- The query projects only status and allow-listed reference-presence fields needed for aggregate counts. It does not select full details, customer/contact identity, product name, serial number, supplier identity, case title, free text, reference values or money.
+- Counts include total/open cases, awaiting-parts, in-service and ready-for-delivery, plus incomplete warranty/purchase evidence and replacement cases missing RMA reference. Terminal cases are not included in open-case completeness counters.
+- The aggregate CSV is throttled and profile guarded. It contains only metric labels and integer counts, uses UTF-8 BOM, `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
+- Feature regression source checks selected-branch isolation, counts, CSV labels and headers, and private-value exclusion. Exact-head tests remain pending.
