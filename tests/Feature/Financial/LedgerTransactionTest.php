@@ -942,6 +942,81 @@ class LedgerTransactionTest extends TestCase
         ]);
     }
 
+
+
+    public function test_generic_ledger_reversal_rejects_a_bank_reconciled_entry(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'UTC']);
+
+        $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک تطبیق‌شده',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->id,
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد بانکی تطبیق',
+        );
+        $payload = $this->transactionData('income', $bank, $income, $branch);
+        $payload['amount'] = '125.5000';
+        $payload['occurred_at'] = now('UTC')->toDateTimeString();
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        $bankDate = now('UTC')->toDateString();
+        $csv = "date,amount,currency,description,reference\n"
+            .$bankDate.",125.5000,USD,دریافت تطبیق‌شده,REVERSAL-BANK-MATCH-01\n";
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('matched-bank-entry.csv', $csv),
+            $bank->getKey(),
+        );
+        $bankRow = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->firstOrFail();
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $bankRow->id,
+            (int) $entry->getKey(),
+            $owner,
+        );
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $entry,
+                $owner,
+                'تلاش برای برگشت عمومی ثبت تطبیق‌شده بانکی',
+            );
+            $this->fail('A matched bank-statement ledger entry must not be reversed without an unreconciliation workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $bankRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $entry->getKey(),
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $entry->getKey(),
+        ]);
+    }
+
     public function test_long_reversal_reason_cannot_overflow_ledger_description_column(): void
     {
         [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
