@@ -5366,7 +5366,7 @@ final class WorkspaceIndustryWorkflowService
                     'require_installment_plan_reference_before_activation' => 'installment_plan_reference',
                 ],
                 default => [],
-            ];
+            };
 
             $labels = [
                 'insurer_quote_reference' => 'مرجع پیشنهاد بیمه‌گر',
