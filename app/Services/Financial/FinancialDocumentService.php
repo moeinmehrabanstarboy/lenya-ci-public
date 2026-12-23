@@ -329,8 +329,12 @@ class FinancialDocumentService
         ]);
     }
 
-    private function normalizeAmount(string|int $amount, string $currency, object $organization): string
-    {
+    private function normalizeAmount(
+        string|int $amount,
+        string $currency,
+        object $organization,
+        bool $rejectPrecisionLoss = true,
+    ): string {
         $isBaseCurrency = strtoupper($currency) === strtoupper((string) $organization->currency);
 
         $normalized = $this->currencyPolicy->normalize(
@@ -341,7 +345,7 @@ class FinancialDocumentService
             $isBaseCurrency ? (string) $organization->rounding_mode : 'half_up',
         );
 
-        if (Decimal::compare($normalized, (string) $amount) !== 0) {
+        if ($rejectPrecisionLoss && Decimal::compare($normalized, (string) $amount) !== 0) {
             throw ValidationException::withMessages([
                 'amount' => 'مبلغ با دقت مجاز ارز سازگار نیست؛ سیستم اجازه گردکردن پنهانی مبلغ مالی را نمی‌دهد.',
             ]);
@@ -742,6 +746,7 @@ class FinancialDocumentService
                     Decimal::multiply((string) $item->quantity, (string) $item->unit_price),
                     $baseCurrency,
                     $organization,
+                    false,
                 );
                 $returnTotal = Decimal::add($returnTotal, $lineAmount);
                 $expectedMovementKeys[] = hash(
@@ -832,6 +837,7 @@ class FinancialDocumentService
                     (string) $movement->total_cost,
                     $baseCurrency,
                     $organization,
+                    false,
                 );
 
                 // The immutable stock movement retains its full four-decimal valuation.
@@ -1153,6 +1159,7 @@ class FinancialDocumentService
                     Decimal::multiply((string) $item->quantity, (string) $item->supplier_unit_price),
                     $currency,
                     $organization,
+                    false,
                 );
                 $creditAmount = Decimal::add($creditAmount, $lineAmount);
                 $expectedMovementKeys[] = hash(
@@ -1234,7 +1241,7 @@ class FinancialDocumentService
 
                 $inventoryCost = Decimal::add(
                     $inventoryCost,
-                    $this->normalizeAmount((string) $movement->total_cost, $baseCurrency, $organization),
+                    $this->normalizeAmount((string) $movement->total_cost, $baseCurrency, $organization, false),
                 );
             }
 
@@ -1533,6 +1540,7 @@ class FinancialDocumentService
                     Decimal::multiply((string) $item->quantity, (string) $item->unit_cost_snapshot),
                     $currency,
                     $organization,
+                    false,
                 );
                 $lineTotals[(int) $item->receipt_item_id] = $lineTotal;
                 $total = Decimal::add($total, $lineTotal);
