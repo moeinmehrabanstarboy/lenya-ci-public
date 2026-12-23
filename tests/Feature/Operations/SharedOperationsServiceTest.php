@@ -5663,6 +5663,37 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $creditNote->id,
             'reason' => $payload['reason'],
         ]);
+
+        $creditNoteEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $creditNote->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $creditNoteEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند اعتبار تأمین‌کننده',
+            );
+            $this->fail('A supplier credit-note journal must not be reversed outside its specialized payable workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $creditNote->journal_entry_id,
+        ]);
+        $this->assertDatabaseHas('financial_payables', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $payableId,
+            'total_amount' => '4.0000',
+            'status' => 'open',
+        ]);
     }
 
 
