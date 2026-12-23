@@ -320,7 +320,7 @@ class FinancialReportTest extends TestCase
                 'currency' => 'USD',
                 'currency_precision' => 2,
                 'rounding_mode' => 'half_up',
-                'timezone' => 'UTC',
+                'timezone' => 'Europe/Berlin',
             ]);
 
         $incomeCategory = app(CreateFinancialCategory::class)->execute(
@@ -338,14 +338,14 @@ class FinancialReportTest extends TestCase
         $record = app(RecordFinancialTransaction::class);
 
         foreach ([
-            ['income', $incomeCategory, '50.0000', '2026-01-05 10:00:00'],
-            ['income', $incomeCategory, '50.0000', '2026-01-06 10:00:00'],
-            ['expense', $expenseCategory, '20.0000', '2026-01-05 12:00:00'],
-            ['expense', $expenseCategory, '10.0000', '2026-01-06 12:00:00'],
-            ['income', $incomeCategory, '60.0000', '2026-01-07 10:00:00'],
-            ['income', $incomeCategory, '80.0000', '2026-01-08 10:00:00'],
-            ['expense', $expenseCategory, '15.0000', '2026-01-07 12:00:00'],
-            ['expense', $expenseCategory, '25.0000', '2026-01-08 12:00:00'],
+            ['income', $incomeCategory, '50.0000', '2026-03-27 10:00:00'],
+            ['income', $incomeCategory, '50.0000', '2026-03-28 10:00:00'],
+            ['expense', $expenseCategory, '20.0000', '2026-03-27 12:00:00'],
+            ['expense', $expenseCategory, '10.0000', '2026-03-28 12:00:00'],
+            ['income', $incomeCategory, '60.0000', '2026-03-29 10:00:00'],
+            ['income', $incomeCategory, '80.0000', '2026-03-30 10:00:00'],
+            ['expense', $expenseCategory, '15.0000', '2026-03-29 12:00:00'],
+            ['expense', $expenseCategory, '25.0000', '2026-03-30 12:00:00'],
         ] as $index => [$type, $category, $amount, $occurredAt]) {
             $record->execute(
                 $workspace,
@@ -363,15 +363,15 @@ class FinancialReportTest extends TestCase
             (int) $workspace->getKey(),
             $owner,
             [
-                'from' => '2026-01-07',
-                'to' => '2026-01-08',
+                'from' => '2026-03-29',
+                'to' => '2026-03-30',
             ],
         );
 
         $comparison = $analytics['profitLoss']['comparison'];
         $this->assertNotNull($comparison);
-        $this->assertSame('2026-01-05', $comparison['from']);
-        $this->assertSame('2026-01-06', $comparison['to']);
+        $this->assertSame('2026-03-27', $comparison['from']);
+        $this->assertSame('2026-03-28', $comparison['to']);
         $this->assertSame(2, $comparison['periodDays']);
         $this->assertCount(1, $comparison['byCurrency']);
         $this->assertSame('USD', $comparison['byCurrency'][0]['currency']);
