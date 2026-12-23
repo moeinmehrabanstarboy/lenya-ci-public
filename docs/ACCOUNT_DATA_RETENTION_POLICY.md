@@ -47,7 +47,7 @@ The account deletion review timeline is stored separately in `account_deletion_r
 
 ## MariaDB role integrity
 
-The identity branch ensures MySQL/MariaDB role-assignment validation triggers for membership and invitation insert/update operations are present (Laravel commonly reports the MariaDB PDO connection using the `mysql` driver name). These complement the shared service-level checks and the assigned-role versioning/delete guards. PostgreSQL and SQL Server currently use the application-level resolver and service protections; equivalent database-trigger enforcement is not claimed for those drivers in this branch.
+The identity branch ensures MySQL/MariaDB role-assignment validation triggers for membership and invitation insert/update operations are present (Laravel commonly reports the MariaDB PDO connection using the `mysql` driver name). The 2026-12-23 extension additionally restricts initial Workspace owner creation to an enabled active Tenant owner, restricts promotion/demotion to a pending ownership-transfer lifecycle, validates transfer requests against the current owner and active recipient, prohibits owner invitations, and prevents direct deactivation or deletion of an active owner membership. These complement service-level checks and assigned-role versioning/delete guards. PostgreSQL and SQL Server currently use application-level resolver and service protections; equivalent database-trigger enforcement is not claimed for those drivers in this branch.
 
 
 ## Request lifecycle evidence
