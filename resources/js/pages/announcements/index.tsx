@@ -413,79 +413,79 @@ export default function AnnouncementsIndex({
                     <section className="rounded-2xl border bg-card p-4 shadow-sm">
                         <form
                             role="search"
-                        aria-label={translate(
-                            locale,
-                            'announcements.page.search.label',
-                        )}
-                        onSubmit={submitSearch}
-                        className="flex flex-col gap-3 sm:flex-row"
-                    >
-                        <div className="relative min-w-0 flex-1">
-                            <Search
-                                aria-hidden="true"
-                                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                            />
-                            <label
-                                htmlFor="announcement-search"
-                                className="sr-only"
-                            >
-                                {translate(
-                                    locale,
-                                    'announcements.page.search.label',
-                                )}
-                            </label>
-                            <Input
-                                id="announcement-search"
-                                value={searchQuery}
-                                onChange={(event) =>
-                                    setSearchQuery(event.target.value)
-                                }
-                                maxLength={120}
-                                placeholder={translate(
-                                    locale,
-                                    'announcements.page.search.placeholder',
-                                )}
-                                className="h-11 ps-10"
-                            />
-                        </div>
-                        <Button type="submit" className="gap-2">
-                            <Search className="size-4" aria-hidden="true" />
-                            {translate(
+                            aria-label={translate(
                                 locale,
-                                'announcements.page.search.submit',
+                                'announcements.page.search.label',
                             )}
-                        </Button>
-                    </form>
-                    <div
-                        className="mt-3 flex flex-wrap gap-2"
-                        role="group"
-                        aria-label={translate(
-                            locale,
-                            'announcements.page.view.aria',
-                        )}
-                    >
-                        {(['all', 'unread', 'archived'] as const).map(
-                            (view) => (
-                                <Button
-                                    key={view}
-                                    type="button"
-                                    size="sm"
-                                    variant={
-                                        filters.view === view
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    aria-pressed={filters.view === view}
-                                    onClick={() => updateView(view)}
+                            onSubmit={submitSearch}
+                            className="flex flex-col gap-3 sm:flex-row"
+                        >
+                            <div className="relative min-w-0 flex-1">
+                                <Search
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                                />
+                                <label
+                                    htmlFor="announcement-search"
+                                    className="sr-only"
                                 >
                                     {translate(
                                         locale,
-                                        'announcements.page.view.' + view,
+                                        'announcements.page.search.label',
                                     )}
-                                </Button>
-                            ),
-                        )}
-                    </div>
+                                </label>
+                                <Input
+                                    id="announcement-search"
+                                    value={searchQuery}
+                                    onChange={(event) =>
+                                        setSearchQuery(event.target.value)
+                                    }
+                                    maxLength={120}
+                                    placeholder={translate(
+                                        locale,
+                                        'announcements.page.search.placeholder',
+                                    )}
+                                    className="h-11 ps-10"
+                                />
+                            </div>
+                            <Button type="submit" className="gap-2">
+                                <Search className="size-4" aria-hidden="true" />
+                                {translate(
+                                    locale,
+                                    'announcements.page.search.submit',
+                                )}
+                            </Button>
+                        </form>
+                        <div
+                            className="mt-3 flex flex-wrap gap-2"
+                            role="group"
+                            aria-label={translate(
+                                locale,
+                                'announcements.page.view.aria',
+                            )}
+                        >
+                            {(['all', 'unread', 'archived'] as const).map(
+                                (view) => (
+                                    <Button
+                                        key={view}
+                                        type="button"
+                                        size="sm"
+                                        variant={
+                                            filters.view === view
+                                                ? 'default'
+                                                : 'outline'
+                                        }
+                                        aria-pressed={filters.view === view}
+                                        onClick={() => updateView(view)}
+                                    >
+                                        {translate(
+                                            locale,
+                                            'announcements.page.view.' + view,
+                                        )}
+                                    </Button>
+                                ),
+                            )}
+                        </div>
                     </section>
                 )}
 

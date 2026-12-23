@@ -178,10 +178,7 @@ void test('shared Smart Form errors and schema use string-only keys', () => {
         smartFormTypes,
         /const errors: Record<string, string \| undefined> = \{\}/,
     );
-    assert.match(
-        smartFormTypes,
-        /hasOwnProperty\.call\(values, field\)/,
-    );
+    assert.match(smartFormTypes, /hasOwnProperty\.call\(values, field\)/);
     assert.ok(smartFormTypes.includes('keyof T,\n    string'));
     assert.ok(
         smartFormTypes.includes(
