@@ -23,7 +23,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_mysql_rejects_direct_second_workspace_owner_insert(): void
+    public function test_mysql_rejects_direct_additional_workspace_owner_insert(): void
     {
         if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             $this->markTestSkipped('MariaDB/MySQL Workspace ownership insert triggers are vendor-specific.');
@@ -33,7 +33,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $secondTenantOwner = User::factory()->create();
 
         $tenant->users()->attach($secondTenantOwner->getKey(), [
-            'role' => 'owner',
+            'role' => 'member',
             'status' => 'active',
         ]);
 
