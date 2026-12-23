@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WorkspaceIntegrationHealthService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,6 +92,55 @@ final class WorkspaceIntegrationHealthTest extends TestCase
             'next_attempt_at' => now()->subMinute(),
         ]);
 
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه سلامت کانال فروش',
+            'status' => 'active',
+        ]);
+        $baseCommerceOperation = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'provider' => 'test_marketplace',
+            'operation_type' => 'inventory.publish',
+            'payload_hash' => hash('sha256', 'health-test-payload'),
+            'payload_ciphertext' => Crypt::encryptString('health-test-payload'),
+            'requested_by' => $owner->getKey(),
+            'created_at' => now()->subMinutes(30),
+            'updated_at' => now()->subMinutes(30),
+        ];
+        DB::table('commerce_channel_operations')->insert([
+            ...$baseCommerceOperation,
+            'idempotency_key' => 'health-commerce-queued-0001',
+            'status' => 'queued',
+            'attempt_count' => 0,
+            'available_at' => now()->subMinute(),
+        ]);
+        DB::table('commerce_channel_operations')->insert([
+            ...$baseCommerceOperation,
+            'idempotency_key' => 'health-commerce-retrying-0001',
+            'status' => 'retrying',
+            'attempt_count' => 2,
+            'available_at' => now()->addMinutes(5),
+            'error_code' => 'temporary_provider_error',
+        ]);
+        DB::table('commerce_channel_operations')->insert([
+            ...$baseCommerceOperation,
+            'idempotency_key' => 'health-commerce-stale-0001',
+            'status' => 'processing',
+            'attempt_count' => 1,
+            'available_at' => now()->subMinutes(30),
+            'processing_at' => now()->subMinutes(20),
+            'processing_token' => str_repeat('a', 48),
+        ]);
+        DB::table('commerce_channel_operations')->insert([
+            ...$baseCommerceOperation,
+            'idempotency_key' => 'health-commerce-failed-0001',
+            'status' => 'failed',
+            'attempt_count' => 3,
+            'processed_at' => now()->subMinutes(10),
+            'error_code' => 'provider_rejected',
+        ]);
+
         $baseSms = [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -140,6 +190,17 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertSame(1, $health['webhooks']['queue']['retry_due']);
         $this->assertSame([], $health['reservation_channels']);
         $this->assertSame([], $health['commerce_channels']);
+        $commerceStatuses = collect($health['commerce_operations']['by_status'])->keyBy('status');
+        $this->assertSame(1, $commerceStatuses['queued']['count']);
+        $this->assertSame(1, $commerceStatuses['retrying']['count']);
+        $this->assertSame(1, $commerceStatuses['processing']['count']);
+        $this->assertSame(1, $commerceStatuses['failed']['count']);
+        $this->assertSame(1, $health['commerce_operations']['queued_due']);
+        $this->assertSame(0, $health['commerce_operations']['retrying_due']);
+        $this->assertSame(1, $health['commerce_operations']['stale_processing']);
+        $this->assertSame(1, $health['commerce_operations']['failed_24h']);
+        $this->assertArrayNotHasKey('payload_ciphertext', $health['commerce_operations']);
+        $this->assertArrayNotHasKey('external_reference', $health['commerce_operations']);
 
         $this->assertTrue($health['sms']['environment_enabled']);
         $this->assertTrue($health['sms']['environment_configured']);
