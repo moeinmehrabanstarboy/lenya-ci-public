@@ -144,16 +144,9 @@ class AdvancedFinancialController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $sourceReceivable = DB::table('financial_receivables')
-            ->where('tenant_id', app(CurrentTenant::class)->get()?->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $receivable)
-            ->exists();
-
-        abort_unless($sourceReceivable, 404);
-
         $documents->refundCustomerCreditNote(
             (int) $workspace->getKey(),
+            $receivable,
             $creditNote,
             $request->user(),
             $data,
