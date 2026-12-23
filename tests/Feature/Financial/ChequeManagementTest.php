@@ -935,6 +935,10 @@ class ChequeManagementTest extends TestCase
     public function test_cheque_manager_without_compensation_access_cannot_view_or_attach_salary_payables(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('محرمانگی پرداختنی حقوق');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         app(CurrentTenant::class)->set($tenant);
 
         $bookId = app(ChequeManagementService::class)->createBook(
