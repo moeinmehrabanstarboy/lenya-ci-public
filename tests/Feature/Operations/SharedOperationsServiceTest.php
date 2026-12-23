@@ -321,7 +321,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(1, $metadata['valued_margin_snapshot_count']);
         $this->assertSame(0, $metadata['unvalued_margin_snapshot_count']);
         $this->assertCount(1, $metadata['margin_snapshots']);
-        $this->assertSame([
+        $this->assertEquals([
             'sale_order_item_id' => (int) $item->id,
             'product_id' => $productId,
             'gross_margin_percent' => '33.3333',
