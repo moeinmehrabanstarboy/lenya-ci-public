@@ -7741,3 +7741,15 @@ Six tests were added for:
 - Current observed `development`: `6b3881e8cedef5b09b5c4877411986f90e4b8800`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. `development` is ahead of `main` by 3,994 commits; `main` is not behind `development` and was not modified.
 - No merge, rebase, cherry-pick or PR was performed. No operation was made against `main`.
 - Next: inspect the exact-head SQLite/MySQL outcomes and resolve only evidence-backed failures; then continue domain-specific reversal/compensation coverage for purchase returns, AP/AR payments and period reconciliation before final consolidated validation.
+
+
+## Contextual Help — interactive page spotlight behavior — 2026-12-23
+
+- Active branch: development; exact base HEAD: 8c655c89cdb646a07ca7cf0eea6f536484d89333.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- Extended the route-aware three-step help sheet with a “spotlight this section” action and a static allow-list mapping each guide step to a page target. When no matching target exists, it falls back to the current page heading/main region.
+- The action closes the guide sheet, scrolls the target into view, gives the target keyboard focus and applies a visible outline for 2.6 seconds. Non-interactive targets receive a temporary tabindex that is removed on cleanup; pre-existing tabindex values are restored.
+- Scroll respects prefers-reduced-motion. No user-controlled HTML or selector interpolation is used.
+- Added success/unavailable/action copy to fa/en/zh/fr/ru and frontend contract checks for spotlight behavior, keyboard focus and reduced-motion styling.
+- Exact-base validation: Security Audit succeeded on ee60678852dd517d8972126d7fa7d3553344742b. SQLite quality and MySQL jobs on that exact head were in progress; the prior SQLite failures in the sales-return and payroll reversal tests were corrected by parallel commit 8c655c89cdb646a07ca7cf0eea6f536484d89333. This spotlight has not yet been validated by browser QA.
+- No PR, merge, rebase or change to main.

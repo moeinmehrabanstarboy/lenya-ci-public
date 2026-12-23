@@ -16,6 +16,10 @@ const shell = readFileSync(
     fromRoot('../../../resources/js/components/app-shell.tsx'),
     'utf8',
 );
+const navigationCss = readFileSync(
+    fromRoot('../../../resources/css/app-navigation.css'),
+    'utf8',
+);
 const preferenceService = readFileSync(
     fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'),
     'utf8',
@@ -59,6 +63,9 @@ void test('every contextual guide and control is translated in all supported loc
         'finish',
         'dismissAuto',
         'learningCenter',
+        'spotlightAction',
+        'spotlightStarted',
+        'spotlightUnavailable',
         'saved',
         'local',
         'saving',
@@ -176,4 +183,17 @@ void test('contextual help accessible name begins with its visible button label 
     }
 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
+});
+
+
+void test('guided steps provide a keyboard-safe spotlight with reduced-motion behavior', () => {
+    assert.ok(guide.includes('GUIDE_SPOTLIGHT_TARGETS'));
+    assert.ok(guide.includes('data-lenya-tour-target'));
+    assert.ok(guide.includes('scrollIntoView'));
+    assert.ok(guide.includes('target.focus({ preventScroll: true })'));
+    assert.ok(guide.includes('prefers-reduced-motion: reduce'));
+    assert.ok(guide.includes('spotlightPreviousTabIndex'));
+    assert.ok(guide.includes('spotlightUnavailable'));
+    assert.ok(navigationCss.includes('.lenya-contextual-spotlight'));
+    assert.ok(navigationCss.includes('prefers-reduced-motion: reduce'));
 });

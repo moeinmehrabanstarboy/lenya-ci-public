@@ -1035,3 +1035,23 @@
         transition: none !important;
     }
 }
+
+
+/* Short-lived contextual-tour spotlight with a visible keyboard focus handoff. */
+.lenya-contextual-spotlight {
+    position: relative;
+    z-index: 30;
+    border-radius: max(var(--lenya-radius-card), 0.75rem);
+    outline: 3px solid var(--lenya-color-interactive) !important;
+    outline-offset: 6px !important;
+    box-shadow: 0 0 0 6px
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-contextual-spotlight {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+}

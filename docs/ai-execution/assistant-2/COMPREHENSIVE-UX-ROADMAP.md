@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، نکات/مراحل کوتاه، auto-open محدود و dismissal per-account افزوده شد؛ تشخیص operation/tool و Spotlight عمیق باز | guide content پوشش همه صفحات/عملیات، دکمه توضیح بیشتر و Learning Center یکپارچه |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، سه گام، auto-open محدود، dismissal per-account و action برای Spotlight مرحله‌ای پیاده‌سازی شده؛ targetهای دقیق صفحات در برش بعدی اضافه می‌شوند و fallback heading/main فعال است | پوشش markerهای دقیق در تمام صفحه‌ها و operationها، spotlight step-specific و Learning Center نسخه‌دار |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -356,3 +356,13 @@ This section records work performed after the original isolated-branch implement
 - The fallback sets the correct language tag and text direction, and localizes its title, status heading, explanation, retry button and permitted-local-draft hint using textContent only.
 - Automated contracts verify all five dictionary entries, storage validation, fallback behavior, keyboard focus styling, polite status semantics and absence of account/session payloads.
 - This closes localization of the static offline surface, not general offline operation queues or idempotent recovery.
+
+
+## Contextual help — interactive spotlight behavior — 2026-12-23
+
+- The existing route-aware contextual help now offers a step-specific “spotlight this section” action.
+- A static allow-list maps each guide context and step to a target name. Until the page-target markers are attached in the next slice, the feature safely falls back to the page heading/main target.
+- Activation closes the help sheet, scrolls to the target, transfers focus for keyboard users, applies a visible outline/halo for 2.6 seconds and restores any temporary tabindex change.
+- Scroll respects prefers-reduced-motion and the visible action/feedback is translated across fa/en/zh/fr/ru.
+- Frontend contract checks cover the action wiring, allow-list, focus handoff, cleanup and reduced-motion style.
+- Exact-head browser acceptance remains pending; this is not full completion of contextual help across all routes.

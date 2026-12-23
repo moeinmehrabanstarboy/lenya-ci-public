@@ -1083,6 +1083,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.next': 'بعدی',
         'contextualHelp.finish': 'پایان راهنما',
         'contextualHelp.dismissAuto': 'دیگر این راهنما را خودکار نمایش نده',
+        'contextualHelp.spotlightAction': "نمایش این بخش در صفحه",
+        'contextualHelp.spotlightStarted': "بخش مربوط به این مرحله برای چند لحظه برجسته شد.",
+        'contextualHelp.spotlightUnavailable': "بخش مرتبط این مرحله در صفحه فعلی پیدا نشد.",
         'contextualHelp.learningCenter': 'مشاهده مرکز آموزش',
         'contextualHelp.saved': 'ترجیح نمایش راهنما در حساب ذخیره شد.',
         'contextualHelp.local':
@@ -3385,6 +3388,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.finish': 'Finish guide',
         'contextualHelp.dismissAuto':
             'Do not show this guide automatically again',
+        'contextualHelp.spotlightAction': "Spotlight this section",
+        'contextualHelp.spotlightStarted': "The section for this step is highlighted briefly.",
+        'contextualHelp.spotlightUnavailable': "The section for this step is not available on this page.",
         'contextualHelp.learningCenter': 'Open learning center',
         'contextualHelp.saved':
             'Your guide display preference was saved to your account.',
@@ -5686,6 +5692,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.next': '下一步',
         'contextualHelp.finish': '完成指南',
         'contextualHelp.dismissAuto': '不再自动显示此指南',
+        'contextualHelp.spotlightAction': "突出显示此区域",
+        'contextualHelp.spotlightStarted': "此步骤对应的区域已短暂突出显示。",
+        'contextualHelp.spotlightUnavailable': "当前页面没有此步骤对应的区域。",
         'contextualHelp.learningCenter': '打开学习中心',
         'contextualHelp.saved': '指南显示偏好已保存到您的账户。',
         'contextualHelp.local': '账户同步不可用；本次会话中将隐藏此指南。',
@@ -7908,6 +7917,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.finish': 'Terminer le guide',
         'contextualHelp.dismissAuto':
             'Ne plus afficher automatiquement ce guide',
+        'contextualHelp.spotlightAction': "Mettre cette section en évidence",
+        'contextualHelp.spotlightStarted': "La section correspondant à cette étape est brièvement mise en évidence.",
+        'contextualHelp.spotlightUnavailable': "La section de cette étape n’est pas disponible sur cette page.",
         'contextualHelp.learningCenter': 'Ouvrir le centre d’apprentissage',
         'contextualHelp.saved':
             'Votre préférence d’affichage du guide a été enregistrée.',
@@ -10366,6 +10378,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.finish': 'Завершить руководство',
         'contextualHelp.dismissAuto':
             'Больше не показывать это руководство автоматически',
+        'contextualHelp.spotlightAction': "Выделить этот раздел",
+        'contextualHelp.spotlightStarted': "Раздел для этого шага ненадолго выделен.",
+        'contextualHelp.spotlightUnavailable': "Раздел для этого шага недоступен на этой странице.",
         'contextualHelp.learningCenter': 'Открыть центр обучения',
         'contextualHelp.saved':
             'Настройка показа руководства сохранена в аккаунте.',

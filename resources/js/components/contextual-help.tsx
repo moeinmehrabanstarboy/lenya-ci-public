@@ -7,7 +7,8 @@ import {
     CircleHelp,
     Sparkles,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
@@ -74,6 +75,16 @@ function resolveGuide(url: string): GuideId {
     return 'general';
 }
 
+const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
+    dashboard: ['dashboard-profile', 'dashboard-layout', 'dashboard-workspaces'],
+    appearance: ['appearance-mode', 'appearance-palette', 'appearance-language'],
+    assistant: ['assistant-chat', 'assistant-composer', 'assistant-context'],
+    finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
+    workspace: ['workspace-overview', 'workspace-list', 'workspace-actions'],
+    admin: ['admin-overview', 'admin-users', 'admin-shortcuts'],
+    general: ['general-overview', 'general-search', 'general-guides'],
+};
+
 export default function ContextualHelp() {
     const { url, props } = usePage<ContextualHelpPageProps>();
     const locale = normalizeLocale(props.locale);
@@ -105,6 +116,10 @@ export default function ContextualHelp() {
         'saved' | 'local' | 'saving' | null
     >(null);
     const dismissalInFlight = useRef(false);
+    const spotlightTimer = useRef<number | null>(null);
+    const spotlightElement = useRef<HTMLElement | null>(null);
+    const spotlightAddedTabIndex = useRef(false);
+    const spotlightPreviousTabIndex = useRef<string | null>(null);
     const dismissed =
         serverDismissed.includes(guideId) || sessionDismissed.includes(guideId);
     const currentStep = steps[step] ?? steps[0];
@@ -120,6 +135,94 @@ export default function ContextualHelp() {
         ) : (
             <ChevronRight className="size-4" aria-hidden="true" />
         );
+
+    const clearSpotlight = useCallback(() => {
+        if (spotlightTimer.current !== null) {
+            window.clearTimeout(spotlightTimer.current);
+            spotlightTimer.current = null;
+        }
+
+        const activeElement = spotlightElement.current;
+
+        if (activeElement?.isConnected) {
+            activeElement.classList.remove('lenya-contextual-spotlight');
+
+            if (spotlightAddedTabIndex.current) {
+                activeElement.removeAttribute('tabindex');
+            } else if (spotlightPreviousTabIndex.current !== null) {
+                activeElement.setAttribute(
+                    'tabindex',
+                    spotlightPreviousTabIndex.current,
+                );
+            }
+        }
+
+        spotlightElement.current = null;
+        spotlightAddedTabIndex.current = false;
+        spotlightPreviousTabIndex.current = null;
+    }, []);
+
+    const spotlightCurrentStep = (): void => {
+        const targetName = GUIDE_SPOTLIGHT_TARGETS[guideId]?.[step];
+        const guidedTarget = targetName
+            ? document.querySelector<HTMLElement>(
+                  '[data-lenya-tour-target="' + targetName + '"]',
+              )
+            : null;
+        const target =
+            guidedTarget ??
+            document.querySelector<HTMLElement>('#main-content h1, main h1') ??
+            document.getElementById('main-content') ??
+            document.querySelector<HTMLElement>('main');
+
+        if (!target) {
+            toast.error(commonText('spotlightUnavailable'));
+            return;
+        }
+
+        clearSpotlight();
+        setOpen(false);
+
+        spotlightTimer.current = window.setTimeout(() => {
+            if (!target.isConnected) {
+                toast.error(commonText('spotlightUnavailable'));
+                clearSpotlight();
+                return;
+            }
+
+            const reducedMotion = window.matchMedia(
+                '(prefers-reduced-motion: reduce)',
+            ).matches;
+            const previousTabIndex = target.getAttribute('tabindex');
+            const needsTemporaryTabIndex =
+                previousTabIndex === null &&
+                !target.matches('a, button, input, select, textarea, [tabindex]');
+
+            spotlightPreviousTabIndex.current = previousTabIndex;
+            spotlightAddedTabIndex.current = needsTemporaryTabIndex;
+
+            if (needsTemporaryTabIndex) {
+                target.setAttribute('tabindex', '-1');
+            }
+
+            target.classList.add('lenya-contextual-spotlight');
+            target.scrollIntoView({
+                behavior: reducedMotion ? 'auto' : 'smooth',
+                block: 'center',
+                inline: 'nearest',
+            });
+            target.focus({ preventScroll: true });
+            spotlightElement.current = target;
+            toast.success(commonText('spotlightStarted'));
+
+            spotlightTimer.current = window.setTimeout(
+                clearSpotlight,
+                2600,
+            );
+        }, 180);
+    };
+
+    useEffect(() => () => clearSpotlight(), [clearSpotlight]);
 
     useEffect(() => {
         setStep(0);
@@ -314,6 +417,20 @@ export default function ContextualHelp() {
                                 <p className="text-sm leading-7 text-muted-foreground">
                                     {currentStep.description}
                                 </p>
+                            </div>
+                            <div className="mt-3 flex justify-end">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={spotlightCurrentStep}
+                                >
+                                    <Sparkles
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {commonText('spotlightAction')}
+                                </Button>
                             </div>
                             <div className="mt-4 flex items-center justify-between gap-2">
                                 <Button
