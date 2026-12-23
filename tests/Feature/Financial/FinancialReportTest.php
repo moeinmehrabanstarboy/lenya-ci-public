@@ -105,45 +105,28 @@ class FinancialReportTest extends TestCase
             'درآمد تاریخی',
         );
 
-        $baseEntry = app(RecordFinancialTransaction::class)->execute(
+        // Legacy rows are inserted in their original shape with no FX snapshot;
+        // never mutate a posted entry to simulate pre-snapshot history.
+        $baseEntry = $this->createLegacyEntry(
             $workspace,
             $owner,
-            [
-                ...$this->transactionData('income', $account, $category, $branch),
-                'amount' => '10.0000',
-                'idempotency_key' => 'report-legacy-base-entry-0001',
-            ],
+            $account,
+            $category,
+            $branch,
+            'USD',
+            '10.0000',
+            'report-legacy-base-entry-0001',
         );
-        $foreignEntry = app(RecordFinancialTransaction::class)->execute(
+        $foreignEntry = $this->createLegacyEntry(
             $workspace,
             $owner,
-            [
-                ...$this->transactionData('income', $account, $category, $branch),
-                'amount' => '7.0000',
-                'idempotency_key' => 'report-legacy-foreign-entry-0001',
-            ],
+            $account,
+            $category,
+            $branch,
+            'EUR',
+            '7.0000',
+            'report-legacy-foreign-entry-0001',
         );
-
-        // Simulate rows written before immutable FX snapshots were introduced.
-        DB::table('ledger_entries')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $baseEntry->getKey())
-            ->update([
-                'base_currency' => null,
-                'base_amount' => null,
-                'exchange_rate' => null,
-            ]);
-        DB::table('ledger_entries')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $foreignEntry->getKey())
-            ->update([
-                'currency' => 'EUR',
-                'base_currency' => null,
-                'base_amount' => null,
-                'exchange_rate' => null,
-            ]);
 
         $report = app(BuildFinancialReport::class)->execute(
             $workspace,
@@ -841,6 +824,86 @@ class FinancialReportTest extends TestCase
         );
 
         return [$owner, $tenant, $workspace, $branch, $account];
+    }
+
+    private function createLegacyEntry(
+        Workspace $workspace,
+        User $owner,
+        FinancialAccount $account,
+        FinancialCategory $category,
+        Branch $branch,
+        string $currency,
+        string $amount,
+        string $key,
+    ): LedgerEntry {
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $cashChartId = app(ChartOfAccounts::class)->idForFinancialAccount(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            (int) $account->getKey(),
+        );
+        $categoryChartId = app(ChartOfAccounts::class)->idForFinancialCategory(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            (int) $category->getKey(),
+        );
+        $occurredAt = now()->subDay()->setTime(12, 0)->toDateTimeString();
+        $idempotencyKey = hash('sha256', $key);
+        $entryId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'income',
+            'amount' => $amount,
+            'currency' => strtoupper($currency),
+            'base_currency' => null,
+            'exchange_rate' => null,
+            'base_amount' => null,
+            'description' => 'ثبت تاریخی بدون Snapshot نرخ ارز',
+            'occurred_at' => $occurredAt,
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => $idempotencyKey,
+            'idempotency_hash' => hash('sha256', $idempotencyKey),
+            'created_at' => $occurredAt,
+            'updated_at' => $occurredAt,
+        ]);
+        DB::table('ledger_lines')->insert([
+            [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => $account->getKey(),
+                'category_id' => null,
+                'cost_center_id' => null,
+                'chart_account_id' => $cashChartId,
+                'line_number' => 1,
+                'side' => 'debit',
+                'amount' => $amount,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ],
+            [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'chart_account_id' => $categoryChartId,
+                'line_number' => 2,
+                'side' => 'credit',
+                'amount' => $amount,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ],
+        ]);
+
+        return LedgerEntry::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($entryId)
+            ->firstOrFail();
     }
 
     private function transactionData(
