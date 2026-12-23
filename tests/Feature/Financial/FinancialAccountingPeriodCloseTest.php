@@ -10,6 +10,8 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\CreateFinancialAccount;
@@ -47,19 +49,26 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'هزینه دوره',
         );
 
+        $period = $this->completedPeriod($workspace);
         app(RecordFinancialTransaction::class)->execute(
             $workspace,
             $owner,
-            $this->transactionData('income', $account, $incomeCategory, $branch, '100.0000'),
+            [
+                ...$this->transactionData('income', $account, $incomeCategory, $branch, '100.0000'),
+                'occurred_at' => $period['occurred_at'],
+            ],
         );
         app(RecordFinancialTransaction::class)->execute(
             $workspace,
             $owner,
-            $this->transactionData('expense', $account, $expenseCategory, $branch, '40.0000'),
+            [
+                ...$this->transactionData('expense', $account, $expenseCategory, $branch, '40.0000'),
+                'occurred_at' => $period['occurred_at'],
+            ],
         );
 
-        $periodStart = now()->subDays(2)->toDateString();
-        $periodEnd = now()->subDay()->toDateString();
+        $periodStart = $period['start'];
+        $periodEnd = $period['end'];
         $data = [
             'period_start' => $periodStart,
             'period_end' => $periodEnd,
@@ -137,7 +146,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'هزینه ژورنال',
         );
 
-        $occurredAt = now()->subDay()->toDateTimeString();
+        $period = $this->completedPeriod($workspace);
+        $occurredAt = $period['occurred_at'];
         $original = app(RecordFinancialTransaction::class)->execute(
             $workspace,
             $owner,
@@ -147,8 +157,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             ],
         );
 
-        $periodStart = now()->subDays(2)->toDateString();
-        $periodEnd = now()->subDay()->toDateString();
+        $periodStart = $period['start'];
+        $periodEnd = $period['end'];
         app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
             'period_start' => $periodStart,
             'period_end' => $periodEnd,
@@ -232,7 +242,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         foreach ([now()->toDateString(), now()->addDay()->toDateString()] as $index => $periodEnd) {
             try {
                 $service->execute($workspace, $owner, [
-                    'period_start' => now()->subDay()->toDateString(),
+                    'period_start' => $secondPeriod['start'],
                     'period_end' => $periodEnd,
                     'idempotency_key' => 'accounting-close-future-000'.$index,
                 ]);
@@ -260,8 +270,9 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             $this->transactionData('income', $account, $category, $branch, '10.0000'),
         );
 
-        $start = now()->subDays(2)->toDateString();
-        $end = now()->subDay()->toDateString();
+        $firstPeriod = $this->completedPeriod($workspace);
+        $start = $firstPeriod['start'];
+        $end = $firstPeriod['end'];
         $service = app(CloseFinancialAccountingPeriod::class);
         $service->execute($workspace, $owner, [
             'period_start' => $start,
@@ -271,8 +282,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
 
         try {
             $service->execute($workspace, $owner, [
-                'period_start' => now()->subDay()->toDateString(),
-                'period_end' => now()->subDay()->toDateString(),
+                'period_start' => $secondPeriod['start'],
+                'period_end' => $secondPeriod['end'],
                 'idempotency_key' => 'accounting-close-test-0004',
             ]);
             $this->fail('Overlapping accounting closures must be rejected.');
@@ -281,7 +292,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         }
 
         [$secondOwner, $secondTenant, $secondWorkspace, $secondBranch, $secondAccount] = $this->createFinancialWorkspace();
-        $outsidePeriod = now()->subDay()->toDateTimeString();
+        $secondPeriod = $this->completedPeriod($secondWorkspace);
+        $outsidePeriod = $secondPeriod['occurred_at'];
         $badEntryId = (int) DB::table('ledger_entries')->insertGetId([
             'tenant_id' => $secondTenant->getKey(),
             'workspace_id' => $secondWorkspace->getKey(),
@@ -337,4 +349,79 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'tenant_id' => $secondTenant->getKey(),
         ]);
     }
+
+    /**
+     * @return array{start: string, end: string, occurred_at: string}
+     */
+    private function completedPeriod(Workspace $workspace): array
+    {
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+
+        $localNow = CarbonImmutable::now($timezone !== '' ? $timezone : config('app.timezone', 'UTC'));
+        $periodEnd = $localNow->subDay();
+
+        return [
+            'start' => $localNow->subDays(2)->toDateString(),
+            'end' => $periodEnd->toDateString(),
+            'occurred_at' => $periodEnd->setTime(12, 0)->toDateTimeString(),
+        ];
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
+     */
+    private function createFinancialWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری بستن دوره'],
+            ['name' => 'سازمان بستن دوره', 'business_type' => 'retail'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه بستن دوره',
+            'code' => 'PERIOD',
+            'is_main' => true,
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق بستن دوره',
+            'type' => 'cash',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace, $branch, $account];
+    }
+
+    private function transactionData(
+        string $type,
+        FinancialAccount $account,
+        FinancialCategory $category,
+        Branch $branch,
+        string $amount,
+    ): array {
+        return [
+            'type' => $type,
+            'amount' => $amount,
+            'currency' => $account->currency,
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'تراکنش آزمایشی دوره حسابداری',
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => $this->completedPeriod($account->workspace()->firstOrFail())['occurred_at'],
+        ];
+    }
+
 }
