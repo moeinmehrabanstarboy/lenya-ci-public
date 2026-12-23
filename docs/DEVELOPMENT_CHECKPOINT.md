@@ -3637,3 +3637,18 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Source counts: Registry Unit 44, Workflow Catalog Unit 19, Industry Workflow Feature 84, frontend report contract 6. Source counts do not represent successful execution.
 - Exact-head dependency security audit succeeded; full test, focused Industry, Static/OpenAPI/frontend/build CI is pending or in progress. No unobserved pass is claimed.
 - Protected refs at the latest observation: development `c9286f219024fb06edfe1bd2c8dc8b598916d59f`, main `0339f608ea3055254128e7008210a1311838a14d`. No protected branch changes or merge.
+
+
+## Industry Pack checkpoint — aggregate report identity privacy and exact-head CI — 2026-12-23
+
+- Active work remains on `feature/lenya-industry-pack-platform`; current feature HEAD at this checkpoint: `d1857e375bab7d4549adfce2672440665678cd65`.
+- Privacy pass: the 13 aggregate-only workflow domains no longer select or serialize individual overdue/upcoming record titles or raw references. Their report service responses contain empty detail arrays; the React report page hides those lists while preserving branch-scoped aggregate counts and count-only CSV exports.
+- Added Feature assertions for empty detail arrays in Insurance, Sports, Bakery/Grains, MDF, Medical Practice and Beauty Clinic, plus a frontend contract test for the full aggregate-only domain allowlist and UI guard.
+- Current test source counts: Industry Pack Registry Unit 44; Industry Workflow Catalog Unit 19; Industry Workflow Feature 84; specialist report frontend contract 6. These are authored-source counts, not pass claims.
+- Industry Workflow currently declares 19 routes and 13 report endpoints; trusted pack version is `1.26.26`.
+- Exact-head focused validation run `51217203186` is in progress with SQLite Unit tests, MySQL 8.4 Feature/migration lifecycle, and Static/TypeScript/frontend/OpenAPI/production build jobs. No exact-head pass is claimed yet. Standard full MySQL suite remains in progress on preceding candidate `ee1a1a4d59c66876d8a0d44d160ac39604b647d3`; its migration phase succeeded before test execution.
+- Dependency security audit passed on the preceding code candidate; exact-head code audit status must be refreshed if source changes are made.
+- Latest observed protected refs: `development=0d61d5adfa570b6da6c2e71971682c235788d6bd`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. Do not rebase this intentionally separate feature onto the diverged development history without explicit direction.
+- Draft PR #174 remains open and unmerged.
+- Next: complete run `51217203186`, inspect every failure, fix only reproducible issues, rerun exact head, then verify the checkpoint and request explicit merge approval. Owner WAMP/browser RTL/mobile/accessibility and official manual/edition/kit validation remain handoff gates.
+- No merge, rebase, cherry-pick or force update.
