@@ -74,3 +74,20 @@ Tenant membership status changes preserve membership history. Before suspension,
 ## Known verification boundary
 
 The source-level mapping above records the identity routes and their service authorization boundaries. It does not claim that every route in the whole Lenya application was dynamically enumerated. Final verification must run php artisan route:list, compare each route with controller/service/policy middleware and update this matrix for any uncovered route. Full Tenant isolation and authorization test suites remain pending until the final test stage.
+
+
+## Runtime route inventory verification — code HEAD ea1c874a458ca9baf74a75d5c663b3816f58a7ae
+
+CI run 51204690068 generated and uploaded runtime route inventory artifact 17607733995. The inventory contains 740 registered routes and reports zero unresolved controller/method references.
+
+| Runtime group | Routes | Required middleware observed | Missing |
+|---|---:|---|---:|
+| Identity-sensitive Tenant/Workspace/Branch/invitation/profile/privacy/deletion routes | 448 | auth | 0 |
+| Platform Admin routes | 86 | EnsureGrowthPlatformAdmin | 0 |
+| Workspace public API routes under api/v1/workspaces/* | 27 | api.token + a declared api.scope:* | 0 |
+| AI API routes under api/ai/v1/* | 39 | AiApiSessionAuth | 0 |
+| SMS delivery report | 1 | sms.delivery-signature | 0 |
+
+api/subscription/current is registered within the web route group with auth and verified.
+
+This is a runtime route-resolution and middleware-attachment audit. It does not prove that every controller action applies the correct object-level permission by itself. Object scope, role delegation, Tenant isolation, entitlements and mutation constraints remain covered by the service-level source review and feature tests listed above.

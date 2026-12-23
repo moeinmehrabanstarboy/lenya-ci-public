@@ -6811,3 +6811,19 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 - Remaining: exact-HEAD full test and MySQL migrations, full dynamic route-list/authorization inventory, TS/typecheck/build/format/static checks, and final migration rollback review.
 - Limits: PostgreSQL/SQL Server trigger-specific append-only protections are not implemented; cross-Tenant ownership transfer and automated anonymization are not implemented; Workspace closure is archive/restore and permanent purge remains disabled.
 - No merge, rebase or cherry-pick is authorized by this checkpoint. The feature branch must remain isolated until Moein explicitly authorizes otherwise.
+
+
+## Identity and Access Governance checkpoint refresh — 2026-12-23
+
+- Dedicated branch: feature/lenya-identity-access-governance-v4. Code HEAD under exact-commit CI verification: ea1c874a458ca9baf74a75d5c663b3816f58a7ae.
+- Baseline: 32dc5504b592f7bfc612dd1c12dbb10764efa5c0; branch is 60 commits ahead. Latest observed development is 1bdffe2ba645dedf63c0100cd1b362553c1ffed7 (126 ahead of baseline); main remains 0339f608ea3055254128e7008210a1311838a14d.
+- No integration action was performed. The two shared branches remain untouched.
+- Dynamic route inventory on code HEAD ea1c874: 740 routes, zero unresolved controller/method references; all 448 identity-sensitive routes have auth middleware; all 86 Admin routes have platform-admin middleware; all 27 Workspace API routes have API token + scope middleware; all 39 AI API routes have dedicated session auth; SMS delivery report uses signed-request middleware.
+- Identity implementation includes Tenant-scoped custom Workspace role resolution, role delegation checks, versioned custom roles, immutable role-history snapshots and admin-only UI; invitation eligibility locks; Tenant membership lifecycle/last-owner protections; ownership transfer checks; account-deletion request/review with retained evidence; safe identity export and corresponding tests.
+- New migrations on this branch: 2026-12-22 files 120001 through 120007 for scoped role updates, deletion request/event tables and append-only triggers, MariaDB role integrity triggers, and append-only Workspace role version history.
+- Latest exact-code CI: security-audit run 51204690047 success; tests run 51204690068 in progress; operations-mysql run 51204690017 in progress (MySQL 8.4 migrations passed, full Laravel suite pending).
+- Test status must be tied to the exact commit. Earlier full SQLite suite and migration checks passed on a predecessor, but do not claim those as exact-HEAD verification for ea1c874.
+- Latest UI contract test is registered in npm run test:frontend:contracts: tests/Frontend/Workspaces/workspace-role-history.test.mjs.
+- Remaining: exact HEAD full PHPUnit/frontend contracts/static/build result, MySQL suite and rollback result; then update this checkpoint with final results.
+- Known limits: no PostgreSQL/SQL Server trigger-specific append-only implementation; no cross-Tenant Workspace ownership transfer; no automated legal anonymization; Workspace closure is archive/restore and permanent purge remains disabled.
+- No merge, rebase or cherry-pick is authorized. Deliver this feature branch only.
