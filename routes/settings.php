@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\PrivacySettingsController;
 use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
+    Route::get('settings/notifications', [NotificationSettingsController::class, 'edit'])->name('notifications.edit');
+    Route::patch('settings/preferences/notifications', [NotificationSettingsController::class, 'update'])
+        ->middleware('throttle:10,1')->name('notifications.preferences.update');
     Route::patch('settings/preferences/locale', UpdateLocalePreferenceController::class)
         ->middleware('throttle:10,1')
         ->name('settings.preferences.locale.update');

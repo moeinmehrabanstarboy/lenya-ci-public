@@ -261,6 +261,24 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         await dialog.waitFor({ state: 'hidden' });
     });
 
+    void it('keeps security notifications mandatory while optional categories can be changed', async () => {
+        await openSettings('notifications');
+        const product = page.getByRole('checkbox', { name: 'محصول و به‌روزرسانی‌ها' });
+        const workspace = page.getByRole('checkbox', { name: 'فعالیت فضای کاری' });
+        const billing = page.getByRole('checkbox', { name: 'اشتراک و پرداخت' });
+        const security = page.getByRole('checkbox', { name: 'امنیت حساب' });
+        await product.waitFor({ state: 'visible' });
+        assert.equal(await product.isChecked(), true);
+        assert.equal(await workspace.isChecked(), true);
+        assert.equal(await billing.isChecked(), true);
+        assert.equal(await security.isChecked(), true);
+        assert.equal(await security.isDisabled(), true);
+        await product.click();
+        assert.equal(await product.isChecked(), false);
+        await assertNoHorizontalOverflow();
+        await assertNoSeriousAccessibilityViolations();
+    });
+
     void it('switches Light, Dark and System appearance modes with an accessible pressed state', async () => {
         await openSettings('appearance');
 

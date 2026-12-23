@@ -62,6 +62,8 @@ final class UserPreferenceService
 
     public const NAVIGATION_MAX_USAGE_KEYS = 40;
 
+    public const NOTIFICATION_PREFERENCE_CATEGORIES = ['product', 'workspace', 'billing'];
+
     /**
      * @var array<string, mixed>
      */
@@ -87,6 +89,7 @@ final class UserPreferenceService
             'recent' => [],
             'usage' => [],
         ],
+        'notificationPreferences' => ['product' => true, 'workspace' => true, 'billing' => true],
     ];
 
     /**
@@ -134,6 +137,12 @@ final class UserPreferenceService
 
             if ($key === 'navigation' && $this->isValidNavigationPreference($value)) {
                 $preferences['navigation'] = $value;
+
+                continue;
+            }
+
+            if ($key === 'notification_preferences' && $this->isValidNotificationPreferences($value)) {
+                $preferences['notificationPreferences'] = $value;
 
                 continue;
             }
@@ -574,6 +583,21 @@ final class UserPreferenceService
             && in_array($value['activeProfileId'], $profileIds, true);
     }
 
+    private function isValidNotificationPreferences(mixed $value): bool
+    {
+        if (! is_array($value)
+            || count($value) !== count(self::NOTIFICATION_PREFERENCE_CATEGORIES)
+            || array_diff(array_keys($value), self::NOTIFICATION_PREFERENCE_CATEGORIES) !== []) {
+            return false;
+        }
+
+        foreach (self::NOTIFICATION_PREFERENCE_CATEGORIES as $category) {
+            if (! array_key_exists($category, $value) || ! is_bool($value[$category])) return false;
+        }
+
+        return true;
+    }
+
     private function isValidPreference(string $key, mixed $value): bool
     {
         return match ($key) {
@@ -583,6 +607,7 @@ final class UserPreferenceService
                 && in_array($value, self::LOCALES, true),
             'dashboard_layout' => $this->isValidDashboardLayout($value),
             'navigation' => $this->isValidNavigationPreference($value),
+            'notification_preferences' => $this->isValidNotificationPreferences($value),
             default => false,
         };
     }

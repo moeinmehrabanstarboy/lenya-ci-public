@@ -23,7 +23,8 @@ final class AnnouncementInboxController extends Controller
         $view = $validated['view'] ?? 'all';
         $tablesReady = Schema::hasTable('platform_announcements')
             && Schema::hasTable('platform_announcement_user')
-            && Schema::hasColumn('platform_announcement_user', 'archived_at');
+            && Schema::hasColumn('platform_announcement_user', 'archived_at')
+            && Schema::hasColumn('platform_announcements', 'category');
 
         if (! $tablesReady) {
             return Inertia::render('announcements/index', [
@@ -70,6 +71,7 @@ final class AnnouncementInboxController extends Controller
                     'announcement.title',
                     'announcement.body',
                     'announcement.created_at',
+                    'announcement.category',
                     'recipient.read_at',
                     'recipient.archived_at',
                 )

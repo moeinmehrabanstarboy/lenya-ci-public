@@ -26,12 +26,14 @@ import {
 } from '@/lib/locale';
 
 type AnnouncementView = 'all' | 'unread' | 'archived';
+type AnnouncementCategory = 'product' | 'workspace' | 'billing' | 'security';
 
 type Announcement = {
     id: number;
     title: string;
     body: string;
     created_at: string;
+    category: AnnouncementCategory;
     read_at: string | null;
     archived_at: string | null;
 };
@@ -706,9 +708,8 @@ export default function AnnouncementsIndex({
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="font-extrabold">
-                                                    {item.title}
-                                                </h2>
+                                                <h2 className="font-extrabold">{item.title}</h2>
+                                                <span className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">{translate(locale, 'notifications.category.' + item.category)}</span>
                                                 {unread ? (
                                                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-primary">
                                                         {translate(

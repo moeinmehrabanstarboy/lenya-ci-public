@@ -24,6 +24,7 @@ type AnnouncementItem = {
     title: string;
     body: string;
     created_at: string;
+    category: 'product' | 'workspace' | 'billing' | 'security';
     read_at: string | null;
 };
 
@@ -196,6 +197,7 @@ export function NotificationCenter() {
                                         />
                                         <span className="min-w-0 flex-1">
                                             <strong>{item.title}</strong>
+                                            <small className="block text-[0.7rem] font-semibold text-primary">{translate(locale, 'notifications.category.' + item.category)}</small>
                                             <span>{item.body}</span>
                                             <time dateTime={item.created_at}>
                                                 {formatLocaleDateTime(

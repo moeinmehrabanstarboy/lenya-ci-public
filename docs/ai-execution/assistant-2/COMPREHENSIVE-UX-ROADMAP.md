@@ -216,3 +216,13 @@ This section records work performed after the original isolated-branch implement
 - Search, filters, empty states and archive/restore feedback are translated across fa/en/zh/fr/ru.
 - Regression tests cover recipient-only search, per-recipient archive/restore, read-state preservation and attempts to archive another account's announcement.
 - Exact-HEAD frontend/PHP/MySQL/security/browser validation remains pending; no result is claimed as passing until the new commit completes CI.
+
+
+## Notification settings — account-scoped delivery preferences — 2026-12-23
+
+- Added account settings for optional product, workspace and billing announcement categories, stored per account with enabled defaults.
+- Security-category announcements remain mandatory and are never user-configurable; publishing delivers them to all accounts even when optional categories are disabled.
+- Announcement publishing, inbox cards, header dropdown and admin history now carry allow-listed category data.
+- Added localized category and settings copy for fa/en/zh/fr/ru, feature tests, frontend contracts and a Settings browser scenario.
+- The Settings browser follow-up also removes the Cancel button's conflicting custom click handler so Radix closes the controlled dialog through its root state callback; no destructive request is sent.
+- Exact-HEAD validation is pending. Other previously identified WCAG/mobile, SPA navigation, adaptive UX, undo/redo and telemetry gaps remain open.

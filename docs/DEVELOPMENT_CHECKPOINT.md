@@ -7544,3 +7544,18 @@ Six tests were added for:
   - This checkpoint.
 - These remediations are prepared as blobs; exact-HEAD frontend contract/build validation is pending. No local runner is available in this session. This checkpoint does not claim that the 28 failures have been fixed until CI proves the new HEAD.
 - Next: guarded commit to `development`, then rerun formatter, Static Quality, all 624 frontend contracts and build. Keep `main` untouched; no PR, merge or rebase.
+
+
+---
+
+## Notification preferences and mandatory security delivery — 2026-12-23
+
+- Active branch: development; base HEAD a794bd4e2ce992632916c73121a8d8aa2f35eb84.
+- Protected main observed and untouched: 0339f608ea3055254128e7008210a1311838a14d.
+- Existing exact-head evidence remains recorded above. The new tests and browser run remain pending until CI reaches the new head.
+- Added per-account optional categories for product, workspace and billing with enabled defaults, using the existing user preference service.
+- Security announcements are mandatory and not user-configurable; publishing always delivers them to all accounts even when optional categories are disabled.
+- Added category storage, admin selector, inbox/header labels, Settings page and translations for fa/en/zh/fr/ru.
+- Fixed Cancel in the delete-account dialog to rely on the controlled Radix Dialog close callback; the change does not send a destructive request.
+- Added feature, frontend-contract and Settings browser scenarios. Formatter, Static Quality, frontend contracts/build, SQLite/MySQL and browser validation remain pending.
+- No PR, merge, rebase or change to main.

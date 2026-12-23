@@ -225,12 +225,6 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                             type="button"
                                             variant="secondary"
                                             disabled={deleteForm.processing}
-                                            onClick={() => {
-                                                if (deleteForm.processing)
-                                                    return;
-                                                setDialogOpen(false);
-                                                resetDeleteForm();
-                                            }}
                                         >
                                             {translate(
                                                 locale,
