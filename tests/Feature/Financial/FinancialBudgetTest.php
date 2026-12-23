@@ -497,6 +497,7 @@ class FinancialBudgetTest extends TestCase
             [
                 'name' => 'سازمان بودجه',
                 'business_type' => 'retail',
+                'currency' => 'USD',
             ],
         );
         $branch = app(CreateBranch::class)->execute(
