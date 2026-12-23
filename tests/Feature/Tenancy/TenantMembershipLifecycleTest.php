@@ -170,12 +170,13 @@ final class TenantMembershipLifecycleTest extends TestCase
             $this->markTestSkipped('MariaDB/MySQL Tenant owner insertion triggers are vendor-specific.');
         }
 
-        [$owner, $tenant, , $member] = $this->scenario();
+        [$owner, $tenant] = $this->scenario();
+        $candidate = User::factory()->create();
 
         try {
             DB::table('tenant_user')->insert([
                 'tenant_id' => $tenant->getKey(),
-                'user_id' => $member->getKey(),
+                'user_id' => $candidate->getKey(),
                 'role' => 'owner',
                 'status' => 'active',
                 'created_at' => now(),
@@ -192,7 +193,7 @@ final class TenantMembershipLifecycleTest extends TestCase
             ]);
             $this->assertDatabaseMissing('tenant_user', [
                 'tenant_id' => $tenant->getKey(),
-                'user_id' => $member->getKey(),
+                'user_id' => $candidate->getKey(),
                 'role' => 'owner',
             ]);
         }
