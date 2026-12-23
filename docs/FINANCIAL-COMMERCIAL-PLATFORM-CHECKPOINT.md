@@ -1564,3 +1564,19 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest feature HEAD before this checkpoint update: `01246815b2e425d2fab70e5f024f46ae0b449bff`. Current observed `development`: `04fdea6535af415259ae90285947a9f98d39acf8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 646 ahead / 527 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue cross-module payment/refund/reconciliation coverage, then complete all remaining integration/platform operations, run the consolidated test matrix and perform a final divergence/merge-readiness review before requesting explicit owner permission.
+
+
+## Legacy FX review permission-aware UI — 2026-12-22
+
+- Branch: `feature/lenya-financial-commercial-platform`.
+- Base HEAD before this slice: `e7f689c83f9608ae4825514185967e055b7d8e6e`.
+- Implementation commit: `a96eba4713be3dc04e29a32c2c4c83520518493d`.
+- Frontend contract commit: `2c774795233e82044cd8aa523e83c516c3f9eb93`.
+- The legacy ledger FX review page now renders the Snapshot submission form only when the server-provided `canManage` capability is true. Users with report-view permission but without workspace-wide finance management retain the historical-entry read view and receive a read-only status notice; they no longer see a mutation control that the backend would reject.
+- Passed the same server capability from `ListLegacyLedgerFxEntries` to each entry card. The mutation service continues to independently re-check `finance.manage` and workspace-wide scope; UI state is not treated as an authorization boundary.
+- Added frontend contract assertions for the conditional form, the read-only status message, and the backend workspace-wide authorization guard. The contract test is already included by `npm run test:frontend:contracts`.
+- Files changed: `resources/js/pages/workspaces/financial-legacy-fx/index.tsx`, `tests/Frontend/Financial/financial-module-contract.test.mjs`, and this checkpoint.
+- Verification: GitHub source inspection confirmed the page prop is wired through and the backend continues to enforce workspace-wide finance authorization. The frontend contract was added but **not executed** in this GitHub-only environment. No typecheck, browser, PHP, database or CI pass is claimed.
+- Latest observed development HEAD: `212bdb0343b8ad1115d6cd4039fa17b55c13509c`; main HEAD: `0339f608ea3055254128e7008210a1311838a14d` (main unchanged by this work).
+- Current comparison against development: ahead `674`, behind `541`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge or PR was performed.
+- Next: continue cross-module financial/commercial reconciliation and complete the remaining integration/platform lifecycle requirements. Run the consolidated test matrix only after implementation is complete.
