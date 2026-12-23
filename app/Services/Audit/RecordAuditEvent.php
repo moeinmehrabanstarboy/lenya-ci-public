@@ -1577,9 +1577,23 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'financial.transaction.recorded') {
+            $baseCurrency = $this->currency($metadata['base_currency'] ?? null);
+            $exchangeRate = $this->auditDecimal($metadata['exchange_rate'] ?? null, 16);
+            $baseAmount = $this->auditDecimal($metadata['base_amount'] ?? null, 16);
+
+            if ($exchangeRate === null
+                || Decimal::compare($exchangeRate, '0') <= 0
+                || $baseAmount === null
+                || Decimal::compare($baseAmount, '0') < 0) {
+                throw new InvalidArgumentException('Invalid financial transaction FX snapshot audit metadata.');
+            }
+
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
+                'base_currency' => $baseCurrency,
+                'exchange_rate' => $exchangeRate,
+                'base_amount' => $baseAmount,
             ];
         }
 
