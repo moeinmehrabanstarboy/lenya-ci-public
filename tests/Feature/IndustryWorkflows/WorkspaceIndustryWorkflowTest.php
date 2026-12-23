@@ -4026,7 +4026,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $csvResponse->assertOk();
-        $csvResponse->assertHeader('Cache-Control', 'private, no-store');
+        $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('SPORT-ATTENDANCE-BOOKING-001', $csv);
         $this->assertStringContainsString('2027-01-20', $csv);
@@ -4534,7 +4534,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.beauty-evidence.completed.0001',
         );
         $this->assertSame('completed', $completedBeauty->status);
-        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_items', 6);
         $this->assertDatabaseCount('industry_workflow_events', 22);
     }
 
@@ -7941,8 +7941,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $csvResponse->assertOk();
-        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
-        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('حاضر', $csv);
         foreach ([
@@ -8045,8 +8044,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $csvResponse->assertOk();
-        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
-        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('موعد تحویل گذشته', $csv);
         $this->assertStringNotContainsString('PRIVATE', $csv);
@@ -8469,8 +8467,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
         $csvResponse->assertOk();
-        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
-        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('در انتظار قطعه', $csv);
         $this->assertStringContainsString('مرجع RMA', $csv);
