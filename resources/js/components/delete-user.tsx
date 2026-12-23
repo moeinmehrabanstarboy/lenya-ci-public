@@ -222,8 +222,6 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                         )}
                                     </p>
                                 )}
-
-
                             </form>
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
