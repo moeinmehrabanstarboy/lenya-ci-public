@@ -917,7 +917,9 @@ class RecordAuditEvent
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
 
-        if (strlen($encodedMetadata) > 2048) {
+        $maximumMetadataBytes = $eventKey === 'workspace.role.updated' ? 4096 : 2048;
+
+        if (strlen($encodedMetadata) > $maximumMetadataBytes) {
             throw new InvalidArgumentException('Audit metadata is too large.');
         }
 
@@ -3214,7 +3216,7 @@ class RecordAuditEvent
      */
     private function workspaceRolePermissions(mixed $permissions): array
     {
-        if (! is_array($permissions) || count($permissions) < 1 || count($permissions) > 40) {
+        if (! is_array($permissions) || count($permissions) < 1 || count($permissions) > 63) {
             throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
         }
 
