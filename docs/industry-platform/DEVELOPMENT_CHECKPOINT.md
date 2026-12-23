@@ -2572,3 +2572,10 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests/build/audits were run in this increment, per implementation-first sequencing. Previous parent exact-head CI failures remain open: unrelated AI extension registry PHP process termination prevented Industry tests from being reached; on parent `acc670343205126a71727cd5746e2678af324922`, security audit passed while tests and MySQL workflow failed. This increment requires fresh consolidated validation.
 - Branch remains intentionally divergent from `development` (1,576 ahead / 2,828 behind at this checkpoint; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). `development` and `main` were not modified. PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick or force update.
 - Next: continue implementation of safe source-backed profile gaps, then run the consolidated exact-head SQLite/PHPUnit, MySQL 8.4 migration/full suite/rollback, PHP quality, OpenAPI/frontend contracts, Vite build and Composer/npm audits. Owner WAMP/browser RTL/accessibility acceptance remains a separate handoff.
+
+
+## After-sales aggregate CSV follow-up — 2026-12-22
+
+- Added throttled `reports/after-sales-evidence.csv` route and controller action. The export is available only for the After-sales profile and contains aggregate metrics, never case-level or customer data.
+- Added a report-page download link and expanded the branch-isolation regression method to check CSV labels, security headers and exclusion of private source strings.
+- Tests remain intentionally unexecuted pending implementation closure.
