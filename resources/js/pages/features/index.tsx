@@ -219,7 +219,6 @@ export default function FeatureDiscoveryPage() {
             );
             router.reload({
                 only: ['uxPreferences'],
-                preserveState: true,
             });
         } finally {
             setPendingPinHref(null);

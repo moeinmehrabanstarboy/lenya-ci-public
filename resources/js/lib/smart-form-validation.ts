@@ -26,7 +26,8 @@ export type SmartFormSchema<T extends Record<string, unknown>> = Partial<
 
 export type SmartFormErrors<T extends Record<string, unknown>> = Partial<
     Record<keyof T, string>
->;
+> &
+    Record<string, string | undefined>;
 
 function normalizeDigits(value: string): string {
     return value.replace(/[۰-۹٠-٩]/g, (digit) => {

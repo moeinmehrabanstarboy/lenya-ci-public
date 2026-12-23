@@ -19,8 +19,17 @@ export function useSmartFormValidation<T extends Record<string, unknown>>(
         return Object.keys(nextErrors).length === 0;
     }, [locale, schema, values]);
 
+    const isKnownField = useCallback(
+        (field: string): field is keyof T =>
+            Object.prototype.hasOwnProperty.call(schema, field) &&
+            Object.prototype.hasOwnProperty.call(values, field),
+        [schema, values],
+    );
+
     const validateField = useCallback(
-        (field: keyof T): boolean => {
+        (field: string): boolean => {
+            if (!isKnownField(field)) return false;
+
             const nextErrors = validateSmartForm(values, schema, locale, field);
             const message = nextErrors[field];
 
@@ -33,14 +42,17 @@ export function useSmartFormValidation<T extends Record<string, unknown>>(
 
             return !message;
         },
-        [locale, schema, values],
+        [isKnownField, locale, schema, values],
     );
 
-    const clearFieldError = useCallback((field: keyof T) => {
+    const clearFieldError = useCallback((field: string) => {
         setErrors((current) => {
-            if (!(field in current)) return current;
+            if (!Object.prototype.hasOwnProperty.call(current, field)) {
+                return current;
+            }
+
             const next = { ...current };
-            delete next[field];
+            delete next[field as keyof T];
             return next;
         });
     }, []);

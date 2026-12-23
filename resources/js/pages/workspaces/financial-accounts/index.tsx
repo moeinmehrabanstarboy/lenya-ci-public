@@ -205,7 +205,11 @@ export default function WorkspaceFinancialAccounts({
         field: K,
         value: AccountForm[K],
     ) {
-        form.setData(field, value);
+        form.setData((current) => {
+            const next = { ...current };
+            next[field] = value;
+            return next;
+        });
         form.clearErrors(field);
         accountValidation.clearFieldError(field);
 
@@ -220,7 +224,11 @@ export default function WorkspaceFinancialAccounts({
         field: K,
         value: AccountForm[K],
     ) {
-        editForm.setData(field, value);
+        editForm.setData((current) => {
+            const next = { ...current };
+            next[field] = value;
+            return next;
+        });
         editForm.clearErrors(field);
         editValidation.clearFieldError(field);
 

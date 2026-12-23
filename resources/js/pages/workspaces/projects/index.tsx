@@ -395,7 +395,11 @@ export default function ProjectsIndex() {
         field: K,
         value: ProjectForm[K],
     ) {
-        form.setData(field, value);
+        form.setData((current) => {
+            const next = { ...current };
+            next[field] = value;
+            return next;
+        });
         form.clearErrors(field);
         smartValidation.clearFieldError(field);
     }

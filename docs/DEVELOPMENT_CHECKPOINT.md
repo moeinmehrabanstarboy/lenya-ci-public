@@ -7106,3 +7106,35 @@ Six tests were added for:
 - The frontend contract now executes under the standard CI workflow instead of remaining an unrun file.
 - Exact-HEAD validation is pending/running for the current branch; verify again after this registration commit.
 - `main` unchanged; no merge.
+
+
+---
+
+## Smart Form type-safety and Inertia reload compatibility — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this slice: `c9286f219024fb06edfe1bd2c8dc8b598916d59f`.
+- Exact evidence: Growth validation run `51216127174` passed MySQL migrations, dependency security audit and backend tests, but failed TypeScript in:
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx` because runtime form field identifiers are strings while the shared validation hook only accepted `keyof T`; direct error lookup was also not string-indexable.
+  - Budget, Financial Account and Project generic setters because Inertia's keyed `setData` overload did not accept the generic key/value pair.
+  - `resources/js/pages/features/index.tsx` because `preserveState` is not part of Inertia's `ReloadOptions` type for `router.reload`.
+- Changes in this slice:
+  - Smart Form field validation now accepts runtime identifiers only when each key is an own property of both the active values object and allow-listed schema; unknown keys fail closed.
+  - Smart Form error maps remain strongly typed for declared keys and now also expose a safe string index for dynamic field lookups.
+  - Budget, Financial Account and Project setters use immutable functional updates, retaining the generic key/value relationship.
+  - Feature Discovery reload only passes the supported `only` option; the current Inertia reload already preserves its page context.
+  - Extended the registered frontend contract suite to cover the runtime field guard, typed setters and supported reload options.
+- Files changed:
+  - `resources/js/hooks/use-smart-form-validation.ts`
+  - `resources/js/lib/smart-form-validation.ts`
+  - `resources/js/pages/features/index.tsx`
+  - `resources/js/pages/workspaces/budgets/index.tsx`
+  - `resources/js/pages/workspaces/financial-accounts/index.tsx`
+  - `resources/js/pages/workspaces/projects/index.tsx`
+  - `tests/Frontend/AI/form-draft-validation.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Test changes: added frontend contracts; no local Node/TypeScript command was available in this GitHub-only environment.
+- CI before this slice: Growth backend tests and MySQL migrations passed; Growth frontend build passed, TypeScript failed as listed. The full repo tests on `c9286f219024fb06edfe1bd2c8dc8b598916d59f` were queued when reviewed. Re-run formatter, full SQLite/PHPUnit, MySQL, Growth TypeScript and security on the new exact HEAD.
+- `main` remains unchanged; no merge or PR was performed.
+- Next: verify current exact-HEAD TypeScript and test results, then continue remaining WCAG 2.2 AA and Bulk Actions UX gaps.

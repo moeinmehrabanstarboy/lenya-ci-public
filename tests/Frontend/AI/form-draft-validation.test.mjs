@@ -12,6 +12,30 @@ const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
 );
+const smartFormHook = readFileSync(
+    fromRoot('../../../resources/js/hooks/use-smart-form-validation.ts'),
+    'utf8',
+);
+const smartFormTypes = readFileSync(
+    fromRoot('../../../resources/js/lib/smart-form-validation.ts'),
+    'utf8',
+);
+const featureDiscoveryPage = readFileSync(
+    fromRoot('../../../resources/js/pages/features/index.tsx'),
+    'utf8',
+);
+const budgetsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/budgets/index.tsx'),
+    'utf8',
+);
+const financialAccountsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-accounts/index.tsx'),
+    'utf8',
+);
+const projectsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
+    'utf8',
+);
 const packageJson = JSON.parse(
     readFileSync(fromRoot('../../../package.json'), 'utf8'),
 );
@@ -84,3 +108,50 @@ void test('AI form messages and direction are sourced from the five-locale engin
 
     assert.ok(packageJson.scripts['test:frontend:contracts'].includes('tests/Frontend/AI/form-draft-validation.test.mjs'));
 });
+
+void test('shared Smart Form validation safely accepts runtime field paths', () => {
+    assert.match(smartFormHook, /const isKnownField = useCallback/);
+    assert.match(smartFormHook, /\(field: string\): boolean/);
+    assert.match(
+        smartFormHook,
+        /hasOwnProperty\.call\(schema, field\)[\s\S]*?hasOwnProperty\.call\(values, field\)/,
+    );
+    assert.match(
+        smartFormHook,
+        /validateSmartForm\(values, schema, locale, field\)/,
+    );
+    assert.match(
+        smartFormHook,
+        /const clearFieldError = useCallback\(\(field: string\)/,
+    );
+    assert.match(
+        smartFormTypes,
+        /Record<string, string \| undefined>/,
+    );
+});
+
+void test('generic workspace form setters preserve key/value types with functional updates', () => {
+    for (const [page, name] of [
+        [budgetsPage, 'budget'],
+        [financialAccountsPage, 'account'],
+        [financialAccountsPage, 'edit account'],
+        [projectsPage, 'project'],
+    ]) {
+        assert.match(
+            page,
+            /setData\(\(current\) => \{\s*const next = \{ \.\.\.current \};\s*next\[field\] = value;\s*return next;\s*\}\)/,
+            name + ' setter must preserve its typed field/value pairing',
+        );
+    }
+});
+
+void test('feature discovery uses only supported Inertia reload options', () => {
+    const start = featureDiscoveryPage.indexOf('router.reload({');
+    const end = featureDiscoveryPage.indexOf('});', start);
+    assert.ok(start >= 0 && end > start, 'the preferences reload should exist');
+
+    const options = featureDiscoveryPage.slice(start, end);
+    assert.ok(options.includes("only: ['uxPreferences']"));
+    assert.ok(!options.includes('preserveState'));
+});
+

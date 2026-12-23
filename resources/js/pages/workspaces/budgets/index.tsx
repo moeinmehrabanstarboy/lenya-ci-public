@@ -133,7 +133,11 @@ export default function WorkspaceBudgets({
         field: K,
         value: BudgetForm[K],
     ) {
-        form.setData(field, value);
+        form.setData((current) => {
+            const next = { ...current };
+            next[field] = value;
+            return next;
+        });
         form.clearErrors(field);
         budgetValidation.clearFieldError(field);
     }
