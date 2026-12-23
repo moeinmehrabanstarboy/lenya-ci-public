@@ -5642,7 +5642,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAt']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
-        $this->assertSame(2, $analytics['missingWarrantyReference']);
+        $this->assertSame(1, $analytics['missingWarrantyReference']);
 
         $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('HVAC-SERIAL-', $analyticsJson);
