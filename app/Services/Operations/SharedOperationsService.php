@@ -6441,6 +6441,9 @@ class SharedOperationsService
             'category_id' => $includeCategory && isset($data['category_id'])
                 ? (int) $data['category_id']
                 : null,
+            'supplier_credit_note_payable_id' => isset($data['supplier_credit_note_payable_id'])
+                ? (int) $data['supplier_credit_note_payable_id']
+                : null,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
@@ -6527,13 +6530,22 @@ class SharedOperationsService
                     (string) $data['refund_amount'],
                     $actor,
                 );
+            } else if (isset($data['supplier_credit_note_payable_id'])) {
+                $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnSupplierCreditNote(
+                    (int) $workspace->getKey(),
+                    $orderId,
+                    $returnId,
+                    (int) $data['supplier_credit_note_payable_id'],
+                    $reason,
+                    $actor,
+                );
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
                 'return_amount' => $returnTotal,
                 'currency' => (string) $order->currency,
                 'item_count' => count($data['items']),
-                'has_financial_entry' => isset($data['refund_amount']),
+                'has_financial_entry' => isset($data['refund_amount']) || isset($data['supplier_credit_note_payable_id']),
                 'financial_entry_id' => $returnLedgerEntryId,
             ]);
         });
