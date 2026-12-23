@@ -27,7 +27,7 @@ The active Tenant membership and enabled-account checks are also revalidated at 
 - API-token administration, webhook/SMS administration, import/export request creation and background job owner revalidation require an enabled account and active Tenant membership.
 - Subscription plan changes and cancellation revalidate the enabled account and active Tenant-owner membership inside the Tenant/account lock transaction.
 - Tax invoice fiscal-memory, credential, assignment, provider-schema, snapshot, review and lifecycle-revision write services call `WorkspaceAuthorization::assertCanManage` with the exact `tax_invoices.manage` permission after resolving the locked Workspace. Credential registration performs the identity/entitlement check before calling the external key provider and repeats it after locking the Workspace.
-- Public API token authentication independently checks enabled account state, active Tenant and Workspace membership, Workspace-bound token, matching route Workspace, and token scope.
+- Public API token authentication independently checks enabled account state, active Tenant and Workspace membership, Workspace-bound token, matching route Workspace, and token scope. The token Tenant ID is carried into `RequireApiScope`; scope authorization fails closed when the Tenant/Workspace context is missing or the active Tenant differs.
 
 These controls are defense in depth; they do not replace module-specific role, branch, plan entitlement, provider approval or business-state rules.
 
