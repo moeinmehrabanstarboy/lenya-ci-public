@@ -1082,17 +1082,35 @@ class WorkspaceRolesTest extends TestCase
             ['reports.view'],
         );
 
-        DB::table('workspace_roles')
+        $roleQuery = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('name', 'نقش دارای داده نامعتبر')
-            ->update(['permissions' => '{invalid-json']);
+            ->where('name', 'نقش دارای داده نامعتبر');
 
-        try {
-            $definitionService->delete($workspace, $tenant, $owner, (int) $definition->getKey());
-            $this->fail('Invalid role permission JSON must block permission definition deletion.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('permission', $exception->errors());
+        if (DB::connection()->getDriverName() === 'mysql') {
+            // MySQL JSON columns reject malformed JSON before it can be stored.
+            try {
+                $roleQuery->update(['permissions' => '{invalid-json']);
+                $this->fail('MySQL must reject malformed JSON in the Workspace role column.');
+            } catch (QueryException $exception) {
+                $this->assertStringContainsString('3140', $exception->getMessage());
+            }
+
+            $this->assertSame(
+                ['reports.view'],
+                json_decode((string) $roleQuery->value('permissions'), true, flags: JSON_THROW_ON_ERROR),
+            );
+        } else {
+            // SQLite permits malformed text in a JSON-affinity column, so the
+            // application service must fail closed when it encounters it.
+            $roleQuery->update(['permissions' => '{invalid-json']);
+
+            try {
+                $definitionService->delete($workspace, $tenant, $owner, (int) $definition->getKey());
+                $this->fail('Invalid role permission JSON must block permission definition deletion.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('permission', $exception->errors());
+            }
         }
 
         $this->assertDatabaseHas('workspace_permission_definitions', [
