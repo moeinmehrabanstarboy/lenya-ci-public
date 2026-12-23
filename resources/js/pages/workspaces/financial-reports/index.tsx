@@ -134,13 +134,20 @@ export default function WorkspaceFinancialReport({
                             مدیریت دارایی‌های ثابت
                         </Link>
                         {workspace.isBusiness ? (
-                            <Link
-                                href={'/workspaces/' + workspace.id + '/financial-periods'}
-                                className="inline-flex text-sm text-primary hover:underline"
-                            >
-                                بستن دوره حسابداری
-                            </Link>
-    
+                            <>
+                                <Link
+                                    href={'/workspaces/' + workspace.id + '/financial-periods'}
+                                    className="inline-flex text-sm text-primary hover:underline"
+                                >
+                                    بستن دوره حسابداری
+                                </Link>
+                                <Link
+                                    href={'/workspaces/' + workspace.id + '/financial-legacy-fx'}
+                                    className="inline-flex text-sm text-primary hover:underline"
+                                >
+                                    تکمیل نرخ ارز ثبت‌های تاریخی
+                                </Link>
+                            </>
                         ) : null}
                     </div>
                 </header>
