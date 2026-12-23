@@ -127,7 +127,10 @@ void test('offline document contains no account data and offers a retry action',
 
 void test('offline fallback restores only an allow-listed locale and localizes every visible string', () => {
     assert.match(pwaStatus, /OFFLINE_LOCALE_STORAGE_KEY = 'lenya-locale'/);
-    assert.match(pwaStatus, /localStorage\.setItem\(OFFLINE_LOCALE_STORAGE_KEY, locale\)/);
+    assert.match(
+        pwaStatus,
+        /localStorage\.setItem\(OFFLINE_LOCALE_STORAGE_KEY, locale\)/,
+    );
     assert.match(offlinePage, /localStorage\.getItem\('lenya-locale'\)/);
     assert.match(
         offlinePage,
@@ -135,7 +138,10 @@ void test('offline fallback restores only an allow-listed locale and localizes e
     );
     assert.match(offlinePage, /document\.documentElement\.lang = copy\.lang/);
     assert.match(offlinePage, /document\.documentElement\.dir = copy\.dir/);
-    assert.match(offlinePage, /getElementById\('offline-message'\)\.textContent/);
+    assert.match(
+        offlinePage,
+        /getElementById\('offline-message'\)\.textContent/,
+    );
 
     const translatedLabels = [
         ['fa-IR', 'اتصال اینترنت برقرار نیست', 'تلاش دوباره'],
@@ -153,7 +159,10 @@ void test('offline fallback restores only an allow-listed locale and localizes e
 
     assert.match(offlinePage, /catch \{/);
     assert.match(offlinePage, /selectedLocale = 'fa'/);
-    assert.doesNotMatch(offlinePage, /innerHTML|data-page|csrf-token|auth\/user/i);
+    assert.doesNotMatch(
+        offlinePage,
+        /innerHTML|data-page|csrf-token|auth\/user/i,
+    );
 });
 
 void test('Laravel root view exposes manifest and platform installation metadata', () => {
