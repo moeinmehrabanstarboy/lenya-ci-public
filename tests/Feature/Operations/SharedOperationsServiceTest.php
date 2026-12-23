@@ -2533,6 +2533,28 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('EUR', strtoupper((string) $accountBalance['currency']));
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $accountBalance['balance']));
 
+        $reconciliationRunId = app(FinancialDocumentService::class)->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $cashAccount->id,
+                'period_start' => $bankDate,
+                'period_end' => $bankDate,
+                'opening_statement_balance' => '2.0000',
+                'closing_statement_balance' => '-0.0100',
+                'discrepancy_reason' => 'یک برداشت نامنطبق عمداً برای کنترل ماندهٔ دفترکل باقی گذاشته شده است.',
+                'idempotency_key' => 'immediate-sale-return-bank-close-0001',
+            ],
+        );
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reconciliationRunId,
+            'ledger_balance' => '1.0000',
+            'unmatched_count' => 1,
+            'status' => 'closed_with_discrepancy',
+        ]);
+
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             try {
                 DB::table('financial_receivable_credit_notes')
