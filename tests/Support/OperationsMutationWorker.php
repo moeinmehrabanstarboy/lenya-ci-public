@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Projects\ProjectAccountingService;
@@ -80,6 +81,11 @@ try {
             $payload['closing'],
         ),
         'transaction' => app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $actor,
+            $payload,
+        ),
+        'accounting-period-close' => app(CloseFinancialAccountingPeriod::class)->execute(
             $workspace,
             $actor,
             $payload,
