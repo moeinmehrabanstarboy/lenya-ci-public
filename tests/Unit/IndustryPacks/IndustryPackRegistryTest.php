@@ -69,6 +69,12 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
             'workspaces.industry-workflows.auto-service-evidence.export',
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
         ] as $routeName) {
             $this->assertContains($routeName, $contribution[
             'routes',
@@ -109,6 +115,13 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
             'workspaces.industry-workflows.auto-service-evidence.export',
+            'workspaces.industry-workflows.reports',
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
         ] as $exportRouteName) {
             $this->assertContains(
                 'throttle:10,1',
@@ -153,6 +166,12 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
             'workspaces.industry-workflows.auto-service-evidence.export',
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
         ] as $reportRoute) {
             $this->assertContains($reportRoute, $contribution[
             'reports',
