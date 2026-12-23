@@ -6853,3 +6853,52 @@ Six tests were added for:
   - Finish final exact-HEAD full test, browser, MySQL and build checks after remaining implementation work.
 - Next action: inspect current CI results, then add backend coverage for per-feature first/last-use aggregation. Keep working only on `development`; leave `main` untouched and do not merge.
 
+
+
+---
+
+## UX continuation checkpoint — Customer 360 date verification and Feature Discovery live results — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- HEAD before this checkpoint: `f73c53020e87bcbf63d8fc08b805ce9cce496805`.
+- `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; no files, commits, refs, PRs or workflows on `main` were changed by this work.
+- Customer 360 / feature adoption:
+  - Implementation commit: `dac839175a0416817e5213dccb85cb66a4a65b02`.
+  - `resources/js/pages/admin/intelligence/customer.tsx` now shows first and last observed use for registered and unregistered feature keys.
+  - `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php` now creates two distinct timestamps for one feature and verifies that the API returns the actual minimum and maximum observation times; existing consent-gating assertions remain.
+  - No schema or migration change was required.
+- Bulk Actions accessibility:
+  - Implementation commit: `3651e5538607c9b9ced11fee545544724f94a162`; formatter commit: `77be54fb0ef1dbf859b309f3a4e830c1cd839e7d`.
+  - Shared toolbar selection count announces changes through a polite atomic status region. Contract is registered in `test:frontend:contracts`.
+- Feature Discovery accessibility/localization:
+  - Implementation commit: `3c1f658da08a1c581156d83d4ad3592b7a6df02b`.
+  - `resources/js/pages/features/index.tsx` computes the number of items visible after the active search and group filter and publishes it through `role="status"`, `aria-live="polite"` and `aria-atomic="true"`.
+  - Added `featureDiscovery.visibleCount` translations for fa/en/zh/fr/ru in `resources/js/lib/locale.ts`.
+  - Added `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs` and registered it in `npm run test:frontend:contracts`.
+  - Oxfmt formatter commit: `f73c53020e87bcbf63d8fc08b805ce9cce496805`; the formatter run for the Feature Discovery change completed successfully (run `51209120289`).
+- Files changed across these slices:
+  - `resources/js/pages/admin/intelligence/customer.tsx`
+  - `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php`
+  - `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs`
+  - `resources/js/components/workspaces/core/BulkActionToolbar.tsx`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `resources/js/pages/features/index.tsx`
+  - `resources/js/lib/locale.ts`
+  - `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`
+  - `package.json`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- CI evidence and limitations:
+  - Security audit for Customer 360 implementation SHA `dac839175a0416817e5213dccb85cb66a4a65b02` succeeded (run `51208487345`).
+  - In the tests workflow on that SHA (run `51208487267`), the full SQLite PHPUnit suite and SQLite purchase-receipt integrity step completed successfully; SQLite workflow regression tests were still running at the last inspection. The entire workflow has not yet been claimed successful.
+  - MySQL workflow for that SHA was cancelled after later pushes advanced the branch (run `51208487409`).
+  - Formatter on that SHA reported all matched files correctly formatted, but its push was rejected because another contributor advanced `development` before the formatter commit could be pushed (run `51208487331`). No force push or reset was used.
+  - The Feature Discovery formatter run succeeded for implementation SHA `3c1f658da08a1c581156d83d4ad3592b7a6df02b` (run `51209120289`), resulting in HEAD `f73c53020e87bcbf63d8fc08b805ce9cce496805`.
+  - For the exact current Feature Discovery HEAD, tests are pending (run `51209210440`), MySQL is running (run `51209214470`), and security audit is queued (run `51209218659`). Final results are not yet known.
+  - No local PHP, Node, browser, accessibility scan or production build was run from this GitHub-only environment.
+- Remaining:
+  - Complete exact-HEAD CI and fix verified failures.
+  - Expand consent-gated feature event coverage to remaining real product actions and add account/report filters without leaking private data.
+  - Continue WCAG 2.2 AA, keyboard alternatives for layout changes, universal drag/drop/layout, generic Undo/Redo, inline editing, full five-locale audit, responsive/offline recovery, Privacy Dashboard, and full-page regression acceptance.
+- Next action: review current Feature Discovery CI results, then continue accessibility coverage of navigation and keyboard-based layout alternatives. Stay exclusively on `development`; leave `main` unchanged and do not merge.
+
