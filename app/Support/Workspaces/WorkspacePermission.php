@@ -131,7 +131,9 @@ final class WorkspacePermission
             return false;
         }
 
-        if (in_array($role, ['owner', 'member', 'manager', 'admin'], true)) {
+        // Ownership is intentionally not an assignable membership role. It can
+        // only be granted by the two-party ownership-transfer acceptance flow.
+        if (in_array($role, ['member', 'manager', 'admin'], true)) {
             return true;
         }
 
