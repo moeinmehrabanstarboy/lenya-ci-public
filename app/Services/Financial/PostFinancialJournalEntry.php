@@ -298,7 +298,14 @@ class PostFinancialJournalEntry
                 }
 
                 if (strtoupper((string) $financialAccount->currency) !== $currency
-                    && ! in_array($sourceType, ['payable_payment', 'receivable_payment'], true)) {
+                    && ! in_array($sourceType, [
+                        'payable_payment',
+                        'receivable_payment',
+                        'sales_order',
+                        'purchase_return_cash_refund',
+                        'sale_return_credit_note',
+                        'customer_credit_refund',
+                    ], true)) {
                     throw ValidationException::withMessages([
                         'currency' => 'حساب مالی متصل به ثبت عمومی باید با ارز دفترکل سند یکسان باشد؛ ارز متفاوت فقط از مسیر تسویه سند دریافتنی یا پرداختنی و با Snapshot مجزا مجاز است.',
                     ]);
