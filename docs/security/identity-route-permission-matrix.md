@@ -56,6 +56,30 @@
 | \`GET /admin/account-deletion-requests\` | Review queue | Authenticated ID in \`growth.platform_admin_ids\`, enforced by EnsureGrowthPlatformAdmin |
 | \`PATCH /admin/account-deletion-requests/{deletionRequest}\` | Start review, reject, or approve manual processing | Same platform-admin allowlist; state transition validated under lock; self-review denied; approval never deletes/disables the account |
 
+## Workspace route groups and service-level authorization review
+
+The runtime inventory also contains **71 \`workspaces/{workspace}/*\` read/page routes** whose route middleware is the generic \`web;auth;verified\` signature rather than a tenant/permission alias. They were checked at the controller/service boundary; absence of a tenant permission middleware on the route is not treated as absence of authorization.
+
+| Route/controller group | Authoritative guard |
+|---|---|
+| Gaming Center | \`GamingCenterService::context\`: current Tenant, enabled account, active Tenant + Workspace membership, active Branch membership or allowed workspace-level role, vertical-specific \`gaming.view/manage\`, plan write entitlement |
+| Hospitality | \`HospitalityService::context\`: same Tenant/Workspace/Branch checks, vertical-specific \`hospitality.view/manage\`, active business organization and write entitlement |
+| Restaurant | \`RestaurantService::context\`: same Tenant/Workspace/Branch checks, \`restaurant.view/manage\`, active restaurant organization and write entitlement |
+| Loyalty | \`LoyaltyService::context\`: active enabled Tenant/Workspace member, \`loyalty.view/manage\`, entitlement and Tenant/Workspace-scoped record lookup |
+| SMS / Webhooks | \`SmsService::context\` / \`WebhookService::context\`: enabled account, active Tenant + Workspace membership, scoped records, dedicated integration permission and plan gates |
+| API tokens | \`ApiTokenService::context\`: enabled account, active Tenant + Workspace membership, operations permission and exact scoped token queries; controller's \`canManage\` flag is presentation only |
+| Data import/export | \`DataImportService::context\` / \`DataExportService::context\`: active Tenant + Workspace member, permission and entitlement checks, exact Tenant + Workspace record/file scope and branch scope |
+| Cheques | \`ChequeManagementService::scope\`: \`FinancialAccountAuthorization\`, \`cheques.view/manage\`, active Workspace membership, Branch/Payroll compensation visibility |
+| Financial accounts/reports/ledger | \`FinancialAccountAuthorization\` and explicit \`assertCanView\`, \`branchScope\`, \`assertCanAccessBranch\`, \`reports.view\`/module permissions |
+| Payroll pages/components/corrections/time entries | \`PayrollAuthorization::branchScope\` / \`assertBranchAccess\`, scoped Tenant + Workspace queries, payroll-specific view/manage/compensation permissions |
+| Tax invoice/fiscal memory/registry | Current Tenant, locked Tenant-owned Workspace, enabled active Workspace membership, Branch membership and tax/finance permission checks; registry aliases delegate to existing scoped tax services |
+| Branding / budgets / industry pack / organization / Workspace settings / members | \`WorkspaceAuthorization\`, \`assertCanView\`, \`assertCanManageWorkspaceWide\`, or exact active Tenant + Workspace membership checks in the controller |
+| Vertical operational reports | \`BuildVerticalOperationalReport::context\`: active Tenant/Workspace/Branch membership, vertical-specific view permission, branch scope and financial-view permission |
+
+The 71 routes span these controller families: \`AdvancedFinancialController\`, \`ApiTokenController\`, \`DataExchangeController\`, \`GamingCenterController\`, \`HospitalityController\`, \`LoyaltyController\`, \`RestaurantController\`, \`ShowWorkspaceOrganizationController\`, \`SmsController\`, \`WebhookController\`, \`WorkspaceBrandController\`, \`WorkspaceBudgetController\`, \`WorkspaceChequeController\`, \`WorkspaceFinancialAccountController\`, \`WorkspaceFinancialReportController\`, \`WorkspaceIndustryPackController\`, \`WorkspaceLedgerController\`, \`WorkspaceMembersController\`, \`WorkspacePayrollController\`, \`WorkspacePayrollComponentController\`, \`WorkspacePayrollCorrectionController\`, \`WorkspacePayrollTimeEntryController\`, \`WorkspaceSettingsController\`, \`WorkspaceTaxFiscalMemoryController\`, \`WorkspaceTaxInvoiceController\`, \`WorkspaceTaxRegistrationController\`, and \`VerticalOperationalReportController\`.
+
+The matrix intentionally distinguishes route-level middleware from authoritative controller/service policy. For mutating endpoints, the service's write permission and Entitlement checks remain the security boundary. Existing controllers that render capability flags never treat the flag as permission.
+
 ## Custom role and permission model
 
 - Built-in roles remain unchanged. The custom-role resolver reads stored permissions only for the exact active Tenant and Workspace.
