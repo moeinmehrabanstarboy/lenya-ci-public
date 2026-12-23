@@ -10,6 +10,7 @@ use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,40 @@ use Tests\TestCase;
 final class TenantMembershipLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_mysql_rejects_direct_tenant_suspension_while_a_transfer_is_pending(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL Tenant membership triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace, $member] = $this->businessScenario();
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+        );
+
+        try {
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->update(['status' => 'inactive']);
+            $this->fail('A pending ownership recipient must be cancelled before direct Tenant suspension.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+            ]);
+        }
+    }
 
     public function test_tenant_suspension_cancels_pending_workspace_ownership_transfers(): void
     {
