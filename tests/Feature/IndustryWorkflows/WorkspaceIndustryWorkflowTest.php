@@ -8075,6 +8075,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'actual_quantity' => '92',
                 'waste_quantity' => '8',
                 'unit' => 'kg',
+                'production_date' => now()->subDay()->toDateString(),
                 'quality_check_reference' => 'PRIVATE-BAKERY-QC',
                 'best_before' => now()->addDays(5)->toDateString(),
             ],
