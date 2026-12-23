@@ -4,10 +4,9 @@ import { useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -101,7 +100,13 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         </p>
                     </div>
 
-                    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                    <Dialog
+                        open={dialogOpen}
+                        onOpenChange={(open) => {
+                            if (!open && deleteForm.processing) return;
+                            setDialogOpen(open);
+                        }}
+                    >
                         <DialogTrigger asChild>
                             <Button
                                 variant="destructive"
@@ -223,19 +228,24 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 )}
 
                                 <DialogFooter className="gap-2">
-                                    <DialogClose asChild>
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            disabled={deleteForm.processing}
-                                            data-test="delete-account-cancel"
-                                        >
-                                            {translate(
-                                                locale,
-                                                'security.delete.cancel',
-                                            )}
-                                        </Button>
-                                    </DialogClose>
+                                    <button
+                                        type="button"
+                                        className={buttonVariants({
+                                            variant: 'secondary',
+                                        })}
+                                        disabled={deleteForm.processing}
+                                        data-test="delete-account-cancel"
+                                        onClick={(event) => {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            setDialogOpen(false);
+                                        }}
+                                    >
+                                        {translate(
+                                            locale,
+                                            'security.delete.cancel',
+                                        )}
+                                    </button>
 
                                     <Button
                                         type="submit"

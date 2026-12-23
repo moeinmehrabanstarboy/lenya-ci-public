@@ -257,7 +257,10 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         );
         await assertNoSeriousAccessibilityViolations();
 
-        await dialog.getByRole('button', { name: 'انصراف' }).click();
+        const cancel = dialog.locator('[data-test="delete-account-cancel"]');
+        assert.equal(await cancel.count(), 1);
+        assert.equal(await cancel.getAttribute('type'), 'button');
+        await cancel.click();
         await dialog.waitFor({ state: 'hidden' });
     });
 
