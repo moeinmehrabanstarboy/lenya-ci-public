@@ -510,7 +510,6 @@ export default function CreateBusinessWorkspace() {
                     });
                 },
             });
-        }
     }
 
     function FieldRow({ children }: { children: ReactNode }) {
