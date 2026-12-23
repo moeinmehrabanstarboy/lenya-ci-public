@@ -8,9 +8,9 @@ use App\Jobs\ProcessCommerceChannelOperation;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Crypt;
@@ -28,7 +28,7 @@ final class CommerceChannelOperationService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
-        private readonly EntitlementService $entitlements,
+        private readonly WorkspaceProfileAccess $profileAccess,
         private readonly CommerceChannelRegistry $channels,
     ) {}
 
@@ -403,6 +403,7 @@ final class CommerceChannelOperationService
             ->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
 
         $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
@@ -421,21 +422,25 @@ final class CommerceChannelOperationService
             throw new AuthorizationException('عضویت فعال در این Tenant و Workspace لازم است.');
         }
 
-        $this->permissions->assert(
-            (string) $membership->role,
-            'operations.manage',
-            (int) $workspace->getKey(),
-        );
-        $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
-
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active')
-            ->exists();
-        if (! $organization) {
+            ->first(['status', 'business_type']);
+        if (! $organization || $organization->status !== 'active') {
             throw new AuthorizationException('عملیات کانال فروش در سازمان غیرفعال مجاز نیست.');
         }
+
+        $profile = $this->profileAccess->profile($workspace);
+        $modulePermission = ($profile['family'] ?? null) === 'contracting'
+            ? 'projects'
+            : (in_array($organization->business_type, ['retail', 'store', 'shop', 'market'], true)
+                ? 'store'
+                : 'operations');
+        $this->permissions->assert(
+            (string) $membership->role,
+            $modulePermission.'.manage',
+            (int) $workspace->getKey(),
+        );
 
         $branch = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
