@@ -1033,4 +1033,63 @@ class WorkspaceRolesTest extends TestCase
     }
 
 
+
+    public function test_mysql_prevents_active_owner_demotion_deactivation_and_deletion_without_transfer(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL owner lifecycle triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $ownerMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->first();
+
+        $this->assertNotNull($ownerMembership);
+
+        try {
+            DB::table('workspace_user')
+                ->where('id', $ownerMembership->id)
+                ->update(['role' => 'manager']);
+            $this->fail('An active owner must not be demoted without a valid ownership transfer.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'id' => $ownerMembership->id,
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            DB::table('workspace_user')
+                ->where('id', $ownerMembership->id)
+                ->update(['status' => 'inactive']);
+            $this->fail('An active owner must not be deactivated through a direct membership update.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'id' => $ownerMembership->id,
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            DB::table('workspace_user')
+                ->where('id', $ownerMembership->id)
+                ->delete();
+            $this->fail('An active owner membership must not be deleted directly.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'id' => $ownerMembership->id,
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+    }
+
+
 }
