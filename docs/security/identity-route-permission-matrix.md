@@ -1,0 +1,105 @@
+# Identity, Workspace and Permission Route Matrix
+
+- Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
+- Branch: \`feature/lenya-identity-access-governance-v5\`
+- Baseline development commit at branch creation: \`c23711bbd326e99baca11f8cb275e050b13dd482\`
+- Purpose: identity-focused source inventory. This is not a claim that every route in the application has been dynamically enumerated.
+
+## Authorization invariants
+
+1. An authenticated user is not automatically authorized for a Tenant or Workspace. The active Tenant context, enabled account, persisted Tenant membership and active Workspace membership must be checked at the relevant service boundary.
+2. Workspace records are resolved with the exact Tenant + Workspace tuple. Client-supplied route identifiers do not replace the active scope.
+3. Frontend capability flags only control presentation. Controllers/services perform authoritative authorization and validation.
+4. Permission and entitlement are independent gates. A role grant does not override member/workspace plan limits; an entitlement does not grant a role permission.
+5. The existing resolver reads custom-role permissions from the database for the current Tenant and Workspace. There is no custom-role permission cache in this implementation, so updates become effective on the next resolver call; no cache invalidation mechanism is required.
+6. Tenant membership, Workspace membership and Branch membership status are independent. Inactive/removed lower-level memberships retain history and do not provide access.
+7. Ownership is not an ordinary assignable role. The accepted two-party ownership-transfer workflow is the only supported path that grants Workspace \`owner\`.
+
+## Identity and Workspace routes
+
+| Route | Action | Required boundary |
+|---|---|---|
+| \`GET /tenant/members\` | Read Tenant members | Authenticated enabled account; active Tenant context; Tenant owner authorization |
+| \`PATCH /tenant/members/{member}/status\` | Suspend/reactivate a Tenant membership | Active Tenant owner; target and Tenant membership rechecked under lock; account and owner safeguards preserved |
+| \`GET /workspaces/{workspace}/members\` | Read members, invitations, custom roles and audit activity | Active Tenant + Workspace membership; \`members.view\` |
+| \`POST /workspaces/{workspace}/members\` | Invite a member | \`members.manage\`; writable Workspace; entitlement/quota checks; role must be delegable; \`owner\` is forbidden |
+| \`PATCH /workspaces/{workspace}/members/{user}\` | Change a member's role/status | \`members.manage\`; target enabled and Tenant-active; actor cannot grant permissions above their own; only owner manages Admin |
+| \`DELETE /workspaces/{workspace}/members/{user}\` | Revoke Workspace membership | \`members.manage\`; last-owner and ownership-transfer protections apply |
+| \`POST /workspaces/{workspace}/members/bulk-status\` | Bulk member status changes | Same service authorization as a single-member update; each target is independently validated |
+| \`POST /workspaces/{workspace}/leave\` | Leave a Workspace | Enabled account; active Tenant/Workspace membership; owner must transfer ownership first |
+| \`POST /workspaces/{workspace}/roles\` | Create custom role | Active Workspace owner/Admin; \`members.manage\`; permission keys validated against central catalog; actor-held grants only |
+| \`PATCH /workspaces/{workspace}/roles/{roleKey}\` | Update a custom role in place | Owner/Admin; exact Tenant + Workspace + role key; delegated grants checked; existing membership/invitation references stay stable; before/after grants are audited |
+| \`POST /workspaces/{workspace}/roles/{roleKey}/copy\` | Copy custom role | Owner/Admin; exact source scope; creates new UUID; memberships and invitations are not copied |
+| \`DELETE /workspaces/{workspace}/roles/{roleKey}\` | Delete a custom role | Owner/Admin; denied while a Workspace membership or invitation references the role |
+| \`POST /workspaces/{workspace}/members/{user}/transfer-ownership\` | Request ownership transfer | Current enabled owner; target is enabled and active in the same Tenant and Workspace; Workspace/account/membership rows are locked |
+| \`POST /workspace-ownership-transfers/{transfer}/accept\` | Accept ownership transfer | Intended recipient; pending unexpired request; current password confirmation; enabled account and active Tenant membership for both parties; exactly one active owner |
+| \`POST /workspace-ownership-transfers/{transfer}/decline\` | Decline ownership transfer | Intended recipient; active account and Tenant membership rechecked under lock; transfer must remain pending |
+| \`POST /workspaces/{workspace}/ownership-transfers/{transfer}/cancel\` | Cancel pending transfer | Current Workspace owner; transfer bound to the same Tenant and Workspace |
+| \`POST /workspaces/{workspace}/archive\` | Archive Workspace | Owner-only; active account and membership; pending invitations/transfers resolved; data retained |
+| \`POST /workspaces/{workspace}/restore\` | Restore archived Workspace | Enabled active Tenant/Workspace owner; plan capacity checked before restoration |
+| \`POST /workspaces/{workspace}/invitations/bulk-revoke\` | Revoke invitations in bulk | \`members.manage\`; each invitation scoped to the current Tenant and Workspace |
+| \`DELETE /workspaces/{workspace}/invitations/{invitation}\` | Revoke invitation | \`members.manage\`; invitation state/scope rechecked |
+| \`POST /workspaces/{workspace}/invitations/{invitation}/resend\` | Resend invitation | \`members.manage\`; pending invitation and destination account checks; throttled |
+| \`GET /invitations/{token}\`, \`POST /invitations/{token}/accept\` | View/accept invitation | Hashed token lookup; recipient email binding; enabled account; active Tenant membership; scoped invitation role and entitlement checks; \`owner\` forbidden |
+| \`POST /invitations/{token}/decline\` | Decline invitation | Hashed token lookup; recipient binding and pending-state validation |
+
+## Account, privacy and platform-admin routes
+
+| Route | Action | Required boundary |
+|---|---|---|
+| \`GET /settings/profile\` | Read profile and deletion state | Authenticated account; only the account's own deletion request is returned |
+| \`PATCH /settings/profile\` | Update own profile | Authenticated account; ProfileUpdateRequest validation and current-password rule for email change |
+| \`DELETE /settings/profile\` | Delete account | Current password; physical deletion only when no Tenant/Workspace/Branch membership history or Tenant creator/owner reference exists |
+| \`POST /settings/profile/deletion-request\` | Request manual review for a linked account | Authenticated account; recent password confirmation; only when retained membership/ownership history blocks physical deletion |
+| \`DELETE /settings/profile/deletion-request\` | Cancel own pending review request | Authenticated request owner; recent password confirmation; pending state locked and rechecked |
+| \`GET /settings/privacy/export\` | Export allowlisted identity data | Authenticated account; recent password confirmation; private/no-store response and throttle |
+| \`GET /admin/account-deletion-requests\` | Review queue | Authenticated ID in \`growth.platform_admin_ids\`, enforced by EnsureGrowthPlatformAdmin |
+| \`PATCH /admin/account-deletion-requests/{deletionRequest}\` | Start review, reject, or approve manual processing | Same platform-admin allowlist; state transition validated under lock; self-review denied; approval never deletes/disables the account |
+
+## Custom role and permission model
+
+- Built-in roles remain unchanged. The custom-role resolver reads stored permissions only for the exact active Tenant and Workspace.
+- \`WorkspacePermissionCatalog\` remains the single assignable permission catalogue. Custom roles can only grant catalog keys; reserved owner, member-administration, audit-administration and subscription capabilities remain outside the assignable set.
+- Manage permissions automatically include the corresponding view permission when the catalogue defines one. Payroll, cheque and gaming dependencies continue to be normalized by the existing catalog.
+- Only a Workspace owner/Admin can manage custom roles. Each grant is constrained to permissions held by the actor. A role cannot be renamed to a reserved system role.
+- Role update preserves the role key, so existing member/invitation references resolve the updated grant set immediately. Copy creates a new key and does not copy references.
+- Role update/copy/delete/create events are written via the existing \`RecordAuditEvent\` service. The update event contains bounded before/after permission snapshots; copied-role events identify the source role and grant count.
+- Role and invitation lookups remain Workspace-scoped. The resolver has no cache; avoid introducing one without measured need and tenant/workspace-versioned invalidation.
+- Limitation: this mission branch does not add a facility for administrators to invent arbitrary new permission identifiers per Workspace. It supports Workspace-specific grants over the existing central catalog. A dynamic permission-definition system needs a separate catalog/schema/API/UI design and migration strategy.
+
+## Ownership transfer and membership lifecycle
+
+- Transfer request serializes Workspace, account and Tenant-membership eligibility checks with row locks and stable account ordering.
+- Both sender and recipient must be enabled accounts and active members of the same Tenant. The recipient must already be an active Workspace member.
+- Acceptance rechecks the transfer, expiry, Workspace state, sender/recipient accounts, Tenant memberships, Workspace memberships and active owner count in one transaction. Recipient promotion, transfer acceptance and former-owner demotion commit atomically.
+- If the former owner becomes disabled/inactive or the eligibility conditions are no longer true, the transfer is cancelled and ownership is not changed.
+- Existing invitation and membership services already cover invite, accept, decline, revoke, suspend, reactivate, remove and leave. This branch avoids rewriting them.
+- Workspace archive/restore services already exist and retain the data. Permanent Workspace deletion is not introduced.
+
+## Entitlement interaction
+
+- Authorization and entitlement remain separate. \`WorkspaceAuthorization\` is the permission boundary, and \`EntitlementService\` enforces business Workspace write availability and commercial capacity.
+- A role change does not increase plan capacity. A user cannot bypass plan member/workspace limits by invoking the endpoint directly.
+- Ownership transfer acceptance rechecks the Workspace write/eligibility boundary before applying the ownership state change.
+
+## Account deletion and retention boundary
+
+- Unlinked accounts may follow the existing password-confirmed physical deletion path.
+- Accounts with Tenant, Workspace or Branch membership history, or Tenant creator/owner references, are not physically deleted by this feature.
+- Such accounts may submit a password-confirmed review request. The state history is stored separately and account ownership/membership data remain intact.
+- A platform administrator can start review, reject, or approve the request for *manual processing*. That approval is not erasure approval and does not delete, disable or anonymize the account.
+- Request events are append-only through the Eloquent model contract. There is no database trigger protecting direct SQL updates; direct-database write access remains a trusted operational boundary.
+- No legal retention interval is assumed. The product owner/legal reviewer must define jurisdiction-specific retention and any final anonymization policy before irreversible processing is implemented.
+
+## API and module routes
+
+- Public API routes use \`api.token\`, \`api.scope:...\`, exact token Tenant/Workspace scope, enabled account and active membership checks. A route parameter cannot replace the Workspace resolved from the token.
+- API-token, webhook/SMS, import/export and other module controllers/services must keep their explicit WorkspaceAuthorization, permission, Branch and entitlement checks.
+- No frontend visibility flag is treated as authorization.
+
+## Verification status
+
+- Static source review completed for the existing identity controllers, services, policies/middleware, role resolver/catalog, EntitlementService and workspace lifecycle services.
+- Added regression coverage for role update/copy, ownership transfer eligibility, account deletion review transitions and Eloquent append-only event behavior.
+- Exact-branch CI is still being corrected/verified. No full SQLite or MySQL suite is claimed as passing yet.
+- Dynamic \`php artisan route:list\` enumeration and a complete route-to-policy/controller coverage report remain in the final verification stage.
