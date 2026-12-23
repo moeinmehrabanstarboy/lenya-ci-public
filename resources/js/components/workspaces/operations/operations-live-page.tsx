@@ -272,7 +272,7 @@ function Field({
     placeholder?: string;
     min?: number;
     max?: number | string;
-    step?: number | 'any';
+    step?: number | string;
     readOnly?: boolean;
     money?: boolean;
     currency?: string;
@@ -1334,7 +1334,7 @@ export default function OperationsLivePage({
             if (!window.confirm(message)) return;
             send(path, build(), 'post', false, () => {
                 setStocktakeLines([
-                    { product_id: '', counted_quantity: '', note: '' },
+                    { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
                 ]);
             });
         };
