@@ -62,6 +62,20 @@ final class IndustryWorkflowCatalogTest extends TestCase
                     $this->assertNotEmpty($field['rules'], $domainKey.'.'.$recordType.'.'.$fieldKey);
 
                     if ($field['type'] === 'select') {
+                        if (
+                            $domainKey === 'auto_service'
+                            && $recordType === 'part_request'
+                            && $fieldKey === 'store_warehouse_id'
+                        ) {
+                            // This selector is populated at runtime from warehouses
+                            // the signed-in user can access; it must not expose a
+                            // static, potentially cross-branch list in the catalogue.
+                            $this->assertSame([], $field['options']);
+                            $this->assertSame([], $field['option_labels']);
+
+                            continue;
+                        }
+
                         $this->assertNotEmpty($field['options'] ?? [], $domainKey.'.'.$recordType.'.'.$fieldKey);
                         $this->assertSame(
                             $field['options'],
