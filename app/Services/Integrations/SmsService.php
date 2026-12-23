@@ -208,7 +208,7 @@ final class SmsService
             ->get()
             ->keyBy('status');
 
-        $knownStatuses = ['queued', 'sending', 'retrying', 'sent', 'delivered', 'failed', 'unknown'];
+        $knownStatuses = ['queued', 'sending', 'retrying', 'sent', 'delivered', 'failed'];
         $byStatus = [];
         foreach ($knownStatuses as $status) {
             $byStatus[] = [
@@ -220,9 +220,9 @@ final class SmsService
         $otherCount = $rows
             ->reject(static fn (object $row, string $status): bool => in_array($status, $knownStatuses, true))
             ->sum(static fn (object $row): int => (int) $row->message_count);
-        if ($otherCount > 0) {
-            $byStatus[] = ['status' => 'other', 'count' => $otherCount];
-        }
+        // Always include the schema's aggregate bucket so an empty
+        // Workspace still returns at least one valid status item.
+        $byStatus[] = ['status' => 'other', 'count' => $otherCount];
 
         return [
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
