@@ -138,6 +138,8 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertSame(1, $health['webhooks']['queue']['stale_queued']);
         $this->assertSame(1, $health['webhooks']['queue']['stale_sending']);
         $this->assertSame(1, $health['webhooks']['queue']['retry_due']);
+        $this->assertSame([], $health['reservation_channels']);
+        $this->assertSame([], $health['commerce_channels']);
 
         $this->assertTrue($health['sms']['environment_enabled']);
         $this->assertTrue($health['sms']['environment_configured']);
