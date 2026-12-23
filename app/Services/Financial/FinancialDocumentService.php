@@ -2875,6 +2875,14 @@ class FinancialDocumentService
                 ? $this->baseAmount($refund, $refundRate, $organization)
                 : '0.0000';
 
+            if ((Decimal::compare($appliedAmount, '0') > 0 && Decimal::compare($appliedBaseAmount, '0') <= 0)
+                || (Decimal::compare($refund, '0') > 0 && Decimal::compare($refundBaseAmount, '0') <= 0)
+                || (Decimal::compare($customerCreditAmount, '0') > 0 && Decimal::compare($customerCreditBaseAmount, '0') <= 0)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'ارزش دفتری یکی از اجزای مرجوعی پس از گرد کردن صفر شده است؛ مبلغ یا نرخ ارز را اصلاح کنید.',
+                ]);
+            }
+
             $this->chart->ensure($workspace, $actor);
 
             $cashChartId = null;
