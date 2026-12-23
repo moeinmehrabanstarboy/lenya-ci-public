@@ -24,7 +24,11 @@ final class PlatformAnnouncementController extends Controller
 
         return Inertia::render('admin/growth/announcements/index', [
             'announcementHistory' => $ready
-                ? PlatformAnnouncement::query()->with('creator:id,name')->withCount('recipients')->orderByDesc('created_at')->paginate(12)
+                ? PlatformAnnouncement::query()
+                    ->with('creator:id,name')
+                    ->withCount('recipients')
+                    ->orderByDesc('created_at')
+                    ->paginate(12)
                 : ['data' => [], 'links' => [], 'total' => 0],
             'stats' => [
                 'announcements' => $ready ? PlatformAnnouncement::query()->count() : 0,
@@ -60,10 +64,12 @@ final class PlatformAnnouncementController extends Controller
                 ->orderBy('users.id')
                 ->chunkById(500, function ($users) use ($announcement, $category): void {
                     $rows = [];
+
                     foreach ($users as $user) {
                         if (! $this->shouldDeliverToUser($user->getAttribute('notification_preferences_value'), $category)) {
                             continue;
                         }
+
                         $rows[] = [
                             'announcement_id' => $announcement->getKey(),
                             'user_id' => $user->getKey(),
@@ -72,7 +78,10 @@ final class PlatformAnnouncementController extends Controller
                             'updated_at' => now(),
                         ];
                     }
-                    if ($rows !== []) DB::table('platform_announcement_user')->insertOrIgnore($rows);
+
+                    if ($rows !== []) {
+                        DB::table('platform_announcement_user')->insertOrIgnore($rows);
+                    }
                 }, 'users.id', 'id');
         }, 3);
 
@@ -81,8 +90,13 @@ final class PlatformAnnouncementController extends Controller
 
     private function shouldDeliverToUser(mixed $encodedPreferences, string $category): bool
     {
-        if ($category === PlatformAnnouncement::SECURITY_CATEGORY) return true;
-        if (! is_string($encodedPreferences) || $encodedPreferences === '') return true;
+        if ($category === PlatformAnnouncement::SECURITY_CATEGORY) {
+            return true;
+        }
+
+        if (! is_string($encodedPreferences) || $encodedPreferences === '') {
+            return true;
+        }
 
         try {
             $preferences = json_decode($encodedPreferences, true, 512, JSON_THROW_ON_ERROR);

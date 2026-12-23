@@ -226,3 +226,14 @@ This section records work performed after the original isolated-branch implement
 - Added localized category and settings copy for fa/en/zh/fr/ru, feature tests, frontend contracts and a Settings browser scenario.
 - The Settings browser follow-up also removes the Cancel button's conflicting custom click handler so Radix closes the controlled dialog through its root state callback; no destructive request is sent.
 - Exact-HEAD validation is pending. Other previously identified WCAG/mobile, SPA navigation, adaptive UX, undo/redo and telemetry gaps remain open.
+
+
+## Notification preferences — CI regression follow-up — 2026-12-23
+
+- CI on `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f` confirmed the security audit and focused Growth/MySQL migrations pass, while finding five quality/test defects: TypeScript dynamic-form-error indexing, an over-escaped frontend regex, one Pint control-structure style violation, a strict-order assertion against MySQL JSON keys, and a Settings browser failure where Cancel did not close the delete-account dialog.
+- The TypeScript form error access now uses a typed read-only error map and renders form-level and category-level errors accessibly.
+- Frontend contract checks now use literal source assertions instead of fragile escaped regular expressions.
+- Growth announcement controller branches now follow the repository's Pint style.
+- The account-preference feature test normalizes JSON map keys before strict value comparison, matching MySQL's JSON object semantics while still comparing every value.
+- Delete-account Cancel now explicitly closes the controlled dialog and resets only local form state. It never submits the delete request.
+- These corrections require exact-HEAD CI confirmation. Broader WCAG/mobile, SPA navigation, adaptive UX, undo/redo and telemetry gaps remain open.

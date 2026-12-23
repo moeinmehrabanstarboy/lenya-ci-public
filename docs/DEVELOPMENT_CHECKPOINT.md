@@ -7559,3 +7559,28 @@ Six tests were added for:
 - Fixed Cancel in the delete-account dialog to rely on the controlled Radix Dialog close callback; the change does not send a destructive request.
 - Added feature, frontend-contract and Settings browser scenarios. Formatter, Static Quality, frontend contracts/build, SQLite/MySQL and browser validation remain pending.
 - No PR, merge, rebase or change to main.
+
+
+## Notification-settings CI remediation — 2026-12-23
+
+- Active branch: `development`; exact base HEAD: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`.
+- `main` was re-read before this change and remains `0339f608ea3055254128e7008210a1311838a14d`; no operation targets it.
+- Exact-base workflow evidence:
+  - Security audit: passed.
+  - Growth MySQL migrations and focused Growth tests: passed.
+  - Growth backend Pint: one style issue in `PlatformAnnouncementController.php`.
+  - TypeScript: TS7053 from dynamic access to Inertia form errors.
+  - Frontend formatter: malformed over-escaped regex literal in the new notification settings contract.
+  - MySQL full suite: 1,934 passed, 2 skipped, 1 failed. The only failure was the notification preferences test comparing JSON object key order; MySQL JSON normalizes key order, so the assertion now normalizes keys before comparing.
+  - Settings browser: 11 passed, 1 failed. The delete-account Cancel action left the controlled Radix dialog open. The action now explicitly closes the controlled dialog and resets only the local form state; it does not submit or invoke account deletion. The notification preferences browser scenario itself passed.
+  - Android APK workflow: passed.
+- Corrective files in this slice:
+  - `resources/js/pages/settings/notifications.tsx`
+  - `tests/Frontend/Settings/notification-settings.test.mjs`
+  - `app/Http/Controllers/Growth/PlatformAnnouncementController.php`
+  - `app/Http/Controllers/Settings/NotificationSettingsController.php`
+  - `tests/Feature/Settings/NotificationSettingsTest.php`
+  - `resources/js/components/delete-user.tsx`
+  - This checkpoint and the comprehensive UX roadmap.
+- Re-run formatter, TypeScript/static quality, frontend contracts/build, focused notification tests, complete SQLite/MySQL suites, Growth checks, Settings browser and security audit on the resulting exact HEAD. No pass is claimed until these jobs finish.
+- No PR, merge, rebase or change to `main`.

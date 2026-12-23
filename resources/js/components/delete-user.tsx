@@ -7,7 +7,6 @@ import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -220,18 +219,21 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 )}
 
                                 <DialogFooter className="gap-2">
-                                    <DialogClose asChild>
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            disabled={deleteForm.processing}
-                                        >
-                                            {translate(
-                                                locale,
-                                                'security.delete.cancel',
-                                            )}
-                                        </Button>
-                                    </DialogClose>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        disabled={deleteForm.processing}
+                                        onClick={() => {
+                                            if (deleteForm.processing) return;
+                                            setDialogOpen(false);
+                                            resetDeleteForm();
+                                        }}
+                                    >
+                                        {translate(
+                                            locale,
+                                            'security.delete.cancel',
+                                        )}
+                                    </Button>
 
                                     <Button
                                         type="submit"
