@@ -22,7 +22,10 @@ void test('personal dashboard combines the authenticated profile with the origin
     assert.match(dashboard, /<UserActivityCalendar/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
     assert.match(dashboard, /<DashboardLayoutBuilder/);
-    assert.match(dashboardLayoutBuilderSource, /className="dashboard-layout-grid"/);
+    assert.match(
+        dashboardLayoutBuilderSource,
+        /className="dashboard-layout-grid"/,
+    );
     assert.match(calendar, /type CalendarRange = 30 \| 90 \| 365/);
     assert.match(calendar, /currentStreak/);
     assert.match(calendar, /longestStreak/);
