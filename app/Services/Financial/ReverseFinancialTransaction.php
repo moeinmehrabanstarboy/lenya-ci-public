@@ -130,7 +130,13 @@ class ReverseFinancialTransaction
                 // it records per-allocation reversal evidence, restores each
                 // payable/receivable, updates cheque state and audits the event.
                 // No generic caller can opt into this bypass.
-                if ($allowChequeSettlementReversal && $table === 'financial_cheque_settlement_allocations') {
+                if ($allowChequeSettlementReversal && in_array($table, [
+                    'financial_cheque_settlement_allocations',
+                    'financial_bank_cheque_reconciliation_items',
+                ], true)) {
+                    // These rows are the immutable match history for the cheque
+                    // settlement being reversed. The dedicated cheque workflow
+                    // writes a separate reversal event and retains this history.
                     continue;
                 }
 
