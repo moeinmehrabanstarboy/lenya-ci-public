@@ -7701,3 +7701,43 @@ Six tests were added for:
 - Exact-base validation: checks on earlier UX commit eb00059 had formatter, Security, Settings browser and workspace browser green; full PHP/SQLite and MySQL runs were cancelled by parallel commits. Current branch base is finance/payroll work and requires new exact-head tests.
 - Run formatter, frontend contracts/build, static quality, SQLite/MySQL, browser and Security on this commit. No pass is claimed until exact-head results finish.
 - No PR, merge, rebase or change to main.
+
+
+## Specialized ledger reversal safeguards — financial, payroll, bank and operations — 2026-12-23
+
+### Delivered on `development`
+- `ReverseFinancialTransaction` now blocks generic journal-only reversal whenever the entry is referenced by a specialized financial or operational subledger. Protected records include AP/AR source documents and payment rows, cheque settlement allocations, bank transaction allocations and cheque reconciliation evidence, matched bank transactions, opening-balance items, payroll runs/corrections/payable events, manufacturing cost links, inventory-cost journal links, cash movements, posted sales, and sales/purchase returns.
+- Cheque settlement uses an explicit internal `allowFinancialDocumentPayment` path only from `ChequeManagementService::reverseSettlement`. That path bypasses only the payment/settlement evidence and cheque-reconciliation rows that the specialized workflow must update; a direct generic reversal remains rejected.
+- Payroll corrections use an explicit `allowPayrollRunCorrection` path only from `PayrollRunCorrectionService::post`, after maker-checker approval. The correction service now also verifies every salary payable for the run still references the exact effective payroll journal before reversing it. It continues to reject outstanding payments and outstanding salary cheques.
+- The payroll bypass is restricted to the payroll source/evidence tables; generic callers cannot use it, and bank reconciliation evidence remains protected.
+- The reverse service keeps the normal single-reversal rule, branch authorization and balanced-line validation. No original ledger entry, return record, payroll run or balance item is edited or deleted by the generic-reversal guard.
+
+### Regression coverage added
+- `tests/Feature/Financial/ChequeManagementTest.php`: direct generic reversal of an allocated cheque payment is rejected; the specialized multi-allocation cheque reversal still proceeds.
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php`: direct generic reversal of a payroll-run journal is rejected; the independently reviewed correction workflow remains the supported reversal path.
+- `tests/Feature/Financial/BankReconciliationTest.php`: a journal already matched to a bank-statement row cannot be reversed generically.
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`: generic reversal is rejected for a posted sale, its inventory-cost journal, and its sales-return journal.
+- `tests/Feature/Financial/LedgerTransactionTest.php`: opening-balance journal cannot be generically reversed while its balance-item evidence remains active.
+
+### Files changed
+- `app/Services/Financial/ReverseFinancialTransaction.php`
+- `app/Services/Financial/ChequeManagementService.php`
+- `app/Services/Payroll/PayrollRunCorrectionService.php`
+- `tests/Feature/Financial/ChequeManagementTest.php`
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php`
+- `tests/Feature/Financial/BankReconciliationTest.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Feature/Financial/LedgerTransactionTest.php`
+- This checkpoint.
+
+### Validation and branch state
+- No local PHP, Pint, PHPUnit, SQLite, or MySQL command was executed in this environment.
+- Exact implementation HEAD before this checkpoint update: `6b3881e8cedef5b09b5c4877411986f90e4b8800`.
+- GitHub Actions for that exact HEAD:
+  - Security Audit `51406824086`: **completed / success**.
+  - Tests `51406815907`: **pending**; no job had materialized at the last poll.
+  - Operations MySQL `51406819792`: **in progress**; the MySQL 8.4 migration step was running, with no failure reported yet.
+- Pending or in-progress CI is not a pass. No PHPUnit/MySQL result is claimed.
+- Current observed `development`: `6b3881e8cedef5b09b5c4877411986f90e4b8800`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. `development` is ahead of `main` by 3,994 commits; `main` is not behind `development` and was not modified.
+- No merge, rebase, cherry-pick or PR was performed. No operation was made against `main`.
+- Next: inspect the exact-head SQLite/MySQL outcomes and resolve only evidence-backed failures; then continue domain-specific reversal/compensation coverage for purchase returns, AP/AR payments and period reconciliation before final consolidated validation.
