@@ -7594,3 +7594,11 @@ Six tests were added for:
 - Fixed the notification frontend contract's route assertion to match Laravel's route source literal without a leading slash.
 - Re-run Settings browser, frontend contracts, formatter, TypeScript/static quality, SQLite/MySQL and security on the new exact head. No browser pass is claimed until the new run completes.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Dialog runtime follow-up — 2026-12-23
+
+- Browser run on `d183e18b2d4bfa4eba9c306f711872fcb276584d` failed before exercising Cancel because `DialogClose` was restored in JSX but missing from the component import; the page reported `DialogClose is not defined`.
+- Restored the missing import. The route-contract assertion and account-scoped preferences test remain part of the current validation set.
+- Re-run Settings Playwright and exact-head front-end/SQLite/MySQL quality checks. No browser acceptance is claimed yet.
+- Active branch remains `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

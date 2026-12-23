@@ -245,3 +245,9 @@ This section records work performed after the original isolated-branch implement
 - The account-deletion confirmation now delegates open/close state to Radix (uncontrolled root) and uses the native `DialogClose` primitive for Cancel. Form errors/data reset on the normal close callback only; while deletion is processing, the Cancel control remains disabled.
 - The notification-settings frontend contract now checks the actual Laravel route literal without a leading slash.
 - These fixes remain pending exact-head browser/frontend CI. Do not mark the dialog or notification-settings validation accepted until CI passes.
+
+
+## Dialog import correction — 2026-12-23
+
+- Playwright on `d183e18b2d4bfa4eba9c306f711872fcb276584d` exposed a runtime ReferenceError: `DialogClose is not defined`. The DialogClose JSX had been restored with the native uncontrolled Radix pattern, but the named component import was omitted.
+- Restored the `DialogClose` import. The next Settings browser run must exercise the actual close action before this is accepted.
