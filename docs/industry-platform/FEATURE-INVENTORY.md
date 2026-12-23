@@ -182,3 +182,11 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Operations 62 routes with two Procurement evidence exports; Store 15 routes including Store purchase payments; Restaurant 37; Gaming 31; Hospitality 24; Finance 83 with seven reports.
 - Business-wide Payroll includes all 33 named payroll routes (plus the Loyalty entry). All additions are existing route names; no new endpoint behavior was introduced.
 - Registry Unit method count is 41. Full exact-head validation remains pending.
+
+
+## Auto Service aggregate report — 2026-12-22
+
+- Added branch-scoped `autoServiceAnalytics`: service-order counts by lifecycle stage, missing inspection/estimate/customer-approval/technician/QC/delivery evidence, overdue promised deliveries and missing/invalid promised dates.
+- The report query selects status and only the evidence/date fields required for counts. It does not select vehicle plate/model, odometer, customer name/contact, technician name, service narrative, raw references or financial data.
+- Added throttled `reports/auto-service-evidence.csv`, available only for the Auto Service profile. CSV contains aggregate labels/counts only and has UTF-8 BOM, private/no-store and nosniff headers.
+- Feature regression source covers branch isolation, evidence counters, private-value exclusion and CSV security headers. Tests remain authored pending final validation.
