@@ -470,8 +470,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
 
         try {
             app(CloseFinancialAccountingPeriod::class)->execute($secondWorkspace, $secondOwner, [
-                'period_start' => now()->subDay()->toDateString(),
-                'period_end' => now()->subDay()->toDateString(),
+                'period_start' => $secondPeriod['start'],
+                'period_end' => $secondPeriod['end'],
                 'idempotency_key' => 'accounting-close-test-0005',
             ]);
             $this->fail('Unbalanced legacy ledger entries must prevent period closure.');
@@ -482,7 +482,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         $this->assertDatabaseMissing('financial_accounting_period_closures', [
             'tenant_id' => $secondTenant->getKey(),
             'workspace_id' => $secondWorkspace->getKey(),
-            'period_start' => now()->subDay()->toDateString(),
+            'period_start' => $secondPeriod['start'],
+            'period_end' => $secondPeriod['end'],
         ]);
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $badEntryId,
