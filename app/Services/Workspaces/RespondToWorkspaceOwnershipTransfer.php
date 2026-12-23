@@ -213,16 +213,19 @@ class RespondToWorkspaceOwnershipTransfer
                 ->where('workspace_id', $workspace->getKey())
                 ->update(['role' => 'owner', 'updated_at' => $timestamp]);
 
+            // Mark the transfer accepted only after the recipient has become an
+            // active owner. The database guard permits the former owner to be
+            // demoted only after this verified transition, in this transaction.
+            $lockedTransfer->forceFill([
+                'status' => 'accepted',
+                'accepted_at' => $timestamp,
+            ])->save();
+
             DB::table('workspace_user')
                 ->where('id', $currentOwner->id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->update(['role' => 'manager', 'updated_at' => $timestamp]);
-
-            $lockedTransfer->forceFill([
-                'status' => 'accepted',
-                'accepted_at' => $timestamp,
-            ])->save();
 
             $this->auditEvents->execute(
                 $tenant,
