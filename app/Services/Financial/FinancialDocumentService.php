@@ -7047,7 +7047,7 @@ class FinancialDocumentService
                     ->limit(4000)
                     ->get([
                         'id', 'branch_id', 'document_number', 'currency',
-                        'total_amount', 'received_amount', 'due_date',
+                        'total_amount', 'received_amount', 'credited_amount', 'due_date',
                     ]),
             );
 
