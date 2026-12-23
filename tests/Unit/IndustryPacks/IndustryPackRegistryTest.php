@@ -70,7 +70,28 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.after-sales-evidence.export',
             'workspaces.industry-workflows.auto-service-evidence.export',
         ] as $routeName) {
-            $this->assertContains($routeName, $contribution['routes']);
+            $this->assertContains($routeName, $contribution[
+            'routes',
+            'workspaces.industry-workflows.entry',
+            'workspaces.industry-workflows.show',
+            'workspaces.industry-workflows.reports',
+            'workspaces.industry-workflows.reports.export',
+            'workspaces.industry-workflows.distribution-delivery-lines.export',
+            'workspaces.industry-workflows.distribution-fulfilment.export',
+            'workspaces.industry-workflows.recycling-evidence.export',
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
+            'workspaces.industry-workflows.auto-service-evidence.export',
+            'workspaces.industry-workflows.after-sales-evidence.export',
+            'workspaces.industry-workflows.items.store',
+            'workspaces.industry-workflows.items.update-details',
+            'workspaces.industry-workflows.items.update-delivery-lines',
+            'workspaces.industry-workflows.items.transition',
+        ]);
             $route = Route::getRoutes()->getByName($routeName);
 
             $this->assertNotNull($route, "Industry Pack route [{$routeName}] must exist.");
@@ -99,6 +120,19 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.items.store',
             'workspaces.industry-workflows.items.update-details',
             'workspaces.industry-workflows.items.update-delivery-lines',
+            'workspaces.industry-workflows.reports',
+            'workspaces.industry-workflows.reports.export',
+            'workspaces.industry-workflows.distribution-delivery-lines.export',
+            'workspaces.industry-workflows.distribution-fulfilment.export',
+            'workspaces.industry-workflows.recycling-evidence.export',
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
+            'workspaces.industry-workflows.auto-service-evidence.export',
+            'workspaces.industry-workflows.after-sales-evidence.export',
         ] as $writeRouteName) {
             $this->assertContains(
                 'throttle:hospitality-write',
@@ -120,7 +154,22 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.after-sales-evidence.export',
             'workspaces.industry-workflows.auto-service-evidence.export',
         ] as $reportRoute) {
-            $this->assertContains($reportRoute, $contribution['reports']);
+            $this->assertContains($reportRoute, $contribution[
+            'reports',
+            'workspaces.industry-workflows.reports',
+            'workspaces.industry-workflows.reports.export',
+            'workspaces.industry-workflows.distribution-delivery-lines.export',
+            'workspaces.industry-workflows.distribution-fulfilment.export',
+            'workspaces.industry-workflows.recycling-evidence.export',
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
+            'workspaces.industry-workflows.auto-service-evidence.export',
+            'workspaces.industry-workflows.after-sales-evidence.export',
+        ]);
         }
     }
 
