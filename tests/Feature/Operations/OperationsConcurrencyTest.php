@@ -532,11 +532,11 @@ class OperationsConcurrencyTest extends TestCase
         );
         $this->assertSame(
             $movementCount === 1 ? '15.0000' : '0.0000',
-            (string) DB::table('operations_cash_movements')
+            Decimal::add('0.0000', (string) DB::table('operations_cash_movements')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('shift_id', $shiftId)
-                ->sum('amount'),
+                ->sum('amount')),
         );
     }
 
