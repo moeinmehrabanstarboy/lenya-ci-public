@@ -51,9 +51,11 @@ function sourceLabel(source: string): string {
 function LegacyFxEntryCard({
     workspaceId,
     entry,
+    canManage,
 }: {
     workspaceId: number;
     entry: LegacyEntry;
+    canManage: boolean;
 }) {
     const [idempotencyKey] = useState(
         () => 'legacy-fx-' + entry.id + '-' + Math.random().toString(36).slice(2, 22),
@@ -88,53 +90,59 @@ function LegacyFxEntryCard({
                 </div>
                 <div className="text-left font-semibold" dir="ltr">
                     {formatCurrencyAmount(entry.amount, entry.currency)}
-                </div>
-            </div>
-
-            <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
-                <label className="space-y-1 text-sm">
-                    <span className="font-medium">نرخ مرجع معتبر برای تاریخ ثبت</span>
-                    <select
-                        className="h-10 w-full rounded-md border bg-background px-3"
-                        value={form.data.source_exchange_rate_id}
-                        onChange={(event) => form.setData('source_exchange_rate_id', event.target.value)}
-                        required
-                    >
-                        <option value="">انتخاب نرخ</option>
-                        {entry.rateOptions.map((rate) => (
-                            <option key={rate.id} value={String(rate.id)}>
-                                {rate.rate} · {rate.effectiveOn} · نسخه {rate.revision} · {sourceLabel(rate.source)}
-                            </option>
-                        ))}
-                    </select>
-                    <InputError message={form.errors.source_exchange_rate_id} />
-                </label>
-
-                <label className="space-y-1 text-sm">
-                    <span className="font-medium">دلیل ثبت Snapshot اصلاحی</span>
-                    <input
-                        className="h-10 w-full rounded-md border bg-background px-3"
-                        value={form.data.reason}
-                        onChange={(event) => form.setData('reason', event.target.value)}
-                        maxLength={255}
-                        required
-                        placeholder="مثلاً تکمیل نرخ تاریخی بر اساس مرجع ثبت‌شده"
-                    />
-                    <InputError message={form.errors.reason} />
-                </label>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
-                    <div className="text-xs text-muted-foreground">
-                        {entry.rateOptions.length > 0
-                            ? 'نرخ انتخابی به سند تاریخی متصل و غیرقابل‌ویرایش خواهد شد.'
-                            : 'برای این ارز و تاریخ، نرخ مرجع معتبر ثبت نشده است.'}
+                {canManage ? (
                     </div>
-                    <Button type="submit" disabled={!form.data.source_exchange_rate_id || form.processing || !form.data.reason.trim()}>
-                        {form.processing ? 'در حال ثبت…' : 'ثبت Snapshot ارزی'}
-                    </Button>
-                </div>
-                <InputError message={form.errors.entry} />
-                <InputError message={form.errors.idempotency_key} />
+                                </div>
+                    
+                                <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
+                                    <label className="space-y-1 text-sm">
+                                        <span className="font-medium">نرخ مرجع معتبر برای تاریخ ثبت</span>
+                                        <select
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            value={form.data.source_exchange_rate_id}
+                                            onChange={(event) => form.setData('source_exchange_rate_id', event.target.value)}
+                                            required
+                                        >
+                                            <option value="">انتخاب نرخ</option>
+                                            {entry.rateOptions.map((rate) => (
+                                                <option key={rate.id} value={String(rate.id)}>
+                                                    {rate.rate} · {rate.effectiveOn} · نسخه {rate.revision} · {sourceLabel(rate.source)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={form.errors.source_exchange_rate_id} />
+                                    </label>
+                    
+                                    <label className="space-y-1 text-sm">
+                                        <span className="font-medium">دلیل ثبت Snapshot اصلاحی</span>
+                                        <input
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            value={form.data.reason}
+                                            onChange={(event) => form.setData('reason', event.target.value)}
+                                            maxLength={255}
+                                            required
+                                            placeholder="مثلاً تکمیل نرخ تاریخی بر اساس مرجع ثبت‌شده"
+                                        />
+                                        <InputError message={form.errors.reason} />
+                                    </label>
+                    
+                                    <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
+                                        <div className="text-xs text-muted-foreground">
+                                            {entry.rateOptions.length > 0
+                                                ? 'نرخ انتخابی به سند تاریخی متصل و غیرقابل‌ویرایش خواهد شد.'
+                                                : 'برای این ارز و تاریخ، نرخ مرجع معتبر ثبت نشده است.'}
+                                        </div>
+                                        <Button type="submit" disabled={!form.data.source_exchange_rate_id || form.processing || !form.data.reason.trim()}>
+                                            {form.processing ? 'در حال ثبت…' : 'ثبت Snapshot ارزی'}
+                                        </Button>
+                                    </div>
+                                    <InputError message={form.errors.entry} />
+                                    <InputError message={form.errors.
+                ) : (
+                    <p role="status" className="mt-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                        دسترسی شما فقط مشاهده است؛ برای ثبت Snapshot اصلاحی به مجوز مدیریت مالی در سطح Workspace نیاز دارید.
+                    </p>
+                )}idempotency_key} />
             </form>
         </article>
     );
@@ -178,6 +186,7 @@ export default function FinancialLegacyFxPage(props: Props) {
                                     key={entry.id}
                                     workspaceId={props.workspace.id}
                                     entry={entry}
+                                    canManage={props.canManage}
                                 />
                             ))}
                         </div>
