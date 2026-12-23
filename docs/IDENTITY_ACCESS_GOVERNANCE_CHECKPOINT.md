@@ -6,12 +6,11 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 
 ## Git state
 
-- Branch was created from the exact \`origin/development\` HEAD \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
-- Latest source implementation head reviewed: `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`; current feature branch HEAD `5945dfc28e803b84dcdfae2f7d33c180c80bb77d` is documentation-only after this source commit.
-- Latest observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; latest comparison: **89 commits ahead / 8 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Eight newer development commits exist; no merge/rebase/cherry-pick is authorized. Do not reconcile the overlap automatically.
-- \`origin/main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`, unchanged from mission start.
-- No merge, rebase, cherry-pick, PR, force push or write to \`main\`/\`development\` was performed. Existing v1-v4 identity branches were not edited.
-- Changes were committed remotely only on this dedicated v5 branch using sequential content updates.
+- Dedicated branch: `feature/lenya-identity-access-governance-v5`.
+- Latest source-code commit: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current branch HEAD before this Checkpoint refresh: `8f9dba48a96afa908a326f661aaa4b4fd557f90c`.
+- Latest observed `development`: `409860b87376518ebb271620b8bd512e3f84556d`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: **125 ahead / 58 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. The branches are diverged. No rebase, merge or cherry-pick is authorized.
+- No write to `development` or `main` was made. No PR integration was performed. All changes remain on the dedicated feature branch.
 
 ## Implemented
 
@@ -54,13 +53,19 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 - Added tests for disabled/inactive API token owners, disabled/inactive invitation recipients, and disabled/suspended Workspace restore callers. Duplicate test imports/methods found during CI review were removed.
 
 ### Runtime route coverage
-- Inventory snapshot at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`: 746 runtime routes, 0 unresolved controller/method references (artifact 17668343509); 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 generic `web;auth;verified` routes reviewed at service boundaries; 27 versioned token API Workspace routes across two controllers.
-- No route definition file changed after the inventory snapshot. `docs/security/identity-route-permission-matrix.md` now documents the exact counts, API token authorization chain and lifecycle regression boundaries.
+
+- Latest runtime route artifact: `17688540535`, generated from route-definition snapshot `71adb14080b0c23f8b48ffb8dc4fb1e461476f27`. No route definition file changed after that snapshot.
+- **748** runtime Laravel routes; **0** unresolved Controller/method references.
+- **416** browser Workspace routes across **47** Controller classes; all carry `auth`, and **363** also carry `verified`.
+- **27** versioned token API Workspace routes across two controllers; all carry `api.token` plus `api.scope:...`. Total browser/API Workspace routes: **443** (416 + 27), correcting the earlier estimate 449.
+- **71** browser Workspace routes carry only the generic `web;auth;verified` tuple and rely on controller/service authorization checks; the remaining 345 carry additional Tenant/Workspace/module/throttle middleware.
+- **75** routes without the ordinary `auth` or `api.token` alias are classified by alternate AI-session, guest, public, signed callback, DevTools, health and private-storage boundaries in the route matrix.
+- The two Laravel 13 local private-storage routes require signed URL/upload boundaries; they are not arbitrary anonymous file endpoints.
 
 ### Documentation
 - Added \`docs/security/identity-route-permission-matrix.md\`.
 - Added \`docs/security/identity-data-retention-policy.md\`.
-- The matrix is an identity-focused source inventory, not yet a full generated matrix for every application route.
+- The matrix contains the full runtime route inventory and identity/Workspace middleware classifications. It does not prove every service-level Permission/Policy branch for every business action.
 
 ## Changed files
 
@@ -103,10 +108,11 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 
 ## Migrations
 
-1. \`2026_12_23_130001_create_account_deletion_requests_table.php\`
-2. \`2026_12_23_130002_create_account_deletion_request_events_table.php\`
+1. `2026_12_23_130001_create_account_deletion_requests_table.php`
+2. `2026_12_23_130002_create_account_deletion_request_events_table.php`
+3. `2026_12_23_170000_create_workspace_permission_definitions_table.php`
 
-The second migration uses explicit foreign-key name \`acct_del_req_event_request_fk\`; the original generated MySQL name exceeded MySQL's identifier length limit and was corrected before the latest CI attempt.
+The account-deletion event migration uses explicit foreign-key name `acct_del_req_event_request_fk` to remain within MySQL identifier limits. The custom Permission migration uses a composite Tenant/Workspace foreign key and scoped unique constraints.
 
 ## Added regression coverage
 
@@ -117,60 +123,46 @@ The second migration uses explicit foreign-key name \`acct_del_req_event_request
 
 ## Actual CI status
 
-### Historical exact-suite results
+### Last completed dual-engine CI
 
-- Last fully executed dual-engine source head before owner-role hardening: `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. SQLite: **1,952 passed, 13 skipped, 23,446 assertions**. MySQL 8.4: **1,950 passed, 2 skipped, 22,778 assertions**. Both completed migration rollback/reapply; SQLite also completed purchase receipt and workflow regression checks.
-- Source head `72e37fd29af12920bdc9dd0165d2888984f5e28d` passed the full SQLite PHPUnit suite: **1,955 passed, 13 skipped, 23,459 assertions**, plus purchase receipt, workflow regression and SQLite migration rollback/reapply. Its Quality stage failed only because Pint required importing NotFoundHttpException rather than using a fully-qualified catch name; the import/catch style was fixed in source head `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`.
-- Security dependency audit has succeeded on the latest source heads.
+- Source head `372a8567b7aff7774d8ad28f3cc83e4d0b0c8b8b`: full SQLite PHPUnit, SQLite purchase-receipt checks, SQLite workflow regressions, SQLite migration rollback/reapply, Static Quality and OpenAPI lint all succeeded.
+- The same `372a856` MySQL 8.4 run succeeded at migration, complete Laravel PHPUnit suite and migration rollback/reapply.
+- Dependency security audit succeeded on both `372a856` and `d75d624`.
 
-### Latest exact-code CI run
+### Latest exact-code CI
 
-For source head `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`:
-- `security-audit` run `51355819209`: **success**.
-- `tests` run `51355819878`: **in progress**. At the last poll, Full SQLite PHPUnit was in progress; purchase receipt, workflow, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts and frontend build had not yet reached final results.
-- `operations-mysql` run `51355819335`: **in progress**. MySQL 8.4 migration succeeded; full Laravel suite was in progress; MySQL rollback/reapply had not started at the last poll.
-- No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session. Do not infer the final exact-head quality or MySQL result from prior SHA runs.
-- Route inventory remains valid at source snapshot `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`, artifact `17668343509`: 746 runtime routes, 0 unresolved controller/method references; 414 browser Workspace routes/42 controllers (all auth, 361 verified); 71 generic web/auth/verified routes reviewed at service boundaries; 27 token API Workspace routes. No routes file changed after the snapshot.
+- Current source head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`.
+- `security-audit` run `51404411174`: **success**.
+- `operations-mysql` run `51404411144`: **success**. MySQL 8.4 migrations, the complete Laravel PHPUnit suite, and rollback/reapply of the latest migrations all completed successfully.
+- `tests` run `51404411300`: **in progress** at last poll; `quality` job had entered the full SQLite PHPUnit suite. Route inventory export and upload had succeeded; SQLite purchase-receipt, workflow, migration rollback, static quality, OpenAPI, Frontend contracts and Frontend build steps had not yet reached final results.
+- The previous source run `51403401174` on `21cfd99` passed full SQLite PHPUnit, purchase-receipt checks, SQLite workflow regressions, SQLite migration rollback/reapply, Static Quality and OpenAPI lint. Its Frontend contract step reported 38 failures: the two Settings failures were fixed in later commits; one Auth password-label failure was fixed by making the test locale-aware; the other 35 were in parallel workstreams (dashboard, finance, Persian calendar, operations, announcements, design system and UX/navigation). The `d75d624` run is the authoritative validation after all three mission-owned test fixes.
+- Oxfmt workflow run `51403052970` succeeded and formatted the two Settings contract files. The temporary formatter workflow was removed; no temporary CI workflow remains.
+- The Frontend build was skipped in the previous source run because Frontend contracts failed. Do not mark the Frontend build complete until the `d75d624` run reaches that stage.
+- No local PHP/PHPUnit/MySQL/Frontend build was run in this remote-only session.
 
 ## Remaining work / limitations
 
-1. Poll exact-head runs `51355819878` and `51355819335` through completion; fix only confirmed failures without weakening assertions.
-2. Confirm static analysis, frontend contract tests, public OpenAPI lint and frontend build on the exact current source SHA.
-3. Re-run route inventory only if any route definition changes; the c8 inventory remains current because subsequent commits changed no routes.
-4. The central Workspace Permission Catalog exposes a finite list of assignable keys. Workspace-scoped role grants are implemented, but arbitrary administrator-defined new Permission identifiers per Workspace are not implemented; such keys would need real action consumers and a catalog/schema/UI design.
-5. The permission resolver currently reads grants directly from the database, so there is no permission cache to invalidate.
+1. Complete exact-SHA tests run `51404411300`; confirm SQLite, Frontend contracts and Frontend build on `d75d624`.
+2. The MySQL 8.4 suite and migration rollback/reapply are green on `d75d624`; do not rerun them absent a code change affecting PHP/database/migrations.
+3. If the corrected Settings and locale-aware password assertions pass, leave the remaining parallel-workstream contract failures to their owners rather than expanding this branch into unrelated dashboard/finance/UX fixes.
+4. Dynamic Workspace Permission definitions, scoped role assignment, audit and guarded deletion are implemented. They are metadata and assignable role grants; every concrete business service must explicitly enforce its dynamic key before that key protects a real operation.
+5. The permission resolver reads grants directly from the database, so there is no permission cache to invalidate.
 6. No account anonymization or automatic deletion of linked accounts is implemented. Legal/product retention decisions and shared-data ownership rules must be approved before any irreversible erasure workflow is added.
 7. No permanent Workspace deletion is added; the existing archive/restore flow retains data.
+8. Runtime route inventory remains valid while route files stay unchanged; regenerate it after any route-definition edit.
 
 ## Exact next step
 
-Check Actions runs `51355819878`, `51355819335` and `51355819209` for source head `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`. Security audit succeeded; SQLite and MySQL suites are in progress. The branch is 8 commits behind current development; do not rebase or merge. Never integrate without separate explicit Moein approval.
+Poll tests run `51404411300` through completion for source `d75d624`, record Frontend contract and build results, then refresh this Checkpoint. MySQL and security audit are green. The branch is diverged from current development; do not rebase or merge. Never integrate without separate explicit Moein approval.
 
 ## Latest continuation checkpoint — 2026-12-23 (Assistant 3)
 
-- Branch: `feature/lenya-identity-access-governance-v5`; current base HEAD before the upcoming settings-contract correction: `59dd4a9bb999458c1767bef1f850a1fd6da494a3`.
-- Latest observed `development`: `2641ab061968686dc66ae07e84854eea30f2e020`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Latest comparison: 119 commits ahead / 40 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Branches are diverged. No rebase, merge or cherry-pick is authorized; no writes to `development` or `main` were made.
-- Latest implementation source before Settings contract correction: `372a8567b7aff7774d8ad28f3cc83e4d0b0c8b8b`. Commit `59dd4a9` adds only the temporary formatter workflow.
-- Workspace custom Permission registry is implemented: `workspace_permission_definitions`, `workspace.custom.{code}` keys, composite Tenant/Workspace scope, maximum 40 definitions per Workspace, active Tenant + Workspace owner/admin guards, locked service checks, audit events, custom role create/update/copy assignment support, and reference-aware deletion. A dynamic key must still be checked explicitly by each consuming business service before it enforces a business action; it does not automatically replace existing domain permissions or entitlements.
-- Runtime route inventory artifact `17688540535` at route-definition snapshot `71adb14080b0c23f8b48ffb8dc4fb1e461476f27` remains current because route definition files were not changed after the snapshot: 748 runtime routes; zero unresolved Controller/method references; 416 browser Workspace routes across 47 controllers (all `auth`, 363 also `verified`); 27 token API Workspace routes across two controllers; **443 total Workspace routes** in those two groups (416 + 27); 71 browser Workspace routes use only `web;auth;verified`.
-- The 75 routes without a standard `auth` or `api.token` alias are classified in `docs/security/identity-route-permission-matrix.md` by alternate AI-session, guest, public, signed callback, DevTools, health and private-storage boundaries.
-- Exact source CI at `372a856`: full SQLite PHPUnit, purchase-receipt checks, SQLite workflow regressions, SQLite migration rollback/reapply, static quality and OpenAPI lint all succeeded. MySQL 8.4 migrations, the complete Laravel suite and MySQL rollback/reapply all succeeded. Dependency security audit succeeded.
-- Frontend contracts completed 584/624 passing and 40 failures. Exactly two failures were in mission-owned Settings assertions: last-active date expected a direct function call rather than `date: formatLocaleDateTime(...)`; appearance expected a one-line click handler rather than its actual idempotence guard + onboarding completion. These two assertions have now been corrected in the next source commit. The remaining 38 failures are in parallel dashboard, finance, Persian calendar, business operations, announcements, design system and UX/navigation workstreams; those modules remain outside this identity mission.
-- The frontend build was skipped because frontend contract tests failed on the previous source SHA. Rerun after these two corrections and retain the result for the exact final SHA.
-- Privacy export uses an explicit download link and confirmation; no Inertia route navigation or destructive endpoint semantics were substituted.
-- Next: run the scoped Oxfmt formatter on only the two Settings contract files; verify the two mission assertions; rerun exact-SHA CI; remove the temporary formatter workflow; update this checkpoint with final results. Never merge without separate explicit Moein approval.
-
-## Continuation refresh — 2026-12-23 (source head d75d624)
-
-- Source code head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`. The current branch may receive a documentation-only checkpoint commit after this source state.
-- Latest observed `development`: `ae9efc0f9e1941ec007174716386ec6ba2d5a620`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: **124 ahead / 45 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No rebase, merge or cherry-pick is authorized; no writes to protected branches.
-- The Settings security-date assertion matches the actual JSX `date: formatLocaleDateTime(session.lastActiveAt, locale,)` argument shape. Appearance contract now verifies the click handler's idempotence guard, update action and onboarding completion.
-- Auth password-visibility contract now verifies locale-aware `security.password.show` / `security.password.hide` keys and `aria-label`/`aria-pressed` behavior; the component remains localized and no longer relies on fixed Persian labels.
-- Oxfmt passed for the two Settings contract files (run `51403052970`). The temporary formatter workflow was removed. The Auth assertion change uses the repository's existing four-space test style.
-- Latest CI: security audit run `51404411174` on `d75d624`: **success**. Tests run `51404411300`: **pending** at last poll. MySQL run `51404411144`: **in progress**, MySQL 8.4 migration step underway at last poll.
-- Earlier exact source `372a856` completed full SQLite PHPUnit and supplementary SQLite checks, Static Quality, OpenAPI lint, MySQL 8.4 migrations + full Laravel suite + rollback/reapply. Its frontend contract stage had 584/624 passing; 40 failures included two stale Settings assertions and the legacy hard-coded-Persian password visibility assertion. All three mission-owned assertions have since been corrected, but the new exact `d75d624` test outcome is not yet known.
-- The latest test build will distinguish the remaining non-identity parallel-workstream contract failures; do not broaden this identity branch into unrelated dashboard/finance/calendar/operations/announcements/design-system UX fixes.
-- Current known limitations remain: dynamic Workspace permission keys need an explicit server-side check in each consuming business service; no automatic linked-account erasure/anonymization; no permanent Workspace deletion; the route matrix does not prove every service-level policy branch.
-- Next: finish tests `51404411300` and MySQL `51404411144` on the exact source SHA. Record the final frontend-contract counts and frontend build result, then update this file again. No merge without explicit Moein approval.
+- Source-code head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; the Checkpoint docs-only refresh follows this source state.
+- Current `development`: `409860b87376518ebb271620b8bd512e3f84556d`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; comparison: 125 ahead / 58 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- Oxfmt succeeded on the two Settings contract tests (run `51403052970`); temporary formatter workflow was removed after use.
+- Settings session-date assertion matches the JSX `date: formatLocaleDateTime(..., locale,)` argument shape; appearance contract checks the idempotence guard, update action and onboarding completion.
+- Auth password-visibility contract checks locale-aware `security.password.show` / `security.password.hide` keys and `aria-label`/`aria-pressed` behavior; no hard-coded Persian labels.
+- Security audit run `51404411174` on `d75d624`: **success**.
+- MySQL run `51404411144` on `d75d624`: **success**, including migrations, complete Laravel suite and rollback/reapply.
+- Tests run `51404411300` on `d75d624`: **in progress**, full SQLite PHPUnit suite active at last poll; no failing step recorded yet.
+- No writes to `main`/`development`, no merge/rebase.

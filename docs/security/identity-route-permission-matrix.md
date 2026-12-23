@@ -154,17 +154,18 @@ These checks are now covered by regression tests in \`WorkspaceInvitationTest\`,
 - API-token, webhook/SMS, import/export and other module controllers/services must keep their explicit WorkspaceAuthorization, permission, Branch and entitlement checks.
 - No frontend visibility flag is treated as authorization.
 
-## Runtime route inventory — code head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`
+## Runtime route inventory — code head `71adb14080b0c23f8b48ffb8dc4fb1e461476f27`
 
-GitHub Actions \`tests\` run \`51341570775\` generated artifact \`17666621578\` (\`assistant-1-runtime-route-inventory-e5288be3c32f6aebc8f442ee900bc50b8707ea71\`). The artifact was downloaded and inspected:
+Latest artifact: `17688540535`. No application route definition file changed after this snapshot.
 
-- Runtime Laravel route count: **746**.
-- Unresolved controller/method references: **0**.
-- Focused identity lifecycle route set: **32** (Tenant membership/switch, Workspace membership/role/leave/archive/restore, ownership transfer, invitations, profile/privacy/deletion and platform-admin deletion review).
-- Every route in that focused 32-route set has the \`auth\` middleware attached.
-- Workspace role update/copy routes are registered with the intended PATCH/POST verbs. Account deletion request/cancel routes include \`RequirePassword\`; platform review routes include \`EnsureGrowthPlatformAdmin\`.
-- This inventory confirms runtime route resolution and authentication middleware attachment only. It does not substitute for service-level authorization verification or a route-by-route Permission/Policy assertion audit for the full 746-route application.
-- Public API and module routes account for many additional Workspace/Branch-scoped endpoints and are intentionally not counted in the 32-route identity lifecycle subset.
+- **748** runtime routes; **0** unresolved Controller/method references.
+- **416** browser Workspace routes across **47** controllers; all require `auth`, and **363** also require `verified`.
+- **27** versioned token API Workspace routes across two controllers; all carry `api.token` and `api.scope:...`.
+- Total browser/API Workspace routes: **443** (416 + 27), correcting earlier estimate 449.
+- **71** browser Workspace routes use only `web;auth;verified`; the other 345 have additional Tenant/Workspace/module/throttle middleware.
+- **75** routes without standard `auth` or `api.token` use alternate AI-session, guest, public, signed-callback, DevTools, health or private-storage boundaries as classified above.
+- Laravel-generated private storage GET/PUT routes are signed and scoped by the private `local` disk configuration. They are not arbitrary unauthenticated file endpoints.
+- Runtime inventory confirms route resolution and middleware attachment, not every service-level Permission/Policy branch.
 
 ## Verification status
 
@@ -193,3 +194,10 @@ This section supersedes earlier route inventory counts in this document.
 - Current inventory snapshot remains artifact `17688540535` at route source `71adb14080b0c23f8b48ffb8dc4fb1e461476f27`: 748 routes, zero unresolved Controller/method references, 416 browser Workspace routes and 27 token API Workspace routes (443 total). No route definitions changed after that snapshot.
 - Current dynamic Permission implementation remains scoped by exact Tenant + Workspace composite identity; definitions are audited, role assignment is scoped, referenced deletion is denied, malformed stored grants fail closed.
 - Every concrete business consumer must explicitly enforce its dynamic key on the server. A definition by itself does not grant application-level access to an arbitrary feature.
+
+## Dynamic Workspace Permission definitions
+
+- `workspace_permission_definitions` stores unique `workspace.custom.{code}` keys scoped to the exact Tenant + Workspace composite identity.
+- Maximum 40 definitions per Workspace; service locks the Workspace and rechecks enabled account, active Tenant membership and active Workspace owner/admin status in the transaction.
+- Custom definitions may be assigned through scoped custom-role create/update/copy flows and are included in audit events. Deletion is blocked while referenced; malformed stored role grants fail closed.
+- Creating a key and assigning it to a role does not automatically protect an arbitrary business action. Every consuming controller/service must explicitly check the custom key; existing service permissions and entitlements remain authoritative until then.

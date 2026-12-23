@@ -7629,3 +7629,13 @@ Keep working only on this feature branch. Do not integrate without separate expl
 - Security audit `51404411174` on d75d624 succeeded. Tests `51404411300` pending and MySQL `51404411144` in progress at last poll.
 - All three mission-owned Frontend contract issues (Settings session date, appearance click behavior, Auth password visibility localization) have been corrected to match actual behavior. Oxfmt succeeded on the Settings files; temporary formatter workflow removed.
 - Prior exact backend validation at `372a856` passed full SQLite and MySQL 8.4 suites plus rollback/reapply; final exact `d75d624` validation still pending.
+
+## Assistant 3 — verification refresh (2026-12-23, latest)
+
+- Feature branch `feature/lenya-identity-access-governance-v5`; source head `d75d6247bafba6bdd5288c9179fdceafd79f1526`.
+- Development `409860b87376518ebb271620b8bd512e3f84556d`; main `0339f608ea3055254128e7008210a1311838a14d`; comparison 125 ahead / 58 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches untouched; no merge/rebase.
+- Security audit run `51404411174` succeeded. MySQL 8.4 run `51404411144` succeeded: migrations, complete Laravel suite and migration rollback/reapply.
+- Tests run `51404411300` remained in progress at last poll, full SQLite PHPUnit active. No failing step reported yet.
+- Oxfmt successfully formatted two mission Settings test files; the temporary formatter workflow was removed. Settings assertions now match actual locale/session and appearance handler implementations.
+- Auth password visibility test now matches the locale dictionary keys and accessible attributes rather than Persian fixed text.
+- Dynamic Workspace Permission definitions are implemented and scoped; each actual business consumer still needs an explicit server-side permission assertion.
