@@ -3336,13 +3336,23 @@ class SharedOperationsServiceTest extends TestCase
         ];
 
         $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
+        $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
 
         try {
-            $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
-            $this->fail('A repeated cash movement must not create another ledger entry.');
+            $service->cashMovement($workspace->id, $shiftId, $owner, [
+                ...$movement,
+                'amount' => '11.0000',
+            ]);
+            $this->fail('A cash movement idempotency key cannot be reused with a different payload.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
+
+        $service->closeShift($workspace->id, $shiftId, $owner, [
+            'closing_amount' => '10.0000',
+        ]);
+        // An exact retry after the shift is closed still succeeds as a no-op.
+        $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
 
         $this->assertDatabaseCount('operations_cash_movements', 1);
         $this->assertDatabaseCount('ledger_entries', 1);
