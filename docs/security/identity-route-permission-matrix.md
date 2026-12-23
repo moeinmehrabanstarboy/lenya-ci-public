@@ -15,7 +15,6 @@
 6. Permission and entitlement are independent gates. A role grant does not override member/workspace plan limits; an entitlement does not grant a role permission.
 7. The existing resolver reads custom-role permissions from the database for the current Tenant and Workspace. There is no custom-role permission cache in this implementation, so updates become effective on the next resolver call; no cache invalidation mechanism is required.
 8. Tenant membership, Workspace membership and Branch membership status are independent. Inactive/removed lower-level memberships retain history and do not provide access.
-9. Ownership is not an ordinary assignable role. The accepted two-party ownership-transfer workflow is the only supported path that grants Workspace \`owner\`.
 
 ## Identity and Workspace routes
 
