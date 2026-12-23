@@ -1676,7 +1676,7 @@ final class ChequeManagementService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency', 'currency_precision', 'rounding_mode']);
+                ->first(['currency', 'currency_precision', 'rounding_mode', 'timezone']);
 
             abort_unless($organization, 404);
 
