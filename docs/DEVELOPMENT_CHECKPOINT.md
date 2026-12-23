@@ -3587,3 +3587,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Expanded the contribution catalogue to reflect every named route in existing Operations, Store Catalog, Restaurant, Gaming, Hospitality, Advanced Finance and Payroll route files. The Store purchase-payment endpoints remain associated with the Store profile, not Finance.
 - Module route counts are captured in the Industry Platform route matrix and the module acceptance inventory. This is route metadata alignment only; controller/service authorization remains the actual permission boundary.
 - Current exact-head test/build/audit status remains to be verified after all implementation work is closed.
+
+
+## Industry Pack progress — Auto Service operational reporting — 2026-12-22
+
+- Added branch-scoped aggregate Auto Service stage/evidence analytics and a throttled, profile-gated count-only CSV export.
+- Regression source covers expected counts, branch isolation, vehicle/customer/service-data exclusion and export headers. Feature test source count: 80; exact-head execution remains pending.
+- No changes to `development` or `main`; no merge, rebase or cherry-pick.
