@@ -1444,6 +1444,13 @@ class FinancialDocumentService
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
             }
+            $legacyPayloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'amount' => $amount,
+                'financial_account_id' => (int) $account->id,
+                'rate' => $rate,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
                 'payable_id' => $payableId,
                 'amount' => $amount,
@@ -1458,7 +1465,9 @@ class FinancialDocumentService
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
             if ($existingPayment) {
-                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
+                $legacyReplay = ! $paymentOccurredAt['provided']
+                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
+                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
                 }
 
@@ -2250,6 +2259,13 @@ class FinancialDocumentService
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
             }
+            $legacyPayloadHash = hash('sha256', json_encode([
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'financial_account_id' => (int) $account->id,
+                'rate' => $rate,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
                 'receivable_id' => $receivableId,
                 'amount' => $amount,
@@ -2264,7 +2280,9 @@ class FinancialDocumentService
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
             if ($existingPayment) {
-                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
+                $legacyReplay = ! $paymentOccurredAt['provided']
+                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
+                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
                 }
 
