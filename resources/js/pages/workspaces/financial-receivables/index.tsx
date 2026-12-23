@@ -76,6 +76,8 @@ type CreditNote = {
     amount: string;
     appliedAmount: string;
     refundAmount: string;
+    refundAccountCurrency: string | null;
+    refundAccountAmount: string | null;
     customerCreditAmount: string;
     availableCustomerCreditAmount: string;
     refundedAmount: string;
@@ -567,6 +569,11 @@ export default function FinancialReceivablesPage() {
                                                 <p className="text-xs text-muted-foreground">
                                                     اعمال به دریافتنی: {note.appliedAmount} {note.currency}
                                                     {' · '}بازپرداخت نقدی: {note.refundAmount} {note.currency}
+                                                    {note.refundAccountAmount !== null && note.refundAccountCurrency !== null && (
+                                                        <>
+                                                            {' · '}ثبت در حساب: {note.refundAccountAmount} {note.refundAccountCurrency}
+                                                        </>
+                                                    )}
                                                     {' · '}اعتبار مشتری: {note.customerCreditAmount} {note.currency}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
