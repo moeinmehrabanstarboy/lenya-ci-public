@@ -43,12 +43,87 @@
     </style>
 </head>
 <body>
-    <main>
+    <main aria-labelledby="offline-title">
         <div class="mark" aria-hidden="true">L</div>
-        <h1>اتصال اینترنت برقرار نیست</h1>
-        <p>برای حفظ امنیت اطلاعات، صفحه‌ها و اطلاعات حساب هنگام قطع اتصال نمایش داده نمی‌شوند. پس از اتصال دوباره، تلاش کنید صفحه را بارگذاری کنید.</p>
-        <button type="button" onclick="window.location.reload()">تلاش دوباره</button>
-        <p class="hint">پیش‌نویس‌های محلیِ مجاز، در صورت فعال بودن این قابلیت، روی همین دستگاه باقی می‌مانند.</p>
+        <h1 id="offline-title">اتصال اینترنت برقرار نیست</h1>
+        <p id="offline-message" role="status" aria-live="polite" aria-atomic="true">برای حفظ امنیت اطلاعات، صفحه‌ها و اطلاعات حساب هنگام قطع اتصال نمایش داده نمی‌شوند. پس از اتصال دوباره، تلاش کنید صفحه را بارگذاری کنید.</p>
+        <button id="offline-retry" type="button" onclick="window.location.reload()">تلاش دوباره</button>
+        <p id="offline-hint" class="hint">پیش‌نویس‌های محلیِ مجاز، در صورت فعال بودن این قابلیت، روی همین دستگاه باقی می‌مانند.</p>
     </main>
+    <script>
+        (function () {
+            const messages = {
+                fa: {
+                    lang: 'fa-IR',
+                    dir: 'rtl',
+                    title: 'Lenya — بدون اتصال',
+                    heading: 'اتصال اینترنت برقرار نیست',
+                    message: 'برای حفظ امنیت اطلاعات، صفحه‌ها و اطلاعات حساب هنگام قطع اتصال نمایش داده نمی‌شوند. پس از اتصال دوباره، تلاش کنید صفحه را بارگذاری کنید.',
+                    retry: 'تلاش دوباره',
+                    hint: 'پیش‌نویس‌های محلیِ مجاز، در صورت فعال بودن این قابلیت، روی همین دستگاه باقی می‌مانند.'
+                },
+                en: {
+                    lang: 'en',
+                    dir: 'ltr',
+                    title: 'Lenya — Offline',
+                    heading: 'You are offline',
+                    message: 'To protect your information, account pages and account data are not displayed while offline. Reconnect and try loading the page again.',
+                    retry: 'Try again',
+                    hint: 'Eligible local drafts, when this feature is enabled, remain on this device.'
+                },
+                zh: {
+                    lang: 'zh-CN',
+                    dir: 'ltr',
+                    title: 'Lenya — 离线',
+                    heading: '当前处于离线状态',
+                    message: '为保护您的信息，离线时不会显示账户页面和账户数据。请重新连接网络后再次加载页面。',
+                    retry: '重试',
+                    hint: '如果已启用此功能，符合条件的本地草稿会保留在此设备上。'
+                },
+                fr: {
+                    lang: 'fr-FR',
+                    dir: 'ltr',
+                    title: 'Lenya — Hors ligne',
+                    heading: 'Vous êtes hors ligne',
+                    message: 'Pour protéger vos informations, les pages et données du compte ne sont pas affichées hors ligne. Reconnectez-vous puis réessayez de charger la page.',
+                    retry: 'Réessayer',
+                    hint: 'Les brouillons locaux autorisés, si cette fonction est activée, restent sur cet appareil.'
+                },
+                ru: {
+                    lang: 'ru-RU',
+                    dir: 'ltr',
+                    title: 'Lenya — Нет подключения',
+                    heading: 'Нет подключения к интернету',
+                    message: 'Для защиты ваших данных страницы и информация аккаунта не отображаются без подключения. Подключитесь к интернету и попробуйте загрузить страницу снова.',
+                    retry: 'Повторить',
+                    hint: 'Разрешённые локальные черновики, если эта функция включена, остаются на этом устройстве.'
+                }
+            };
+
+            let selectedLocale = 'fa';
+
+            try {
+                const storedLocale = window.localStorage.getItem('lenya-locale');
+
+                if (
+                    typeof storedLocale === 'string' &&
+                    Object.prototype.hasOwnProperty.call(messages, storedLocale)
+                ) {
+                    selectedLocale = storedLocale;
+                }
+            } catch {
+                // Storage may be disabled; Persian remains the safe fallback.
+            }
+
+            const copy = messages[selectedLocale] || messages.fa;
+            document.documentElement.lang = copy.lang;
+            document.documentElement.dir = copy.dir;
+            document.title = copy.title;
+            document.getElementById('offline-title').textContent = copy.heading;
+            document.getElementById('offline-message').textContent = copy.message;
+            document.getElementById('offline-retry').textContent = copy.retry;
+            document.getElementById('offline-hint').textContent = copy.hint;
+        })();
+    </script>
 </body>
 </html>

@@ -121,7 +121,39 @@ void test('service worker validates network and cached asset MIME types before s
 void test('offline document contains no account data and offers a retry action', () => {
     assert.match(offlinePage, /lang="fa-IR" dir="rtl"/);
     assert.match(offlinePage, /window\.location\.reload\(\)/);
+    assert.match(offlinePage, /role="status" aria-live="polite"/);
     assert.doesNotMatch(offlinePage, /data-page|csrf-token|auth\/user/i);
+});
+
+void test('offline fallback restores only an allow-listed locale and localizes every visible string', () => {
+    assert.match(pwaStatus, /OFFLINE_LOCALE_STORAGE_KEY = 'lenya-locale'/);
+    assert.match(pwaStatus, /localStorage\.setItem\(OFFLINE_LOCALE_STORAGE_KEY, locale\)/);
+    assert.match(offlinePage, /localStorage\.getItem\('lenya-locale'\)/);
+    assert.match(
+        offlinePage,
+        /Object\.prototype\.hasOwnProperty\.call\(messages, storedLocale\)/,
+    );
+    assert.match(offlinePage, /document\.documentElement\.lang = copy\.lang/);
+    assert.match(offlinePage, /document\.documentElement\.dir = copy\.dir/);
+    assert.match(offlinePage, /getElementById\('offline-message'\)\.textContent/);
+
+    const translatedLabels = [
+        ['fa-IR', 'اتصال اینترنت برقرار نیست', 'تلاش دوباره'],
+        ['en', 'You are offline', 'Try again'],
+        ['zh-CN', '当前处于离线状态', '重试'],
+        ['fr-FR', 'Vous êtes hors ligne', 'Réessayer'],
+        ['ru-RU', 'Нет подключения к интернету', 'Повторить'],
+    ];
+
+    for (const [language, heading, retry] of translatedLabels) {
+        assert.ok(offlinePage.includes("lang: '" + language + "'"), language);
+        assert.ok(offlinePage.includes("heading: '" + heading + "'"), language);
+        assert.ok(offlinePage.includes("retry: '" + retry + "'"), language);
+    }
+
+    assert.match(offlinePage, /catch \{/);
+    assert.match(offlinePage, /selectedLocale = 'fa'/);
+    assert.doesNotMatch(offlinePage, /innerHTML|data-page|csrf-token|auth\/user/i);
 });
 
 void test('Laravel root view exposes manifest and platform installation metadata', () => {

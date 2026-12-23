@@ -37,7 +37,7 @@
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
 | 21 | Unified Notification Center | 🟡 Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states and account-scoped category preferences are connected. Security announcements remain mandatory. | Complete urgency/category filtering, retry/live activity, deduplication and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
-| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation, dashboard, workspace cards, onboarding, ownership transfer, activity calendar, announcements, settings/security/privacy/MFA/passkeys, AI form metadata, Personal Finance overview, and now the PWA offline/update/install status and iOS install guide. BigInt-backed exact locale-aware currency formatting remains. Other product pages and server/API errors still need coverage | Localize remaining pages and server/API messages; complete RTL/LTR QA and eliminate hard-coded user copy |
+| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation, dashboard, workspace cards, onboarding, ownership transfer, activity calendar, announcements, settings/security/privacy/MFA/passkeys, AI form metadata, Personal Finance overview, PWA status and the static offline fallback (using an allow-listed device locale). BigInt-backed exact locale-aware currency formatting remains. Other product pages and server/API errors still need coverage | Localize remaining pages and server/API messages; complete RTL/LTR QA and eliminate hard-coded user copy |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
@@ -51,7 +51,7 @@
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
-| 37 | Offline / Recovery / Network | 🟡 PWA now has localized connection/install/update status and explicitly warns cached data may be stale; offline recovery UI, idempotent retries and broader queued-operation behavior remain open | وضعیت اتصال، retry idempotent و عدم نمایش cache به‌عنوان داده تازه |
+| 37 | Offline / Recovery / Network | 🟡 PWA has a data-free offline fallback localized in fa/en/zh/fr/ru via an allow-listed device locale preference; connection/install/update status is localized and stale information is flagged. Offline queues, idempotent retries and broader recovery remain open | وضعیت اتصال، retry idempotent و عدم نمایش cache به‌عنوان داده تازه |
 | 38 | Final acceptance & handoff | ⬜ باز | همه دامنه‌ها evidence-backed، CI exact-head، WAMP/browser/RTL/accessibility QA و checkpoint قابل اتکا |
 
 ## برش پیاده‌سازی — Theme Palette، Contextual Assistance و Onboarding
@@ -347,3 +347,12 @@ This section records work performed after the original isolated-branch implement
 - The offline notice now explicitly warns that displayed data may be stale and distinguishes server-dependent actions from locally visible content.
 - Status prompts are politely announced and the PWA contract verifies all keys exist in each of the five locale dictionaries.
 - This improves the status surface only. Offline fallback navigation, queued mutation retries and recovery across the rest of the product remain open.
+
+
+## Static offline fallback — localized, data-free recovery page — 2026-12-23
+
+- The Service Worker still returns only the static offline.html for failed full-document navigation. It does not cache authenticated HTML, Inertia page props, API responses, or mutation results.
+- The authenticated PWA status persists only the normalized locale code (fa, en, zh, fr, ru) in localStorage. The static fallback checks the exact allow-list and defaults to Persian if storage is blocked or malformed.
+- The fallback sets the correct language tag and text direction, and localizes its title, status heading, explanation, retry button and permitted-local-draft hint using textContent only.
+- Automated contracts verify all five dictionary entries, storage validation, fallback behavior, keyboard focus styling, polite status semantics and absence of account/session payloads.
+- This closes localization of the static offline surface, not general offline operation queues or idempotent recovery.

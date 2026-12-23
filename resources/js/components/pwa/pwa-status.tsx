@@ -16,6 +16,7 @@ type InstallPromptEvent = Event & {
 };
 
 const ACTIVE_USER_STORAGE_KEY = 'lenya:pwa:active-user-id';
+const OFFLINE_LOCALE_STORAGE_KEY = 'lenya-locale';
 
 let deferredInstallPrompt: InstallPromptEvent | null = null;
 
@@ -51,6 +52,14 @@ export function PwaStatus() {
     const [updateAvailable, setUpdateAvailable] = useState(false);
     const [updateActivated, setUpdateActivated] = useState(false);
     const updateRequested = useRef(false);
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(OFFLINE_LOCALE_STORAGE_KEY, locale);
+        } catch {
+            // Offline language preference is an enhancement; keep the server locale.
+        }
+    }, [locale]);
 
     useEffect(() => {
         const currentUserId = userId === null ? null : String(userId);

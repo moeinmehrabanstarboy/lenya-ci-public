@@ -7687,3 +7687,17 @@ Six tests were added for:
 - Exact-base validation: frontend formatter and Security Audit succeeded; Workspace dashboard/pricing browser and Settings browser succeeded; live Qwen and Piper/Faster-Whisper checks succeeded. Full SQLite quality, assistant browser and MySQL were still running at the time of this update. No full-suite pass is claimed.
 - Re-run formatter, type/static quality, frontend contracts/build, SQLite/MySQL, browser and security on the new exact HEAD.
 - No PR, merge, rebase or change to `main`.
+
+
+## Static offline fallback — five-locale recovery surface — 2026-12-23
+
+- Active branch: development; exact base HEAD: 409860b87376518ebb271620b8bd512e3f84556d.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The static public/offline.html fallback previously supported Persian only despite the authenticated PWA status supporting fa/en/zh/fr/ru.
+- The authenticated PWA status now persists only the allow-listed locale code under lenya-locale in localStorage. The static offline page reads that one non-sensitive preference, validates it against its built-in five-locale dictionary, and falls back to Persian if storage is unavailable or invalid.
+- The offline fallback updates document language/direction, title, heading, explanation, retry label and draft hint with textContent; it never reads or renders Inertia props, account data, or session data.
+- The offline copy states that account pages and account data are not displayed when disconnected. The service worker continues to cache only static build assets, manifest and this data-free fallback; no authenticated HTML or API response is cached.
+- Added frontend contract assertions for the allow-list, all five translations, fallback and data-free response.
+- Exact-base validation: checks on earlier UX commit eb00059 had formatter, Security, Settings browser and workspace browser green; full PHP/SQLite and MySQL runs were cancelled by parallel commits. Current branch base is finance/payroll work and requires new exact-head tests.
+- Run formatter, frontend contracts/build, static quality, SQLite/MySQL, browser and Security on this commit. No pass is claimed until exact-head results finish.
+- No PR, merge, rebase or change to main.
