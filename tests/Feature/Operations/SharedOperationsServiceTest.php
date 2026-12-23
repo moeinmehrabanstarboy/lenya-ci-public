@@ -4367,4 +4367,97 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertCount(0, $eligiblePayables);
     }
 
+
+    public function test_purchase_return_credit_note_rejects_a_payable_from_another_supplier(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبار پرداختنی تأمین‌کننده ناسازگار');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-VENDOR-GUARD-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-VENDOR-GUARD-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده سفارش اصلی',
+            'type' => 'supplier',
+        ]);
+        $otherSupplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده نامرتبط',
+            'type' => 'supplier',
+        ]);
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-credit-vendor-guard-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-vendor-guard-receipt',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+        app(FinancialDocumentService::class)->postPayable(
+            $workspace->getKey(),
+            $payableId,
+            $owner,
+            [],
+        );
+
+        // Simulate inconsistent legacy data: the payable points to a different supplier.
+        DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->update(['supplier_party_id' => $otherSupplierId]);
+
+        $eligiblePayables = $operations->pageData($workspace->getKey(), $owner, 'purchasing')['records']['supplierPayables'];
+        $this->assertCount(0, $eligiblePayables);
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => 'supplier-credit-vendor-guard-return',
+                'reason' => 'برگشت یک قلم ناسازگار',
+                'supplier_credit_note_payable_id' => $payableId,
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A payable issued to another supplier must not be used for this purchase return.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payable_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('operations_purchase_returns', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'purchase_order_id' => $purchaseId,
+        ]);
+        $this->assertDatabaseMissing('financial_payable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+        ]);
+    }
+
 }
