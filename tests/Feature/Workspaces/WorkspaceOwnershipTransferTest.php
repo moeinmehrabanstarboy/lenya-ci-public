@@ -69,7 +69,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
 
         app(CurrentTenant::class)->set($tenant);
-        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -130,7 +130,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
 
         app(CurrentTenant::class)->set($tenant);
-        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
