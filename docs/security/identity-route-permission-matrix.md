@@ -53,7 +53,7 @@ Each operation is checked by ApiTokenController against the exact active Tenant 
 
 Workspace webhook and SMS routes in routes/webhooks.php and routes/sms.php also inherit the dashboard middleware and Workspace prefix. Their controllers/services independently require WorkspaceAuthorization and the matching webhook/SMS permission and entitlement before each mutation.
 
-The public API route group in routes/api.php uses api.token, SetUserLocale and api.scope middleware. Each route declares a scope such as parties:read/write, products:read/write, imports:read/write, exports:request/read, webhooks:manage and loyalty:read/write. AuthenticateApiToken independently rejects disabled accounts, inactive Tenant/Workspace membership, mismatched Workspace IDs, expired/revoked tokens and missing token scope. Route parameter identifiers cannot replace the Workspace ID resolved from the token.
+The public API route group in routes/api.php uses api.token, SetUserLocale and api.scope middleware. Each route declares a scope such as parties:read/write, products:read/write, imports:read/write, exports:request/read, webhooks:manage and loyalty:read/write. AuthenticateApiToken independently rejects disabled accounts, inactive Tenant/Workspace membership, mismatched Workspace IDs, expired/revoked tokens and missing token scope. It binds the token's Tenant ID to the request; RequireApiScope requires that Tenant and Workspace context and passes the explicit Tenant ID into the permission assertion, failing closed when either is missing or mismatched. Route parameter identifiers cannot replace the Workspace ID resolved from the token.
 
 ## API token and module routes
 
