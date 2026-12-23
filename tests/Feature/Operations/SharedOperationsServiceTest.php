@@ -2198,6 +2198,30 @@ class SharedOperationsServiceTest extends TestCase
             ->where('receivable_id', $receivable->id)
             ->firstOrFail();
 
+        $receivableEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $receivable->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $receivableEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند اصلی دریافتنی',
+            );
+            $this->fail('A receivable invoice journal must not be reversed without its subledger workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $receivableEntry->getKey(),
+        ]);
+
         $itemId = (int) DB::table('operations_sales_order_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
