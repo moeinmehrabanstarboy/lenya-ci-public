@@ -109,7 +109,7 @@ final class TenantMembershipLifecycleTest extends TestCase
             $this->markTestSkipped('MariaDB/MySQL Tenant owner integrity triggers are vendor-specific.');
         }
 
-        [$owner, $tenant] = $this->scenario();
+        [$owner, $tenant, , $member] = $this->scenario();
         $original = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $owner->getKey())
@@ -117,6 +117,21 @@ final class TenantMembershipLifecycleTest extends TestCase
 
         $this->assertSame('owner', $original->role);
         $this->assertSame('active', $original->status);
+
+        try {
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->update(['role' => 'owner']);
+            $this->fail('A Tenant member must not be promoted to Owner through a direct role update.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
 
         try {
             DB::table('tenant_user')
