@@ -13,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,6 +43,7 @@ final class ChequeManagementService
         private readonly FinancialAccountAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
         private readonly ReverseFinancialTransaction $financialReversals,
     ) {}
 
@@ -273,17 +275,82 @@ final class ChequeManagementService
      * cash leg in base currency using this exact, snapshotted rate.
      */
     private function normalizeChequeExchangeRate(
+        int $tenantId,
+        int $workspaceId,
         string $currency,
         string $baseCurrency,
         mixed $rawRate,
+        string $effectiveOn,
     ): string {
-        if (strtoupper($currency) === strtoupper($baseCurrency)) {
+        $currency = $this->currencyPolicy->assertCurrency($currency);
+        $baseCurrency = $this->currencyPolicy->assertCurrency($baseCurrency);
+        $normalizedOverride = null;
+
+        if ($rawRate !== null && $rawRate !== '') {
+            if (! is_string($rawRate) && ! is_int($rawRate)) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
+                ]);
+            }
+
+            try {
+                $normalizedOverride = $this->currencyPolicy->normalize((string) $rawRate, 4, 'half_up');
+            } catch (\Throwable) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل باید عدد مثبت و حداکثر با چهار رقم اعشار باشد.',
+                ]);
+            }
+
+            if (Decimal::compare($normalizedOverride, '0') <= 0
+                || Decimal::compare($normalizedOverride, (string) $rawRate) !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل باید مثبت و بدون گردکردن پنهان ثبت شود.',
+                ]);
+            }
+        }
+
+        if ($currency === $baseCurrency) {
+            if ($normalizedOverride !== null && Decimal::compare($normalizedOverride, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ ارز مبنای سازمان برای چک همیشه ۱ است.',
+                ]);
+            }
+
             return '1.0000';
+        }
+
+        $registeredRate = $this->exchangeRateResolver->execute(
+            $tenantId,
+            $workspaceId,
+            $baseCurrency,
+            $currency,
+            $effectiveOn,
+        );
+
+        if ($normalizedOverride !== null && Decimal::compare($normalizedOverride, $registeredRate) !== 0) {
+            throw ValidationException::withMessages([
+                'exchange_rate' => 'نرخ چک با revision معتبر Workspace برای تاریخ مؤثر یکسان نیست.',
+            ]);
+        }
+
+        return $registeredRate;
+    }
+
+    private function assertStoredChequeExchangeRate(string $currency, string $baseCurrency, mixed $rawRate): void
+    {
+        if (strtoupper($currency) === strtoupper($baseCurrency)) {
+            if ($rawRate !== null && Decimal::compare((string) $rawRate, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز مبنای چک معتبر نیست.',
+                ]);
+            }
+
+            return;
         }
 
         if ((! is_string($rawRate) && ! is_int($rawRate)) || trim((string) $rawRate) === '') {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'برای چک با ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل معتبر الزامی است.',
+                'exchange_rate' => 'Snapshot نرخ تاریخی چک موجود نیست.',
             ]);
         }
 
@@ -291,17 +358,15 @@ final class ChequeManagementService
             $rate = $this->currencyPolicy->normalize((string) $rawRate, 4, 'half_up');
         } catch (\Throwable) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید عدد مثبت و حداکثر با چهار رقم اعشار باشد.',
+                'exchange_rate' => 'Snapshot نرخ تاریخی چک معتبر نیست.',
             ]);
         }
 
         if (Decimal::compare($rate, '0') <= 0 || Decimal::compare($rate, (string) $rawRate) !== 0) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید مثبت و بدون گردکردن پنهان ثبت شود.',
+                'exchange_rate' => 'Snapshot نرخ تاریخی چک معتبر نیست.',
             ]);
         }
-
-        return $rate;
     }
 
     private function assertSettlementBankCurrency(object $cheque, object $bankAccount, object $organization): void
@@ -316,7 +381,9 @@ final class ChequeManagementService
             ]);
         }
 
-        $this->normalizeChequeExchangeRate(
+        // The cheque retains its immutable registration-time FX snapshot.
+        // Do not re-resolve against later revisions when the cheque is settled.
+        $this->assertStoredChequeExchangeRate(
             $chequeCurrency,
             $baseCurrency,
             $cheque->exchange_rate ?? null,
@@ -1614,10 +1681,15 @@ final class ChequeManagementService
             abort_unless($organization, 404);
 
             $baseCurrency = strtoupper((string) $organization->currency);
+            $effectiveOn = $dates['issue_date']
+                ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
             $exchangeRate = $this->normalizeChequeExchangeRate(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
                 $currency,
                 $baseCurrency,
                 $data['exchange_rate'] ?? null,
+                $effectiveOn,
             );
             if (! $account || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
                 throw ValidationException::withMessages([
