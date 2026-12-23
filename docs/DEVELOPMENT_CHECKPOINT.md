@@ -7419,3 +7419,59 @@ Six tests were added for:
 - Fix: updated the frontend contract to assert the current callback-aware forwarding behavior. No application behavior was changed.
 - Required next validation: formatter, all frontend contract tests, build, SQLite/MySQL and security on the new exact HEAD.
 - No PR, merge, rebase or change to `main` was performed.
+
+
+---
+
+## Assistant 3 identity-access-governance v5 checkpoint (2026-12-23)
+
+- Dedicated branch: \`feature/lenya-identity-access-governance-v5\`.
+- Branch baseline: \`c23711bbd326e99baca11f8cb275e050b13dd482\` (the \`development\` HEAD observed when this branch was created).
+- Implementation code head at checkpoint: \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`; development at latest observed check: \`955dced78db8a5d6a9e2e3b959f2fb233798e6ce\`, so the feature branch was 41 ahead / 2 behind at merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
+- \`main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`; no write or integration operation was performed on \`main\` or \`development\`. No PR/merge/rebase/cherry-pick was performed.
+
+### Delivered on the dedicated feature branch
+
+1. Completed custom Workspace role create/update/copy/delete service paths with exact Tenant + Workspace scoping, actor-held-permission delegation checks, reserved role-name protection, case-insensitive scoped name uniqueness, immediate in-place permission updates and Workspace audit events.
+2. Added role update/copy endpoints and management UI; removed duplicate custom role POST/DELETE route declarations. Added regression cases for update, copy isolation and reserved names.
+3. Hardened ownership-transfer request/acceptance to recheck locked sender/recipient accounts, active Tenant membership and active Workspace membership. Acceptance applies promotion, transfer acceptance and former-owner demotion atomically. Added lifecycle regression tests.
+4. Added conservative account deletion review for accounts with Tenant/Workspace/Branch history: eligibility service, request/cancel/review services, request/event models, migrations, password-confirmed routes, platform-admin queue and profile UI. No linked account is automatically deleted, disabled or anonymized. Platform approval is for manual processing only.
+5. Added append-only Eloquent guards to deletion-request event history and regression coverage. No restrictive SQL trigger was added.
+6. Added fa/en/zh/fr/ru UI translations; internal admin review notes are not exposed in the subject user's profile.
+7. Added identity-focused route permission matrix and conservative account data-retention policy.
+
+### Key changed paths
+
+\`app/Http/Controllers/PlatformAdmin/AccountDeletionRequestController.php\`,
+\`app/Http/Controllers/Settings/ProfileController.php\`,
+\`app/Http/Controllers/Workspaces/WorkspaceMembersController.php\`,
+\`app/Models/AccountDeletionRequest.php\`,
+\`app/Models/AccountDeletionRequestEvent.php\`,
+\`app/Services/Audit/RecordAuditEvent.php\`,
+\`app/Services/Identity/*\`,
+\`app/Services/Workspaces/ManageWorkspaceRoles.php\`,
+\`app/Services/Workspaces/TransferWorkspaceOwnership.php\`,
+\`app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php\`,
+\`database/migrations/2026_12_23_130001_create_account_deletion_requests_table.php\`,
+\`database/migrations/2026_12_23_130002_create_account_deletion_request_events_table.php\`,
+\`routes/web.php\`, \`routes/settings.php\`, \`routes/growth.php\`,
+\`resources/js/pages/workspaces/members/index.tsx\`,
+\`resources/js/pages/settings/profile.tsx\`,
+\`resources/js/pages/admin/account-deletion-requests/index.tsx\`,
+\`resources/js/pages/admin/dashboard.tsx\`, \`resources/js/lib/locale.ts\`,
+\`tests/Feature/Workspaces/WorkspaceRolesTest.php\`,
+\`tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php\`,
+\`tests/Feature/Settings/AccountDeletionRequestTest.php\`,
+\`docs/security/identity-route-permission-matrix.md\`,
+\`docs/security/identity-data-retention-policy.md\`.
+
+### Test status and limitations
+
+- Added 13 focused regression cases across role, ownership and account-deletion request flows.
+- Exact code head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`: SQLite/quality CI \`51341570775\` pending at last poll; MySQL 8.4 CI \`51341570719\` in progress; security audit \`51341570817\` in progress. No final pass is claimed.
+- Earlier CI exposed a doubled namespace separator in one test and an overlong generated MySQL foreign-key name; both were corrected before this code head. Security audit passed at earlier code head \`c25851c0982f606e5ca7a816c80f60341920f230\`, but its other jobs were superseded.
+- Dynamic all-route inventory, exact-head full suites, MySQL rollback/reapply and frontend/static checks still require final verification.
+- Arbitrary administrator-defined Permission identifiers per Workspace are not implemented. Current custom Workspace roles grant only keys from the shared catalog; the resolver has no permission cache.
+- No anonymization or automatic deletion of linked accounts is implemented. No retention period is assumed without product/legal approval. Existing Workspace archive/restore remains the data-retaining closure path.
+
+See \`docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md\` for the detailed file list, migration list, CI run IDs, remaining work and precise next action. Continue only on the dedicated v5 branch; do not merge without explicit separate Moein approval.
