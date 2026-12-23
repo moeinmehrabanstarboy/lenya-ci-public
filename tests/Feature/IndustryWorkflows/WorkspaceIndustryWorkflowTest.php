@@ -7734,6 +7734,22 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, $analytics['replacementCases']);
         $this->assertSame(1, $analytics['replacementMissingRmaReference']);
 
+        $csvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.after-sales-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $csvResponse->assertOk();
+        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('در انتظار قطعه', $csv);
+        $this->assertStringContainsString('مرجع RMA', $csv);
+        foreach (['WARRANTY-REPORT-PRIVATE', 'PURCHASE-REPORT-PRIVATE', 'شرح داخلی', 'AFTERSALESRPT02'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $csv);
+        }
+
         $encoded = json_encode($analytics, JSON_THROW_ON_ERROR);
         foreach (['WARRANTY-REPORT-PRIVATE', 'PURCHASE-REPORT-PRIVATE', 'شرح داخلی', 'AFTERSALESRPT02'] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $encoded);
