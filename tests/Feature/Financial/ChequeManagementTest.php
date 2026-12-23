@@ -1302,7 +1302,7 @@ class ChequeManagementTest extends TestCase
         $this->assertGreaterThan(0, $reversalId);
         $this->assertSame(
             '0.0000',
-            (string) DB::table('financial_receivables')->where('id', $receivableId)->value('received_amount'),
+            Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableId)->value('received_amount')),
         );
         $this->assertSame(
             'open',
