@@ -907,6 +907,71 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                     </section>
                 ) : null}
 
+                {medicalAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">گزارش نوبت‌های اداری مطب</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                این بخش فقط وضعیت اداری نوبت‌ها و مراجع تأیید و حضور را در همین شعبه شمارش می‌کند. نام، تماس، تشخیص، شرح بالینی، نسخه یا پرونده پزشکی در این گزارش وجود ندارد و جایگزین سامانه بالینی نیست.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل نوبت‌های اداری" value={medicalAnalytics.totalAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={medicalAnalytics.scheduledAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تأییدشده" value={medicalAnalytics.confirmedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="مراجعه ثبت‌شده" value={medicalAnalytics.checkedInAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="انجام‌شده" value={medicalAnalytics.completedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="عدم حضور" value={medicalAnalytics.noShowAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="لغوشده" value={medicalAnalytics.cancelledAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="موعد گذشته و باز" value={medicalAnalytics.overdueAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="نوبت در ۷ روز آینده" value={medicalAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="فاقد مرجع تأیید" value={medicalAnalytics.missingConfirmationReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع حضور اداری" value={medicalAnalytics.missingAttendanceReference} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {medicalAnalytics.invalidScheduleDates > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {medicalAnalytics.invalidScheduleDates.toLocaleString('fa-IR')} زمان نوبت نامعتبر در سوابق قدیمی شناسایی شد.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {beautyAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت رزرو خدمات و بسته‌های زیبایی</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش به‌صورت اداری و فقط برای همین شعبه است؛ نام مشتری، نوع مداخله، توضیحات درمانی، متن رضایت، اطلاعات حساس، مبلغ و جزئیات پرونده در آن خوانده یا نمایش داده نمی‌شود. فقط وضعیت رزرو و وجود مرجع‌های لازم شمارش می‌شود.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل رزروهای خدمت" value={beautyAnalytics.totalAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={beautyAnalytics.scheduledAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تأییدشده" value={beautyAnalytics.confirmedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="مراجعه ثبت‌شده" value={beautyAnalytics.checkedInAppointments} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="در حال خدمت" value={beautyAnalytics.inServiceAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تکمیل‌شده" value={beautyAnalytics.completedAppointments} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="لغوشده" value={beautyAnalytics.cancelledAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="موعد گذشته و باز" value={beautyAnalytics.overdueAppointments} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="رزرو در ۷ روز آینده" value={beautyAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="فاقد مرجع رضایت در مرحله خدمت" value={beautyAnalytics.missingConsentReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع تکمیل خدمت" value={beautyAnalytics.missingCompletionReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="کل بسته‌های خدمت" value={beautyAnalytics.totalPackages} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بسته فعال" value={beautyAnalytics.activePackages} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بسته متوقف" value={beautyAnalytics.pausedPackages} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بسته استفاده‌شده" value={beautyAnalytics.consumedPackages} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بسته منقضی" value={beautyAnalytics.expiredPackages} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بسته با اعتبار تا ۳۰ روز" value={beautyAnalytics.packagesExpiringWithin30Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بسته فعال بدون تاریخ اعتبار" value={beautyAnalytics.missingPackageExpiryDate} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {(beautyAnalytics.invalidScheduleDates > 0 || beautyAnalytics.invalidPackageExpiryDates > 0) && (
+                            <p className="text-xs text-destructive" role="status">
+                                سوابق زمان‌بندی یا اعتبار نامعتبر: {beautyAnalytics.invalidScheduleDates.toLocaleString('fa-IR')} زمان رزرو و {beautyAnalytics.invalidPackageExpiryDates.toLocaleString('fa-IR')} تاریخ اعتبار بسته.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
 {insuranceAnalytics ? (
                     <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
                         <div>
