@@ -188,3 +188,6 @@ Still open are customer-facing/public booking and legally binding electronic sig
 
 
 | Insurance and Sports analytics | Existing Insurance and Sports administrative workflow domains | Count-only branch reports show insurer policy/claim lifecycle, expiry-risk and evidence completeness, and sports membership/booking/attendance status. Raw person, booking, policy, claim, provider references and all money remain excluded. | Operational reporting V1 implemented without financial/medical decisions or third-party calls. | Verify exact-head tests, role-by-route denial and browser accessibility; do not infer insurer coverage, payout or membership billing. |
+
+
+| Insurance and Sports report-page wiring | Existing administrative report profiles | Added typed React props and Persian summary panels for insurance policy/claim counts and sports membership/booking/attendance counts; wired to the existing count-only branch CSV endpoints. | Server reporting, profile gate and frontend now share the same report payload contract; no insurer decision, payout, membership charge, payroll or medical record behavior is introduced. | Exact-head frontend contracts, TypeScript, full industry tests and owner browser/accessibility acceptance remain required. |
