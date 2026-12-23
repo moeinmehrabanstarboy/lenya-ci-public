@@ -547,6 +547,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'financial_legacy_ledger_fx_snapshot' => DB::table('financial_legacy_ledger_fx_snapshots')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'financial_account' => DB::table('financial_accounts')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
