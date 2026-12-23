@@ -984,16 +984,8 @@ class FinancialDocumentService
 
             if ($existingCredit) {
                 if ((int) $existingCredit->payable_id === $payableId
-                    && hash_equals(
-                        (string) $existingCredit->payload_hash,
-                        hash('sha256', json_encode([
-                            'purchase_order_id' => $purchaseOrderId,
-                            'purchase_return_id' => $purchaseReturnId,
-                            'payable_id' => $payableId,
-                            'reason' => $reason,
-                            'actor_id' => (int) $actor->getKey(),
-                        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
-                    )) {
+                    && (int) $existingCredit->created_by === (int) $actor->getKey()
+                    && hash_equals((string) $existingCredit->reason, $reason)) {
                     return (int) $existingCredit->journal_entry_id;
                 }
 
@@ -1005,6 +997,19 @@ class FinancialDocumentService
             if ($return->ledger_entry_id !== null) {
                 throw ValidationException::withMessages([
                     'purchase_return' => 'برای این مرجوعی قبلاً سند مالی ثبت شده است؛ اعتبار تأمین‌کننده و بازپرداخت نقدی قابل ثبت هم‌زمان نیستند.',
+                ]);
+            }
+
+            $purchaseReceipts = DB::table('operations_purchase_receipts')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->get(['id']);
+
+            if ($purchaseReceipts->count() !== 1) {
+                throw ValidationException::withMessages([
+                    'purchase_return' => 'اعتبار خودکار فقط برای سفارش دارای یک رسید قطعی پشتیبانی می‌شود؛ سفارش چندرسیدی نیازمند تخصیص مرجوعی به رسید مشخص است.',
                 ]);
             }
 
@@ -1025,6 +1030,12 @@ class FinancialDocumentService
             }
 
             $payable = $postedPayables->first();
+
+            if ((int) $payable->purchase_receipt_id !== (int) $purchaseReceipts->first()->id) {
+                throw ValidationException::withMessages([
+                    'payable_id' => 'رسید پرداختنی با تنها رسید ثبت‌شده سفارش یکسان نیست.',
+                ]);
+            }
 
             $this->assertFinancialBranchAccess(
                 $payable->branch_id === null ? null : (int) $payable->branch_id,
