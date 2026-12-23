@@ -3,7 +3,8 @@
 namespace App\Services\Integrations;
 
 use App\Contracts\Integrations\ReservationChannelAdapter;
-use App\Data\Integrations\ReservationChannelConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionScope;
 use App\Data\Integrations\ReservationChannelOperation;
 use App\Exceptions\Integrations\ReservationChannelNotConfigured;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
@@ -77,16 +78,16 @@ final class ReservationChannelRegistry
      *   capabilities:list<string>
      * }>
      */
-    public function connectionOverview(): array
+    public function connectionOverview(IntegrationConnectionScope $scope): array
     {
         $overview = [];
 
         foreach ($this->all() as $key => $adapter) {
             try {
-                $health = $adapter->checkConnection();
+                $health = $adapter->checkConnection($scope);
             } catch (Throwable) {
-                $health = new ReservationChannelConnectionHealth(
-                    ReservationChannelConnectionHealth::UNKNOWN,
+                $health = new IntegrationConnectionHealth(
+                    IntegrationConnectionHealth::UNKNOWN,
                     now()->toIso8601String(),
                     'health_check_failed',
                 );
