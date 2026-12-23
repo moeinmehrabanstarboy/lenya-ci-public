@@ -3351,8 +3351,25 @@ class SharedOperationsServiceTest extends TestCase
         $service->closeShift($workspace->id, $shiftId, $owner, [
             'closing_amount' => '10.0000',
         ]);
-        // An exact retry after the shift is closed still succeeds as a no-op.
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $account->getKey())
+            ->update(['is_active' => false]);
+
+        // Exact retries are no-ops even after the shift is closed and the
+        // account is later disabled; no new movement is permitted.
         $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
+
+        try {
+            $service->cashMovement($workspace->id, $shiftId, $owner, [
+                ...$movement,
+                'idempotency_key' => 'cash-movement-new-after-close',
+            ]);
+            $this->fail('A new cash movement must not be accepted after shift close/account deactivation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
 
         $this->assertDatabaseCount('operations_cash_movements', 1);
         $this->assertDatabaseCount('ledger_entries', 1);
