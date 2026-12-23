@@ -7135,8 +7135,8 @@ class SharedOperationsService
             $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
-            if (! $shift || $shift->status !== 'open') {
-                throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
+            if (! $shift) {
+                throw ValidationException::withMessages(['shift' => 'شیفت صندوق معتبر نیست.']);
             }
 
             $organization = DB::table('organizations')
@@ -7148,9 +7148,8 @@ class SharedOperationsService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $shift->financial_account_id)
-                ->where('is_active', true)
                 ->lockForUpdate()
-                ->first(['id', 'type', 'currency', 'branch_id']);
+                ->first(['id', 'type', 'currency', 'branch_id', 'is_active']);
 
             if (! $organization || ! $account) {
                 throw ValidationException::withMessages([
@@ -7242,6 +7241,16 @@ class SharedOperationsService
 
                 throw ValidationException::withMessages([
                     'idempotency_key' => 'این شناسه برای گردش صندوق با اطلاعات متفاوت قبلاً استفاده شده است.',
+                ]);
+            }
+
+            if ($shift->status !== 'open') {
+                throw ValidationException::withMessages(['shift' => 'شیفت صندوق بسته شده است و گردش جدید نمی‌پذیرد.']);
+            }
+
+            if (! (bool) $account->is_active) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب صندوق غیرفعال است و گردش جدید نمی‌پذیرد.',
                 ]);
             }
 
