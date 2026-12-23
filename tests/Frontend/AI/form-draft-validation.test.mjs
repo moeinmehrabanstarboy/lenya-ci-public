@@ -173,7 +173,6 @@ void test('feature discovery uses only supported Inertia reload options', () => 
     assert.ok(!options.includes('preserveState'));
 });
 
-
 void test('shared Smart Form errors and schema use string-only keys', () => {
     assert.ok(smartFormTypes.includes('keyof T,\n    string'));
     assert.ok(
@@ -181,9 +180,7 @@ void test('shared Smart Form errors and schema use string-only keys', () => {
             'Record<SmartFormFieldKey<T>, SmartFormFieldRule>',
         ),
     );
-    assert.ok(
-        smartFormTypes.includes('Record<SmartFormFieldKey<T>, string>'),
-    );
+    assert.ok(smartFormTypes.includes('Record<SmartFormFieldKey<T>, string>'));
 });
 
 void test('command-center shortcut preferences use supported Inertia reload options', () => {
