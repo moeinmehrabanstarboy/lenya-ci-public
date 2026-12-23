@@ -212,6 +212,7 @@ final class CloseFinancialAccountingPeriod
                 ->where('entries.workspace_id', $lockedWorkspace->getKey())
                 ->where('entries.occurred_at', '>=', $fromUtc)
                 ->where('entries.occurred_at', '<', $toExclusiveUtc)
+                ->select('entries.id')
                 ->groupBy('entries.id')
                 ->havingRaw('COUNT(lines.id) < 2')
                 ->orHavingRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) <> SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END)")
