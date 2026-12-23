@@ -2090,6 +2090,126 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+
+    public function test_receivable_payment_reversal_preserves_status_from_customer_credit_notes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت دریافت با حفظ اعتبار مشتری');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'timezone' => 'UTC',
+            ]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'RECEIVABLE-CREDIT-REVERSAL-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'RECEIVABLE-CREDIT-REVERSAL-WH');
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری برگشت دریافت',
+            'type' => 'customer',
+        ]);
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق برگشت دریافت',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت فروش برای برگشت',
+        );
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'receivable-credit-reversal-stock',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'receivable-credit-reversal-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $cashAccount->id,
+            'category_id' => $income->id,
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivable->id)
+            ->firstOrFail();
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'receivable-credit-reversal-return-0001',
+            'reason' => 'اعتبار بستانکاری برای آزمون برگشت دریافت',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $creditedReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditedReceivable->received_amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditedReceivable->credited_amount));
+        $this->assertSame('paid', $creditedReceivable->status);
+
+        app(FinancialDocumentService::class)->reverseReceivablePayment(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            (int) $payment->id,
+            $owner,
+            'برگشت دریافت بانکی بدون حذف اعتبار مشتری',
+            'receivable-credit-reversal-payment-01',
+        );
+
+        $reversedReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $reversedReceivable->received_amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $reversedReceivable->credited_amount));
+        $this->assertSame('2.0000', Decimal::subtract(
+            Decimal::subtract((string) $reversedReceivable->total_amount, (string) $reversedReceivable->received_amount),
+            (string) $reversedReceivable->credited_amount,
+        ));
+        $this->assertSame('partially_paid', $reversedReceivable->status);
+        $this->assertNotNull(DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payment->id)
+            ->value('reversed_at'));
+    }
+
     public function test_anonymous_sale_return_cannot_create_an_unassigned_customer_credit(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جلوگیری از اعتبار مشتری ناشناس');
