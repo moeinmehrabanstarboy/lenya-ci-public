@@ -76,7 +76,7 @@ final class FinancialAccountingPeriodsExportAdapter implements ExportAdapter
             })
             ->orderBy('periods.period_start')
             ->orderBy('periods.id')
-            ->cursor([
+            ->select([
                 'periods.period_start',
                 'periods.period_end',
                 'periods.currency_totals',
@@ -85,7 +85,8 @@ final class FinancialAccountingPeriodsExportAdapter implements ExportAdapter
                 'periods.snapshot_hash',
                 'periods.closed_at',
                 'actors.name as closed_by_name',
-            ]);
+            ])
+            ->cursor();
 
         foreach ($query as $period) {
             if (! $this->snapshotHashes->verify([
