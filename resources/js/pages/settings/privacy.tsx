@@ -267,24 +267,24 @@ export default function PrivacySettings({
                             </p>
                         </div>
                     </div>
-                    <Button
-                        type="button"
+                    <a
+                        href="/settings/privacy/export"
+                        download
                         aria-describedby="privacy-export-description privacy-export-scope privacy-export-reauth"
-                        onClick={() => {
+                        onClick={(event) => {
                             if (
-                                window.confirm(
+                                !window.confirm(
                                     translate(locale, 'privacy.export.confirm'),
                                 )
                             ) {
-                                window.location.assign(
-                                    '/settings/privacy/export',
-                                );
+                                event.preventDefault();
                             }
                         }}
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                     >
                         <Download className="me-2 size-4" aria-hidden="true" />
                         {translate(locale, 'privacy.export.action')}
-                    </Button>
+                    </a>
                     <p
                         id="privacy-export-scope"
                         className="text-xs leading-6 text-muted-foreground"

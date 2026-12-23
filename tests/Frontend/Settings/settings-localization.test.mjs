@@ -128,10 +128,12 @@ void test(
         assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
         assert.match(
             profile,
-            /canRequestDeletionReview=\{canRequestDeletionReview\}/,
+            /accountDeletionRequest \? \([\s\S]*?\) : canRequestDeletionReview \? \(/,
         );
         assert.match(profile, /accountDeletionRequest/);
         assert.match(profile, /deletionRequestForm\.post/);
+        assert.match(profile, /accountDeletionRequest\.status === 'pending'/);
+        assert.match(profile, /deletionRequestForm\.delete\('\/settings\/profile\/deletion-request'/);
         assert.match(profile, /settings\/profile\/deletion-request/);
         assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
         assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
