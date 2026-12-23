@@ -188,6 +188,78 @@ type BeautyAnalytics = {
     missingPackageExpiryDate: number;
     invalidPackageExpiryDates: number;
 };
+type BakeryAnalytics = {
+    totalBatches: number;
+    plannedBatches: number;
+    preparingBatches: number;
+    producedBatches: number;
+    qualityHoldBatches: number;
+    releasedBatches: number;
+    soldBatches: number;
+    cancelledBatches: number;
+    missingActualQuantity: number;
+    missingQualityCheckReference: number;
+    missingBestBefore: number;
+    expiredBatches: number;
+    expiresWithin7Days: number;
+    expiresWithin8To30Days: number;
+    invalidBestBeforeDates: number;
+    totalsByUnit: { unit: string; batches: number; plannedQuantity: string; actualQuantity: string; wasteQuantity: string }[];
+};
+type WoodMdfAnalytics = {
+    totalJobs: number;
+    draftJobs: number;
+    measuredJobs: number;
+    plannedJobs: number;
+    quotedJobs: number;
+    approvedJobs: number;
+    inProductionJobs: number;
+    assembledJobs: number;
+    deliveredJobs: number;
+    cancelledJobs: number;
+    totalSheets: number;
+    missingQuotationReference: number;
+    missingCustomerApprovalReference: number;
+    missingMaterialIssueReference: number;
+    missingQualityCheckReference: number;
+    missingDeliveryEvidence: number;
+};
+type MedicalAnalytics = {
+    totalAppointments: number;
+    scheduledAppointments: number;
+    confirmedAppointments: number;
+    checkedInAppointments: number;
+    completedAppointments: number;
+    noShowAppointments: number;
+    cancelledAppointments: number;
+    overdueAppointments: number;
+    upcoming7Days: number;
+    missingConfirmationReference: number;
+    missingAttendanceReference: number;
+    invalidScheduleDates: number;
+};
+type BeautyAnalytics = {
+    totalAppointments: number;
+    scheduledAppointments: number;
+    confirmedAppointments: number;
+    checkedInAppointments: number;
+    inServiceAppointments: number;
+    completedAppointments: number;
+    cancelledAppointments: number;
+    overdueAppointments: number;
+    upcoming7Days: number;
+    missingConsentReference: number;
+    missingCompletionReference: number;
+    invalidScheduleDates: number;
+    totalPackages: number;
+    activePackages: number;
+    pausedPackages: number;
+    consumedPackages: number;
+    expiredPackages: number;
+    packagesExpiringWithin30Days: number;
+    missingPackageExpiryDate: number;
+    invalidPackageExpiryDates: number;
+};
 type InsuranceAnalytics = {
     totalPolicies: number;
     activePolicies: number;
@@ -286,6 +358,10 @@ type Props = {
         quantityTotals: QuantitySummary[];
     };
     distributionFulfilment: DistributionFulfilment | null;
+    bakeryAnalytics: BakeryAnalytics | null;
+    woodMdfAnalytics: WoodMdfAnalytics | null;
+    medicalAnalytics: MedicalAnalytics | null;
+    beautyAnalytics: BeautyAnalytics | null;
     foodRetailAnalytics: FoodRetailAnalytics | null;
     recyclingAnalytics: RecyclingAnalytics | null;
     printAnalytics: PrintAnalytics | null;
@@ -355,7 +431,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
