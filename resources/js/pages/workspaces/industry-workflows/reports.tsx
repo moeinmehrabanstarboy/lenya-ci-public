@@ -110,6 +110,17 @@ type CateringAnalytics = {
     invalidGuestCount: number;
 };
 
+type AfterSalesAnalytics = {
+    totalCases: number;
+    openCases: number;
+    awaitingParts: number;
+    inService: number;
+    readyForDelivery: number;
+    missingWarrantyReference: number;
+    missingPurchaseReference: number;
+    replacementCases: number;
+    replacementMissingRmaReference: number;
+};
 type HvacAnalytics = {
     totalOrders: number;
     overdueVisits: number;
@@ -147,6 +158,7 @@ type Props = {
     printAnalytics: PrintAnalytics | null;
     cateringAnalytics: CateringAnalytics | null;
     hvacAnalytics: HvacAnalytics | null;
+    afterSalesAnalytics: AfterSalesAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -203,7 +215,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -397,6 +409,28 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                 {hvacAnalytics.invalidScheduledAt.toLocaleString('fa-IR')} تاریخ زمان‌بندی نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
+                    </section>
+                ) : null}
+
+                {afterSalesAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت عملیاتی خدمات پس از فروش</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط شمار پرونده‌ها و کامل‌بودن مراجع را در همین شعبه نشان می‌دهد؛ نام مشتری، شماره تماس، سریال کالا، شناسه تأمین‌کننده و متن درخواست در گزارش تجمیعی خوانده یا نمایش داده نمی‌شود. مرجع RMA به‌تنهایی اثبات‌کننده ضمانت یا پذیرش ارائه‌دهنده نیست.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <Metric label="کل درخواست‌ها" value={afterSalesAnalytics.totalCases} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="پرونده‌های باز" value={afterSalesAnalytics.openCases} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="در انتظار قطعه" value={afterSalesAnalytics.awaitingParts} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="در حال خدمت" value={afterSalesAnalytics.inService} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="آماده تحویل" value={afterSalesAnalytics.readyForDelivery} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بدون مرجع ضمانت در پرونده باز" value={afterSalesAnalytics.missingWarrantyReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بدون مرجع خرید در پرونده باز" value={afterSalesAnalytics.missingPurchaseReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="پرونده‌های تعویض باز" value={afterSalesAnalytics.replacementCases} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تعویض بدون مرجع RMA" value={afterSalesAnalytics.replacementMissingRmaReference} icon={<AlertCircle className="size-4" />} />
+                        </div>
                     </section>
                 ) : null}
 
