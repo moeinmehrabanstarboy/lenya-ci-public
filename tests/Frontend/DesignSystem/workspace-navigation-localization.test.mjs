@@ -261,13 +261,13 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
         topNav,
         /recordNavigationShortcutUse\(currentShortcut\.href\)/,
     );
-    assert.match(
-        topNav,
-        /lastObservedNavigationPath\.current !== currentUrl/,
-    );
+    assert.match(topNav, /lastObservedNavigationPath\.current !== currentUrl/);
 
     const shortcutClickStart = topNav.indexOf('function handleShortcutClick');
-    const shortcutClickEnd = topNav.indexOf('\n    return (', shortcutClickStart);
+    const shortcutClickEnd = topNav.indexOf(
+        '\n    return (',
+        shortcutClickStart,
+    );
     assert.ok(shortcutClickStart >= 0 && shortcutClickEnd > shortcutClickStart);
     assert.doesNotMatch(
         topNav.slice(shortcutClickStart, shortcutClickEnd),
