@@ -15,6 +15,7 @@ use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\ManageWorkspaceExchangeRates;
+use App\Services\Financial\ListLegacyLedgerFxEntries;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\RecordLegacyLedgerFxSnapshot;
 use App\Services\Financial\ReverseFinancialTransaction;
@@ -36,6 +37,11 @@ final class LegacyLedgerFxSnapshotTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch, $account, $category, $rateId] = $this->createLegacyForeignIncome();
         $entry = $this->createLegacyEntry($workspace, $owner, $account, $category, $branch, '100.0000');
+
+        $pending = app(ListLegacyLedgerFxEntries::class)->pageData($workspace, $owner);
+        $this->assertCount(1, $pending['entries']);
+        $this->assertSame($entry->getKey(), $pending['entries'][0]['id']);
+        $this->assertSame($rateId, $pending['entries'][0]['suggestedRateId']);
 
         $service = app(RecordLegacyLedgerFxSnapshot::class);
         $snapshotId = $service->execute(
@@ -79,6 +85,8 @@ final class LegacyLedgerFxSnapshotTest extends TestCase
             'exchange_rate' => null,
             'base_amount' => null,
         ]);
+        $pendingAfterSnapshot = app(ListLegacyLedgerFxEntries::class)->pageData($workspace, $owner);
+        $this->assertSame([], $pendingAfterSnapshot['entries']);
 
         $report = app(BuildFinancialReport::class)->execute($workspace, $owner, []);
         $baseSummary = collect($report['baseSummaries'])->firstWhere('baseCurrency', 'USD');
