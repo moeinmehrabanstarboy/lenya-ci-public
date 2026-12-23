@@ -55,7 +55,8 @@ type OperationsGuideTarget =
 type Row = Record<string, unknown> & {
     id?: number | string;
     branch_id?: number | string | null;
-    tracking_mode?: 'none' | 'lot' | 'serial' | string | null;
+    tracking_mode?: string | null;
+    traceability_summary?: string | null;
     requires_expiry_date?: boolean | number | string | null;
 };
 type Props = {
