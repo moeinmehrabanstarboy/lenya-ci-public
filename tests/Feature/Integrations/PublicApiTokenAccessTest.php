@@ -522,6 +522,52 @@ final class PublicApiTokenAccessTest extends TestCase
         ]);
     }
 
+    public function test_existing_api_token_uses_current_workspace_role_after_demotion(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API role downgrade workspace'],
+            ['name' => 'API role downgrade organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Role downgrade write token',
+            ['parties:write'],
+            null,
+        );
+
+        // Token scopes are a ceiling, not a durable grant. The API middleware
+        // must resolve the owner's current role on every request.
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'member']);
+
+        $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['name' => 'Must not be created', 'type' => 'customer'],
+            [
+                'Authorization' => 'Bearer '.$token['token'],
+                'Idempotency-Key' => 'api-role-demotion-must-deny-0001',
+            ],
+        )->assertForbidden()
+            ->assertJsonPath('error.code', 'workspace_permission_denied');
+
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'Must not be created',
+        ]);
+    }
+
     public function test_api_token_is_rejected_after_its_owner_account_is_disabled(): void
     {
         $owner = User::factory()->create();

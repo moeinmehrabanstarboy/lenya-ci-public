@@ -75,6 +75,7 @@ final class ApiTokenService
             $role,
             $write ? 'operations.manage' : 'operations.view',
             (int) $workspace->getKey(),
+            (int) $tenant->getKey(),
         );
         $this->workspaceWideAccess->assert(
             (int) $tenant->getKey(),

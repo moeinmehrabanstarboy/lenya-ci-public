@@ -32,7 +32,7 @@ final class ApiTokenController extends Controller
             ->value('role');
 
         $canManage = $role !== null
-            && $this->permissions->allows((string) $role, 'operations.manage', $workspace);
+            && $this->permissions->allows((string) $role, 'operations.manage', $workspace, (int) $tenant->getKey());
         $createdToken = $canManage
             ? $request->session()->pull('api_token_secret')
             : null;
