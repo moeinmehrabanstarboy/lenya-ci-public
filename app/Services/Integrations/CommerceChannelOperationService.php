@@ -6,6 +6,7 @@ use App\Data\Integrations\CommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperationResult;
 use App\Jobs\ProcessCommerceChannelOperation;
 use App\Models\AuditEvent;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -247,40 +248,73 @@ final class CommerceChannelOperationService
         }
 
         $result = null;
-        try {
-            $adapter = $this->channels->get((string) $claim->provider);
-            if (! in_array((string) $claim->operation_type, $adapter->capabilities(), true)) {
-                $result = new CommerceChannelOperationResult(
-                    CommerceChannelOperationResult::UNSUPPORTED,
-                    errorCode: 'operation_not_supported',
-                );
-            } else {
-                $payloadJson = Crypt::decryptString((string) $claim->payload_ciphertext);
-                $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
-                if (! is_array($payload)) {
-                    throw new \UnexpectedValueException('Stored commerce operation payload is invalid.');
-                }
+        $previousTenant = $this->currentTenant->get();
+        $tenant = Tenant::query()->find((int) $claim->tenant_id);
+        $actor = User::query()->find((int) $claim->requested_by);
 
-                $operation = new CommerceChannelOperation(
-                    (string) $claim->operation_type,
-                    (int) $claim->tenant_id,
-                    (int) $claim->workspace_id,
-                    (int) $claim->branch_id,
-                    (string) $claim->idempotency_key,
-                    $payload,
-                );
-                $result = $adapter->execute($operation);
-            }
-        } catch (\App\Exceptions\Integrations\CommerceChannelNotConfigured) {
+        if (! $tenant || ! $actor) {
             $result = new CommerceChannelOperationResult(
                 CommerceChannelOperationResult::PERMANENT_FAILURE,
-                errorCode: 'provider_not_configured',
+                errorCode: 'operation_scope_unavailable',
             );
-        } catch (Throwable) {
-            $result = new CommerceChannelOperationResult(
-                CommerceChannelOperationResult::RETRYABLE_FAILURE,
-                errorCode: 'adapter_execution_failed',
-            );
+        } else {
+            $this->currentTenant->set($tenant);
+
+            try {
+                // A queued operation is not a permanent authorization grant.
+                // Re-check the active Workspace, organization, subscription,
+                // requester membership, module permission and branch membership
+                // immediately before any provider-side action.
+                [$tenantId, , $branch] = $this->authorizedScope(
+                    (int) $claim->workspace_id,
+                    (int) $claim->branch_id,
+                    $actor,
+                );
+                if ($tenantId !== (int) $claim->tenant_id || (int) $branch->id !== (int) $claim->branch_id) {
+                    throw new AuthorizationException('Commerce operation scope no longer matches its persisted request.');
+                }
+
+                $adapter = $this->channels->get((string) $claim->provider);
+                if (! in_array((string) $claim->operation_type, $adapter->capabilities(), true)) {
+                    $result = new CommerceChannelOperationResult(
+                        CommerceChannelOperationResult::UNSUPPORTED,
+                        errorCode: 'operation_not_supported',
+                    );
+                } else {
+                    $payloadJson = Crypt::decryptString((string) $claim->payload_ciphertext);
+                    $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
+                    if (! is_array($payload)) {
+                        throw new \\UnexpectedValueException('Stored commerce operation payload is invalid.');
+                    }
+
+                    $operation = new CommerceChannelOperation(
+                        (string) $claim->operation_type,
+                        (int) $claim->tenant_id,
+                        (int) $claim->workspace_id,
+                        (int) $claim->branch_id,
+                        (string) $claim->idempotency_key,
+                        $payload,
+                    );
+                    $result = $adapter->execute($operation);
+                }
+            } catch (AuthorizationException | \\Illuminate\\Database\\Eloquent\\ModelNotFoundException | \\Symfony\\Component\\HttpKernel\\Exception\\HttpException) {
+                $result = new CommerceChannelOperationResult(
+                    CommerceChannelOperationResult::PERMANENT_FAILURE,
+                    errorCode: 'operation_scope_unavailable',
+                );
+            } catch (\\App\\Exceptions\\Integrations\\CommerceChannelNotConfigured) {
+                $result = new CommerceChannelOperationResult(
+                    CommerceChannelOperationResult::PERMANENT_FAILURE,
+                    errorCode: 'provider_not_configured',
+                );
+            } catch (Throwable) {
+                $result = new CommerceChannelOperationResult(
+                    CommerceChannelOperationResult::RETRYABLE_FAILURE,
+                    errorCode: 'adapter_execution_failed',
+                );
+            } finally {
+                $this->currentTenant->set($previousTenant);
+            }
         }
 
         $this->persistResult($operationId, (string) $claim->processing_token, (int) $claim->attempt_count, $result);
