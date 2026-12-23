@@ -6799,23 +6799,23 @@ class SharedOperationsService
                 );
             }
 
-            if (isset($data['refund_amount'])) {
-                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+            $returnLedgerEntryId = $this->financialDocuments->recordSaleReturnCreditNote(
+                (int) $workspace->getKey(),
+                $orderId,
+                (int) $returnId,
+                $actor,
+                $returnTotal,
+                isset($data['refund_amount']) ? (string) $data['refund_amount'] : null,
+                isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
+                $reason,
+            );
 
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
-                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
-                }
-                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'expense')->where('is_active', true)->first();
-                if (! $category) {
-                    throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
-                }
-                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
+            if ($returnLedgerEntryId !== null) {
                 DB::table('operations_sales_returns')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $returnId)
-                    ->update(['ledger_entry_id' => $ledger->id]);
-                $returnLedgerEntryId = (int) $ledger->id;
+                    ->update(['ledger_entry_id' => $returnLedgerEntryId]);
             }
 
             app(LoyaltyService::class)->reverseForSaleReturn(
@@ -6838,7 +6838,7 @@ class SharedOperationsService
                     'customer_id' => $order->party_id ? (int) $order->party_id : null,
                     'return_amount' => (string) $returnTotal,
                     'currency' => (string) $order->currency,
-                    'has_financial_entry' => isset($data['refund_amount']),
+                    'has_financial_entry' => $returnLedgerEntryId !== null,
                     'returned_at' => now()->toIso8601String(),
                 ],
                 true,
