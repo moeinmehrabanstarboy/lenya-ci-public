@@ -518,3 +518,11 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - The React report page now declares the Insurance and Sports report prop types, receives the two aggregate payloads and renders a dedicated Persian metric panel for each. Existing CSV links remain branch-relative to the selected Workspace and branch.
 - Added `tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs` to validate the page props/panels, metric fields, export routes, and privacy messaging. The test is registered in `npm run test:frontend:contracts`.
 - Frontend contract execution, TypeScript/static checks and production build must pass on the same final commit; authored source assertions are not a pass claim.
+
+
+## Bakery, MDF, Medical and Beauty report regression
+
+- One Feature regression creates representative records in four separate profiles, adds a foreign-branch Bakery batch and verifies only selected-branch counts are included.
+- Bakery assertions cover exact-decimal planned/actual totals by unit and best-before risk counts. MDF assertions cover stage, sheet and evidence-completeness counters. Medical assertions cover only administrative appointment stage/date metrics. Beauty assertions cover administrative appointment and package-validity metrics.
+- Each CSV is requested through its profile route and checked for private/no-store and nosniff headers. Product/service names, provider/appointment identities, consent references, order titles, materials and cross-branch identifiers are asserted absent.
+- Registry Unit source count is 43 and Industry Workflow Feature source count is 83. These are authored method counts; exact-head execution remains a separate CI gate.
