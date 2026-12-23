@@ -119,7 +119,9 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 if (
                                     !deleteForm.processing &&
                                     event.target instanceof HTMLElement &&
-                                    event.target.closest('[data-test="delete-account-cancel"]')
+                                    event.target.closest(
+                                        '[data-test="delete-account-cancel"]',
+                                    )
                                 ) {
                                     setDialogOpen(false);
                                 }
