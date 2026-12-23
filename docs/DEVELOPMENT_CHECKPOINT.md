@@ -3564,3 +3564,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Checkpoint and detailed gap inventory are maintained in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` and `docs/industry-platform/FEATURE-GAP-MATRIX.md`.
 - No changes to `development` or `main`; no merge, rebase, cherry-pick or PR merge. PR #174 remains Draft.
 - Exact-head tests and MySQL validation are not yet run for this increment. Parent CI had unrelated AI extension registry process termination before Industry tests, so no passing claim is made.
+
+
+## Industry Pack checkpoint — After-sales report CSV — 2026-12-22
+
+- Feature branch head at checkpoint: `6b7081da11a18e0bf18b353d48db1a5026d18220`.
+- After-sales aggregate report and privacy-safe CSV are implemented on `feature/lenya-industry-pack-platform`; regression source covers branch isolation, CSV headers and private-value exclusion. Tests remain deferred until implementation closure.
+- Latest observed `development` SHA: `3381650914e9aaafdb23ae489be5373f21352099`; `main` SHA: `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this work.
+- Feature branch remains divergent (1,584 ahead / 2,830 behind); PR #174 remains Draft/unmerged. No merge/rebase/cherry-pick.
+- Consolidated tests and build/audit matrix remain pending.
