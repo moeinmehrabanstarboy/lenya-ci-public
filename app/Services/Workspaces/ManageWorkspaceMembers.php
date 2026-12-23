@@ -372,8 +372,9 @@ class ManageWorkspaceMembers
 
     private function assertRole(Workspace $workspace, Tenant $tenant, string $role): void
     {
-        if (! in_array($role, ['member', 'manager', 'admin'], true)
-            && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role)) {
+        if ($role === 'owner'
+            || (! in_array($role, ['member', 'manager', 'admin'], true)
+                && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role))) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);
