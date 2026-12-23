@@ -51,6 +51,40 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function industry_workflow_contribution_exposes_all_registered_operational_routes(): void
+    {
+        $contribution = IndustryPackContributionCatalog::forModules(['industry_workflows']);
+
+        foreach ([
+            'workspaces.industry-workflows.entry',
+            'workspaces.industry-workflows.show',
+            'workspaces.industry-workflows.items.store',
+            'workspaces.industry-workflows.items.update-details',
+            'workspaces.industry-workflows.items.update-delivery-lines',
+            'workspaces.industry-workflows.items.transition',
+            'workspaces.industry-workflows.reports',
+            'workspaces.industry-workflows.reports.export',
+            'workspaces.industry-workflows.distribution-delivery-lines.export',
+            'workspaces.industry-workflows.distribution-fulfilment.export',
+            'workspaces.industry-workflows.recycling-evidence.export',
+            'workspaces.industry-workflows.after-sales-evidence.export',
+        ] as $route) {
+            $this->assertContains($route, $contribution['routes']);
+        }
+
+        foreach ([
+            'workspaces.industry-workflows.reports',
+            'workspaces.industry-workflows.reports.export',
+            'workspaces.industry-workflows.distribution-delivery-lines.export',
+            'workspaces.industry-workflows.distribution-fulfilment.export',
+            'workspaces.industry-workflows.recycling-evidence.export',
+            'workspaces.industry-workflows.after-sales-evidence.export',
+        ] as $reportRoute) {
+            $this->assertContains($reportRoute, $contribution['reports']);
+        }
+    }
+
+    #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
