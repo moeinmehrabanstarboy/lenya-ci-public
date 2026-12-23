@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `8139a7a459d4a20ee4c6f934214fb8be7c0bac59`
-- Current observed `development` HEAD: `1bdffe2ba645dedf63c0100cd1b362553c1ffed7`
+- Latest implementation commit before this checkpoint update: `30dbecb38f95f6e15df1903f05d951a7c0c291f2`
+- Current observed `development` HEAD: `7a3eb0192a6e35a883a13a0677dcedf6b877352b`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 626 / behind 521; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 637 / behind 524; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1522,3 +1522,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this metadata commit was `8139a7a459d4a20ee4c6f934214fb8be7c0bac59`; latest observed `development` HEAD was `1bdffe2ba645dedf63c0100cd1b362553c1ffed7`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Compare before this checkpoint commit: 626 ahead / 521 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue cross-module sale/purchase/cash/ledger reconciliation and the remaining integration/platform lifecycle work before final validation and an explicit merge-approval request.
+
+
+## MySQL race coverage for general accounting-period close versus ledger posting — 2026-12-22
+
+- Added the `accounting-period-close` independent process scenario to `tests/Support/OperationsMutationWorker.php`, reusing the existing readiness barrier and independent Laravel/MySQL connections.
+- Added `test_accounting_period_close_serializes_with_a_concurrent_ledger_transaction` in `tests/Feature/Operations/OperationsConcurrencyTest.php`. One worker posts a backdated financial transaction while another closes that completed period.
+- The test asserts the close always commits, the posting either commits before close or is rejected by the closed-period guard, and the final immutable closure's entry/line counts match the persisted ledger for the entire date range. If the post won the Workspace lock first, the snapshot contains both entries and the larger balanced amount; if close won first, the competing post is absent and the original snapshot amount remains. It also checks per-currency debit/credit totals stay balanced.
+- Both ledger posting and period close lock the same Workspace row before writing/closing, so this test specifically verifies their shared serialization boundary under two real connections. The regression is MySQL-only under the existing concurrency test setup and requires `proc_open`.
+- Files changed: `tests/Support/OperationsMutationWorker.php`, `tests/Feature/Operations/OperationsConcurrencyTest.php`.
+- Commits: worker scenario `456e53b4592cb6805d85c5a6a6da62034abd57a4`; race regression `63cc8cce316552da8792b026b619bb7426851569`; outcome assertions and raw idempotency key check `1db74598f2c03c6c0bfa4f53596a0b5852e7bb0f`, `cd1103922f6b996c71f95d6846fbcfec1890cc30`, `30dbecb38f95f6e15df1903f05d951a7c0c291f2`.
+- Source-level verification confirmed the worker dispatch is registered, the test method name is unique, its posting/close payloads target the same completed UTC period, the idempotency lookup uses the actual stored raw key contract, and it checks both legal outcomes against the final closure snapshot. MySQL concurrency execution has not been run; no pass is claimed.
+- Current feature HEAD before this checkpoint update was `30dbecb38f95f6e15df1903f05d951a7c0c291f2`; `development` was `7a3eb0192a6e35a883a13a0677dcedf6b877352b`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Compare before checkpoint commit: 637 ahead / 524 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue cross-module sale/purchase/cash/ledger reconciliation and remaining integration/platform lifecycle work before final validation and an explicit merge-approval request.
