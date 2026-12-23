@@ -1819,6 +1819,148 @@ class ChequeManagementTest extends TestCase
         }
     }
 
+
+
+    public function test_cheque_settlement_reversal_preserves_receivable_status_after_customer_credit(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('برگشت چک با اعتبار مشتری');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری برگشت چک',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-credit-reversal-product-0001',
+            'sku' => 'CHQ-CREDIT-REVERSAL-01',
+            'name' => 'کالای مرجوعی چک',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-CREDIT-REVERSAL-WH',
+            'name' => 'انبار برگشت چک',
+            'branch_id' => $branch->id,
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-credit-reversal-stock-0001',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-credit-reversal-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        $cheques = app(ChequeManagementService::class);
+        $chequeId = $cheques->register(
+            $workspace->getKey(),
+            $owner,
+            [
+                'direction' => 'incoming',
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'cheque_number' => 'IN-CREDIT-REVERSAL-0001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'مشتری برگشت چک',
+                'amount' => '2.0000',
+                'currency' => 'USD',
+                'due_date' => now()->addDays(3)->toDateString(),
+                'receivable_id' => $receivable->id,
+                'idempotency_key' => 'cheque-credit-reversal-0001',
+            ],
+        );
+        $cheques->transition($workspace->getKey(), $chequeId, $owner, 'deposited');
+        $paymentId = $cheques->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+        );
+
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'cheque-credit-reversal-return-0001',
+            'reason' => 'مرجوعی بخشی از فروش پس از تسویه چک',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '0.2500']],
+        ]);
+
+        $creditedReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditedReceivable->received_amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $creditedReceivable->credited_amount));
+        $this->assertSame('partially_paid', $creditedReceivable->status);
+
+        $reversalId = $cheques->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'برگشت چک دریافتی با حفظ بستانکاری مشتری',
+        );
+
+        $reversedReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $reversedReceivable->received_amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $reversedReceivable->credited_amount));
+        $this->assertSame('3.0000', Decimal::subtract(
+            Decimal::subtract((string) $reversedReceivable->total_amount, (string) $reversedReceivable->received_amount),
+            (string) $reversedReceivable->credited_amount,
+        ));
+        $this->assertSame('partially_paid', $reversedReceivable->status);
+        $this->assertDatabaseHas('financial_cheques', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $chequeId,
+            'status' => 'returned',
+        ]);
+        $this->assertDatabaseHas('financial_cheque_settlement_reversals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'cheque_id' => $chequeId,
+            'payment_id' => $paymentId,
+            'reversal_journal_entry_id' => $reversalId,
+        ]);
+    }
+
+
     public function test_adjusted_maturity_uses_following_working_day_and_workspace_holiday_override(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-03-20 12:00:00', 'UTC'));
