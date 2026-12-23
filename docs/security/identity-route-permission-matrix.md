@@ -170,9 +170,9 @@ Latest artifact: `17688540535`. No application route definition file changed aft
 ## Verification status
 
 - Identity/Workspace controllers, services, policies/middleware, role resolver/catalog, dynamic Permission registry, EntitlementService and workspace lifecycle services were reviewed.
-- Exact source `d75d624`: MySQL 8.4 migrations + complete Laravel suite + rollback/reapply **passed**; SQLite full PHPUnit, purchase receipt, workflow regression and migration rollback/reapply **passed**; Static Quality and OpenAPI lint **passed**; security dependency audit **passed**.
+- Exact source `d75d624`: MySQL 8.4 migrations + complete Laravel suite + rollback/reapply **passed**; SQLite full PHPUnit, purchase receipt, workflow regression and migration rollback/reapply **passed**; Static Quality and OpenAPI lint **passed**; dependency security audit **passed**.
 - Frontend contract suite completed **587/624 passed, 37 failed**. None of the three mission-owned Auth/Settings contracts failed. Remaining failures are in parallel Announcements, Assistant4, CoreWorkspace, Dashboard, DesignSystem, Financial, PersianCalendar, PersonalFinance, SPA, SharedOperations and WorkstreamThree suites.
-- Frontend build was skipped because global Frontend contract tests failed; full frontend build is not yet verified.
+- A separate frontend build probe on exact source `d75d624` completed successfully: PHP/frontend dependencies installed, Wayfinder generated and `npm run build` finished in 32.95s. The main tests workflow skipped its build step only because the global Frontend contract step failed.
 - Runtime route inventory artifact `17688540535` at route-definition snapshot `71adb14080b0c23f8b48ffb8dc4fb1e461476f27` is current because no later route definition files changed: 748 runtime routes, zero unresolved Controller/method references, 416 browser Workspace routes and 27 token API Workspace routes (443 total).
 - Dynamic Workspace Permission definitions are scoped and assignable to roles, but each consumer service must still explicitly enforce its key. This matrix does not claim that arbitrary custom keys automatically protect every business action.
 - No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session.

@@ -7648,3 +7648,12 @@ Keep working only on this feature branch. Do not integrate without separate expl
 - Tests `51404411300`: full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded. Frontend contract tests: 587/624 pass / 37 fail, all in other workstreams. Auth/Settings mission-owned test contracts pass.
 - Frontend build skipped because of the non-identity Frontend contract failures. Do not claim a complete build.
 - Oxfmt passed and temporary formatter workflow removed. Protected branches remain unchanged.
+
+## Assistant 3 — final exact source validation and build (2026-12-23)
+
+- Feature branch `feature/lenya-identity-access-governance-v5`; source SHA `d75d6247bafba6bdd5288c9179fdceafd79f1526` (current branch includes documentation-only updates and temporary workflow add/remove commits).
+- Development `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; main `0339f608ea3055254128e7008210a1311838a14d`; comparison 129 ahead / 61 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches untouched; no merge/rebase.
+- Security audit `51404411174`: success. MySQL 8.4 `51404411144`: migrations + complete Laravel suite + rollback/reapply all success.
+- Tests `51404411300`: full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded. Frontend contracts: 587/624 pass / 37 fail, all in other workstreams. Auth/Settings mission-owned test contracts pass.
+- Main tests workflow skipped its build because the Frontend contracts are not globally green. A standalone exact source frontend build run `51407759260` succeeded: npm ci, Wayfinder generation and `npm run build`; Vite reported `built in 32.95s`.
+- Oxfmt passed and temporary formatter/build-probe workflows were removed. Protected branches remain unchanged.

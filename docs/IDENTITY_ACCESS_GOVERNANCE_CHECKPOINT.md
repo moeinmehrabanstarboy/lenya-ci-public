@@ -7,9 +7,9 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Git state
 
 - Dedicated branch: `feature/lenya-identity-access-governance-v5`.
-- Latest source-code commit: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current branch HEAD before this Checkpoint refresh: `4ec113798dfc9a786ce5e064e9ef355f0345a38a` (docs-only after the source commit).
+- Latest source-code commit validated: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current branch HEAD before this Checkpoint refresh: `ff33549f8b5b354e3abc970db74cba35d4c0585e` (docs-only after the source commit).
 - Latest observed `development`: `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: **126 ahead / 61 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. The branches are diverged. No rebase, merge or cherry-pick is authorized.
+- Feature comparison: **129 ahead / 61 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. The branches are diverged. No rebase, merge or cherry-pick is authorized.
 - No write to `development` or `main` was made. No PR integration was performed. All changes remain on the dedicated feature branch.
 
 ## Implemented
@@ -127,18 +127,19 @@ The account-deletion event migration uses explicit foreign-key name `acct_del_re
 
 - `security-audit` run `51404411174`: **success**.
 - `operations-mysql` run `51404411144`: **success**. MySQL 8.4 migrations, the complete Laravel PHPUnit suite, and rollback/reapply of the latest migrations all completed.
-- `tests` run `51404411300`: **completed with Frontend contract failure**. The following steps succeeded: route inventory export/upload, AI load-test tooling validation, full SQLite PHPUnit, SQLite purchase-receipt integrity tests, SQLite workflow regressions, SQLite migration rollback/reapply, frontend dependency install, Wayfinder generation, Static Quality and public OpenAPI lint.
+- `tests` run `51404411300`: **completed with Frontend contract failure**. These steps succeeded: route inventory export/upload, AI load-test tooling validation, full SQLite PHPUnit, SQLite purchase-receipt integrity tests, SQLite workflow regressions, SQLite migration rollback/reapply, frontend dependency install, Wayfinder generation, Static Quality and public OpenAPI lint.
 - Frontend contract step: **587/624 passed, 37 failed**. None of the three mission-owned Auth/Settings contracts failed: `password visibility controls use locale-aware accessible names`, `security settings use the selected locale and preserve LTR credential fields`, and `appearance controls retain accessible selection and locale wiring` all passed. Session revocation and account deletion permission/password-guard contracts passed too.
-- The remaining 37 failures are outside this mission: Announcements 2; Assistant4 3; CoreWorkspace 1; Dashboard 5; DesignSystem 6; Financial 2; PersianCalendar 6; PersonalFinance 3; SPA 1; SharedOperations 5; WorkstreamThree 3. No identity-access failure was present in the exact run.
-- Two DesignSystem navigation failures are test/fixture issues rather than demonstrated authorization bypasses: one throws `ReferenceError: read is not defined`, and another expects 104 shortcut keys while the current dictionary contains 105. The permission-aware shortcuts test fails before any permission assertion because the test helper is undefined.
-- `Build frontend` was **skipped** by the workflow because the global Frontend contract step failed. The complete application build therefore remains unverified on this exact source SHA.
-- Oxfmt workflow run `51403052970` succeeded on the two Settings contract files. The temporary formatter workflow was removed and is not present on the feature branch.
+- The remaining 37 failures are outside this mission: Announcements 2; Assistant4 3; CoreWorkspace 1; Dashboard 5; DesignSystem 6; Financial 2; PersianCalendar 6; PersonalFinance 3; SPA 1; SharedOperations 5; WorkstreamThree 3.
+- The DesignSystem permission-aware shortcuts test fails before reaching its permission assertions because `read` is undefined; the companion shortcut-title test expects 104 entries while the current dictionary has 105. These are parallel UI test/fixture issues, not demonstrated access-control bypasses.
+- `Build frontend` was **skipped** by the main tests workflow because the global Frontend contract step failed. A separate exact-source Build probe then succeeded: run `51407759260` checked out source `d75d624`, installed PHP/frontend dependencies, generated Wayfinder and completed `npm run build` (`built in 32.95s`).
+- The temporary Build probe workflow was removed after success; no temporary CI workflow remains on the feature branch.
+- Oxfmt workflow run `51403052970` succeeded on the two Settings contract files. The temporary formatter workflow was also removed.
 - No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session.
 
 ## Remaining work / limitations
 
 1. Frontend contract suite still has 37 failures in parallel non-identity workstreams; those owners should correct their own tests/implementation. Do not copy unrelated dashboard/finance/calendar/operations/announcements/design-system UX changes into this identity branch.
-2. Frontend build was skipped because of the unrelated Frontend contract failures; repeat the full pipeline after those shared test failures are resolved.
+2. The independent frontend build on exact source `d75d624` succeeded. Rerun the whole tests workflow after the parallel Frontend contracts are resolved to obtain a fully green all-in-one pipeline.
 3. Dynamic Workspace Permission definitions, scoped role assignment, audit and guarded deletion are implemented. They are metadata and assignable role grants; every concrete business service must explicitly enforce its dynamic key before that key protects a real operation.
 4. The permission resolver reads grants directly from the database, so there is no permission cache to invalidate.
 5. No account anonymization or automatic deletion of linked accounts is implemented. Legal/product retention decisions and shared-data ownership rules must be approved before any irreversible erasure workflow is added.
@@ -147,14 +148,14 @@ The account-deletion event migration uses explicit foreign-key name `acct_del_re
 
 ## Exact next step
 
-The identity-owned Auth/Settings contracts and both database engines are green. Record the 37 external Frontend contract failures as cross-workstream blockers, then wait for their owning workstreams to resolve them before requesting a globally green frontend build. Keep this branch isolated; never merge without explicit Moein approval.
+The identity-owned Auth/Settings contracts, SQLite backend tests, MySQL suite, security audit, static quality, OpenAPI lint and standalone Frontend build are green. The only outstanding global CI blocker is 37 Frontend contract failures in parallel workstreams. Keep this branch isolated; never merge without explicit Moein approval.
 
 ## Latest continuation checkpoint — 2026-12-23 (Assistant 3)
 
-- Source-code head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current feature HEAD before this documentation commit: `4ec113798dfc9a786ce5e064e9ef355f0345a38a`.
-- Current `development`: `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; comparison: 126 ahead / 61 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- Source-code head validated: `d75d6247bafba6bdd5288c9179fdceafd79f1526`; current branch HEAD before this Checkpoint update: `ff33549f8b5b354e3abc970db74cba35d4c0585e`.
+- Current `development`: `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; `main`: `0339f608ea3055254128e7008210a1311838a14d`; comparison: 129 ahead / 61 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
 - MySQL 8.4 run `51404411144`: **success** (migrations + complete Laravel suite + rollback/reapply). Security audit `51404411174`: **success**.
-- Tests run `51404411300`: complete SQLite PHPUnit, purchase-receipt, workflow and SQLite migration rollback checks; Static Quality; OpenAPI lint; frontend dependency install and Wayfinder succeeded. Frontend contracts: **587/624 pass, 37 fail**, all identified in parallel non-identity workstreams. The three Auth/Settings tests owned by this mission passed.
-- Frontend build was skipped because global Frontend contracts are red; no build success is claimed.
-- Oxfmt succeeded on Settings test files; temporary formatter workflow was removed.
+- Tests run `51404411300`: full SQLite PHPUnit, purchase-receipt, workflow and SQLite migration rollback checks; Static Quality; OpenAPI lint; frontend dependency install and Wayfinder succeeded. Frontend contracts: **587/624 pass, 37 fail**, all identified in parallel non-identity workstreams. The three Auth/Settings tests owned by this mission passed.
+- Independent Build run `51407759260`: **success**. It checked out exact source `d75d624`, installed PHP and frontend dependencies, generated Wayfinder, and ran `npm run build`; Vite completed in 32.95s.
+- Temporary formatter and build-probe workflows were both removed; no temporary CI workflow remains.
 - No writes to `main`/`development`, no merge/rebase.
