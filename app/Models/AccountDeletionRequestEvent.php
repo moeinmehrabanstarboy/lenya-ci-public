@@ -21,6 +21,17 @@ class AccountDeletionRequestEvent extends Model
         return $this->belongsTo(AccountDeletionRequest::class, 'account_deletion_request_id');
     }
 
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new \\LogicException('Account deletion request events are append-only.');
+        });
+
+        static::deleting(static function (): never {
+            throw new \\LogicException('Account deletion request events are append-only.');
+        });
+    }
+
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_user_id');
