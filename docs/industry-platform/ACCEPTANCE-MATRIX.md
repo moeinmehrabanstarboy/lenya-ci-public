@@ -504,3 +504,10 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - It counts orders by operational stage and missing inspection, estimate, approval, technician, quality and delivery evidence, plus overdue/missing/invalid promised dates.
 - The projection excludes vehicle plate/model, odometer, customer name/contact, technician name, service/labour narrative, raw references and financial data. The CSV is profile-gated, throttled, aggregate-only, UTF-8 BOM, `private, no-store`, `nosniff`.
 - Feature regression source checks branch isolation, expected evidence counters, exclusion of vehicle/customer/private strings and CSV response headers. Exact-head test execution remains pending.
+
+
+## Insurance and Sports aggregate reporting acceptance
+
+- Insurance report branch isolation and evidence counters are covered by `test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references`. Assertions include absence of premium/commission figures, insurer identity, policy/claim identifiers and raw evidence references from JSON and CSV.
+- Sports report branch isolation and operational counts are covered by `test_sports_operational_report_is_branch_scoped_and_excludes_member_and_facility_data`. Assertions exclude member, booking, facility/instructor and other-branch identifiers from JSON and CSV.
+- Both CSV endpoints must be rate-limited and return `private, no-store` and `nosniff`. Exact-head execution remains pending.
