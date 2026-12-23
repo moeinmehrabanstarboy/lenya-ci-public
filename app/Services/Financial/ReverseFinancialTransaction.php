@@ -81,21 +81,21 @@ class ReverseFinancialTransaction
             // source references and downstream reconciliation evidence. A
             // generic journal reversal would leave those records inconsistent.
             $immutableEvidenceTables = [
-                'financial_payable_credit_notes',
-                'financial_receivable_credit_notes',
-                'financial_receivable_credit_note_applications',
-                'financial_receivable_credit_note_refunds',
-                'financial_cheque_settlement_allocations',
-                'financial_bank_transaction_allocations',
-                'financial_bank_cheque_reconciliation_items',
-                'operations_inventory_cost_journal_links',
+                'financial_payable_credit_notes' => 'journal_entry_id',
+                'financial_receivable_credit_notes' => 'journal_entry_id',
+                'financial_receivable_credit_note_applications' => 'journal_entry_id',
+                'financial_receivable_credit_note_refunds' => 'journal_entry_id',
+                'financial_cheque_settlement_allocations' => 'journal_entry_id',
+                'financial_bank_transaction_allocations' => 'journal_entry_id',
+                'financial_bank_cheque_reconciliation_items' => 'journal_entry_id',
+                'operations_inventory_cost_journal_links' => 'ledger_entry_id',
             ];
 
-            foreach ($immutableEvidenceTables as $table) {
+            foreach ($immutableEvidenceTables as $table => $entryColumn) {
                 if (DB::table($table)
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->where('journal_entry_id', $original->getKey())
+                    ->where($entryColumn, $original->getKey())
                     ->exists()) {
                     throw ValidationException::withMessages([
                         'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست.',
