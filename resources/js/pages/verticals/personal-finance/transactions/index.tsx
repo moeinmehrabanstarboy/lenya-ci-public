@@ -106,9 +106,7 @@ export default function PersonalFinanceTransactions({
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
     const [reversingId, setReversingId] = useState<number | null>(null);
-    const locale = normalizeLocale(
-        usePage<{ locale?: string }>().props.locale,
-    );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const idempotencyKey = useRef('');
     const form = useForm({
         type: 'expense' as 'income' | 'expense' | 'transfer',
@@ -622,11 +620,17 @@ export default function PersonalFinanceTransactions({
                                     form.errors.amount,
                                 )}
                                 aria-describedby={transactionErrorSummaryId}
-                                onBlur={() => transactionValidation.validateField('amount')}
+                                onBlur={() =>
+                                    transactionValidation.validateField(
+                                        'amount',
+                                    )
+                                }
                                 onValueChange={(value) => {
                                     form.setData('amount', value);
                                     form.clearErrors('amount');
-                                    transactionValidation.clearFieldError('amount');
+                                    transactionValidation.clearFieldError(
+                                        'amount',
+                                    );
                                 }}
                                 currency={form.data.currency}
                                 min="0.0001"
@@ -650,13 +654,20 @@ export default function PersonalFinanceTransactions({
                                     form.clearErrors('financial_account_id');
                                     form.clearErrors('destination_account_id');
                                     form.clearErrors('currency');
-                                    transactionValidation.clearFieldError('financial_account_id');
-                                    transactionValidation.clearFieldError('destination_account_id');
-                                    transactionValidation.clearFieldError('currency');
+                                    transactionValidation.clearFieldError(
+                                        'financial_account_id',
+                                    );
+                                    transactionValidation.clearFieldError(
+                                        'destination_account_id',
+                                    );
+                                    transactionValidation.clearFieldError(
+                                        'currency',
+                                    );
                                 }}
                                 ariaLabel="حساب مبدا"
                                 ariaInvalid={Boolean(
-                                    transactionValidation.errors.financial_account_id ||
+                                    transactionValidation.errors
+                                        .financial_account_id ||
                                     form.errors.financial_account_id,
                                 )}
                                 ariaDescribedBy={transactionErrorSummaryId}
@@ -687,12 +698,17 @@ export default function PersonalFinanceTransactions({
                                             'destination_account_id',
                                             value,
                                         );
-                                        form.clearErrors('destination_account_id');
-                                        transactionValidation.clearFieldError('destination_account_id');
+                                        form.clearErrors(
+                                            'destination_account_id',
+                                        );
+                                        transactionValidation.clearFieldError(
+                                            'destination_account_id',
+                                        );
                                     }}
                                     ariaLabel="حساب مقصد"
                                     ariaInvalid={Boolean(
-                                        transactionValidation.errors.destination_account_id ||
+                                        transactionValidation.errors
+                                            .destination_account_id ||
                                         form.errors.destination_account_id,
                                     )}
                                     ariaDescribedBy={transactionErrorSummaryId}
@@ -734,7 +750,9 @@ export default function PersonalFinanceTransactions({
                                     onChange={(value) => {
                                         form.setData('category_id', value);
                                         form.clearErrors('category_id');
-                                        transactionValidation.clearFieldError('category_id');
+                                        transactionValidation.clearFieldError(
+                                            'category_id',
+                                        );
                                     }}
                                     disabled={form.processing}
                                 />
@@ -772,11 +790,20 @@ export default function PersonalFinanceTransactions({
                                     form.errors.occurred_at,
                                 )}
                                 aria-describedby={transactionErrorSummaryId}
-                                onBlur={() => transactionValidation.validateField('occurred_at')}
+                                onBlur={() =>
+                                    transactionValidation.validateField(
+                                        'occurred_at',
+                                    )
+                                }
                                 onChange={(event) => {
-                                    form.setData('occurred_at', event.target.value);
+                                    form.setData(
+                                        'occurred_at',
+                                        event.target.value,
+                                    );
                                     form.clearErrors('occurred_at');
-                                    transactionValidation.clearFieldError('occurred_at');
+                                    transactionValidation.clearFieldError(
+                                        'occurred_at',
+                                    );
                                 }}
                                 required
                             />
@@ -791,11 +818,20 @@ export default function PersonalFinanceTransactions({
                                     form.errors.description,
                                 )}
                                 aria-describedby={transactionErrorSummaryId}
-                                onBlur={() => transactionValidation.validateField('description')}
+                                onBlur={() =>
+                                    transactionValidation.validateField(
+                                        'description',
+                                    )
+                                }
                                 onChange={(event) => {
-                                    form.setData('description', event.target.value);
+                                    form.setData(
+                                        'description',
+                                        event.target.value,
+                                    );
                                     form.clearErrors('description');
-                                    transactionValidation.clearFieldError('description');
+                                    transactionValidation.clearFieldError(
+                                        'description',
+                                    );
                                 }}
                                 maxLength={255}
                                 placeholder="شرح کوتاه تراکنش"

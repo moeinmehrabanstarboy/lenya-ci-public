@@ -34,7 +34,9 @@ const dashboardPage = readFileSync(
     'utf8',
 );
 const dashboardLayout = readFileSync(
-    fromRoot('../../../resources/js/components/dashboard/dashboard-layout-builder.tsx'),
+    fromRoot(
+        '../../../resources/js/components/dashboard/dashboard-layout-builder.tsx',
+    ),
     'utf8',
 );
 const appearanceTabs = readFileSync(
@@ -46,7 +48,9 @@ const appearancePalette = readFileSync(
     'utf8',
 );
 const appearanceLanguage = readFileSync(
-    fromRoot('../../../resources/js/components/appearance-language-selector.tsx'),
+    fromRoot(
+        '../../../resources/js/components/appearance-language-selector.tsx',
+    ),
     'utf8',
 );
 const assistantChat = readFileSync(
@@ -62,15 +66,21 @@ const assistantContext = readFileSync(
     'utf8',
 );
 const financeOverview = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/personal-finance/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/index.tsx',
+    ),
     'utf8',
 );
 const financeTransactions = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/personal-finance/transactions/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    ),
     'utf8',
 );
 const financeReports = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/personal-finance/reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/reports/index.tsx',
+    ),
     'utf8',
 );
 const workspacePage = readFileSync(
@@ -241,7 +251,6 @@ void test('contextual help accessible name begins with its visible button label 
 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
 });
-
 
 void test('every contextual tour step resolves to a real page element', () => {
     const targets = [

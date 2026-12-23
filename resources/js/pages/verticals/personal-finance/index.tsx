@@ -98,13 +98,17 @@ export default function PersonalFinanceDashboard({
     budgets,
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
-    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
-        translate(locale, key, replacements);
+    const t = (
+        key: string,
+        replacements?: Readonly<Record<string, string | number>>,
+    ) => translate(locale, key, replacements);
 
     return (
         <FinanceShell
             title={t('personalFinance.overview.title')}
-            subtitle={t('personalFinance.overview.subtitle', { workspace: workspace.name })}
+            subtitle={t('personalFinance.overview.subtitle', {
+                workspace: workspace.name,
+            })}
             live
         >
             <section
@@ -114,21 +118,26 @@ export default function PersonalFinanceDashboard({
                 {summary.flatMap((row) => [
                     <MetricCard
                         key={row.currency + '-income'}
-                        label={t('personalFinance.overview.income', { currency: row.currency })}
+                        label={t('personalFinance.overview.income', {
+                            currency: row.currency,
+                        })}
                         value={formatCurrencyAmountInLocale(
                             row.incomeTotal,
                             row.currency,
                             locale,
                         )}
-                        hint={
-                            t('personalFinance.overview.period', { from: dateLabel(period.from, locale), to: dateLabel(period.to, locale) })
-                        }
+                        hint={t('personalFinance.overview.period', {
+                            from: dateLabel(period.from, locale),
+                            to: dateLabel(period.to, locale),
+                        })}
                         tone="positive"
                         icon={<ArrowDownLeft className="size-5" />}
                     />,
                     <MetricCard
                         key={row.currency + '-expense'}
-                        label={t('personalFinance.overview.expense', { currency: row.currency })}
+                        label={t('personalFinance.overview.expense', {
+                            currency: row.currency,
+                        })}
                         value={formatCurrencyAmountInLocale(
                             row.expenseTotal,
                             row.currency,
@@ -140,8 +149,14 @@ export default function PersonalFinanceDashboard({
                     />,
                     <MetricCard
                         key={row.currency + '-net'}
-                        label={t('personalFinance.overview.net', { currency: row.currency })}
-                        value={formatCurrencyAmountInLocale(row.netTotal, row.currency, locale)}
+                        label={t('personalFinance.overview.net', {
+                            currency: row.currency,
+                        })}
+                        value={formatCurrencyAmountInLocale(
+                            row.netTotal,
+                            row.currency,
+                            locale,
+                        )}
                         hint={t('personalFinance.overview.netHint')}
                         icon={<Activity className="size-5" />}
                     />,
@@ -166,7 +181,12 @@ export default function PersonalFinanceDashboard({
                         className="rounded-full bg-muted px-3 py-1 text-xs font-medium"
                     >
                         {item.name}
-                        {' · ' + t(item.type === 'personal' ? 'personalFinance.overview.workspacePersonal' : 'personalFinance.overview.workspaceBusiness')}
+                        {' · ' +
+                            t(
+                                item.type === 'personal'
+                                    ? 'personalFinance.overview.workspacePersonal'
+                                    : 'personalFinance.overview.workspaceBusiness',
+                            )}
                     </span>
                 ))}
             </section>
@@ -174,7 +194,9 @@ export default function PersonalFinanceDashboard({
             <section className="grid gap-4 2xl:grid-cols-2">
                 <SectionCard
                     title={t('personalFinance.overview.accountsTitle')}
-                    description={t('personalFinance.overview.accountsDescription')}
+                    description={t(
+                        'personalFinance.overview.accountsDescription',
+                    )}
                 >
                     {accounts.length ? (
                         <div className="divide-y">
@@ -192,18 +214,41 @@ export default function PersonalFinanceDashboard({
                                                 {account.name}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {accountTypeKeys[account.type] ? t(accountTypeKeys[account.type]) : account.type}
+                                                {accountTypeKeys[account.type]
+                                                    ? t(
+                                                          accountTypeKeys[
+                                                              account.type
+                                                          ],
+                                                      )
+                                                    : account.type}
                                                 {account.isShared
-                                                    ? ' · ' + t('personalFinance.overview.accountShared')
+                                                    ? ' · ' +
+                                                      t(
+                                                          'personalFinance.overview.accountShared',
+                                                      )
                                                     : ''}
                                                 {!account.isActive
-                                                    ? ' · ' + t('personalFinance.overview.accountInactive')
+                                                    ? ' · ' +
+                                                      t(
+                                                          'personalFinance.overview.accountInactive',
+                                                      )
                                                     : ''}
                                             </p>
                                             {account.sourceWorkspaces &&
-                                                account.sourceWorkspaces.length > 0 && (
+                                                account.sourceWorkspaces
+                                                    .length > 0 && (
                                                     <p className="mt-1 truncate text-xs text-muted-foreground">
-                                                        {t('personalFinance.overview.accountSourceWorkspaces', { workspaces: new Intl.ListFormat(locale).format(account.sourceWorkspaces) })}
+                                                        {t(
+                                                            'personalFinance.overview.accountSourceWorkspaces',
+                                                            {
+                                                                workspaces:
+                                                                    new Intl.ListFormat(
+                                                                        locale,
+                                                                    ).format(
+                                                                        account.sourceWorkspaces,
+                                                                    ),
+                                                            },
+                                                        )}
                                                     </p>
                                                 )}
                                         </div>
@@ -227,7 +272,9 @@ export default function PersonalFinanceDashboard({
 
                 <SectionCard
                     title={t('personalFinance.overview.budgetsTitle')}
-                    description={t('personalFinance.overview.budgetsDescription')}
+                    description={t(
+                        'personalFinance.overview.budgetsDescription',
+                    )}
                 >
                     {budgets.length ? (
                         <div className="divide-y">
@@ -260,7 +307,19 @@ export default function PersonalFinanceDashboard({
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        {t('personalFinance.overview.budgetPeriod', { from: dateLabel(budget.startsOn, locale), to: dateLabel(budget.endsOn, locale) })}
+                                        {t(
+                                            'personalFinance.overview.budgetPeriod',
+                                            {
+                                                from: dateLabel(
+                                                    budget.startsOn,
+                                                    locale,
+                                                ),
+                                                to: dateLabel(
+                                                    budget.endsOn,
+                                                    locale,
+                                                ),
+                                            },
+                                        )}
                                     </p>
                                 </div>
                             ))}
@@ -275,7 +334,9 @@ export default function PersonalFinanceDashboard({
 
             <SectionCard
                 title={t('personalFinance.overview.transactionsTitle')}
-                description={t('personalFinance.overview.transactionsDescription')}
+                description={t(
+                    'personalFinance.overview.transactionsDescription',
+                )}
             >
                 {recentTransactions.length ? (
                     <div className="divide-y">
@@ -287,17 +348,28 @@ export default function PersonalFinanceDashboard({
                                 <div className="min-w-0">
                                     <p className="font-medium">
                                         {transaction.description ||
-                                            t(transactionLabelKeys[transaction.type])}
+                                            t(
+                                                transactionLabelKeys[
+                                                    transaction.type
+                                                ],
+                                            )}
                                     </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         {transaction.workspaceName ??
-                                            t('personalFinance.overview.transactionWorkspacePersonal')}
+                                            t(
+                                                'personalFinance.overview.transactionWorkspacePersonal',
+                                            )}
                                         {' · '}
                                         {transaction.categoryName ??
                                             transaction.accountName ??
-                                            t('personalFinance.overview.transactionCategoryUncategorized')}
+                                            t(
+                                                'personalFinance.overview.transactionCategoryUncategorized',
+                                            )}
                                         {' · '}
-                                        {formatLocaleDateTime(transaction.occurredAt, locale)}
+                                        {formatLocaleDateTime(
+                                            transaction.occurredAt,
+                                            locale,
+                                        )}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -309,7 +381,11 @@ export default function PersonalFinanceDashboard({
                                         )}
                                     </span>
                                     <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-                                        {t(transactionLabelKeys[transaction.type])}
+                                        {t(
+                                            transactionLabelKeys[
+                                                transaction.type
+                                            ],
+                                        )}
                                     </span>
                                 </div>
                             </div>
