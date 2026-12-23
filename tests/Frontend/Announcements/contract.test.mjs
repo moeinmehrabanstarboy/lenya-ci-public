@@ -153,13 +153,16 @@ void test('individual and bulk announcement reads are guarded and tracked after 
     assert.match(catalog, /'key' => 'workspace\.announcement\.mark_read'/);
 });
 
-
 void test('announcement inbox search and archive remain recipient-scoped and localized', async () => {
     const [inbox, controller, routes, migration, locale] = await Promise.all([
         read('../../../resources/js/pages/announcements/index.tsx'),
-        read('../../../app/Http/Controllers/Announcements/AnnouncementInboxController.php'),
+        read(
+            '../../../app/Http/Controllers/Announcements/AnnouncementInboxController.php',
+        ),
         read('../../../routes/web.php'),
-        read('../../../database/migrations/2026_12_23_100000_add_archived_at_to_platform_announcement_user.php'),
+        read(
+            '../../../database/migrations/2026_12_23_100000_add_archived_at_to_platform_announcement_user.php',
+        ),
         read('../../../resources/js/lib/locale.ts'),
     ]);
 
@@ -169,7 +172,10 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     assert.match(controller, /whereNull\('recipient\.archived_at'\)/);
     assert.match(controller, /public function archive\(/);
     assert.match(controller, /public function restore\(/);
-    assert.match(controller, /where\('user_id', \$request->user\(\)->getKey\(\)\)/);
+    assert.match(
+        controller,
+        /where\('user_id', \$request->user\(\)->getKey\(\)\)/,
+    );
     assert.match(routes, /announcements\/\{announcement\}\/archive/);
     assert.match(routes, /announcements\/\{announcement\}\/restore/);
     assert.match(migration, /archived_at/);
@@ -205,12 +211,13 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     for (let index = 0; index < languages.length; index += 1) {
         const language = languages[index];
         const start = locale.indexOf('    ' + language + ': {');
-        const nextLocale = languages
-            .map((candidate) =>
-                locale.indexOf('    ' + candidate + ': {', start + 1),
-            )
-            .filter((position) => position > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((position) => position > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         assert.notEqual(start, -1, language + ' locale must exist');

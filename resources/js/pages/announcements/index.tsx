@@ -111,9 +111,7 @@ export default function AnnouncementsIndex({
         setSearchQuery(filters.q);
     }, [filters.q]);
     const unreadAnnouncementIds = inbox.data
-        .filter(
-            (item) => item.read_at === null && item.archived_at === null,
-        )
+        .filter((item) => item.read_at === null && item.archived_at === null)
         .map((item) => item.id);
     const {
         selectedIds,
@@ -171,9 +169,7 @@ export default function AnnouncementsIndex({
         setReadActionStatus(null);
         setArchiveProcessingId(item.id);
         router.patch(
-            '/announcements/' +
-                item.id +
-                (archived ? '/archive' : '/restore'),
+            '/announcements/' + item.id + (archived ? '/archive' : '/restore'),
             {},
             {
                 preserveScroll: true,
@@ -377,11 +373,14 @@ export default function AnnouncementsIndex({
                                         ? 'notifications.markAllRead.success'
                                         : readActionStatus === 'all-error'
                                           ? 'notifications.markAllRead.error'
-                                          : readActionStatus === 'archive-success'
+                                          : readActionStatus ===
+                                              'archive-success'
                                             ? 'announcements.page.archive.success'
-                                            : readActionStatus === 'archive-error'
+                                            : readActionStatus ===
+                                                'archive-error'
                                               ? 'announcements.page.archive.error'
-                                              : readActionStatus === 'restore-success'
+                                              : readActionStatus ===
+                                                  'restore-success'
                                                 ? 'announcements.page.restore.success'
                                                 : 'announcements.page.restore.error',
                             )}
@@ -463,25 +462,27 @@ export default function AnnouncementsIndex({
                             'announcements.page.view.aria',
                         )}
                     >
-                        {(['all', 'unread', 'archived'] as const).map((view) => (
-                            <Button
-                                key={view}
-                                type="button"
-                                size="sm"
-                                variant={
-                                    filters.view === view
-                                        ? 'default'
-                                        : 'outline'
-                                }
-                                aria-pressed={filters.view === view}
-                                onClick={() => updateView(view)}
-                            >
-                                {translate(
-                                    locale,
-                                    'announcements.page.view.' + view,
-                                )}
-                            </Button>
-                        ))}
+                        {(['all', 'unread', 'archived'] as const).map(
+                            (view) => (
+                                <Button
+                                    key={view}
+                                    type="button"
+                                    size="sm"
+                                    variant={
+                                        filters.view === view
+                                            ? 'default'
+                                            : 'outline'
+                                    }
+                                    aria-pressed={filters.view === view}
+                                    onClick={() => updateView(view)}
+                                >
+                                    {translate(
+                                        locale,
+                                        'announcements.page.view.' + view,
+                                    )}
+                                </Button>
+                            ),
+                        )}
                     </div>
                 </section>
 
@@ -765,7 +766,7 @@ export default function AnnouncementsIndex({
                                                 </span>
                                             </Button>
                                         )}
-                                    
+
                                         <Button
                                             type="button"
                                             variant="ghost"
@@ -773,11 +774,14 @@ export default function AnnouncementsIndex({
                                             className="shrink-0 gap-1.5"
                                             disabled={
                                                 markingAllRead ||
-                                                markingAnnouncementId !== null ||
+                                                markingAnnouncementId !==
+                                                    null ||
                                                 archiveProcessingId !== null ||
                                                 bulkProcessing
                                             }
-                                            aria-busy={archiveProcessingId === item.id}
+                                            aria-busy={
+                                                archiveProcessingId === item.id
+                                            }
                                             onClick={() =>
                                                 updateAnnouncementArchive(
                                                     item,
@@ -786,9 +790,15 @@ export default function AnnouncementsIndex({
                                             }
                                         >
                                             {archived ? (
-                                                <RotateCcw className="size-4" aria-hidden="true" />
+                                                <RotateCcw
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
                                             ) : (
-                                                <Archive className="size-4" aria-hidden="true" />
+                                                <Archive
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
                                             )}
                                             <span className="hidden sm:inline">
                                                 {translate(
@@ -799,7 +809,7 @@ export default function AnnouncementsIndex({
                                                 )}
                                             </span>
                                         </Button>
-</div>
+                                    </div>
                                 </article>
                             );
                         })}
