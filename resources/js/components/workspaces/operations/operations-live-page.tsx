@@ -272,7 +272,7 @@ function Field({
     placeholder?: string;
     min?: number;
     max?: number | string;
-    step?: number | string;
+    step?: number | 'any';
     readOnly?: boolean;
     money?: boolean;
     currency?: string;
@@ -1315,7 +1315,11 @@ export default function OperationsLivePage({
         (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
             if (!window.confirm(message)) return;
-            send(path, build(), 'post', afterSuccess === undefined, afterSuccess);
+            if (afterSuccess === undefined) {
+                send(path, build(), 'post');
+            } else {
+                send(path, build(), 'post', false, afterSuccess);
+            }
         };
     const confirmAndSend = (
         message: string,
@@ -1325,7 +1329,11 @@ export default function OperationsLivePage({
         afterSuccess?: () => void,
     ) => {
         if (!window.confirm(message)) return;
-        send(path, data, method, afterSuccess === undefined, afterSuccess);
+        if (afterSuccess === undefined) {
+            send(path, data, method);
+        } else {
+            send(path, data, method, false, afterSuccess);
+        }
     };
     const submitConfirmedAndClear =
         (path: string, build: () => OperationPayload, message: string) =>
