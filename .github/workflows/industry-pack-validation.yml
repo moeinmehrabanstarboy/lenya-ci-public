@@ -69,15 +69,11 @@ jobs:
           php artisan key:generate --force
           php artisan config:clear
 
-      - name: Run Industry Pack, workflow and Workspace branding tests
+      - name: Run Industry Pack and workflow Unit tests
         run: |
           php -d memory_limit=768M artisan test \
             tests/Unit/IndustryPacks/IndustryPackRegistryTest.php \
-            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php \
-            tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
-            tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php \
-            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php \
-            tests/Feature/Workspaces/WorkspaceBrandTest.php
+            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
 
   industry-mysql:
     name: Industry-focused PHPUnit and migration lifecycle (MySQL 8.4)
