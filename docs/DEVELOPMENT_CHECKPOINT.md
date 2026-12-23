@@ -6827,3 +6827,13 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 - Remaining: exact HEAD full PHPUnit/frontend contracts/static/build result, MySQL suite and rollback result; then update this checkpoint with final results.
 - Known limits: no PostgreSQL/SQL Server trigger-specific append-only implementation; no cross-Tenant Workspace ownership transfer; no automated legal anonymization; Workspace closure is archive/restore and permanent purge remains disabled.
 - No merge, rebase or cherry-pick is authorized. Deliver this feature branch only.
+
+
+## Identity / Access Governance continuation — 2026-12-23
+- Dedicated branch: `feature/lenya-identity-access-governance-v4`; code HEAD at this checkpoint refresh: `606cbbe1dd3e8ab79510904172b2a3816a160621`.
+- Feature baseline / merge base: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed development: `170e6e40d3757aa72937dc0a5dff95359aad4ea6` (feature is 81 ahead / 144 behind); main: `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick, force push or write to development/main was performed.
+- Identity continuation hardened owner-role assignment, API-token account/Tenant lifecycle checks, locked invitation email validation, and Workspace self-leave membership/account checks. Regression coverage was added in `WorkspaceRolesTest`, `WorkspaceInvitationTest`, `PublicApiTokenAccessTest` and `WorkspaceMembershipLifecycleTest`. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for the detailed file list, commit chain and boundaries.
+- Exact-HEAD security audit succeeded (run `51208621563`); full tests pending (run `51208621580`); MySQL 8.4 workflow still initializing (run `51208621631`). No local test/static/frontend command was run during this continuation.
+- Known limits remain: no PostgreSQL/SQL Server append-only trigger equivalents, no cross-Tenant ownership transfer, no automated account anonymization or permanent Workspace purge; archive/restore remains the Workspace closure lifecycle. Do not infer legal retention periods.
+- Next: inspect exact-HEAD CI, run final test/migration/frontend/static/route audits, refresh the dedicated identity checkpoint, and deliver this isolated feature branch only. No merge to development or main without separate explicit permission.

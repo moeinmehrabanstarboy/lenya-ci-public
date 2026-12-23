@@ -273,3 +273,48 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 4. Record final CI results for the final code HEAD and exact final branch tip.
 5. Keep documented boundaries: PostgreSQL/SQL Server vendor trigger equivalents are not implemented; cross-Tenant Workspace ownership transfer is not implemented; account anonymization is not automated; Workspace closure remains archive/restore; permanent Workspace purge is disabled.
 6. Deliver only this feature branch for local review. Do not merge it into development or main without Moein's separate explicit permission.
+
+
+### Checkpoint refresh — 2026-12-23, code HEAD 606cbbe1dd3e8ab79510904172b2a3816a160621
+
+- Active branch: `feature/lenya-identity-access-governance-v4`; checkpoint refresh is based on code HEAD `606cbbe1dd3e8ab79510904172b2a3816a160621`.
+- Baseline / merge base: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/development`: `170e6e40d3757aa72937dc0a5dff95359aad4ea6`; this feature branch is 81 commits ahead and 144 behind. Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The branches remain intentionally diverged. No merge, rebase, cherry-pick or force push was performed. No commit was made to `development` or `main`.
+
+#### Identity/access work completed in this continuation
+- Reserved the built-in `owner` role for the two-party ownership-transfer acceptance workflow. Standard member add/update and invitations can no longer assign it; invitation acceptance revalidates role assignability, including legacy invitations.
+- API-token authentication now checks the persisted account is enabled and the parent Tenant membership is active on every request, in addition to the existing token hash/revocation/expiry, exact Workspace, active Workspace membership and scope checks.
+- Workspace self-leave now locks and verifies the account, active Tenant membership and active Workspace membership before mutating Branch and Workspace memberships; owner self-leave remains blocked until ownership transfer. Audit uses the locked account.
+- Invitation acceptance and decline use a locked account row for current-email binding and reject disabled accounts.
+- Workspace permission resolution now accepts an explicit Tenant ID at the authorization boundary to avoid resolving custom permissions using an unintended ambient Tenant context.
+- Documentation was updated in the identity route matrix and global access-control matrix.
+
+#### Files changed in the continuation
+- `app/Support/Workspaces/WorkspacePermission.php`
+- `app/Support/Workspaces/WorkspaceAuthorization.php`
+- `app/Http/Middleware/AuthenticateApiToken.php`
+- `app/Services/Invitations/AcceptWorkspaceInvitation.php`
+- `app/Services/Invitations/DeclineWorkspaceInvitation.php`
+- `app/Services/Workspaces/LeaveWorkspace.php`
+- `tests/Feature/Workspaces/WorkspaceRolesTest.php`
+- `tests/Feature/Invitations/WorkspaceInvitationTest.php`
+- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/security/access-control-matrix.md`
+- No new migration was created in this continuation.
+
+#### Verification at the exact code HEAD above
+- Security dependency audit: success, GitHub Actions run `51208621563`.
+- Full test workflow: pending, run `51208621580`; no job result was available when this checkpoint was written.
+- MySQL 8.4 workflow: in progress, run `51208621631`; its container initialization was in progress and migration, full Laravel suite and rollback/reapply steps had not started/reported yet.
+- No local PHPUnit, static analysis, formatter, route-list, frontend contract, TypeScript or build command was run in this session. Do not mark any of those as passed.
+- A previous dynamic route inventory was recorded for older code HEAD `ea1c874a458ca9baf74a75d5c663b3816f58a7ae`; it is historical evidence only and must be regenerated for the eventual final HEAD.
+
+#### Remaining limitations and next steps
+1. Inspect exact-HEAD CI runs above; resolve any reproducible failure and validate the resulting new exact HEAD.
+2. Run final SQLite and MySQL tests, migration rollback/reapply, frontend contracts, TypeScript/build/static checks and the runtime route/middleware inventory when the implementation is otherwise complete.
+3. Review the complete access-control matrix and test object-level cross-Tenant/Workspace denials on the final HEAD.
+4. Keep known limitations explicit: PostgreSQL/SQL Server vendor-specific append-only triggers are not implemented; cross-Tenant Workspace ownership transfer is not implemented; automated account anonymization and permanent Workspace purge are disabled; no statutory retention durations are assumed. Workspace closure remains archive/restore.
+5. Deliver only this feature branch for local review. Do not merge it into `development` or `main` without Moein's separate explicit permission.
