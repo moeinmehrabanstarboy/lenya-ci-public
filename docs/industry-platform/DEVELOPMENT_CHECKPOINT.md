@@ -2634,3 +2634,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Industry Pack version advanced to `1.26.25`.
 - The new dedicated workflow's first run had an evidence-backed quality failure from the duplicate PHP method before Wayfinder completed. SQLite test and MySQL jobs were still in progress at the last observation on that earlier run. A new exact-head run is required after these edits; no tests are yet claimed green.
 - Next: rerun the focused SQLite/MySQL suite, Wayfinder/static/OpenAPI/frontend/build and dependency audits on the new exact head; fix only confirmed failures. Preserve the full-suite AI provider crash as a separate pre-existing CI issue unless independent evidence changes that diagnosis.
+
+
+## Checkpoint refresh — Insurance/Sports UI contract completion — 2026-12-22
+
+- Parent feature HEAD: `45c1742e44a965ae1937ffab7883b34fc7c781ec`.
+- The Insurance and Sports server analytics, profile-gated/throttled CSV actions and routes were already present. The React report page initially exposed links without typed props or rendered aggregate panels; this is now corrected with two typed payloads, Persian panels, privacy notes and selected-branch download links.
+- Added `tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs` and registered it in `test:frontend:contracts`.
+- Current source inventory: Registry Unit 42 test methods; Industry Workflow Catalog Unit 19 test methods; Industry Workflow Feature 82 test methods; plus the new frontend contract suite.
+- A previous dedicated quality job failed during Wayfinder generation because duplicate declarations in `SharedOperationsService` were encountered. The duplicate legacy `stagedStocktakeTemplateData` and `importStagedStocktakeCounts` pair was removed while preserving the enhanced idempotent/preview-capable methods. That failure must be rechecked on this new commit.
+- Latest observed protected refs at the previous check: `development=89eb143db39309c5f02db250ef6b23fbab70e505`; `main=0339f608ea3055254128e7008210a1311838a14d`. Branch stays intentionally separate; no merge/rebase/cherry-pick.
+- Next: refresh Git refs and rerun dedicated SQLite/MySQL and quality workflow on the exact new head. Fix only reproducible failures. Owner WAMP/browser/RTL/accessibility review remains a handoff gate.
