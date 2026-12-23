@@ -8,6 +8,7 @@ import {
     Building2,
     BrainCircuit,
     ChartPie,
+    ClipboardCheck,
     Gift,
     GitBranch,
     Layers3,
@@ -341,6 +342,12 @@ export default function PlatformAdminDashboard({
                                 title="سرنخ‌ها"
                                 description="پیگیری سرنخ‌های ورودی پلتفرم"
                                 icon={<Megaphone aria-hidden="true" />}
+                            />
+                            <Shortcut
+                                href="/admin/account-deletion-requests"
+                                title="درخواست‌های حذف حساب"
+                                description="بررسی دستی درخواست‌ها و حفظ سوابق مشترک"
+                                icon={<ClipboardCheck aria-hidden="true" />}
                             />
                         </div>
                     </section>
