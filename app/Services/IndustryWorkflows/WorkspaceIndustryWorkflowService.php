@@ -1580,6 +1580,7 @@ final class WorkspaceIndustryWorkflowService
         $cateringAnalytics = null;
         $hvacAnalytics = null;
         $afterSalesAnalytics = null;
+        $autoServiceAnalytics = null;
 
         if ($definition['key'] === 'food_retail') {
             $expiryToday = $today->toDateString();
@@ -1971,6 +1972,119 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($definition['key'] === 'auto_service') {
+            $autoServiceAnalytics = [
+                'totalOrders' => 0,
+                'openOrders' => 0,
+                'inService' => 0,
+                'qualityCheck' => 0,
+                'readyForDelivery' => 0,
+                'deliveredOrders' => 0,
+                'missingInspectionEvidence' => 0,
+                'missingEstimateReference' => 0,
+                'missingCustomerApprovalReference' => 0,
+                'missingTechnicianReference' => 0,
+                'missingQualityCheckReference' => 0,
+                'missingDeliveryEvidence' => 0,
+                'overduePromisedOrders' => 0,
+                'missingPromisedDate' => 0,
+                'invalidPromisedDate' => 0,
+            ];
+
+            $autoServiceRows = (clone $baseQuery)
+                ->where('record_type', 'service_order')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->inspection_summary as inspection_summary',
+                    'details->estimate_reference as estimate_reference',
+                    'details->customer_approval_reference as customer_approval_reference',
+                    'details->technician as technician',
+                    'details->quality_check_reference as quality_check_reference',
+                    'details->delivery_reference as delivery_reference',
+                    'details->delivered_on as delivered_on',
+                    'details->promised_date as promised_date',
+                ]);
+
+            $postInspectionStatuses = ['estimate_pending', 'approved', 'in_service', 'quality_check', 'ready', 'delivered'];
+            $postEstimateStatuses = ['approved', 'in_service', 'quality_check', 'ready', 'delivered'];
+            $postApprovalStatuses = ['in_service', 'quality_check', 'ready', 'delivered'];
+            $postTechnicianStatuses = ['in_service', 'quality_check', 'ready', 'delivered'];
+            $postQualityStatuses = ['ready', 'delivered'];
+
+            foreach ($autoServiceRows as $autoServiceRow) {
+                $autoServiceAnalytics['totalOrders']++;
+                $status = (string) $autoServiceRow->status;
+                $terminal = in_array($status, ['delivered', 'cancelled'], true);
+
+                if (! $terminal) {
+                    $autoServiceAnalytics['openOrders']++;
+                }
+
+                if ($status === 'in_service') {
+                    $autoServiceAnalytics['inService']++;
+                } elseif ($status === 'quality_check') {
+                    $autoServiceAnalytics['qualityCheck']++;
+                } elseif ($status === 'ready') {
+                    $autoServiceAnalytics['readyForDelivery']++;
+                } elseif ($status === 'delivered') {
+                    $autoServiceAnalytics['deliveredOrders']++;
+                }
+
+                if (in_array($status, $postInspectionStatuses, true)
+                    && trim((string) ($autoServiceRow->inspection_summary ?? '')) === '') {
+                    $autoServiceAnalytics['missingInspectionEvidence']++;
+                }
+
+                if (in_array($status, $postEstimateStatuses, true)
+                    && trim((string) ($autoServiceRow->estimate_reference ?? '')) === '') {
+                    $autoServiceAnalytics['missingEstimateReference']++;
+                }
+
+                if (in_array($status, $postApprovalStatuses, true)
+                    && trim((string) ($autoServiceRow->customer_approval_reference ?? '')) === '') {
+                    $autoServiceAnalytics['missingCustomerApprovalReference']++;
+                }
+
+                if (in_array($status, $postTechnicianStatuses, true)
+                    && trim((string) ($autoServiceRow->technician ?? '')) === '') {
+                    $autoServiceAnalytics['missingTechnicianReference']++;
+                }
+
+                if (in_array($status, $postQualityStatuses, true)
+                    && trim((string) ($autoServiceRow->quality_check_reference ?? '')) === '') {
+                    $autoServiceAnalytics['missingQualityCheckReference']++;
+                }
+
+                if ($status === 'delivered'
+                    && (
+                        trim((string) ($autoServiceRow->delivery_reference ?? '')) === ''
+                        || trim((string) ($autoServiceRow->delivered_on ?? '')) === ''
+                    )) {
+                    $autoServiceAnalytics['missingDeliveryEvidence']++;
+                }
+
+                if ($terminal) {
+                    continue;
+                }
+
+                $promisedDate = trim((string) ($autoServiceRow->promised_date ?? ''));
+                if ($promisedDate === '') {
+                    $autoServiceAnalytics['missingPromisedDate']++;
+                    continue;
+                }
+
+                try {
+                    $promisedOn = CarbonImmutable::parse($promisedDate)->startOfDay();
+                    if ($promisedOn->lt($today)) {
+                        $autoServiceAnalytics['overduePromisedOrders']++;
+                    }
+                } catch (\Throwable) {
+                    $autoServiceAnalytics['invalidPromisedDate']++;
+                }
+            }
+        }
+
         if ($definition['key'] === 'after_sales') {
             $afterSalesAnalytics = [
                 'totalCases' => 0,
@@ -2347,6 +2461,7 @@ final class WorkspaceIndustryWorkflowService
             'cateringAnalytics' => $cateringAnalytics,
             'hvacAnalytics' => $hvacAnalytics,
             'afterSalesAnalytics' => $afterSalesAnalytics,
+            'autoServiceAnalytics' => $autoServiceAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
