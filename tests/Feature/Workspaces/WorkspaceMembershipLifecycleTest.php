@@ -11,7 +11,9 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\LeaveWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
@@ -400,4 +402,58 @@ class WorkspaceMembershipLifecycleTest extends TestCase
 
         return [$owner, $tenant, $workspace, $member];
     }
+
+    public function test_inactive_tenant_membership_cannot_leave_a_workspace(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
+            $this->fail('A suspended Tenant member must not mutate Workspace membership through the leave service.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'workspace.member.removed',
+                'actor_user_id' => $member->getKey(),
+            ]);
+        }
+    }
+
+    public function test_disabled_account_cannot_leave_a_workspace_through_the_service(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
+            $this->fail('A disabled account must not mutate Workspace membership through the leave service.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'workspace.member.removed',
+                'actor_user_id' => $member->getKey(),
+            ]);
+        }
+    }
+
+
 }
