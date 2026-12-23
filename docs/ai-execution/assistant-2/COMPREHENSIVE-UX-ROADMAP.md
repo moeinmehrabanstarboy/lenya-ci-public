@@ -237,3 +237,11 @@ This section records work performed after the original isolated-branch implement
 - The account-preference feature test normalizes JSON map keys before strict value comparison, matching MySQL's JSON object semantics while still comparing every value.
 - Delete-account Cancel now explicitly closes the controlled dialog and resets only local form state. It never submits the delete request.
 - These corrections require exact-HEAD CI confirmation. Broader WCAG/mobile, SPA navigation, adaptive UX, undo/redo and telemetry gaps remain open.
+
+
+## Settings dialog and route-contract follow-up — 2026-12-23
+
+- The Settings browser run on `ce107df2064ee8f6f7fa84296c96c4339c64929f` completed 11/12: the Cancel action still failed to close the controlled account-deletion dialog. The notification-preferences browser scenario itself passed.
+- The account-deletion confirmation now delegates open/close state to Radix (uncontrolled root) and uses the native `DialogClose` primitive for Cancel. Form errors/data reset on the normal close callback only; while deletion is processing, the Cancel control remains disabled.
+- The notification-settings frontend contract now checks the actual Laravel route literal without a leading slash.
+- These fixes remain pending exact-head browser/frontend CI. Do not mark the dialog or notification-settings validation accepted until CI passes.

@@ -40,7 +40,7 @@ void test('notification preferences offer account-scoped categories and locked s
     assert.ok(controller.includes('array:product,workspace,billing'));
     assert.ok(service.includes('NOTIFICATION_PREFERENCE_CATEGORIES'));
     assert.ok(service.includes('isValidNotificationPreferences'));
-    assert.ok(routes.includes("'/settings/preferences/notifications'"));
+    assert.ok(routes.includes("'settings/preferences/notifications'"));
 });
 
 void test('all five locales have complete notification settings and category copy', () => {

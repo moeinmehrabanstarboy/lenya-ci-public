@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -25,7 +25,6 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
-    const [dialogOpen, setDialogOpen] = useState(false);
     const deleteForm = useForm({ password: '' });
     const validation = useSmartFormValidation(
         deleteForm.data,
@@ -101,11 +100,10 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                     </div>
 
                     <Dialog
-                        open={dialogOpen}
                         onOpenChange={(open) => {
-                            if (!open && deleteForm.processing) return;
-                            setDialogOpen(open);
-                            if (!open) resetDeleteForm();
+                            if (!open && !deleteForm.processing) {
+                                resetDeleteForm();
+                            }
                         }}
                     >
                         <DialogTrigger asChild>
@@ -219,21 +217,18 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 )}
 
                                 <DialogFooter className="gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        disabled={deleteForm.processing}
-                                        onClick={() => {
-                                            if (deleteForm.processing) return;
-                                            setDialogOpen(false);
-                                            resetDeleteForm();
-                                        }}
-                                    >
-                                        {translate(
-                                            locale,
-                                            'security.delete.cancel',
-                                        )}
-                                    </Button>
+                                    <DialogClose asChild>
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            disabled={deleteForm.processing}
+                                        >
+                                            {translate(
+                                                locale,
+                                                'security.delete.cancel',
+                                            )}
+                                        </Button>
+                                    </DialogClose>
 
                                     <Button
                                         type="submit"

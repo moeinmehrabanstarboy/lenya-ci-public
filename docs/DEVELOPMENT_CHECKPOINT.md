@@ -7584,3 +7584,13 @@ Six tests were added for:
   - This checkpoint and the comprehensive UX roadmap.
 - Re-run formatter, TypeScript/static quality, frontend contracts/build, focused notification tests, complete SQLite/MySQL suites, Growth checks, Settings browser and security audit on the resulting exact HEAD. No pass is claimed until these jobs finish.
 - No PR, merge, rebase or change to `main`.
+
+
+## Settings browser follow-up — 2026-12-23
+
+- Formatter auto-commit advanced development from `6a0a21a93c277ff3312a2ba505ddfdc9339f51fe` to `ce107df2064ee8f6f7fa84296c96c4339c64929f`; preserved without rewriting history.
+- The Settings browser run on the formatted commit completed 11/12 tests; Cancel still failed to close the controlled account-deletion dialog. The test did not submit a destructive request.
+- Switched the confirmation dialog back to Radix's native uncontrolled open/close lifecycle. The Cancel action uses `DialogClose asChild`; local form state resets from `onOpenChange` only after a normal close and not during an in-flight delete request.
+- Fixed the notification frontend contract's route assertion to match Laravel's route source literal without a leading slash.
+- Re-run Settings browser, frontend contracts, formatter, TypeScript/static quality, SQLite/MySQL and security on the new exact head. No browser pass is claimed until the new run completes.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
