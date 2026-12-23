@@ -7,7 +7,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,gaming
     ->get('/workspaces/{workspace}/gaming', [GamingCenterController::class, 'workspaceEntry'])
     ->name('workspaces.gaming.entry');
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,gaming'])
     ->prefix('/workspaces/{workspace}/branches/{branch}/gaming')
     ->group(function (): void {
         Route::get('/', [GamingCenterController::class, 'show'])
