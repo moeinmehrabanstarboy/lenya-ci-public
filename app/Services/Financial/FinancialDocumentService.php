@@ -1042,7 +1042,10 @@ class FinancialDocumentService
                 $branchScope,
             );
 
-            if ($payable->purchase_order_id === null
+            if ($order->party_id === null
+                || (int) $payable->supplier_party_id !== (int) $order->party_id
+                || ($payable->branch_id === null ? null : (int) $payable->branch_id) !== $branchId
+                || $payable->purchase_order_id === null
                 || (int) $payable->purchase_order_id !== $purchaseOrderId
                 || $payable->journal_entry_id === null
                 || ! in_array((string) $payable->status, ['open', 'partially_paid'], true)
