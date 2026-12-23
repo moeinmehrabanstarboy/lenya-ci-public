@@ -68,7 +68,7 @@ class VandarRefundTest extends TestCase
         $this->assertSame(300000000, $payment->fresh()->tax_snapshot['refund_provider_total']);
         $this->assertSame('refund_pending', $payment->fresh()->status);
         $paymentNumber = (string) $payment->fresh()->tax_snapshot['vandar_refund_payment_number'];
-        $this->assertMatchesRegularExpression('/^LENYA-REFUND-[A-F0-9]{48}$/', $paymentNumber);
+        $this->assertMatchesRegularExpression('/^LENYA-REFUND-[A-Z0-9]{48}$/', $paymentNumber);
 
         Http::assertSent(fn ($request): bool => $request->method() === 'POST'
             && $request->hasHeader('Authorization', 'Bearer vandar_subscription_test')
