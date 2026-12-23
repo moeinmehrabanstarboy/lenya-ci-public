@@ -74,6 +74,81 @@ final class TenantMembershipLifecycleTest extends TestCase
         }
     }
 
+    public function test_mysql_rejects_direct_tenant_membership_deletion_when_workspace_history_exists(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL Tenant membership retention triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspaceId, $member] = $this->scenario();
+
+        try {
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->delete();
+            $this->fail('Tenant membership with Workspace history must not be physically deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+        }
+    }
+
+    public function test_mysql_rejects_direct_tenant_owner_role_or_status_mutation(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL Tenant owner integrity triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant] = $this->scenario();
+        $original = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->first();
+
+        $this->assertSame('owner', $original->role);
+        $this->assertSame('active', $original->status);
+
+        try {
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update(['status' => 'inactive']);
+            $this->fail('A Tenant owner must not be suspended by a direct membership update.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update(['role' => 'member']);
+            $this->fail('A Tenant owner role must not be demoted by a direct membership update.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+    }
+
     public function test_tenant_suspension_cancels_pending_workspace_ownership_transfers(): void
     {
         [$owner, $tenant, $workspace, $member] = $this->businessScenario();
