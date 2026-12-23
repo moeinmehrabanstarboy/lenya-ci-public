@@ -122,6 +122,22 @@ final class FinancialAccountingPeriodsExportTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $pageData = app(CloseFinancialAccountingPeriod::class)->pageData($workspace, $owner);
+        $invalidSnapshot = collect($pageData['closures'])->firstWhere(
+            'periodStart',
+            now()->subDays(4)->toDateString(),
+        );
+        $this->assertNotNull($invalidSnapshot);
+        $this->assertFalse($invalidSnapshot['integrityValid']);
+        $this->assertSame([], $invalidSnapshot['currencyTotals']);
+
+        $validSnapshot = collect($pageData['closures'])->firstWhere(
+            'periodStart',
+            now()->subDay()->toDateString(),
+        );
+        $this->assertNotNull($validSnapshot);
+        $this->assertTrue($validSnapshot['integrityValid']);
+
         try {
             iterator_to_array(app(ExportAdapterRegistry::class)
                 ->get('financial_accounting_periods')
