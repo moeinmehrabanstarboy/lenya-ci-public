@@ -242,7 +242,7 @@ function dateLabel(value: string | null): string {
         : parsed.toLocaleString('fa-IR');
 }
 
-export default function IntegrationHealth({ workspace, webhooks, sms, email, data_exchange, recovery }: Props) {
+export default function IntegrationHealth({ workspace, webhooks, sms, email, data_exchange, reservation_channels, commerce_channels, recovery }: Props) {
     const webhookWarnings =
         Number(webhooks.queue.retry_due ?? 0) +
         Number(webhooks.queue.stale_queued ?? 0) +
@@ -486,6 +486,11 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                         </article>
                     </div>
                 </section>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                    <ChannelRows title="کانال‌های رزرو و هتل (OTA)" rows={reservation_channels} />
+                    <ChannelRows title="کانال‌های فروش و Marketplace" rows={commerce_channels} />
+                </div>
 
                 <div className="grid gap-4 xl:grid-cols-2">
                     <ChannelRows title="کانال‌های رزرو و هتل (OTA)" rows={reservation_channels} />
