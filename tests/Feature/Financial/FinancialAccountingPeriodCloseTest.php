@@ -11,7 +11,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
-use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\CreateFinancialAccount;
@@ -255,6 +254,95 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         $this->assertDatabaseCount('financial_accounting_period_closures', 0);
     }
 
+    public function test_current_and_future_accounting_periods_cannot_be_closed(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $today = CarbonImmutable::now($timezone !== '' ? $timezone : config('app.timezone', 'UTC'))->toDateString();
+
+        foreach ([
+            ['period_start' => $today, 'period_end' => $today, 'idempotency_key' => 'accounting-close-current-0001'],
+            ['period_start' => CarbonImmutable::parse($today)->addDay()->toDateString(), 'period_end' => CarbonImmutable::parse($today)->addDay()->toDateString(), 'idempotency_key' => 'accounting-close-future-0001'],
+        ] as $payload) {
+            try {
+                app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, $payload);
+                $this->fail('Current and future accounting periods cannot be closed.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('period_end', $exception->errors());
+            }
+        }
+
+        $this->assertSame(0, DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_branch_finance_viewer_cannot_read_workspace_wide_accounting_closure_snapshot(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد محرمانه دوره',
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $account, $category, $branch, '75.0000'),
+        );
+
+        $period = $this->completedPeriod($workspace);
+        app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
+            'period_start' => $period['start'],
+            'period_end' => $period['end'],
+            'idempotency_key' => 'accounting-close-branch-privacy-0001',
+        ]);
+
+        $viewer = User::factory()->create();
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member']);
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'branch-period-viewer',
+            'name' => 'Branch period viewer',
+            'permissions' => json_encode(['finance.view', 'reports.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'branch-period-viewer',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $viewerPage = app(CloseFinancialAccountingPeriod::class)->pageData($workspace, $viewer);
+        $ownerPage = app(CloseFinancialAccountingPeriod::class)->pageData($workspace, $owner);
+
+        $this->assertFalse($viewerPage['canManage']);
+        $this->assertSame([], $viewerPage['closures']);
+        $this->assertCount(1, $ownerPage['closures']);
+        $this->assertSame('75.0000', $ownerPage['closures'][0]['currencyTotals'][0]['debit_total']);
+    }
+
     public function test_overlapping_accounting_periods_and_unbalanced_legacy_entries_cannot_be_closed(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
@@ -356,8 +444,8 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
     private function completedPeriod(Workspace $workspace): array
     {
         $timezone = (string) DB::table('organizations')
-            ->where('tenant_id', $workspace->tenant_id)
-            ->where('workspace_id', $workspace->getKey())
+            ->where('tenant_id', $account->tenant_id)
+            ->where('workspace_id', $account->workspace_id)
             ->value('timezone');
 
         $localNow = CarbonImmutable::now($timezone !== '' ? $timezone : config('app.timezone', 'UTC'));
