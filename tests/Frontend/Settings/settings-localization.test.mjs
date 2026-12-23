@@ -112,7 +112,9 @@ const settingsKeys = [
     'feedback.feature.workspaceBranch',
 ];
 
-void test('profile settings use locale-aware copy and preserve email verification and profile controls', () => {
+void test(
+    'profile settings use locale-aware copy and preserve email verification and profile controls',
+    () => {
     assert.match(profile, /normalizeLocale\(localePreference\)/);
     assert.match(profile, /localeDirection\(locale\)/);
     assert.match(profile, /dir=\{direction\}/);
@@ -134,7 +136,9 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
 });
 
-void test('privacy controls keep opt-in default, consent endpoint and transparent retention details', () => {
+void test(
+    'privacy controls keep opt-in default, consent endpoint and transparent retention details',
+    () => {
     assert.match(privacy, /useForm\(\{ analytics_consent: true \}\)/);
     assert.match(privacy, /useForm\(\{ analytics_consent: false \}\)/);
     assert.match(privacy, /\/settings\/privacy\/intelligence-consent/);
