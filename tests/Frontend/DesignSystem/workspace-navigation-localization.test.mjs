@@ -240,11 +240,8 @@ void test('command center controls inherit locale, direction and keyboard-safe l
     assert.match(topNav, /item\.description \? \(/);
 });
 
-
 void test('pinned, recent and frequently used shortcuts stay permission-aware and account-scoped', () => {
-    const preferences = read(
-        'resources/js/lib/navigation-preferences.ts',
-    );
+    const preferences = read('resources/js/lib/navigation-preferences.ts');
     const service = read(
         'app/Services/UserPreferences/UserPreferenceService.php',
     );
@@ -269,9 +266,18 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
     assert.match(workspaceNav, /recentShortcuts\.map/);
     assert.match(workspaceNav, /navigation\.recentShortcuts/);
     assert.match(workspaceNav, /lenya-workspace-recent-section/);
-    assert.match(workspaceNav, /const pinnedHrefs = new Set\(navigationPreferences\.pinned\)/);
-    assert.match(workspaceNav, /\.filter\(\(href\) => !pinnedHrefs\.has\(href\)\)/);
-    assert.match(workspaceNav, /\.filter\(\(item\) => !isActive\(item\.href\)\)/);
+    assert.match(
+        workspaceNav,
+        /const pinnedHrefs = new Set\(navigationPreferences\.pinned\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /\.filter\(\(href\) => !pinnedHrefs\.has\(href\)\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /\.filter\(\(item\) => !isActive\(item\.href\)\)/,
+    );
     assert.match(workspaceNav, /handleShortcutNavigation/);
     assert.doesNotMatch(workspaceNav, /recordNavigationShortcutUse/);
 

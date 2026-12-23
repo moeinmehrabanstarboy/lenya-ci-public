@@ -619,7 +619,9 @@ export function AppWorkspaceNavigation({
                                             active ? 'page' : undefined
                                         }
                                         aria-label={item.title}
-                                        title={collapsed ? item.title : undefined}
+                                        title={
+                                            collapsed ? item.title : undefined
+                                        }
                                         className={
                                             'lenya-workspace-nav-item lenya-workspace-pinned-item lenya-workspace-recent-item' +
                                             (active ? ' is-active' : '')
