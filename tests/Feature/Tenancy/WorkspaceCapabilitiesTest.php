@@ -8,6 +8,9 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -137,11 +140,16 @@ class WorkspaceCapabilitiesTest extends TestCase
             ['name' => 'فضای غیرفعال'],
             ['name' => 'سازمان غیرفعال', 'business_type' => 'retail'],
         );
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $inactiveWorkspace->getKey())
-            ->where('user_id', $user->getKey())
-            ->update(['status' => 'inactive']);
+        $successor = User::factory()->create();
+        $tenant->users()->attach($successor->getKey(), ['role' => 'member']);
+        $inactiveWorkspace->users()->attach($successor->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute($inactiveWorkspace, $tenant, $user, $successor);
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute($transfer, $tenant, $successor, true);
+        app(ManageWorkspaceMembers::class)->update($inactiveWorkspace, $tenant, $successor, $user, 'manager', 'inactive');
 
         $otherOwner = User::factory()->create();
         $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);

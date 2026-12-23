@@ -1222,10 +1222,11 @@ class CoreChatApiTest extends TestCase
             'title' => 'Permission-bound Workspace Conversation',
         ]);
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $tenantMembershipRevoked->getKey())
-            ->delete();
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus(
+            $owner,
+            $tenantMembershipRevoked,
+            'inactive',
+        );
 
         $session = [
             'current_tenant_id' => $tenant->getKey(),
@@ -1248,11 +1249,13 @@ class CoreChatApiTest extends TestCase
             ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
             ->assertNotFound();
 
-        // Tenant membership removal cascades to its Workspace membership pivot.
-        $this->assertDatabaseMissing('workspace_user', [
+        // Tenant suspension preserves the Workspace pivot as historical state;
+        // authorization still fails because the parent Tenant edge is inactive.
+        $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $tenantMembershipRevoked->getKey(),
+            'status' => 'active',
         ]);
     }
 

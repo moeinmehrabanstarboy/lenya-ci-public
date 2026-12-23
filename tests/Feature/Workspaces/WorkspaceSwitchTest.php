@@ -6,6 +6,9 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -82,11 +85,17 @@ class WorkspaceSwitchTest extends TestCase
         );
         $personalWorkspaceId = $tenant->workspaces()->where('type', 'personal')->value('id');
 
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        $successor = User::factory()->create();
+        $tenant->users()->attach($successor->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($successor->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute($workspace, $tenant, $owner, $successor);
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute($transfer, $tenant, $successor, true);
+        app(ManageWorkspaceMembers::class)->update($workspace, $tenant, $successor, $owner, 'manager', 'inactive');
 
         $this->actingAs($owner)
             ->withSession([

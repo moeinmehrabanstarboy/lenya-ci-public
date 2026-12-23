@@ -16,6 +16,9 @@ use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -428,7 +431,7 @@ class ActionLifecycleTest extends TestCase
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     public function test_revoked_workspace_membership_blocks_approved_action_execution(): void
     {
-        [$owner, , $workspace, $context] = $this->createBusinessContext();
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
         $actions = app(ActionLifecycleService::class);
         $preview = $actions->createPreview(
             'workspace.branch.create',
@@ -438,7 +441,16 @@ class ActionLifecycleTest extends TestCase
         );
         $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
 
-        $workspace->users()->detach($owner->getKey());
+        $successor = User::factory()->create();
+        $tenant->users()->attach($successor->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($successor->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute($workspace, $tenant, $owner, $successor);
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute($transfer, $tenant, $successor, true);
+        app(ManageWorkspaceMembers::class)->remove($workspace, $tenant, $successor, $owner);
 
         $this->expectException(AuthorizationException::class);
         $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
@@ -548,18 +560,23 @@ class ActionLifecycleTest extends TestCase
     public function test_suspended_tenant_member_cannot_use_ai_workspace_tools_with_active_workspace_membership(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $memberContext = [...$context, 'user' => $member];
         app(CurrentTenant::class)->set($tenant);
         $this->workspaceContext->set($workspace);
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'user_id' => $owner->getKey(),
+            'user_id' => $member->getKey(),
             'status' => 'active',
         ]);
 
@@ -568,7 +585,7 @@ class ActionLifecycleTest extends TestCase
             'workspace.branch.create',
             ['name' => 'عضویت Tenant تعلیق‌شده'],
             'suspended-ai-action-key-0001',
-            $context,
+            $memberContext,
         );
     }
 

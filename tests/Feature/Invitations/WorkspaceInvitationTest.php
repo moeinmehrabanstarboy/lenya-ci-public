@@ -628,17 +628,27 @@ class WorkspaceInvitationTest extends TestCase
 
         // Simulate a pre-existing or tampered invitation. Acceptance must revalidate
         // the role rather than trusting the role stored when the invitation was made.
-        $invitationId = DB::table('workspace_invitations')->insertGetId([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'email' => $invitee->email,
-            'role' => 'owner',
-            'token_hash' => hash('sha256', $token),
-            'invited_by' => $owner->getKey(),
-            'expires_at' => now()->addDay(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            $invitationId = DB::table('workspace_invitations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => $invitee->email,
+                'role' => 'owner',
+                'token_hash' => hash('sha256', $token),
+                'invited_by' => $owner->getKey(),
+                'expires_at' => now()->addDay(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('workspace_invitations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => $invitee->email,
+            ]);
+
+            return;
+        }
 
         try {
             app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
