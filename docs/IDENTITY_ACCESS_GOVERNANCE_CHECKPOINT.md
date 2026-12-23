@@ -52,7 +52,7 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 - Added tests for disabled/inactive API token owners, disabled/inactive invitation recipients, and disabled/suspended Workspace restore callers. Duplicate test imports/methods found during CI review were removed.
 
 ### Runtime route coverage
-- Inventory snapshot at `e9263cef18b720b6d69a37d86d392c1517e461ca`: 746 runtime routes, 0 unresolved controller/method references; 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 generic `web;auth;verified` routes reviewed at service boundaries; 27 versioned token API Workspace routes across two controllers.
+- Inventory snapshot at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`: 746 runtime routes, 0 unresolved controller/method references (artifact 17668343509); 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 generic `web;auth;verified` routes reviewed at service boundaries; 27 versioned token API Workspace routes across two controllers.
 - No route definition file changed after the inventory snapshot. `docs/security/identity-route-permission-matrix.md` now documents the exact counts, API token authorization chain and lifecycle regression boundaries.
 
 ### Documentation
@@ -129,7 +129,7 @@ For source implementation head `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`:
 - `tests` run `51348958000`: **pending** at the last poll; no final SQLite/full-quality conclusion recorded.
 - `operations-mysql` run `51348957897`: **in progress** at the last poll; MySQL migration, full Laravel suite and rollback/reapply results are not yet final.
 - No PHPUnit, MySQL, PHPStan or frontend build was run locally in this remote-only session. Do not mark the suite green until the latest exact-code Jobs complete.
-- Runtime route snapshot at `e9263cef18b720b6d69a37d86d392c1517e461ca`: 746 routes, 0 unresolved controller/method references; 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 had only the generic `web;auth;verified` middleware and were reviewed at Controller/Service boundaries; 27 versioned token API routes used `api.token` plus `api.scope`. No `routes/*` file changed after this snapshot.
+- Runtime route snapshot at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`: 746 routes, 0 unresolved controller/method references (artifact 17668343509); 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 had only the generic `web;auth;verified` middleware and were reviewed at Controller/Service boundaries; 27 versioned token API routes used `api.token` plus `api.scope`. No `routes/*` file changed after this snapshot.
 
 ## Remaining work / limitations
 
