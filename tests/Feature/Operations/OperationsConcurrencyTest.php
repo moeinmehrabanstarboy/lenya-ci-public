@@ -881,6 +881,155 @@ class OperationsConcurrencyTest extends TestCase
         }
     }
 
+    public function test_accounting_period_close_serializes_with_supplier_payable_payment(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $accountId, , $currency] = $this->createScenario();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'UTC']);
+
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent period-close supplier',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'period-payable-race-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'period-payable-race-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+        $documents->postPayable((int) $workspace->getKey(), $payableId, $owner, []);
+
+        $periodDate = now('UTC')->subDay()->toDateString();
+        $periodEndExclusive = CarbonImmutable::createFromFormat('!Y-m-d', $periodDate, 'UTC')
+            ->addDay()
+            ->toDateTimeString();
+        $paymentPayload = [
+            'amount' => '2.0000',
+            'financial_account_id' => $accountId,
+            'paid_at' => $periodDate.' 12:00:00',
+            'idempotency_key' => 'period-payable-race-payment-0001',
+        ];
+
+        $logs = $this->runWorkers(
+            'mixed',
+            (int) $tenant->getKey(),
+            (int) $owner->getKey(),
+            (int) $workspace->getKey(),
+            [
+                [
+                    '_scenario' => 'payable-payment',
+                    'payable_id' => $payableId,
+                    'payment' => $paymentPayload,
+                ],
+                [
+                    '_scenario' => 'accounting-period-close',
+                    'period_start' => $periodDate,
+                    'period_end' => $periodDate,
+                    'idempotency_key' => 'period-payable-race-close-0001',
+                ],
+            ],
+        );
+
+        $this->assertTrue(
+            str_contains($logs[0], 'SUCCESS') || str_contains($logs[0], 'EXPECTED_CONFLICT'),
+            'The payable payment must either commit before close or be rejected by the closed-period guard:'.implode('---', $logs),
+        );
+        $this->assertStringContainsString(
+            'SUCCESS',
+            $logs[1],
+            'The accounting period close must complete under the shared Workspace lock:'.implode('---', $logs),
+        );
+
+        $closure = DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('period_start', $periodDate)
+            ->where('period_end', $periodDate)
+            ->first();
+        $this->assertNotNull($closure);
+
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->where('idempotency_key', $paymentPayload['idempotency_key'])
+            ->first();
+
+        $periodEntries = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('occurred_at', '>=', $periodDate.' 00:00:00')
+            ->where('occurred_at', '<', $periodEndExclusive)
+            ->get(['id']);
+        $periodEntryIds = $periodEntries->pluck('id')->all();
+        $periodLineCount = $periodEntryIds === []
+            ? 0
+            : DB::table('ledger_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('ledger_entry_id', $periodEntryIds)
+                ->count();
+
+        $this->assertSame((int) $closure->entry_count, $periodEntries->count());
+        $this->assertSame((int) $closure->line_count, $periodLineCount);
+
+        if ($payment !== null) {
+            $this->assertStringContainsString('SUCCESS', $logs[0]);
+            $this->assertSame(1, $periodEntries->count());
+            $currencySnapshot = collect(json_decode(
+                (string) $closure->currency_totals,
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            ))->firstWhere('currency', $currency);
+            $this->assertNotNull($currencySnapshot);
+            $this->assertSame($currencySnapshot['debit_total'], $currencySnapshot['credit_total']);
+            $this->assertDatabaseHas('ledger_entries', [
+                'id' => $payment->journal_entry_id,
+                'occurred_at' => $periodDate.' 12:00:00',
+            ]);
+        } else {
+            $this->assertStringContainsString('EXPECTED_CONFLICT', $logs[0]);
+            $this->assertSame(0, $periodEntries->count());
+            $this->assertSame(0, $periodLineCount);
+            $this->assertSame(0, DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('payable_id', $payableId)
+                ->where('idempotency_key', $paymentPayload['idempotency_key'])
+                ->count());
+        }
+    }
+
     public function test_concurrent_financial_transactions_with_the_same_key_are_idempotent(): void
     {
         [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
