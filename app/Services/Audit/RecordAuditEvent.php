@@ -208,6 +208,8 @@ class RecordAuditEvent
         'workspace.brand.updated' => ['changed_fields'],
         'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after'],
+        'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
@@ -1005,6 +1007,40 @@ class RecordAuditEvent
             }
 
             return $normalized;
+        }
+
+        if ($eventKey === 'workspace.role.updated') {
+            $beforeName = $metadata['name_before'] ?? null;
+            $afterName = $metadata['name_after'] ?? null;
+            $beforePermissions = $metadata['permissions_before'] ?? null;
+            $afterPermissions = $metadata['permissions_after'] ?? null;
+
+            foreach ([$beforeName, $afterName] as $name) {
+                if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                    throw new InvalidArgumentException('Invalid Workspace role update audit name.');
+                }
+            }
+
+            return [
+                'name_before' => trim($beforeName),
+                'name_after' => trim($afterName),
+                'permissions_before' => $this->workspaceRolePermissions($beforePermissions),
+                'permissions_after' => $this->workspaceRolePermissions($afterPermissions),
+            ];
+        }
+
+        if ($eventKey === 'workspace.role.copied') {
+            $name = $metadata['name'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                throw new InvalidArgumentException('Invalid copied Workspace role audit name.');
+            }
+
+            return [
+                'source_role_id' => $this->positiveIdentifier($metadata['source_role_id'] ?? null),
+                'name' => trim($name),
+                'permission_count' => $this->boundedCount($metadata['permission_count'] ?? null, 1, 100),
+            ];
         }
 
         if ($eventKey === 'workspace.updated') {
@@ -3171,6 +3207,35 @@ class RecordAuditEvent
         }
 
         return $version;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function workspaceRolePermissions(mixed $permissions): array
+    {
+        if (! is_array($permissions) || count($permissions) < 1 || count($permissions) > 40) {
+            throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+        }
+
+        $allowed = app(\App\Support\Workspaces\WorkspacePermissionCatalog::class)->assignableKeys();
+        $normalized = [];
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || ! in_array($permission, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+            }
+
+            $normalized[] = $permission;
+        }
+
+        if (count(array_unique($normalized)) !== count($normalized)) {
+            throw new InvalidArgumentException('Duplicate Workspace role permission audit metadata.');
+        }
+
+        sort($normalized, SORT_STRING);
+
+        return $normalized;
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string
