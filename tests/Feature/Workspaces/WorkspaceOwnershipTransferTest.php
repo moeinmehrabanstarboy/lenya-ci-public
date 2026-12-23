@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -167,6 +169,88 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 'user_id' => $owner->getKey(),
                 'role' => 'owner',
                 'status' => 'active',
+            ]);
+        }
+    }
+
+    public function test_mysql_preserves_ownership_transfer_identity_and_terminal_history(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL ownership-transfer history triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+        $originalExpiry = $transfer->expires_at->toDateTimeString();
+
+        try {
+            DB::table('workspace_ownership_transfers')
+                ->where('id', $transfer->getKey())
+                ->update(['expires_at' => now()->addDay()]);
+            $this->fail('A pending transfer expiry must be immutable.');
+        } catch (QueryException) {
+            $this->assertSame(
+                $originalExpiry,
+                $transfer->fresh()->expires_at->toDateTimeString(),
+            );
+        }
+
+        try {
+            DB::table('workspace_ownership_transfers')
+                ->where('id', $transfer->getKey())
+                ->delete();
+            $this->fail('Ownership transfer history must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+            ]);
+        }
+
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+            $transfer,
+            $tenant,
+            $recipient,
+            true,
+        );
+
+        $accepted = $transfer->fresh();
+        $acceptedAt = $accepted->accepted_at->toDateTimeString();
+
+        try {
+            DB::table('workspace_ownership_transfers')
+                ->where('id', $transfer->getKey())
+                ->update(['accepted_at' => now()->addSecond()]);
+            $this->fail('A terminal ownership transfer timestamp must be immutable.');
+        } catch (QueryException) {
+            $this->assertSame($acceptedAt, $transfer->fresh()->accepted_at->toDateTimeString());
+        }
+
+        try {
+            DB::table('workspace_ownership_transfers')
+                ->where('id', $transfer->getKey())
+                ->delete();
+            $this->fail('An accepted ownership transfer must remain in the audit history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'accepted',
+                'accepted_at' => $acceptedAt,
             ]);
         }
     }
