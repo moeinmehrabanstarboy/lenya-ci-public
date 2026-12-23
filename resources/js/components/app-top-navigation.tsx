@@ -109,6 +109,38 @@ type Props = {
     onCommandOpenChange?: (open: boolean) => void;
 };
 
+type UnifiedSearchResultType =
+    | 'documentation'
+    | 'project'
+    | 'file'
+    | 'person'
+    | 'conversation';
+
+type UnifiedSearchResult = {
+    type: UnifiedSearchResultType;
+    title: string;
+    description: string;
+    href: string;
+};
+
+type GlobalSearchState = 'idle' | 'loading' | 'ready' | 'error';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isUnifiedSearchResultType(
+    value: unknown,
+): value is UnifiedSearchResultType {
+    return (
+        value === 'documentation' ||
+        value === 'project' ||
+        value === 'file' ||
+        value === 'person' ||
+        value === 'conversation'
+    );
+}
+
 function shortcut(
     locale: unknown,
     titleKey: string,
@@ -1509,6 +1541,11 @@ export function AppTopNavigation({
     const setCommandOpen = onCommandOpenChange ?? setLocalCommandOpen;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [search, setSearch] = useState('');
+    const [globalSearchResults, setGlobalSearchResults] = useState<
+        UnifiedSearchResult[]
+    >([]);
+    const [globalSearchStatus, setGlobalSearchStatus] =
+        useState<GlobalSearchState>('idle');
     const currentTenant = tenancy.currentTenant;
     const activeWorkspace =
         tenancy.workspaces.find(
@@ -1605,6 +1642,9 @@ export function AppTopNavigation({
     const formattedVisibleShortcutCount = new Intl.NumberFormat(
         locale === 'fa' ? 'fa-IR' : locale,
     ).format(visibleShortcutCount);
+    const formattedGlobalSearchCount = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    ).format(globalSearchResults.length);
 
     useEffect(() => {
         const handleShortcut = (event: KeyboardEvent) => {
@@ -1620,6 +1660,87 @@ export function AppTopNavigation({
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
     }, []);
+
+    useEffect(() => {
+        const query = search.trim();
+
+        if (!commandOpen || query.length < 2) {
+            setGlobalSearchResults([]);
+            setGlobalSearchStatus('idle');
+
+            return;
+        }
+
+        const controller = new AbortController();
+        setGlobalSearchResults([]);
+        setGlobalSearchStatus('loading');
+
+        const timeout = window.setTimeout(async () => {
+            try {
+                const response = await fetch(
+                    `/search?q=${encodeURIComponent(query)}`,
+                    {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                        signal: controller.signal,
+                    },
+                );
+
+                if (!response.ok) {
+                    throw new Error('Unified search request failed.');
+                }
+
+                const payload: unknown = await response.json();
+                const rawResults =
+                    isRecord(payload) && Array.isArray(payload.results)
+                        ? payload.results
+                        : [];
+                const safeResults = rawResults.flatMap(
+                    (item): UnifiedSearchResult[] => {
+                        if (
+                            !isRecord(item) ||
+                            !isUnifiedSearchResultType(item.type) ||
+                            typeof item.title !== 'string' ||
+                            typeof item.href !== 'string' ||
+                            !item.href.startsWith('/') ||
+                            item.href.startsWith('//') ||
+                            item.href.includes('\\')
+                        ) {
+                            return [];
+                        }
+
+                        return [
+                            {
+                                type: item.type,
+                                title: item.title.slice(0, 180),
+                                description:
+                                    typeof item.description === 'string'
+                                        ? item.description.slice(0, 300)
+                                        : '',
+                                href: item.href,
+                            },
+                        ];
+                    },
+                );
+
+                setGlobalSearchResults(safeResults);
+                setGlobalSearchStatus('ready');
+            } catch {
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                setGlobalSearchResults([]);
+                setGlobalSearchStatus('error');
+            }
+        }, 250);
+
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [commandOpen, search]);
 
     function switchTenant(tenantId: number) {
         if (tenantId !== currentTenant?.id) {
@@ -1960,6 +2081,95 @@ export function AppTopNavigation({
                             </p>
                         ) : null}
 
+                        {search.trim().length >= 2 ? (
+                            <section
+                                className="space-y-3"
+                                aria-labelledby="lenya-global-search-results"
+                            >
+                                <h3
+                                    id="lenya-global-search-results"
+                                    className="text-sm font-extrabold"
+                                >
+                                    {translate(
+                                        locale,
+                                        'navigation.globalSearchResults',
+                                    )}
+                                </h3>
+
+                                {globalSearchStatus === 'loading' ? (
+                                    <p className="text-sm text-muted-foreground" role="status">
+                                        {translate(
+                                            locale,
+                                            'navigation.globalSearchLoading',
+                                        )}
+                                    </p>
+                                ) : null}
+
+                                {globalSearchStatus === 'error' ? (
+                                    <p className="text-sm text-destructive" role="status">
+                                        {translate(
+                                            locale,
+                                            'navigation.globalSearchError',
+                                        )}
+                                    </p>
+                                ) : null}
+
+                                {globalSearchStatus === 'ready' &&
+                                globalSearchResults.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        {translate(
+                                            locale,
+                                            'navigation.globalSearchEmpty',
+                                        )}
+                                    </p>
+                                ) : null}
+
+                                {globalSearchStatus === 'ready' &&
+                                globalSearchResults.length > 0 ? (
+                                    <>
+                                        <p
+                                            className="sr-only"
+                                            role="status"
+                                            aria-live="polite"
+                                            aria-atomic="true"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'navigation.globalSearchCount',
+                                                { count: formattedGlobalSearchCount },
+                                            )}
+                                        </p>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {globalSearchResults.map((result) => (
+                                                <Link
+                                                    key={result.type + ':' + result.href}
+                                                    href={result.href}
+                                                    onClick={closeCommandCenter}
+                                                    className="group rounded-xl border bg-card px-3 py-3 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                >
+                                                    <span className="text-[11px] font-semibold text-muted-foreground">
+                                                        {translate(
+                                                            locale,
+                                                            'navigation.globalSearchType.' +
+                                                                result.type,
+                                                        )}
+                                                    </span>
+                                                    <span className="mt-1 block truncate text-sm font-bold">
+                                                        {result.title}
+                                                    </span>
+                                                    {result.description ? (
+                                                        <span className="mt-1 block line-clamp-2 text-xs text-muted-foreground">
+                                                            {result.description}
+                                                        </span>
+                                                    ) : null}
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    </>
+                                ) : null}
+                            </section>
+                        ) : null}
+
                         {!search.trim() ? (
                             <div className="space-y-5">
                                 {pinnedShortcuts.length > 0 ? (
@@ -2055,7 +2265,9 @@ export function AppTopNavigation({
                                     </section>
                                 ))}
                             </div>
-                        ) : (
+                        ) : search.trim().length >= 2 &&
+                          globalSearchStatus !== 'ready' &&
+                          globalSearchStatus !== 'error' ? null : globalSearchResults.length > 0 ? null : (
                             <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
                                 <Search className="mx-auto size-8 text-muted-foreground/60" />
                                 <p className="mt-3 font-bold">

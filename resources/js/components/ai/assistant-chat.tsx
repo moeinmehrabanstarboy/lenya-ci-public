@@ -93,6 +93,37 @@ export default function AssistantChat({
         ? null
         : (tenancy?.currentWorkspace ?? null);
     const handledPromptRequestRef = useRef<string | null>(null);
+    const handledInitialConversationRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (
+            variant !== 'page' ||
+            navigationSection !== 'assistant' ||
+            lockPrivateScope
+        ) {
+            return;
+        }
+
+        const conversationId =
+            new URLSearchParams(window.location.search).get('conversation')?.trim() ??
+            '';
+
+        if (
+            !/^[1-9][0-9]*$/.test(conversationId) ||
+            handledInitialConversationRef.current === conversationId
+        ) {
+            return;
+        }
+
+        handledInitialConversationRef.current = conversationId;
+        void chat.selectConversation(conversationId);
+    }, [
+        chat.selectConversation,
+        lockPrivateScope,
+        navigationSection,
+        variant,
+    ]);
+
     const handleSend = useCallback(
         async (content: string): Promise<boolean> => {
             if (onBeforeSend && !(await onBeforeSend())) {

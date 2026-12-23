@@ -45,7 +45,7 @@ final class UnifiedSearchService
             ...$this->searchProjects($actor, $tokens, $search),
             ...$this->searchPeople($actor, $tokens),
             ...$this->searchConversations($actor, $tokens),
-        ], 0, self::PER_TYPE_LIMIT * 4);
+        ], 0, self::PER_TYPE_LIMIT * 5);
     }
 
     /**
@@ -100,7 +100,7 @@ final class UnifiedSearchService
             $index = $this->projects->searchIndex(
                 (int) $workspace->getKey(),
                 $actor,
-                $search,
+                implode(' ', $tokens),
                 self::PER_TYPE_LIMIT,
             );
         } catch (AuthorizationException | HttpExceptionInterface) {
