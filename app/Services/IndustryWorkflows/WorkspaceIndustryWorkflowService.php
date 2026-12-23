@@ -1581,6 +1581,10 @@ final class WorkspaceIndustryWorkflowService
         $hvacAnalytics = null;
         $afterSalesAnalytics = null;
         $autoServiceAnalytics = null;
+        $bakeryAnalytics = null;
+        $woodMdfAnalytics = null;
+        $medicalAnalytics = null;
+        $beautyAnalytics = null;
         $insuranceAnalytics = null;
         $sportsAnalytics = null;
 
@@ -2083,6 +2087,434 @@ final class WorkspaceIndustryWorkflowService
                     }
                 } catch (\Throwable) {
                     $autoServiceAnalytics['invalidPromisedDate']++;
+                }
+            }
+        }
+
+        if ($definition['key'] === 'bakery_grains') {
+            $bakeryAnalytics = [
+                'totalBatches' => 0,
+                'plannedBatches' => 0,
+                'preparingBatches' => 0,
+                'producedBatches' => 0,
+                'qualityHoldBatches' => 0,
+                'releasedBatches' => 0,
+                'soldBatches' => 0,
+                'cancelledBatches' => 0,
+                'missingActualQuantity' => 0,
+                'missingQualityCheckReference' => 0,
+                'missingBestBefore' => 0,
+                'expiredBatches' => 0,
+                'expiresWithin7Days' => 0,
+                'expiresWithin8To30Days' => 0,
+                'invalidBestBeforeDates' => 0,
+                'totalsByUnit' => [],
+            ];
+
+            $batchRows = (clone $baseQuery)
+                ->where('record_type', 'production_batch')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->planned_quantity as planned_quantity',
+                    'details->actual_quantity as actual_quantity',
+                    'details->waste_quantity as waste_quantity',
+                    'details->unit as unit',
+                    'details->quality_check_reference as quality_check_reference',
+                    'details->best_before as best_before',
+                ]);
+
+            $postProductionStatuses = ['produced', 'quality_hold', 'released', 'sold'];
+
+            foreach ($batchRows as $batchRow) {
+                $bakeryAnalytics['totalBatches']++;
+                $status = (string) $batchRow->status;
+
+                if ($status === 'planned') {
+                    $bakeryAnalytics['plannedBatches']++;
+                } elseif ($status === 'preparing') {
+                    $bakeryAnalytics['preparingBatches']++;
+                } elseif ($status === 'produced') {
+                    $bakeryAnalytics['producedBatches']++;
+                } elseif ($status === 'quality_hold') {
+                    $bakeryAnalytics['qualityHoldBatches']++;
+                } elseif ($status === 'released') {
+                    $bakeryAnalytics['releasedBatches']++;
+                } elseif ($status === 'sold') {
+                    $bakeryAnalytics['soldBatches']++;
+                } elseif ($status === 'cancelled') {
+                    $bakeryAnalytics['cancelledBatches']++;
+                }
+
+                $unit = trim((string) ($batchRow->unit ?? ''));
+                if ($unit !== '') {
+                    $bakeryAnalytics['totalsByUnit'][$unit] ??= [
+                        'unit' => $unit,
+                        'batches' => 0,
+                        'plannedQuantity' => '0.0000',
+                        'actualQuantity' => '0.0000',
+                        'wasteQuantity' => '0.0000',
+                    ];
+                    $bakeryAnalytics['totalsByUnit'][$unit]['batches']++;
+
+                    if (is_numeric((string) ($batchRow->planned_quantity ?? ''))) {
+                        $bakeryAnalytics['totalsByUnit'][$unit]['plannedQuantity'] = Decimal::add(
+                            $bakeryAnalytics['totalsByUnit'][$unit]['plannedQuantity'],
+                            (string) $batchRow->planned_quantity,
+                        );
+                    }
+
+                    if (is_numeric((string) ($batchRow->actual_quantity ?? ''))) {
+                        $bakeryAnalytics['totalsByUnit'][$unit]['actualQuantity'] = Decimal::add(
+                            $bakeryAnalytics['totalsByUnit'][$unit]['actualQuantity'],
+                            (string) $batchRow->actual_quantity,
+                        );
+                    }
+
+                    if (is_numeric((string) ($batchRow->waste_quantity ?? ''))) {
+                        $bakeryAnalytics['totalsByUnit'][$unit]['wasteQuantity'] = Decimal::add(
+                            $bakeryAnalytics['totalsByUnit'][$unit]['wasteQuantity'],
+                            (string) $batchRow->waste_quantity,
+                        );
+                    }
+                }
+
+                if (
+                    in_array($status, $postProductionStatuses, true)
+                    && ($batchRow->actual_quantity === null || (string) $batchRow->actual_quantity === '')
+                ) {
+                    $bakeryAnalytics['missingActualQuantity']++;
+                }
+
+                if (
+                    in_array($status, ['quality_hold', 'released', 'sold'], true)
+                    && trim((string) ($batchRow->quality_check_reference ?? '')) === ''
+                ) {
+                    $bakeryAnalytics['missingQualityCheckReference']++;
+                }
+
+                if ($status === 'released' && trim((string) ($batchRow->best_before ?? '')) === '') {
+                    $bakeryAnalytics['missingBestBefore']++;
+                }
+
+                if (! in_array($status, ['quality_hold', 'released'], true)) {
+                    continue;
+                }
+
+                $bestBefore = trim((string) ($batchRow->best_before ?? ''));
+                if ($bestBefore === '') {
+                    continue;
+                }
+
+                try {
+                    $expiry = CarbonImmutable::parse($bestBefore)->startOfDay();
+                    if ($expiry->lt($today)) {
+                        $bakeryAnalytics['expiredBatches']++;
+                    } elseif ($expiry->lte($today->addDays(7))) {
+                        $bakeryAnalytics['expiresWithin7Days']++;
+                    } elseif ($expiry->lte($today->addDays(30))) {
+                        $bakeryAnalytics['expiresWithin8To30Days']++;
+                    }
+                } catch (\Throwable) {
+                    $bakeryAnalytics['invalidBestBeforeDates']++;
+                }
+            }
+
+            ksort($bakeryAnalytics['totalsByUnit']);
+            $bakeryAnalytics['totalsByUnit'] = array_values($bakeryAnalytics['totalsByUnit']);
+        }
+
+        if ($definition['key'] === 'wood_mdf') {
+            $woodMdfAnalytics = [
+                'totalJobs' => 0,
+                'draftJobs' => 0,
+                'measuredJobs' => 0,
+                'plannedJobs' => 0,
+                'quotedJobs' => 0,
+                'approvedJobs' => 0,
+                'inProductionJobs' => 0,
+                'assembledJobs' => 0,
+                'deliveredJobs' => 0,
+                'cancelledJobs' => 0,
+                'totalSheets' => 0,
+                'missingQuotationReference' => 0,
+                'missingCustomerApprovalReference' => 0,
+                'missingMaterialIssueReference' => 0,
+                'missingQualityCheckReference' => 0,
+                'missingDeliveryEvidence' => 0,
+            ];
+
+            $jobRows = (clone $baseQuery)
+                ->where('record_type', 'production_job')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->sheet_count as sheet_count',
+                    'details->quotation_reference as quotation_reference',
+                    'details->customer_approval_reference as customer_approval_reference',
+                    'details->material_issue_reference as material_issue_reference',
+                    'details->quality_check_reference as quality_check_reference',
+                    'details->delivery_reference as delivery_reference',
+                    'details->delivery_date as delivery_date',
+                ]);
+
+            foreach ($jobRows as $jobRow) {
+                $woodMdfAnalytics['totalJobs']++;
+                $status = (string) $jobRow->status;
+
+                $stageCounter = match ($status) {
+                    'draft' => 'draftJobs',
+                    'measured' => 'measuredJobs',
+                    'planned' => 'plannedJobs',
+                    'quoted' => 'quotedJobs',
+                    'approved' => 'approvedJobs',
+                    'in_production' => 'inProductionJobs',
+                    'assembled' => 'assembledJobs',
+                    'delivered' => 'deliveredJobs',
+                    'cancelled' => 'cancelledJobs',
+                    default => null,
+                };
+
+                if ($stageCounter !== null) {
+                    $woodMdfAnalytics[$stageCounter]++;
+                }
+
+                $woodMdfAnalytics['totalSheets'] += max(0, (int) ($jobRow->sheet_count ?? 0));
+
+                if (
+                    in_array($status, ['quoted', 'approved', 'in_production', 'assembled', 'delivered'], true)
+                    && trim((string) ($jobRow->quotation_reference ?? '')) === ''
+                ) {
+                    $woodMdfAnalytics['missingQuotationReference']++;
+                }
+
+                if (
+                    in_array($status, ['approved', 'in_production', 'assembled', 'delivered'], true)
+                    && trim((string) ($jobRow->customer_approval_reference ?? '')) === ''
+                ) {
+                    $woodMdfAnalytics['missingCustomerApprovalReference']++;
+                }
+
+                if (
+                    in_array($status, ['in_production', 'assembled', 'delivered'], true)
+                    && trim((string) ($jobRow->material_issue_reference ?? '')) === ''
+                ) {
+                    $woodMdfAnalytics['missingMaterialIssueReference']++;
+                }
+
+                if (
+                    in_array($status, ['assembled', 'delivered'], true)
+                    && trim((string) ($jobRow->quality_check_reference ?? '')) === ''
+                ) {
+                    $woodMdfAnalytics['missingQualityCheckReference']++;
+                }
+
+                if (
+                    $status === 'delivered'
+                    && (
+                        trim((string) ($jobRow->delivery_reference ?? '')) === ''
+                        || trim((string) ($jobRow->delivery_date ?? '')) === ''
+                    )
+                ) {
+                    $woodMdfAnalytics['missingDeliveryEvidence']++;
+                }
+            }
+        }
+
+        if ($definition['key'] === 'medical_practice') {
+            $medicalAnalytics = [
+                'totalAppointments' => 0,
+                'scheduledAppointments' => 0,
+                'confirmedAppointments' => 0,
+                'checkedInAppointments' => 0,
+                'completedAppointments' => 0,
+                'noShowAppointments' => 0,
+                'cancelledAppointments' => 0,
+                'overdueAppointments' => 0,
+                'upcoming7Days' => 0,
+                'missingConfirmationReference' => 0,
+                'missingAttendanceReference' => 0,
+                'invalidScheduleDates' => 0,
+            ];
+
+            $appointmentRows = (clone $baseQuery)
+                ->where('record_type', 'appointment')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'scheduled_at',
+                    'details->confirmation_reference as confirmation_reference',
+                    'details->attendance_reference as attendance_reference',
+                ]);
+
+            $now = CarbonImmutable::now();
+            foreach ($appointmentRows as $appointmentRow) {
+                $medicalAnalytics['totalAppointments']++;
+                $status = (string) $appointmentRow->status;
+
+                $stageCounter = match ($status) {
+                    'scheduled' => 'scheduledAppointments',
+                    'confirmed' => 'confirmedAppointments',
+                    'checked_in' => 'checkedInAppointments',
+                    'completed' => 'completedAppointments',
+                    'no_show' => 'noShowAppointments',
+                    'cancelled' => 'cancelledAppointments',
+                    default => null,
+                };
+
+                if ($stageCounter !== null) {
+                    $medicalAnalytics[$stageCounter]++;
+                }
+
+                if (
+                    in_array($status, ['confirmed', 'checked_in', 'completed', 'no_show'], true)
+                    && trim((string) ($appointmentRow->confirmation_reference ?? '')) === ''
+                ) {
+                    $medicalAnalytics['missingConfirmationReference']++;
+                }
+
+                if (
+                    in_array($status, ['checked_in', 'completed'], true)
+                    && trim((string) ($appointmentRow->attendance_reference ?? '')) === ''
+                ) {
+                    $medicalAnalytics['missingAttendanceReference']++;
+                }
+
+                if (in_array($status, ['completed', 'no_show', 'cancelled'], true) || $appointmentRow->scheduled_at === null) {
+                    continue;
+                }
+
+                try {
+                    $scheduled = CarbonImmutable::parse((string) $appointmentRow->scheduled_at);
+                    if ($scheduled->lt($now)) {
+                        $medicalAnalytics['overdueAppointments']++;
+                    } elseif ($scheduled->lte($now->addDays(7))) {
+                        $medicalAnalytics['upcoming7Days']++;
+                    }
+                } catch (\Throwable) {
+                    $medicalAnalytics['invalidScheduleDates']++;
+                }
+            }
+        }
+
+        if ($definition['key'] === 'beauty_clinic') {
+            $beautyAnalytics = [
+                'totalAppointments' => 0,
+                'scheduledAppointments' => 0,
+                'confirmedAppointments' => 0,
+                'checkedInAppointments' => 0,
+                'inServiceAppointments' => 0,
+                'completedAppointments' => 0,
+                'cancelledAppointments' => 0,
+                'overdueAppointments' => 0,
+                'upcoming7Days' => 0,
+                'missingConsentReference' => 0,
+                'missingCompletionReference' => 0,
+                'invalidScheduleDates' => 0,
+                'totalPackages' => 0,
+                'activePackages' => 0,
+                'pausedPackages' => 0,
+                'consumedPackages' => 0,
+                'expiredPackages' => 0,
+                'packagesExpiringWithin30Days' => 0,
+                'missingPackageExpiryDate' => 0,
+                'invalidPackageExpiryDates' => 0,
+            ];
+
+            $beautyAppointments = (clone $baseQuery)
+                ->where('record_type', 'appointment')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'scheduled_at',
+                    'details->consent_reference as consent_reference',
+                    'details->service_completion_reference as service_completion_reference',
+                ]);
+
+            $now = CarbonImmutable::now();
+            foreach ($beautyAppointments as $appointmentRow) {
+                $beautyAnalytics['totalAppointments']++;
+                $status = (string) $appointmentRow->status;
+
+                $stageCounter = match ($status) {
+                    'scheduled' => 'scheduledAppointments',
+                    'confirmed' => 'confirmedAppointments',
+                    'checked_in' => 'checkedInAppointments',
+                    'in_service' => 'inServiceAppointments',
+                    'completed' => 'completedAppointments',
+                    'cancelled' => 'cancelledAppointments',
+                    default => null,
+                };
+
+                if ($stageCounter !== null) {
+                    $beautyAnalytics[$stageCounter]++;
+                }
+
+                if (
+                    in_array($status, ['checked_in', 'in_service', 'completed'], true)
+                    && trim((string) ($appointmentRow->consent_reference ?? '')) === ''
+                ) {
+                    $beautyAnalytics['missingConsentReference']++;
+                }
+
+                if (
+                    $status === 'completed'
+                    && trim((string) ($appointmentRow->service_completion_reference ?? '')) === ''
+                ) {
+                    $beautyAnalytics['missingCompletionReference']++;
+                }
+
+                if (in_array($status, ['completed', 'cancelled'], true) || $appointmentRow->scheduled_at === null) {
+                    continue;
+                }
+
+                try {
+                    $scheduled = CarbonImmutable::parse((string) $appointmentRow->scheduled_at);
+                    if ($scheduled->lt($now)) {
+                        $beautyAnalytics['overdueAppointments']++;
+                    } elseif ($scheduled->lte($now->addDays(7))) {
+                        $beautyAnalytics['upcoming7Days']++;
+                    }
+                } catch (\Throwable) {
+                    $beautyAnalytics['invalidScheduleDates']++;
+                }
+            }
+
+            $packageRows = (clone $baseQuery)
+                ->where('record_type', 'service_package')
+                ->orderBy('id')
+                ->cursor(['status', 'details->valid_until as valid_until']);
+
+            foreach ($packageRows as $packageRow) {
+                $beautyAnalytics['totalPackages']++;
+                $status = (string) $packageRow->status;
+
+                if ($status === 'active') {
+                    $beautyAnalytics['activePackages']++;
+                } elseif ($status === 'paused') {
+                    $beautyAnalytics['pausedPackages']++;
+                } elseif ($status === 'consumed') {
+                    $beautyAnalytics['consumedPackages']++;
+                } elseif ($status === 'expired') {
+                    $beautyAnalytics['expiredPackages']++;
+                }
+
+                if (in_array($status, ['active', 'paused'], true)) {
+                    $validUntil = trim((string) ($packageRow->valid_until ?? ''));
+                    if ($validUntil === '') {
+                        $beautyAnalytics['missingPackageExpiryDate']++;
+                    } else {
+                        try {
+                            $expiry = CarbonImmutable::parse($validUntil)->startOfDay();
+                            if ($expiry->lt($today)) {
+                                $beautyAnalytics['expiredPackages']++;
+                            } elseif ($expiry->lte($today->addDays(30))) {
+                                $beautyAnalytics['packagesExpiringWithin30Days']++;
+                            }
+                        } catch (\Throwable) {
+                            $beautyAnalytics['invalidPackageExpiryDates']++;
+                        }
+                    }
                 }
             }
         }
@@ -2725,6 +3157,10 @@ final class WorkspaceIndustryWorkflowService
             'afterSalesAnalytics' => $afterSalesAnalytics,
             'autoServiceAnalytics' => $autoServiceAnalytics,
             'insuranceAnalytics' => $insuranceAnalytics,
+            'bakeryAnalytics' => $bakeryAnalytics,
+            'woodMdfAnalytics' => $woodMdfAnalytics,
+            'medicalAnalytics' => $medicalAnalytics,
+            'beautyAnalytics' => $beautyAnalytics,
             'sportsAnalytics' => $sportsAnalytics,
             'summary' => [
                 'total' => $total,
