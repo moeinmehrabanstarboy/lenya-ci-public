@@ -279,6 +279,24 @@ class ChequeManagementTest extends TestCase
                 'rounding_mode' => 'half_up',
             ]);
 
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $chequeIssueDate = now($timezone)->subDay()->toDateString();
+        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '1.5000',
+            'effective_on' => $chequeIssueDate,
+            'source' => 'manual',
+        ]);
+        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '1.2500',
+            'effective_on' => now($timezone)->toDateString(),
+            'source' => 'manual',
+        ]);
+
         $operations = app(SharedOperationsService::class);
         $partyId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری چک ارزی',
@@ -332,7 +350,8 @@ class ChequeManagementTest extends TestCase
             'amount' => '4.0000',
             'currency' => 'USD',
             'exchange_rate' => '1.5000',
-            'due_date' => now()->addDays(3)->toDateString(),
+            'issue_date' => $chequeIssueDate,
+            'due_date' => now($timezone)->addDays(3)->toDateString(),
             'receivable_id' => $receivable->id,
             'idempotency_key' => 'cheque-fx-incoming-0001',
         ]);
