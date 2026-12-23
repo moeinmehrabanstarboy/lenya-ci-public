@@ -61,6 +61,7 @@ class WorkspaceFinancialReportController extends Controller
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
                 'defaultCurrency' => $workspace->organization?->currency,
+                'isBusiness' => $workspace->isBusiness(),
             ],
             'filters' => [
                 'from' => $filters['from'] ?? '',
