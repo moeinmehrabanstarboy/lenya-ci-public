@@ -500,7 +500,7 @@ export default function WorkspaceFixedAssets({
                         <ClipboardList className="size-4" />
                         جلسات موجودی‌برداری و شمارش فیزیکی
                     </Link>
-                    <a href={exportHref} className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+                    <a href={exportHref} download="fixed-assets.csv" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
                         <Download className="size-4" />
                         خروجی دفتر دارایی‌ها (CSV)
                     </a>
