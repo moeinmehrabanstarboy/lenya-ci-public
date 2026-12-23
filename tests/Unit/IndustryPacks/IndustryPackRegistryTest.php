@@ -68,9 +68,46 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.distribution-fulfilment.export',
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
-        ] as $route) {
-            $this->assertContains($route, $contribution['routes']);
+        ] as $routeName) {
+            $this->assertContains($routeName, $contribution['routes']);
+            $route = Route::getRoutes()->getByName($routeName);
+
+            $this->assertNotNull($route, "Industry Pack route [{$routeName}] must exist.");
+            $this->assertContains(
+                'workspace.module:industry_workflows',
+                $route->gatherMiddleware(),
+                "Industry Pack route [{$routeName}] must enforce the profile module entitlement.",
+            );
         }
+
+        foreach ([
+            'workspaces.industry-workflows.reports.export',
+            'workspaces.industry-workflows.distribution-delivery-lines.export',
+            'workspaces.industry-workflows.distribution-fulfilment.export',
+            'workspaces.industry-workflows.recycling-evidence.export',
+            'workspaces.industry-workflows.after-sales-evidence.export',
+        ] as $exportRouteName) {
+            $this->assertContains(
+                'throttle:10,1',
+                Route::getRoutes()->getByName($exportRouteName)->gatherMiddleware(),
+            );
+        }
+
+        foreach ([
+            'workspaces.industry-workflows.items.store',
+            'workspaces.industry-workflows.items.update-details',
+            'workspaces.industry-workflows.items.update-delivery-lines',
+        ] as $writeRouteName) {
+            $this->assertContains(
+                'throttle:hospitality-write',
+                Route::getRoutes()->getByName($writeRouteName)->gatherMiddleware(),
+            );
+        }
+
+        $this->assertContains(
+            'throttle:hospitality-critical',
+            Route::getRoutes()->getByName('workspaces.industry-workflows.items.transition')->gatherMiddleware(),
+        );
 
         foreach ([
             'workspaces.industry-workflows.reports',
