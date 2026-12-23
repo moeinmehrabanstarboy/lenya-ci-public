@@ -330,5 +330,4 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $this->assertArrayHasKey('branch_code', $invalid);
         $this->assertSame(1, DB::table('financial_budgets')->where('id', $budgetId)->count());
     }
-    }
 }
