@@ -744,6 +744,50 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_unassigned_custom_role_can_be_updated_without_changing_its_identity(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'گزارش‌خوان')
+            ->firstOrFail();
+
+        app(ManageWorkspaceRoles::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            (string) $role->role_key,
+            'گزارش‌خوان مالی',
+            ['finance.view'],
+        );
+
+        $updated = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', $role->role_key)
+            ->firstOrFail();
+
+        $this->assertSame((int) $role->id, (int) $updated->id);
+        $this->assertSame((string) $role->role_key, (string) $updated->role_key);
+        $this->assertSame('گزارش‌خوان مالی', $updated->name);
+        $this->assertTrue(app(WorkspacePermission::class)->allows(
+            (string) $updated->role_key,
+            'finance.view',
+            (int) $workspace->getKey(),
+        ));
+    }
+
     public function test_custom_role_updates_cannot_rename_a_role_to_a_reserved_system_role(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
