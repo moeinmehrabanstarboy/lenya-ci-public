@@ -1150,6 +1150,16 @@ class FinancialAccountTest extends TestCase
                 'rounding_mode' => 'half_up',
             ]);
 
+        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '0.9000',
+            'effective_on' => now((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('timezone'))->toDateString(),
+            'source' => 'manual',
+        ]);
+
         $cashAccount = app(CreateFinancialAccount::class)->execute(
             $workspace,
             $owner,
