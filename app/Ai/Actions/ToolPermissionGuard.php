@@ -87,7 +87,7 @@ final class ToolPermissionGuard
 
         foreach ($requiredPermissions as $permission) {
             if (! is_string($permission)
-                || ! $this->permissions->allows($role, $permission, $workspaceId)) {
+                || ! $this->permissions->allows($role, $permission, $workspaceId, $tenantId)) {
                 throw new AuthorizationException('The user does not have the required permission for this tool.');
             }
         }
@@ -152,7 +152,7 @@ final class ToolPermissionGuard
         }
 
         $role = (string) $membership->pivot->role;
-        $rolePermissions = $this->permissions->permissionsFor($role, $workspaceId);
+        $rolePermissions = $this->permissions->permissionsFor($role, $workspaceId, $tenantId);
         $allowed = [];
 
         foreach ($definitions as $definition) {

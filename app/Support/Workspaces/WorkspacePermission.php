@@ -152,13 +152,24 @@ final class WorkspacePermission
             ->exists();
     }
 
-    public function assert(string $role, string $permission, ?int $workspaceId = null): void
-    {
-        if (! $this->allows($role, $permission, $workspaceId)) {
+    public function assert(
+        string $role,
+        string $permission,
+        ?int $workspaceId = null,
+        ?int $tenantId = null,
+    ): void {
+        if (
+            $tenantId !== null
+            && app(CurrentTenant::class)->id() !== $tenantId
+        ) {
+            throw new AuthorizationException('The active Tenant context does not match the permission scope.');
+        }
+
+        if (! $this->allows($role, $permission, $workspaceId, $tenantId)) {
             throw new AuthorizationException('مجوز لازم برای این عملیات را ندارید.');
         }
 
-        $this->assertBusinessWorkspaceWritable($permission, $workspaceId);
+        $this->assertBusinessWorkspaceWritable($permission, $workspaceId, $tenantId);
     }
 
     /**
@@ -166,7 +177,7 @@ final class WorkspacePermission
      * workspace quota gate. Subscription management is deliberately exempt so
      * an owner can upgrade and regain write access after a downgrade.
      */
-    private function assertBusinessWorkspaceWritable(string $permission, ?int $workspaceId): void
+    private function assertBusinessWorkspaceWritable(string $permission, ?int $workspaceId, ?int $tenantId = null): void
     {
         if ($workspaceId === null
             || ! str_ends_with($permission, '.manage')
@@ -174,9 +185,15 @@ final class WorkspacePermission
             return;
         }
 
-        $tenantId = app(CurrentTenant::class)->id();
+        $activeTenantId = app(CurrentTenant::class)->id();
+        $tenantId ??= $activeTenantId;
+
         if (! $tenantId) {
             throw new AuthorizationException('برای تغییر فضای کاری، Tenant فعال لازم است.');
+        }
+
+        if ($activeTenantId !== $tenantId) {
+            throw new AuthorizationException('The active Tenant context does not match the writable Workspace scope.');
         }
 
         $tenant = Tenant::query()->find((int) $tenantId);

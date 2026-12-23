@@ -675,6 +675,18 @@ class WorkspaceRolesTest extends TestCase
             (int) $tenantB->getKey(),
         ));
         $this->assertSame([], $implicitContextPermissions);
+
+        try {
+            $resolver->assert(
+                (string) $roleKey,
+                'payroll.compensation.view',
+                (int) $workspaceA->getKey(),
+                (int) $tenantA->getKey(),
+            );
+            $this->fail('Authorization assertions must reject a stale CurrentTenant even with an explicit target Tenant.');
+        } catch (AuthorizationException $exception) {
+            $this->assertStringContainsString('active Tenant context', $exception->getMessage());
+        }
     }
 
     public function test_owner_can_update_an_assigned_custom_role_and_copy_it(): void

@@ -148,7 +148,7 @@ final class PayrollAuthorization
         }
 
         $role = (string) $membership->role;
-        $this->permissions->assert($role, $permission, (int) $lockedWorkspace->getKey());
+        $this->permissions->assert($role, $permission, (int) $lockedWorkspace->getKey(), (int) $tenant->getKey());
 
         if ($forWrite) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
