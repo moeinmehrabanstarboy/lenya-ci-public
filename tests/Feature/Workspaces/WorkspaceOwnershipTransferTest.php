@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -402,11 +403,20 @@ class WorkspaceOwnershipTransferTest extends TestCase
             $recipient,
         );
 
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $recipient->getKey())
-            ->delete();
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageWorkspaceMembers::class)->remove(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+            'status' => 'inactive',
+        ]);
 
         $this->assertDatabaseHas('workspace_ownership_transfers', [
             'id' => $transfer->getKey(),
