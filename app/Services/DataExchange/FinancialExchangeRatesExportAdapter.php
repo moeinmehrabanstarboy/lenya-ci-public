@@ -3,6 +3,7 @@
 namespace App\Services\DataExchange;
 
 use App\Support\Operations\Decimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class FinancialExchangeRatesExportAdapter implements ExportAdapter
@@ -102,8 +103,10 @@ final class FinancialExchangeRatesExportAdapter implements ExportAdapter
                 'base_currency' => strtoupper((string) $row->base_currency),
                 'quote_currency' => strtoupper((string) $row->quote_currency),
                 'rate' => Decimal::add('0.0000', (string) $row->rate),
-                'effective_on' => (string) $row->effective_on,
-                'expires_on' => $row->expires_on === null ? null : (string) $row->expires_on,
+                'effective_on' => CarbonImmutable::parse((string) $row->effective_on)->toDateString(),
+                'expires_on' => $row->expires_on === null
+                    ? null
+                    : CarbonImmutable::parse((string) $row->expires_on)->toDateString(),
                 'revision' => (int) $row->revision,
                 'source' => (string) $row->source,
                 'source_reference' => $row->source_reference,
