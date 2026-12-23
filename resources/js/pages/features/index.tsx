@@ -231,7 +231,6 @@ export default function FeatureDiscoveryPage() {
         }
     }
 
-
     function resolveInternalShareUrl(href: string): string | null {
         if (
             !href.startsWith('/') ||
