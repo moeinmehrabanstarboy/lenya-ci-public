@@ -143,7 +143,7 @@ final class AuthenticateApiToken
                     ->unique()
                     ->values()
                     ->all();
-            } elseif ($this->permissions->allows($role, 'operations.view', (int) $workspace->getKey())) {
+            } elseif ($this->permissions->allows($role, 'operations.view', (int) $workspace->getKey(), (int) $tenant->getKey())) {
                 $allowedBranches = null;
             } else {
                 $allowedBranches = [];
