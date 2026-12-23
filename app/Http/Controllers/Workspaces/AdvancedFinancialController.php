@@ -106,6 +106,30 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'دریافت از مشتری و سند تسویه ثبت شد.');
     }
 
+    public function applyCustomerCreditNote(
+        Workspace $workspace,
+        int $receivable,
+        int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $documents->applyCustomerCreditNote(
+            (int) $workspace->getKey(),
+            $creditNote,
+            $receivable,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'اعتبار مشتری با فاکتور دریافتنی تهاتر شد و سند حسابداری ثبت شد.');
+    }
+
     public function reversePayablePayment(
         Workspace $workspace,
         int $payable,
