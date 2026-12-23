@@ -3368,7 +3368,7 @@ class SharedOperationsServiceTest extends TestCase
             ]);
             $this->fail('A new cash movement must not be accepted after shift close/account deactivation.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+            $this->assertArrayHasKey('shift', $exception->errors());
         }
 
         $this->assertDatabaseCount('operations_cash_movements', 1);
