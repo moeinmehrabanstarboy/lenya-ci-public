@@ -1890,7 +1890,7 @@ class SharedOperationsServiceTest extends TestCase
         $liabilityLine = $refundLines->get((int) $accounts['2200']);
         $cashLine = $refundLines->get($cashChartId);
         $this->assertSame('debit', $liabilityLine->side);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $liabilityLine->amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $liabilityLine->amount));
         $this->assertSame('credit', $cashLine->side);
         $this->assertSame('1.1000', Decimal::add('0.0000', (string) $cashLine->amount));
 
