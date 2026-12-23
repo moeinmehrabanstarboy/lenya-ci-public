@@ -11,6 +11,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -18,6 +19,38 @@ use Tests\TestCase;
 class WorkspaceOwnershipTransferTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_mysql_rejects_pending_ownership_transfer_without_an_active_workspace_recipient(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL ownership-transfer triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+
+        try {
+            DB::table('workspace_ownership_transfers')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'from_user_id' => $owner->getKey(),
+                'to_user_id' => $recipient->getKey(),
+                'status' => 'pending',
+                'expires_at' => now()->addDay(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A pending transfer must not be created for a user without active Workspace membership.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('workspace_ownership_transfers', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'to_user_id' => $recipient->getKey(),
+                'status' => 'pending',
+            ]);
+        }
+    }
 
     public function test_owner_requests_transfer_and_new_owner_must_accept_before_roles_change(): void
     {
