@@ -1541,37 +1541,60 @@ final class WorkspaceIndustryWorkflowService
             $quantityTotals[$key]['records']++;
         }
 
-        $overdueItems = (clone $overdueQuery)
-            ->orderBy('due_on')
-            ->orderBy('id')
-            ->limit(12)
-            ->get(['id', 'record_type', 'reference', 'title', 'status', 'due_on'])
-            ->map(static fn (IndustryWorkflowItem $item): array => [
-                'id' => (int) $item->getKey(),
-                'recordType' => $item->record_type,
-                'recordTypeLabel' => $recordTypeLabels[$item->record_type] ?? $item->record_type,
-                'reference' => $item->reference,
-                'title' => $item->title,
-                'status' => $item->status,
-                'statusLabel' => $statusLabels[$item->status] ?? $item->status,
-                'dueOn' => $item->due_on?->toDateString(),
-            ])->values()->all();
+        $aggregateOnlyReportDomains = [
+            'auto_service',
+            'after_sales',
+            'insurance_agency',
+            'sports_facility',
+            'bakery_grains',
+            'wood_mdf',
+            'medical_practice',
+            'beauty_clinic',
+            'food_retail',
+            'recycling',
+            'print_service',
+            'hvac_service',
+            'catering_service',
+        ];
 
-        $upcomingItems = (clone $upcomingQuery)
-            ->orderBy('scheduled_at')
-            ->orderBy('id')
-            ->limit(12)
-            ->get(['id', 'record_type', 'reference', 'title', 'status', 'scheduled_at'])
-            ->map(static fn (IndustryWorkflowItem $item): array => [
-                'id' => (int) $item->getKey(),
-                'recordType' => $item->record_type,
-                'recordTypeLabel' => $recordTypeLabels[$item->record_type] ?? $item->record_type,
-                'reference' => $item->reference,
-                'title' => $item->title,
-                'status' => $item->status,
-                'statusLabel' => $statusLabels[$item->status] ?? $item->status,
-                'scheduledAt' => $item->scheduled_at?->toIso8601String(),
-            ])->values()->all();
+        if (in_array($definition['key'], $aggregateOnlyReportDomains, true)) {
+            // These reports are intentionally aggregate-only. Do not select or
+            // serialize user-entered titles, raw references or per-record labels.
+            $overdueItems = [];
+            $upcomingItems = [];
+        } else {
+            $overdueItems = (clone $overdueQuery)
+                ->orderBy('due_on')
+                ->orderBy('id')
+                ->limit(12)
+                ->get(['id', 'record_type', 'reference', 'title', 'status', 'due_on'])
+                ->map(static fn (IndustryWorkflowItem $item): array => [
+                    'id' => (int) $item->getKey(),
+                    'recordType' => $item->record_type,
+                    'recordTypeLabel' => $recordTypeLabels[$item->record_type] ?? $item->record_type,
+                    'reference' => $item->reference,
+                    'title' => $item->title,
+                    'status' => $item->status,
+                    'statusLabel' => $statusLabels[$item->status] ?? $item->status,
+                    'dueOn' => $item->due_on?->toDateString(),
+                ])->values()->all();
+
+            $upcomingItems = (clone $upcomingQuery)
+                ->orderBy('scheduled_at')
+                ->orderBy('id')
+                ->limit(12)
+                ->get(['id', 'record_type', 'reference', 'title', 'status', 'scheduled_at'])
+                ->map(static fn (IndustryWorkflowItem $item): array => [
+                    'id' => (int) $item->getKey(),
+                    'recordType' => $item->record_type,
+                    'recordTypeLabel' => $recordTypeLabels[$item->record_type] ?? $item->record_type,
+                    'reference' => $item->reference,
+                    'title' => $item->title,
+                    'status' => $item->status,
+                    'statusLabel' => $statusLabels[$item->status] ?? $item->status,
+                    'scheduledAt' => $item->scheduled_at?->toIso8601String(),
+                ])->values()->all();
+        }
 
         $distributionFulfilment = null;
         $foodRetailAnalytics = null;
