@@ -6821,3 +6821,35 @@ Six tests were added for:
   - Continue WCAG 2.2 AA, five-locale coverage, adaptive UX, universal drag/drop/layout, inline editing, offline recovery, privacy dashboard and final page acceptance.
 - Next action: inspect exact-head CI and continue with keyboard/screen-reader review of the feature adoption experience. Stay on `development`; no merge, rebase or cherry-pick.
 
+
+
+---
+
+## UX continuation checkpoint — Bulk action screen-reader selection feedback — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base before this slice: `684b189886bc7339a2df6fd6dcaaabb9fa6a1918`.
+- Bulk action implementation commit: `3651e5538607c9b9ced11fee545544724f94a162`.
+- Oxfmt formatting commit: `77be54fb0ef1dbf859b309f3a4e830c1cd839e7d`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase, cherry-pick or PR operation was performed.
+- Bulk Actions accessibility:
+  - The shared `BulkActionToolbar` selection count now exposes `role="status"`, `aria-live="polite"` and `aria-atomic="true"`, so dynamic selection changes are announced to assistive technology.
+  - Existing selected-item eligibility filtering, maximum selection limit, checkbox state and action callbacks were not changed.
+  - Added a frontend contract for the live status behavior and registered the existing Bulk Actions contract file in `npm run test:frontend:contracts`.
+- Files changed in this slice:
+  - `resources/js/components/workspaces/core/BulkActionToolbar.tsx`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `package.json`
+- Verification at checkpoint time:
+  - Oxfmt workflow for implementation SHA `3651e5538607c9b9ced11fee545544724f94a162` completed successfully and produced formatting commit `77be54fb0ef1dbf859b309f3a4e830c1cd839e7d`.
+  - Security audit for exact HEAD `77be54fb0ef1dbf859b309f3a4e830c1cd839e7d` succeeded (run `51208204634`).
+  - Operations MySQL for exact HEAD is still in progress (run `51208200023`).
+  - Full tests for exact HEAD are pending (run `51208195859`); no full-suite pass is claimed yet.
+  - No local PHP, Node, browser, accessibility scan or production build was run in this GitHub-only environment.
+- Remaining:
+  - Validate the feature adoption timestamp assertions against backend data with an integration test.
+  - Continue shared keyboard alternatives, full WCAG 2.2 AA checks, feature discovery/adoption coverage, universal layout/drag-drop, inline editing, offline recovery, five-locale coverage and privacy UX.
+  - Finish final exact-HEAD full test, browser, MySQL and build checks after remaining implementation work.
+- Next action: inspect current CI results, then add backend coverage for per-feature first/last-use aggregation. Keep working only on `development`; leave `main` untouched and do not merge.
+
