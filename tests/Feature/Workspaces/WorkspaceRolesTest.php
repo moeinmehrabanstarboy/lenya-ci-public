@@ -1268,6 +1268,64 @@ class WorkspaceRolesTest extends TestCase
         }
     }
 
+
+    public function test_disabled_workspace_owner_cannot_manage_custom_roles(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'نقش غیرمجاز',
+                ['reports.view'],
+            );
+
+            $this->fail('A disabled Workspace owner must not create a custom role.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_roles', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'نقش غیرمجاز',
+            ]);
+        }
+    }
+
+    public function test_workspace_owner_with_inactive_tenant_membership_cannot_manage_custom_roles(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'نقش با عضویت تعلیق‌شده',
+                ['reports.view'],
+            );
+
+            $this->fail('An owner with inactive Tenant membership must not create a custom role.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_roles', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'نقش با عضویت تعلیق‌شده',
+            ]);
+        }
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
