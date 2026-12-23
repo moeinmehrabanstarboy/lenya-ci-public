@@ -1398,12 +1398,11 @@ class CalculatePayrollRunTest extends TestCase
         );
         $this->assertSame('locked', $lockedPeriod->status);
 
-        $originalEntry = DB::table('ledger_entries')
+        $originalEntry = LedgerEntry::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('id', $posted->journal_entry_id)
-            ->first();
-        $this->assertNotNull($originalEntry);
+            ->whereKey((int) $posted->journal_entry_id)
+            ->firstOrFail();
 
         $slip = DB::table('payroll_slips')
             ->where('tenant_id', $tenant->getKey())

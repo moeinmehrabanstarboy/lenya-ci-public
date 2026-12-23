@@ -1145,20 +1145,26 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->where('idempotency_key', 'sale-return-0001')
             ->firstOrFail();
-        $saleReturnEntry = LedgerEntry::query()
+        $returnCostLink = DB::table('operations_inventory_cost_journal_links')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->id)
-            ->whereKey((int) $saleReturn->ledger_entry_id)
+            ->where('source_type', 'sale_return_cogs')
+            ->where('source_id', $saleReturn->id)
+            ->firstOrFail();
+        $returnCostEntry = LedgerEntry::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->whereKey((int) $returnCostLink->ledger_entry_id)
             ->firstOrFail();
 
         try {
             app(ReverseFinancialTransaction::class)->execute(
                 $workspace,
-                $saleReturnEntry,
+                $returnCostEntry,
                 $owner,
-                'تلاش برای برگشت عمومی سند مرجوعی فروش',
+                'تلاش برای برگشت عمومی سند بهای مرجوعی فروش',
             );
-            $this->fail('A posted sales-return journal must remain linked to its return subledger.');
+            $this->fail('A sale-return inventory-cost journal must remain linked to its return cost subledger.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('entry', $exception->errors());
         }
@@ -1166,15 +1172,8 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseMissing('ledger_entries', [
             'tenant_id' => $workspace->tenant_id,
             'workspace_id' => $workspace->id,
-            'reversal_of_id' => $saleReturnEntry->getKey(),
+            'reversal_of_id' => $returnCostEntry->getKey(),
         ]);
-
-        $returnCostLink = DB::table('operations_inventory_cost_journal_links')
-            ->where('tenant_id', $workspace->tenant_id)
-            ->where('workspace_id', $workspace->id)
-            ->where('source_type', 'sale_return_cogs')
-            ->where('source_id', $saleReturn->id)
-            ->firstOrFail();
         $this->assertSame('2.0000', Decimal::add('0.0000', (string) $returnCostLink->amount));
         $this->assertSame($saleCostLink->inventory_chart_account_id, $returnCostLink->inventory_chart_account_id);
         $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
