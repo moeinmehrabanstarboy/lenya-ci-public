@@ -3573,3 +3573,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Latest observed `development` SHA: `3381650914e9aaafdb23ae489be5373f21352099`; `main` SHA: `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this work.
 - Feature branch remains divergent (1,584 ahead / 2,830 behind); PR #174 remains Draft/unmerged. No merge/rebase/cherry-pick.
 - Consolidated tests and build/audit matrix remain pending.
+
+
+## Industry Pack progress — complete module route contribution reconciliation — 2026-12-22
+
+- Registered all named routes currently implemented by Rental (26), Manufacturing (24) and Projects/Project Accounting (28) modules in the server-owned contribution catalogue.
+- Added route existence and expected profile-middleware regression assertions. Registry Unit source count: 41; workflow unit: 19; feature suite: 79 methods.
+- These source-level checks are authored; validation is pending on the latest feature head. No merge or branch reconciliation was performed.
