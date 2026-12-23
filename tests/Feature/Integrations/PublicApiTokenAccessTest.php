@@ -627,4 +627,29 @@ final class PublicApiTokenAccessTest extends TestCase
     }
 
 
+
+    public function test_api_scope_guard_fails_closed_when_tenant_scope_is_missing(): void
+    {
+        $tenant = app(ProvisionPersonalTenant::class)->execute(User::factory()->create());
+        app(CurrentTenant::class)->set($tenant);
+
+        $request = request();
+        $request->attributes->set('api_scopes', ['parties:read']);
+        $request->attributes->set('api_workspace_role', 'manager');
+        $request->attributes->set('api_workspace_id', 123);
+
+        $response = app(RequireApiScope::class)->handle(
+            $request,
+            static fn () => response('unexpectedly authorized'),
+            'parties:read',
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'workspace_permission_denied',
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR)['error']['code'],
+        );
+    }
+
+
 }
