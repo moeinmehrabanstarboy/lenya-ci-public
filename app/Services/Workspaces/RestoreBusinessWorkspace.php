@@ -4,10 +4,10 @@ namespace App\Services\Workspaces;
 
 use App\Models\User;
 use App\Models\Workspace;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
