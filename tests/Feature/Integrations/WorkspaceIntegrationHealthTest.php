@@ -220,6 +220,8 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertFalse($health['email']['delivery_verified']);
         $this->assertSame('non_delivery_transport', $health['email']['status']);
         $this->assertTrue($health['recovery']['scheduler_declared']);
+        $this->assertTrue($health['recovery']['commerce_scheduler_declared']);
+        $this->assertSame('everyFiveMinutes', $health['recovery']['commerce_declared_cadence']);
         $this->assertFalse($health['recovery']['runtime_verified']);
 
         $this->assertArrayNotHasKey('api_key', $health['sms']);
