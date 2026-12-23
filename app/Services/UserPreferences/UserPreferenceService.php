@@ -78,6 +78,7 @@ final class UserPreferenceService
                     'name' => 'Default',
                     'order' => self::DASHBOARD_LAYOUT_WIDGETS,
                     'hidden' => [],
+                    'spans' => [],
                 ],
             ],
         ],
@@ -488,7 +489,7 @@ final class UserPreferenceService
         foreach ($value['profiles'] as $profile) {
             if (
                 ! is_array($profile)
-                || array_diff(array_keys($profile), ['id', 'name', 'order', 'hidden']) !== []
+                || array_diff(array_keys($profile), ['id', 'name', 'order', 'hidden', 'spans']) !== []
             ) {
                 return false;
             }
@@ -497,6 +498,7 @@ final class UserPreferenceService
             $name = $profile['name'] ?? null;
             $order = $profile['order'] ?? null;
             $hidden = $profile['hidden'] ?? null;
+            $spans = $profile['spans'] ?? [];
 
             if (
                 ! is_string($id)
@@ -544,6 +546,24 @@ final class UserPreferenceService
 
             if (count(array_unique($hidden)) !== count($hidden)) {
                 return false;
+            }
+
+            if (
+                ! is_array($spans)
+                || count($spans) > count(self::DASHBOARD_LAYOUT_WIDGETS)
+                || ($spans !== [] && array_is_list($spans))
+            ) {
+                return false;
+            }
+
+            foreach ($spans as $widgetId => $span) {
+                if (
+                    ! is_string($widgetId)
+                    || ! in_array($widgetId, self::DASHBOARD_LAYOUT_WIDGETS, true)
+                    || ! in_array($span, ['half', 'full'], true)
+                ) {
+                    return false;
+                }
             }
 
             $profileIds[] = $id;

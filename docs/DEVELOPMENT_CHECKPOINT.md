@@ -7054,3 +7054,44 @@ Six tests were added for:
   - New exact-HEAD full test run was pending when this checkpoint update began; recheck all CI on the commit produced by this fix.
 - `main` remains unchanged; no merge or PR integration was performed.
 - Next action: run Oxfmt, serious-accessibility browser test, frontend contracts, full SQLite/MySQL and security checks on the resulting exact HEAD; fix any verified failures in the UX scope.
+
+
+---
+
+## UX continuation — persisted per-profile dashboard widget sizing — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `fb5204412d9d2304fe3f23f1bd082823c94b0b89`; current `main` was not changed.
+- Dashboard layout now supports a per-profile width override for every registered widget:
+  - Two desktop widths: half and full.
+  - Existing default `DashboardLayoutItem.span` remains the fallback.
+  - Profile card and Activity Calendar (UAC) use the same layout registry and can be resized, reordered and saved independently in each profile.
+  - Width changes are part of the existing 20-entry undo/redo history and are announced by the existing live status region.
+  - Mobile continues to stack all widgets in one column, regardless of the stored desktop width.
+- Backward compatibility:
+  - Legacy profiles without a `spans` object continue to validate and are normalized to the default item widths.
+  - Unknown widget IDs and unsupported width values are rejected server-side.
+  - Width overrides are stored in the existing per-user JSON preference; no migration is required.
+- Files changed:
+  - `resources/js/components/dashboard/dashboard-layout-builder.tsx`
+  - `resources/js/lib/locale.ts`
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `app/Http/Controllers/Settings/UpdateDashboardLayoutPreferenceController.php`
+  - `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`
+  - `tests/Feature/Settings/UserPreferenceTest.php`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Tests added/extended:
+  - Five-locale contract for width labels and accessible names.
+  - Shared-registry contract for the dashboard profile card and activity calendar.
+  - Backend persistence/scoping test stores different width overrides per profile.
+  - Invalid width and unknown widget ID are rejected.
+  - Legacy layout payload without width overrides remains accepted.
+- Baseline CI before this slice (exact HEAD `fb5204412d9d2304fe3f23f1bd082823c94b0b89`):
+  - Security audit run `51214901577` passed.
+  - Full SQLite test run `51214893209` was in progress.
+  - Full MySQL 8.4 run `51214897671` was in progress.
+  - Formatter run `51214801007` passed on the preceding UI SHA `7996f8046295e9921991429f278471f1beed8fc9`; the later `fb5204` commit is the Oxfmt-only head.
+  - New resize implementation requires fresh exact-HEAD formatter, frontend contracts, SQLite, MySQL and security validation.
+- Next: verify all exact-HEAD workflows, then continue generic drag/drop outside dashboard, shared undo/redo for reversible operations, bulk-action preview/selection, responsive and WCAG 2.2 AA page acceptance. `main` remains untouched; no merge or PR was performed.

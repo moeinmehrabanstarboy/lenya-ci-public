@@ -44,17 +44,20 @@ export const DEFAULT_DASHBOARD_LAYOUT = {
             name: 'Default',
             order: DEFAULT_WIDGET_ORDER,
             hidden: [],
+            spans: {},
         },
     ],
 } as const;
 
 export type DashboardWidgetId = (typeof DEFAULT_WIDGET_ORDER)[number];
+export type DashboardWidgetSpan = 'half' | 'full';
 
 export type DashboardLayoutProfile = {
     id: string;
     name: string;
     order: DashboardWidgetId[];
     hidden: DashboardWidgetId[];
+    spans: Partial<Record<DashboardWidgetId, DashboardWidgetSpan>>;
 };
 
 export type DashboardLayoutValue = {
@@ -108,6 +111,24 @@ function normalizeProfile(
               ),
           ]
         : [];
+    const proposedSpans: Partial<
+        Record<DashboardWidgetId, DashboardWidgetSpan>
+    > = {};
+
+    if (
+        profile?.spans &&
+        typeof profile.spans === 'object' &&
+        !Array.isArray(profile.spans)
+    ) {
+        for (const [widgetId, span] of Object.entries(profile.spans)) {
+            if (
+                DEFAULT_WIDGET_ORDER.includes(widgetId as DashboardWidgetId) &&
+                (span === 'half' || span === 'full')
+            ) {
+                proposedSpans[widgetId as DashboardWidgetId] = span;
+            }
+        }
+    }
 
     return {
         id,
@@ -125,6 +146,7 @@ function normalizeProfile(
             ),
         ],
         hidden: proposedHidden,
+        spans: proposedSpans,
     };
 }
 
@@ -172,6 +194,7 @@ function cloneLayout(layout: DashboardLayoutValue): DashboardLayoutValue {
             ...profile,
             order: [...profile.order],
             hidden: [...profile.hidden],
+            spans: { ...profile.spans },
         })),
     };
 }
@@ -273,13 +296,22 @@ export default function DashboardLayoutBuilder({
         normalizeProfile(undefined, 'default');
     const visibleItems = activeProfile.order
         .filter((id) => !activeProfile.hidden.includes(id))
-        .map((id) => itemById.get(id))
+        .map((id) => {
+            const item = itemById.get(id);
+
+            return item
+                ? {
+                      ...item,
+                      span: activeProfile.spans[id] ?? item.span,
+                  }
+                : undefined;
+        })
         .filter((item): item is DashboardLayoutItem => item !== undefined);
     const hasChanges = JSON.stringify(layout) !== JSON.stringify(savedLayout);
 
     const updateActiveProfile = (
         updates: Partial<
-            Pick<DashboardLayoutProfile, 'name' | 'order' | 'hidden'>
+            Pick<DashboardLayoutProfile, 'name' | 'order' | 'hidden' | 'spans'>
         >,
     ) => {
         undoRedo.commit({
@@ -356,6 +388,37 @@ export default function DashboardLayoutBuilder({
         );
     };
 
+    const setWidgetSpan = (
+        id: DashboardWidgetId,
+        span: DashboardWidgetSpan,
+    ) => {
+        const item = itemById.get(id);
+        const currentSpan = activeProfile.spans[id] ?? item?.span ?? 'full';
+
+        if (currentSpan === span) return;
+
+        const spans = { ...activeProfile.spans };
+
+        if (span === (item?.span ?? 'full')) {
+            delete spans[id];
+        } else {
+            spans[id] = span;
+        }
+
+        updateActiveProfile({ spans });
+        setStatusMessage(
+            translate(locale, 'dashboard.layout.widgetWidthChanged', {
+                title: item?.label ?? id,
+                size: translate(
+                    locale,
+                    span === 'half'
+                        ? 'dashboard.layout.widthHalf'
+                        : 'dashboard.layout.widthFull',
+                ),
+            }),
+        );
+    };
+
     const addProfile = () => {
         if (layout.profiles.length >= MAX_LAYOUT_PROFILES) {
             toast.error(translate(locale, 'dashboard.layout.profileLimit'));
@@ -370,6 +433,7 @@ export default function DashboardLayoutBuilder({
             name: translate(locale, 'dashboard.layout.profileNewName'),
             order: [...activeProfile.order],
             hidden: [...activeProfile.hidden],
+            spans: { ...activeProfile.spans },
         };
 
         undoRedo.commit({
@@ -679,6 +743,8 @@ export default function DashboardLayoutBuilder({
                             if (!item) return null;
 
                             const hidden = activeProfile.hidden.includes(id);
+                            const currentSpan =
+                                activeProfile.spans[id] ?? item.span;
 
                             return (
                                 <div
@@ -729,6 +795,54 @@ export default function DashboardLayoutBuilder({
                                             onClick={() => moveBy(id, 1)}
                                         >
                                             <ArrowDown aria-hidden="true" />
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant={
+                                                currentSpan === 'half'
+                                                    ? 'outline'
+                                                    : 'ghost'
+                                            }
+                                            size="sm"
+                                            disabled={saving}
+                                            aria-pressed={currentSpan === 'half'}
+                                            aria-label={translate(
+                                                locale,
+                                                'dashboard.layout.setHalfWidth',
+                                                { title: item.label },
+                                            )}
+                                            onClick={() =>
+                                                setWidgetSpan(id, 'half')
+                                            }
+                                        >
+                                            {translate(
+                                                locale,
+                                                'dashboard.layout.widthHalf',
+                                            )}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant={
+                                                currentSpan === 'full'
+                                                    ? 'outline'
+                                                    : 'ghost'
+                                            }
+                                            size="sm"
+                                            disabled={saving}
+                                            aria-pressed={currentSpan === 'full'}
+                                            aria-label={translate(
+                                                locale,
+                                                'dashboard.layout.setFullWidth',
+                                                { title: item.label },
+                                            )}
+                                            onClick={() =>
+                                                setWidgetSpan(id, 'full')
+                                            }
+                                        >
+                                            {translate(
+                                                locale,
+                                                'dashboard.layout.widthFull',
+                                            )}
                                         </Button>
                                         {item.canHide ? (
                                             <Button

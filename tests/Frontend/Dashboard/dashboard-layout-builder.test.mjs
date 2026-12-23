@@ -7,6 +7,7 @@ const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
 const builder = read(
     'resources/js/components/dashboard/dashboard-layout-builder.tsx',
 );
+const dashboard = read('resources/js/pages/dashboard.tsx');
 const undoRedo = read('resources/js/hooks/use-undo-redo.ts');
 const locale = read('resources/js/lib/locale.ts');
 
@@ -57,6 +58,37 @@ void test('keyboard movement labels are translated in all supported locales', ()
         'dashboard.layout.moveDown',
         'dashboard.layout.undo',
         'dashboard.layout.redo',
+    ]) {
+        assert.equal(
+            locale.split("'" + key + "':").length - 1,
+            5,
+            key + ' must exist in all five locales',
+        );
+    }
+});
+
+void test('profile and activity calendar widgets share per-profile resizable layout controls', () => {
+    assert.match(dashboard, /id: 'profile-card'[\s\S]*?content:\s*\([\s\S]*?<PersonalProfileCard/);
+    assert.match(dashboard, /id: 'activity-calendar'[\s\S]*?content:\s*\([\s\S]*?<UserActivityCalendar/);
+    assert.match(builder, /type DashboardWidgetSpan = 'half' \| 'full'/);
+    assert.match(builder, /spans: Partial<Record<DashboardWidgetId, DashboardWidgetSpan>>/);
+    assert.match(builder, /const proposedSpans/);
+    assert.match(builder, /activeProfile\.spans\[id\] \?\? item\.span/);
+    assert.match(builder, /const setWidgetSpan/);
+    assert.match(builder, /aria-pressed=\{currentSpan === 'half'\}/);
+    assert.match(builder, /aria-pressed=\{currentSpan === 'full'\}/);
+    assert.match(builder, /dashboard\.layout\.widgetWidthChanged/);
+    assert.match(builder, /data-dashboard-layout-widget=\{item\.id\}/);
+    assert.match(dashboard, /is-dashboard-visible/);
+});
+
+void test('dashboard widget width controls are translated in all supported locales', () => {
+    for (const key of [
+        'dashboard.layout.widthHalf',
+        'dashboard.layout.widthFull',
+        'dashboard.layout.setHalfWidth',
+        'dashboard.layout.setFullWidth',
+        'dashboard.layout.widgetWidthChanged',
     ]) {
         assert.equal(
             locale.split("'" + key + "':").length - 1,

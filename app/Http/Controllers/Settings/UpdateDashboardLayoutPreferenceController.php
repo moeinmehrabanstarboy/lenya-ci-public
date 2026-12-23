@@ -32,7 +32,7 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
                 'min:1',
                 'max:'.UserPreferenceService::DASHBOARD_LAYOUT_MAX_PROFILES,
             ],
-            'layout.profiles.*' => ['required', 'array:id,name,order,hidden'],
+            'layout.profiles.*' => ['required', 'array:id,name,order,hidden,spans'],
             'layout.profiles.*.id' => [
                 'required',
                 'string',
@@ -60,6 +60,16 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
                 'string',
                 Rule::in(UserPreferenceService::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS),
             ],
+            'layout.profiles.*.spans' => [
+                'sometimes',
+                'array',
+                'max:'.count(UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS),
+            ],
+            'layout.profiles.*.spans.*' => [
+                'required',
+                'string',
+                Rule::in(['half', 'full']),
+            ],
         ]);
 
         foreach ($validated['layout']['profiles'] as $index => $profile) {
@@ -77,6 +87,21 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
                         'attribute' => __('کارت‌های پنهان'),
                     ]),
                 ]);
+            }
+
+            foreach (array_keys($profile['spans'] ?? []) as $widgetId) {
+                if (
+                    ! is_string($widgetId)
+                    || ! in_array($widgetId, UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS, true)
+                ) {
+                    $field = "layout.profiles.{$index}.spans.".(string) $widgetId;
+
+                    throw ValidationException::withMessages([
+                        $field => __('validation.in', [
+                            'attribute' => __('عرض کارت'),
+                        ]),
+                    ]);
+                }
             }
         }
 

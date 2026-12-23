@@ -21,18 +21,18 @@
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
-| 7 | Unified Drag & Drop | ⬜ باز | reorder/resize، ذخیره مستقل کاربر، undo و جایگزین صفحه‌کلید |
+| 7 | Unified Drag & Drop | 🟡 داشبورد اکنون reorder با Drag & Drop و جایگزین صفحه‌کلید دارد؛ اندازه نیم‌عرض/تمام‌عرض نیز per-profile ذخیره می‌شود | تعمیم به سایر سطوح محصول، touch alternatives و browser acceptance |
 | 8 | Smart Navigation | 🟡 ناوبری permission-aware و command center موجود است | recent/pinned/search/collapse پایدار و نقش‌محور |
 | 9 | Bulk Actions | ⬜ باز | انتخاب صفحه/فیلتر، preview، مجوز، نتیجه per-item و undo |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
 | 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; a shared product-wide engine, localized form metadata, autosave/recovery and multi-step flows remain | Client/server parity, metadata localization, autosave/recovery, multi-step forms |
-| 12 | Undo / Redo | ⬜ باز | history محدود و قابل اعتماد برای عملیات reversible واقعی |
+| 12 | Undo / Redo | 🟡 چیدمان داشبورد از history محدود ۲۰ مرحله‌ای و میانبرهای Ctrl/Cmd+Z و Redo استفاده می‌کند؛ resize هم وارد history می‌شود | گسترش به عملیات reversible واقعی در سایر ماژول‌ها |
 | 13 | Agentic UX / AI-native | 🟡 AI action workflow موجود است؛ UI شفاف پیشرفت و تأیید باز | plan/step/status/stop/preview/approval و fallback دستی |
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
 | 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb موجود است؛ pin manager و recent items باز | مسیر قابل فهم و ذخیره سنجاق‌های کاربر |
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
 | 17 | Admin Feature Adoption | 🟡 Platform Intelligence و feature.used موجود؛ گزارش per-account کامل نیست | checklist هر کاربر، last-used/count، filters و export |
-| 18 | Dashboard Layout Builder & Theme | 🟡 پنج پالت light/dark و ذخیره per-user روی backend/local افزوده شد؛ layout builder باز و CI برش جدید در صف است | widget CRUD/reorder/resize/profile، مرورگر و CI exact-head پالت |
+| 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
 | 21 | Unified Notification Center | 🟡 Notification bell and full announcements inbox page are localized in fa/en/zh/fr/ru; unread/read states, counts, dates, mark-one/all actions, pagination, empty/setup states and server flash copy are covered; existing per-user read filtering remains unchanged | Add categories, search, archive, retry, deduplication and user notification preferences |

@@ -122,12 +122,14 @@ class UserPreferenceTest extends TestCase
                     'name' => 'Default',
                     'order' => $defaultOrder,
                     'hidden' => [],
+                    'spans' => ['profile-card' => 'full'],
                 ],
                 [
                     'id' => 'profile-compact',
                     'name' => 'Compact',
                     'order' => $compactOrder,
                     'hidden' => ['onboarding-checklist'],
+                    'spans' => ['activity-calendar' => 'full'],
                 ],
             ],
         ];
@@ -155,7 +157,9 @@ class UserPreferenceTest extends TestCase
                 ->where('uxPreferences.dashboardLayout.activeProfileId', 'profile-compact')
                 ->has('uxPreferences.dashboardLayout.profiles', 2)
                 ->where('uxPreferences.dashboardLayout.profiles.1.order.0', 'activity-calendar')
-                ->where('uxPreferences.dashboardLayout.profiles.1.hidden.0', 'onboarding-checklist'));
+                ->where('uxPreferences.dashboardLayout.profiles.1.hidden.0', 'onboarding-checklist')
+                ->where('uxPreferences.dashboardLayout.profiles.0.spans.profile-card', 'full')
+                ->where('uxPreferences.dashboardLayout.profiles.1.spans.activity-calendar', 'full'));
 
         $this->actingAs($secondUser)
             ->get(route('profile.edit'))
@@ -230,6 +234,90 @@ class UserPreferenceTest extends TestCase
             'user_id' => $user->getKey(),
             'preference_key' => 'dashboard_layout',
         ]);
+    }
+
+    public function test_dashboard_layout_rejects_invalid_widget_widths_and_unknown_widget_ids(): void
+    {
+        $user = User::factory()->create();
+        $order = [
+            'profile-card',
+            'activity-calendar',
+            'onboarding-checklist',
+            'most-active-workspaces',
+            'dashboard-insights',
+            'quick-access',
+        ];
+        $profile = [
+            'id' => 'default',
+            'name' => 'Default',
+            'order' => $order,
+            'hidden' => [],
+            'spans' => ['profile-card' => 'wide'],
+        ];
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.dashboard-layout.update'), [
+                'layout' => [
+                    'activeProfileId' => 'default',
+                    'profiles' => [$profile],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('layout.profiles.0.spans.profile-card');
+
+        $profile['spans'] = ['unknown-card' => 'full'];
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.dashboard-layout.update'), [
+                'layout' => [
+                    'activeProfileId' => 'default',
+                    'profiles' => [$profile],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('layout.profiles.0.spans.unknown-card');
+
+        $this->assertDatabaseMissing('user_preferences', [
+            'user_id' => $user->getKey(),
+            'preference_key' => 'dashboard_layout',
+        ]);
+    }
+
+    public function test_legacy_dashboard_layout_profiles_without_width_overrides_remain_valid(): void
+    {
+        $user = User::factory()->create();
+        $layout = [
+            'activeProfileId' => 'default',
+            'profiles' => [[
+                'id' => 'default',
+                'name' => 'Default',
+                'order' => [
+                    'profile-card',
+                    'activity-calendar',
+                    'onboarding-checklist',
+                    'most-active-workspaces',
+                    'dashboard-insights',
+                    'quick-access',
+                ],
+                'hidden' => [],
+            ]],
+        ];
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.dashboard-layout.update'), [
+                'layout' => $layout,
+            ])
+            ->assertOk();
+
+        $stored = DB::table('user_preferences')
+            ->where('user_id', $user->getKey())
+            ->where('preference_key', 'dashboard_layout')
+            ->value('value');
+
+        $this->assertEquals(
+            $layout,
+            json_decode((string) $stored, true, 512, JSON_THROW_ON_ERROR),
+        );
     }
 
     public function test_guests_cannot_update_dashboard_layout_preferences(): void
