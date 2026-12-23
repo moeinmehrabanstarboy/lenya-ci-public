@@ -7,8 +7,8 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Git state
 
 - Branch was created from the exact \`origin/development\` HEAD \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
-- Latest implementation commit: \`a2a1a38298908ca8662b066178824f11b562ec13\`; latest feature-branch documentation commit: \`dfc8ccaeebabf33b4a1b8b35071134a8302a086d\`.
-- Latest observed \`origin/development\`: \`3910f6049534b65a74ee5217e4c051202e8f9064\`; comparison at documentation checkpoint: **50 commits ahead / 3 behind**, merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
+- Latest source implementation head reviewed: `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. This checkpoint refresh is a documentation-only commit.
+- Latest observed `origin/development`: `5112431da904ebc620f5507902d0964e4d0d4e64`; current comparison: **69 commits ahead / 5 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Development advanced by five commits since branch creation; the only overlapping path is `docs/DEVELOPMENT_CHECKPOINT.md`. No product/code file overlap was found. Do not merge/rebase those commits.
 - \`origin/main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`, unchanged from mission start.
 - No merge, rebase, cherry-pick, PR, force push or write to \`main\`/\`development\` was performed. Existing v1-v4 identity branches were not edited.
 - Changes were committed remotely only on this dedicated v5 branch using sequential content updates.
@@ -45,6 +45,16 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 - Profile copy is translated for fa/en/zh/fr/ru.
 - Added a conservative retention-policy document. No retention period or automatic anonymization is assumed without product/legal approval.
 
+### Membership and API lifecycle follow-up
+- Invitation acceptance now locks the account, rejects `disabled_at` accounts, locks the Tenant membership and rejects an existing inactive Tenant membership. It creates an active Tenant membership only when no Tenant membership row exists; accepting a Workspace invitation cannot reactivate a suspended Tenant member.
+- Workspace restore now locks/rechecks the account, active Tenant membership and active Workspace-owner membership before checking archived state and plan capacity.
+- Public API token authentication now requires the token owner account to be enabled and the exact Tenant membership to be `active`, in addition to the existing token revocation/expiry/hash, exact Workspace, active Workspace membership, Branch scope and API scope checks. This closes the stale-Workspace-membership path after Tenant suspension.
+- Added tests for disabled/inactive API token owners, disabled/inactive invitation recipients, and disabled/suspended Workspace restore callers. Duplicate test imports/methods found during CI review were removed.
+
+### Runtime route coverage
+- Inventory snapshot at `e9263cef18b720b6d69a37d86d392c1517e461ca`: 746 runtime routes, 0 unresolved controller/method references; 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 generic `web;auth;verified` routes reviewed at service boundaries; 27 versioned token API Workspace routes across two controllers.
+- No route definition file changed after the inventory snapshot. `docs/security/identity-route-permission-matrix.md` now documents the exact counts, API token authorization chain and lifecycle regression boundaries.
+
 ### Documentation
 - Added \`docs/security/identity-route-permission-matrix.md\`.
 - Added \`docs/security/identity-data-retention-policy.md\`.
@@ -53,6 +63,8 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Changed files
 
 - \`app/Http/Controllers/PlatformAdmin/AccountDeletionRequestController.php\` (new)
+- `app/Http/Middleware/AuthenticateApiToken.php`
+- `app/Http/Middleware/EnsureGrowthPlatformAdmin.php`
 - \`app/Http/Controllers/Settings/ProfileController.php\`
 - \`app/Http/Controllers/Workspaces/WorkspaceMembersController.php\`
 - \`app/Models/AccountDeletionRequest.php\` (new)
@@ -62,7 +74,9 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 - \`app/Services/Identity/CancelAccountDeletionRequest.php\` (new)
 - \`app/Services/Identity/RequestAccountDeletion.php\` (new)
 - \`app/Services/Identity/ReviewAccountDeletionRequest.php\` (new)
+- `app/Services/Invitations/AcceptWorkspaceInvitation.php`
 - \`app/Services/Workspaces/ManageWorkspaceRoles.php\`
+- `app/Services/Workspaces/RestoreBusinessWorkspace.php`
 - \`app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php\`
 - \`app/Services/Workspaces/TransferWorkspaceOwnership.php\`
 - \`database/migrations/2026_12_23_130001_create_account_deletion_requests_table.php\` (new)
@@ -76,6 +90,10 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 - \`routes/settings.php\`
 - \`routes/web.php\`
 - \`tests/Feature/Settings/AccountDeletionRequestTest.php\` (new)
+- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- `tests/Feature/Invitations/WorkspaceInvitationTest.php`
+- `tests/Feature/PlatformAdmin/PlatformAdminDashboardTest.php`
+- `tests/Feature/Workspaces/WorkspaceArchiveLifecycleTest.php`
 - \`tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php\`
 - \`tests/Feature/Workspaces/WorkspaceRolesTest.php\`
 - \`docs/security/identity-route-permission-matrix.md\` (new)
@@ -93,37 +111,31 @@ The second migration uses explicit foreign-key name \`acct_del_req_event_request
 - \`WorkspaceRolesTest\`: 4 tests for assigned role re-key/reassignment, stable unassigned role identity, isolated role copy and reserved system names.
 - \`WorkspaceOwnershipTransferTest\`: 3 tests for disabled/inactive accounts and sender eligibility changing after a request.
 - \`AccountDeletionRequestTest\`: 7 tests for manual-review request, cancellation, unlinked-account behavior, admin workflow, allowlist/self-review rejection and append-only event behavior.
-- Total new/extended focused cases: 14.
+- Total new/extended focused cases: **21** across custom roles (4), ownership transfer (3), account deletion review (7), disabled platform-admin guard (1), invitation acceptance (2), Workspace restore (2), and Public API token boundary (2).
 
 ## Actual CI status
 
-### Earlier failed run and fixes
-For the earlier implementation head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`:
-- \`operations-mysql\` run \`51341570719\`: **failed**, with 1,940 passed / 2 failed / 2 skipped / 22,732 assertions. MySQL migration and rollback/reapply steps passed.
-- \`tests\` run \`51341570775\`: **failed** after the added role tests; dependency security audit passed in \`51341570817\`.
-- Failure 1: the existing schema deliberately rejects updates to custom role definitions referenced by a membership or invitation. The first role update implementation violated this immutable-role guard.
-- Failure 2: the cross-Workspace role-copy test expected Eloquent \`ModelNotFoundException\`, but the service deliberately returns HTTP 404; the assertion was corrected to expect \`NotFoundHttpException\`.
+### Historical failures and corrections
 
-### Corrective implementation
-- Assigned-role updates now preserve the existing database guards. The service locks the Workspace and all member/invitation reference rows, temporarily reassigns only those locked references to the built-in \`member\` role inside the same transaction, deletes the now-unreferenced immutable role row, inserts the revised role with a new UUID, and restores every locked reference to that UUID. Any mismatch throws and rolls back the transaction. No trigger is disabled or removed.
-- Unassigned role updates retain their original ID and UUID.
-- Audit events retain old/new role IDs and UUIDs, names and bounded permission snapshots.
-- The regression test now covers both an assigned member and an invitation, verifies the old role is retired, verifies the new grants resolve, and checks audit identity metadata. A separate test checks stable identity for an unassigned role.
+- Earlier MySQL/SQLite runs failed before PHPunit execution because `WorkspaceInvitationTest.php` imported `AuthorizationException` twice. The duplicated import has been removed. The same test suite exposed duplicate imports in `WorkspaceArchiveLifecycleTest.php`; those are also removed, and the two restore methods now appear exactly once.
+- On the same earlier MySQL run, MySQL 8.4 migrations succeeded and the latest migration rollback/reapply step succeeded. The Full Laravel Suite itself stopped at the duplicate-import fatal error; it is not counted as a pass.
+- The previous role-update failure caused by the immutable-assigned-role DB triggers has been corrected: assigned roles are replaced transactionally while all membership/invitation references are preserved; unassigned roles retain their identity. No trigger was disabled or removed.
+- The previous disabled-platform-admin assertion mismatch was corrected to reflect the global account middleware's login redirect, while a direct Middleware test still asserts 403.
 
 ### Latest exact-code CI run
-For implementation code head \`a2a1a38298908ca8662b066178824f11b562ec13\`:
-- \`security-audit\` run \`51343921130\`: **success**.
-- \`operations-mysql\` run \`51343921081\`: MySQL 8.4 migration step **success**; full Laravel suite was **in progress** at last poll; rollback/reapply had not started yet.
-- \`tests\` run \`51343921256\`: queued at last poll; no SQLite/full-quality conclusion was available yet.
-- Do not mark the suite green until those exact-code jobs complete and the logs show all tests and subsequent quality steps passed.
-- Runtime route inventory artifact from prior code head e528 reported 746 routes and 0 unresolved controller/method references. The 32 focused identity lifecycle routes all had \`auth\` middleware. The matrix now also records service-level authorization review of 71 Workspace page/read routes across the main controller families. This inventory does not imply every application route has a dedicated Permission middleware alias.
-- No local PHP/PHPUnit/MySQL or frontend build was run in this remote-only session.
+
+For source implementation head `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`:
+- `security-audit` run `51348957909`: **success**.
+- `tests` run `51348958000`: **pending** at the last poll; no final SQLite/full-quality conclusion recorded.
+- `operations-mysql` run `51348957897`: **in progress** at the last poll; MySQL migration, full Laravel suite and rollback/reapply results are not yet final.
+- No PHPUnit, MySQL, PHPStan or frontend build was run locally in this remote-only session. Do not mark the suite green until the latest exact-code Jobs complete.
+- Runtime route snapshot at `e9263cef18b720b6d69a37d86d392c1517e461ca`: 746 routes, 0 unresolved controller/method references; 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 had only the generic `web;auth;verified` middleware and were reviewed at Controller/Service boundaries; 27 versioned token API routes used `api.token` plus `api.scope`. No `routes/*` file changed after this snapshot.
 
 ## Remaining work / limitations
 
-1. Poll exact-head SQLite/quality, MySQL migration + full suite + rollback/reapply and dependency audit; fix real failures without weakening assertions or broad auth protections.
-2. Retrieve the exact-head runtime route inventory artifact generated by \`scripts/qa/export-runtime-route-inventory.php\`; update the identity matrix and verify identity routes have controller/service-level authorization, not only middleware.
-3. Complete static analysis, frontend build/type validation and relevant targeted regression checks from CI.
+1. Poll exact-head SQLite/quality and MySQL 8.4 full suite + rollback/reapply; fix confirmed failures without weakening assertions or broad auth protections.
+2. Complete CI static analysis, frontend build/type validation and relevant targeted regression checks.
+3. Re-run or retrieve a route inventory artifact if route definitions change; current snapshot remains valid because no routes file changed after the recorded inventory commit.
 4. The central Workspace Permission Catalog exposes a finite list of assignable keys. Workspace-scoped role grants are implemented, but arbitrary administrator-defined new Permission identifiers per Workspace are not implemented; such keys would need real action consumers and a catalog/schema/UI design.
 5. The permission resolver currently reads grants directly from the database, so there is no permission cache to invalidate.
 6. No account anonymization or automatic deletion of linked accounts is implemented. Legal/product retention decisions and shared-data ownership rules must be approved before any irreversible erasure workflow is added.
@@ -131,4 +143,4 @@ For implementation code head \`a2a1a38298908ca8662b066178824f11b562ec13\`:
 
 ## Exact next step
 
-Check Actions runs \`51341570775\`, \`51341570719\` and \`51341570817\` for the exact current code head. If they fail, inspect job logs, fix the narrow cause on this branch, and rerun. On successful full validation, obtain the runtime route inventory artifact and refresh both checkpoints. Never integrate this branch without separate explicit Moein approval.
+Check Actions runs `51348958000`, `51348957897` and `51348957909` for source head `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. Fix only confirmed failures on this branch, then refresh both checkpoints with exact results. The branch is 5 commits behind current development; do not rebase or merge. Never integrate this branch without separate explicit Moein approval.
