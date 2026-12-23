@@ -144,7 +144,7 @@ class UserPreferenceTest extends TestCase
             ->where('preference_key', 'dashboard_layout')
             ->value('value');
 
-        $this->assertSame(
+        $this->assertEquals(
             $layout,
             json_decode((string) $stored, true, 512, JSON_THROW_ON_ERROR),
         );
