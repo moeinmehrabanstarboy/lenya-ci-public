@@ -152,3 +152,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - `after_sales.operations` now supports optional `require_rma_reference_and_supplier_before_replacement` (default `false`). When enabled, a replacement support case cannot enter `ready` without an external RMA reference and a matching active canonical Operations supplier/both party link in the same Workspace.
 - The transition service revalidates the linked provider's active status and identity; the policy does not submit external requests, verify warranty, or create parts/inventory/financial postings.
 - Existing Workspace settings remain backward-compatible. Feature regression source now checks missing RMA reference, missing provider and valid completion; unit regression checks the safe default. No tests have been executed.
+
+
+## After-sales aggregate operational report — 2026-12-22
+
+- Added branch-scoped aggregate counts for total/open cases, awaiting-parts, in-service and ready-for-delivery stages, plus missing warranty/purchase evidence and replacement cases missing an external RMA reference.
+- The report query selects only status and allow-listed reference-presence fields; it does not read customer contact, serial, product, supplier identity, request text, reference values or financial data. It creates no provider request, stock movement or journal entry.
+- Added regression source for branch isolation and aggregate-only output. Tests remain deferred until the consolidated final validation.
