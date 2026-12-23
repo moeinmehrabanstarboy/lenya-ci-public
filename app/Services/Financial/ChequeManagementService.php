@@ -1719,7 +1719,7 @@ final class ChequeManagementService
                 $exchangeRate = $existing->exchange_rate === null
                     && strtoupper((string) $existing->currency) === $baseCurrency
                     ? '1.0000'
-                    : (string) $existing->exchange_rate;
+                    : $this->currencyPolicy->normalize((string) $existing->exchange_rate, 4, 'half_up');
                 $this->assertStoredChequeExchangeRate(
                     (string) $existing->currency,
                     $baseCurrency,
