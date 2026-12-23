@@ -159,7 +159,7 @@ class FinancialAccountAuthorization
     ): void {
         $role = $this->membershipRole($workspace, $tenant, $user);
 
-        if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
+        if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey(), (int) $tenant->getKey())) {
             throw new AuthorizationException(
                 'You are not authorized to manage financial information in this workspace.'
             );

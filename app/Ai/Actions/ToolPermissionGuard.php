@@ -58,10 +58,6 @@ final class ToolPermissionGuard
             throw new AuthorizationException('An enabled account with active Tenant membership is required.');
         }
 
-        if (! $tenantMembershipExists) {
-            throw new AuthorizationException('An active tenant membership is required.');
-        }
-
         $membership = $workspace->users()
             ->whereKey($actor->getKey())
             ->wherePivot('tenant_id', $tenantId)
