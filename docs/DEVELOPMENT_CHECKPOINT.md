@@ -6902,3 +6902,53 @@ Six tests were added for:
   - Continue WCAG 2.2 AA, keyboard alternatives for layout changes, universal drag/drop/layout, generic Undo/Redo, inline editing, full five-locale audit, responsive/offline recovery, Privacy Dashboard, and full-page regression acceptance.
 - Next action: review current Feature Discovery CI results, then continue accessibility coverage of navigation and keyboard-based layout alternatives. Stay exclusively on `development`; leave `main` unchanged and do not merge.
 
+
+
+---
+
+## UX continuation checkpoint — Command Center live search feedback — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- HEAD before this checkpoint: `fff22bd6a078c7dcda3a7a1408b451df23a99b74`.
+- `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; it was not changed.
+- Command Center / Smart Navigation:
+  - Implementation commit: `afdad87acade12323d167612a51cb3f512b24a3a`.
+  - `resources/js/components/app-top-navigation.tsx` now counts the shortcuts matching the active search query and announces that count while the user types through an atomic polite live region.
+  - Added `navigation.searchResultCount` translations for fa/en/zh/fr/ru in `resources/js/lib/locale.ts`.
+  - Added assertions to `tests/Frontend/DesignSystem/ltr-navigation.test.mjs`; this existing test is part of the frontend contract suite.
+  - Formatter commit: `fff22bd6a078c7dcda3a7a1408b451df23a99b74`; formatter workflow succeeded (run `51209534767`).
+- Dashboard layout keyboard support was checked in the existing code and not duplicated:
+  - `resources/js/components/dashboard/dashboard-layout-builder.tsx` already exposes accessible Move Up/Move Down controls, boundary disabled states, live movement feedback, and Ctrl/Cmd+Z and Shift+Z undo/redo shortcuts.
+  - `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs` already asserts these keyboard alternatives and translated labels.
+- Previously completed slices remain:
+  - Customer 360 first/last-use display and backend MIN/MAX integration coverage: `dac839175a0416817e5213dccb85cb66a4a65b02`.
+  - Shared Bulk Actions screen-reader selection status: `3651e5538607c9b9ced11fee545544724f94a162`, formatted at `77be54fb0ef1dbf859b309f3a4e830c1cd839e7d`.
+  - Feature Discovery filtered count live region and five-language labels: `3c1f658da08a1c581156d83d4ad3592b7a6df02b`, formatted at `f73c53020e87bcbf63d8fc08b805ce9cce496805`.
+- Files changed across these slices:
+  - `resources/js/pages/admin/intelligence/customer.tsx`
+  - `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php`
+  - `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs`
+  - `resources/js/components/workspaces/core/BulkActionToolbar.tsx`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `resources/js/pages/features/index.tsx`
+  - `resources/js/lib/locale.ts`
+  - `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`
+  - `resources/js/components/app-top-navigation.tsx`
+  - `tests/Frontend/DesignSystem/ltr-navigation.test.mjs`
+  - `package.json`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- CI evidence and limitations:
+  - Security audit for Customer 360 SHA `dac839175a0416817e5213dccb85cb66a4a65b02` succeeded (run `51208487345`).
+  - In tests workflow for that SHA, full SQLite PHPUnit and SQLite purchase-receipt integrity steps succeeded; later workflow regression test had not completed before the run was cancelled after new commits (run `51208487267`).
+  - Feature Discovery formatter run succeeded (run `51209120289`); security audit for formatted SHA `f73c53020e87bcbf63d8fc08b805ce9cce496805` succeeded (run `51209218659`). Tests were still running (run `51209210440`); its quality job was in the full SQLite PHPUnit step at last inspection. MySQL was cancelled after the next push (run `51209214470`).
+  - Command Center commit `afdad87acade12323d167612a51cb3f512b24a3a`: security audit succeeded (run `51209534780`); formatter succeeded and created `fff22bd6a078c7dcda3a7a1408b451df23a99b74` (run `51209534767`). Its first test run was cancelled because formatting advanced the branch (run `51209534879`); test and MySQL workflows have been queued again for the formatted HEAD (runs `51209694465` and `51209698175`). Security audit for formatted HEAD is running (run `51209701968`).
+  - A separate Settings browser workflow on parallel commit `74b69673d29740974ca19c5001b5eaf5b5c3a93e` failed (run `51208603745`): the account-delete dialog remained visible and Playwright timed out waiting for `getByRole('dialog')` to become hidden after 30 seconds. This is outside the files changed in the UX slices above and requires its owner to inspect the Radix dialog close path.
+  - No local PHP, Node, browser, accessibility scan or production build was run from this GitHub-only environment.
+- Remaining:
+  - Complete exact-HEAD CI and fix verified failures.
+  - Complete Unified Search beyond shortcut navigation (users, projects, files, conversations, settings and permitted content) with permission filtering.
+  - Expand consent-gated feature event coverage and admin account/report filters without exposing private data.
+  - Continue WCAG 2.2 AA, universal drag/drop/layout, generic Undo/Redo, inline editing, full five-locale audit, responsive/offline recovery, Privacy Dashboard and final page regression acceptance.
+- Next action: inspect current exact-HEAD CI and then map existing search services/routes before designing any broader Unified Search integration. Stay exclusively on `development`; leave `main` unchanged and do not merge.
+
