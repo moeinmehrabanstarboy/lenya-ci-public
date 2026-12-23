@@ -2640,6 +2640,89 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+    public function test_purchase_return_rejects_mixed_cash_refund_and_supplier_credit_before_stock_changes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تفکیک تسویه مرجوعی خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'PURCHASE-RETURN-SETTLEMENT-CHOICE-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'PURCHASE-RETURN-SETTLEMENT-CHOICE-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده انتخاب تسویه',
+            'type' => 'supplier',
+        ]);
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'purchase-return-settlement-choice-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '3.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'purchase-return-settlement-choice-receipt',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
+        ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق انتخاب تسویه مرجوعی',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => 'purchase-return-mixed-settlement-0001',
+                'reason' => 'مرجوعی با انتخاب تسویه ناسازگار',
+                'refund_amount' => '3.0000',
+                'financial_account_id' => $account->getKey(),
+                'supplier_credit_note_payable_id' => 999999,
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A purchase return must not post both a cash refund and a supplier credit note.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('supplier_credit_note_payable_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('operations_purchase_returns', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'purchase_order_id' => $purchaseId,
+            'idempotency_key' => 'purchase-return-mixed-settlement-0001',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'purchase_order_id' => $purchaseId,
+            'id' => $itemId,
+            'returned_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+        $this->assertDatabaseMissing('financial_payable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+    }
+
     public function test_purchase_return_idempotency_replays_once_and_rejects_changed_financial_payload(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شناسه یکتای مرجوعی خرید');
