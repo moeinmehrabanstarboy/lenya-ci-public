@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`
-- Latest branch HEAD before this checkpoint update: `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`
-- Current observed `development` HEAD: `bcb3f0da01fcbb4ab02b60e9060e76a2119c43ef`
+- Latest implementation commit before this checkpoint update: `ad381ffc5423156fbb06c43e49a70adb3abccfe4`
+- Latest branch HEAD before this checkpoint update: `ad381ffc5423156fbb06c43e49a70adb3abccfe4`
+- Current observed `development` HEAD: `581fc531182c8603296bb3a7259496e93e9cbb73`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 799 / behind 578; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 833 / behind 581; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 77% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Financial platform | 80% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
 | Commercial operations | 46% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
@@ -1664,7 +1664,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### SMS integration identity and callback isolation
 - The DLR payload contains a provider message ID but no Tenant/Workspace selector. Applying a delivery report now locks and accepts only exactly one matching outbound SMS record; zero or multiple matches remain unapplied instead of changing an arbitrary Workspace message.
 - The stuck-delivery recovery command now requeues a report only when its provider ID has exactly one matching outbound message.
-- Added a migration that preflights existing non-null provider IDs and adds a global unique index. If ambiguous legacy IDs already exist, the migration stops before changing indexes or message rows; no automatic deletion or rewriting is performed. The prior scoped index is dropped only after the global constraint has been created successfully.
+- The repository already has `2026_12_04_118000_enforce_global_sms_provider_message_ids.php`, which preflights duplicate non-null provider IDs and adds the required global unique index. An additional duplicate migration was briefly introduced during this slice, then removed after MySQL CI identified the duplicate index name; the original global uniqueness constraint remains the authoritative migration.
 - When a Provider returns an ID already assigned to another message, Lenya records the new message as `unknown`, emits an Audit event, does not persist the colliding ID and does not retry the external send automatically. The global unique index also closes the race between the application preflight and concurrent Workspace sends.
 - Updated `docs/integrations/sms-provider-contract.md` to require provider message IDs to be globally unique for the configured provider account and to document the manual-review outcome for collisions.
 
@@ -1672,7 +1672,6 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - `app/Services/Operations/SharedOperationsService.php`
 - `app/Services/Financial/FinancialDocumentService.php`
 - `database/migrations/2026_12_23_000100_create_financial_payable_credit_notes.php`
-- `database/migrations/2026_12_23_000200_enforce_global_sms_provider_message_ids.php`
 - `app/Services/Integrations/SmsService.php`
 - `app/Console/Commands/RecoverStuckCustomerIntegrations.php`
 - `tests/Feature/Operations/SharedOperationsServiceTest.php`
@@ -1765,9 +1764,9 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At last observation, GitHub Actions for that commit: operations-mysql run `51307734996` queued; security-audit run `51307734856` queued; tests run `51307734982` queued.
 - Current observed refs before this checkpoint commit: feature `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`; development `bcb3f0da01fcbb4ab02b60e9060e76a2119c43ef`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Comparison against current development: ahead **799**, behind **578**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch has not been rebased or synchronized because the mission prohibits rebasing and changes on other assistant branches must not be overwritten.
-- Residual customer credit is currently represented by the immutable credit note and general customer-advance liability (2200). Applying an existing credit to a future invoice or paying it out as a later standalone credit settlement is not yet a separate workflow; it remains a financial capability gap.
+- Customer credit now has separate immutable workflows for application to a later same-customer/same-currency receivable and payout to a cash/bank account. Customer-credit balance is reduced by either activity and cannot be consumed twice. Cross-currency future-invoice applications and broader statutory FX policy still need product/accounting review.
 - Foreign-currency refund posting records original and refund rates and posts the difference, but the platform-wide authoritative/statutory FX source and local compliance policy remain unresolved.
-- Before final readiness, review multi-currency reports, cross-branch cash and cheque reconciliation, customer-credit future application/settlement, real provider sandbox delivery, retention/backup operations, and cross-module security/performance.
+- Before final readiness, review multi-currency reports, cross-branch cash and cheque reconciliation, customer-credit cross-currency policy, real provider sandbox delivery, retention/backup operations, and cross-module security/performance.
 - No live provider credentials have been configured or verified. No integration to OTA/marketplace has been represented as live.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: build customer-credit application/settlement against future receivables, complete remaining financial/report reconciliation, then run the consolidated test and security stage after the implementation scope is complete.
@@ -1822,3 +1821,41 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - All writes in this work remain on `feature/lenya-financial-commercial-platform`; no merge, rebase, cherry-pick or PR was performed. No change was made to `development` or `main`.
 - Financial capability coverage is still incomplete: customer-credit cash-out as a later independent workflow, authoritative platform FX source/statutory policy, full reconciliation across branches, cheque/cash concurrent settlement, and final multi-currency report verification remain.
 - Next: use the CI failure log (if present) to identify and correct regressions; then complete remaining financial and commercial edge cases before one consolidated validation stage.
+
+
+## Customer credit payout and CI correction — 2026-12-23
+
+### Standalone customer-credit payout
+- Added `database/migrations/2026_12_23_000600_create_financial_receivable_credit_note_refunds.php`. It stores Workspace/branch-scoped credit-note refunds, selected bank/cash account, original and refund FX snapshots, source and paid base amounts, realized FX difference, journal, reason, creator, payload hash and idempotency key. SQLite/MySQL UPDATE/DELETE triggers protect the evidence; rollback fails closed while rows exist.
+- Added `FinancialDocumentService::refundCustomerCreditNote`. It locks the Workspace, source credit note, source receivable and financial account; verifies that the route's receivable is the credit note's source document; verifies customer, source branch, branch access, active cash/bank account, account currency, and source FX snapshot; validates exact amount and idempotency; calculates the unused balance after earlier applications and refunds using `Decimal`; and rejects any payout greater than the unconsumed customer credit.
+- The journal debits customer advances/deposits (2200), credits the selected financial account, and posts a realized FX gain/loss for the difference between the source book value and settlement-time base value. The refund is idempotent and emits `financial.receivable.credit_note.refunded` Audit evidence.
+- Customer-credit applications now also subtract earlier cash refunds, and receivable projections show remaining credit after both application and payout. The source credit-note history includes refund amount, base values, FX difference, settlement account name, journal ID and timestamp.
+- Added throttled authenticated route/controller and receivables UI for the payout workflow. Authorized users can select an eligible bank/cash account in document or organization base currency, set amount/reason, submit with retry-safe idempotency, and review immutable refund history.
+- Added `test_customer_credit_can_be_paid_out_once_and_only_remaining_value_can_be_applied`: creates an overpaid sales return, pays out part of the customer credit, verifies journal lines and audit, verifies exact replay and changed-payload rejection, confirms the remainder is still eligible for later invoice application, blocks over-application, verifies history/UI data, database immutability and rollback protection.
+
+### CI diagnosis and corrections
+- The earlier SQLite job (run `51310651597`) failed during PHPUnit bootstrap with PHP parse error `unexpected token "\\"`. The affected regression tests had malformed double-backslash `catch (\\RuntimeException)` clauses in `tests/Feature/Financial/BankReconciliationTest.php` and `tests/Feature/Financial/ChequeManagementTest.php`. Corrected them to valid fully-qualified `catch (\RuntimeException)`.
+- The earlier MySQL job (run `51310651614`) initially failed because global-namespace migrations imported `RuntimeException`, which PHP reports as a no-effect use statement under the project's warning-to-exception policy. Removed those imports from the affected 2026-12-23 migrations. The new payout migration is authored without that import.
+- The subsequent MySQL run (`51337731747`) exposed a duplicate index error: `sms_provider_message_global_unique` already exists. Inspection identified the earlier, existing migration `2026_12_04_118000_enforce_global_sms_provider_message_ids.php`. Removed the redundant new migration `2026_12_23_000200_enforce_global_sms_provider_message_ids.php`; the original global uniqueness constraint remains in place. SMS callback ambiguity checks and recovery guards remain active.
+- For latest code commit `ad381ffc5423156fbb06c43e49a70adb3abccfe4`, at last observation: Security Audit run `51338976495` **completed / success**; Operations MySQL run `51338976447` **in progress** (container initialization); Tests run `51338976404` **pending** (job not yet materialized). No new refund test pass is claimed.
+- The full SQLite suite for the previous code head remained in progress at the last query; no result is assumed. The MySQL run for the previous head remains recorded as failed due to the now-removed duplicate migration. Only the exact latest-head workflow results can establish readiness.
+- No local PHP, Pint, PHPUnit, MySQL/SQLite migration execution, TypeScript, browser or performance tests ran in this GitHub-only environment.
+
+### Files changed in this slice
+- `database/migrations/2026_12_23_000600_create_financial_receivable_credit_note_refunds.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`
+- `routes/advanced-finance.php`
+- `resources/js/pages/workspaces/financial-receivables/index.tsx`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `database/migrations/2026_12_23_000200_enforce_global_sms_provider_message_ids.php` was removed because the repository's older migration already enforces this index; no SMS identity safeguard was removed.
+- This checkpoint.
+
+### Current Git state and remaining work
+- Latest code HEAD before this checkpoint update: `ad381ffc5423156fbb06c43e49a70adb3abccfe4`.
+- Current observed `development`: `581fc531182c8603296bb3a7259496e93e9cbb73`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison against current development: ahead **833**, behind **581**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch has not been rebased/synchronized because the mission prohibits rebase and must not overwrite parallel work.
+- No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
+- Remaining financial items: source-of-truth FX policy/statutory reporting; cross-currency customer-credit application policy; cross-branch cash/cheque reconciliation and settlement edge cases; additional cashflow and multi-currency report verification; consolidated test/security/performance run.
+- Remaining commercial/platform/integration items are unchanged: broader multi-step purchase/sale/stock/cash reconciliation, provider sandbox delivery and actual configured email/SMS validation, OTA/marketplace adapters, statutory data retention and backup/restore rehearsal.
+- Next: use the latest-head CI runs to fix confirmed regressions; continue remaining financial and commercial edge cases; run the comprehensive test matrix only once implementation scope is complete.
