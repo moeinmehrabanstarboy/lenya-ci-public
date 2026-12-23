@@ -1310,12 +1310,6 @@ class SharedOperationsServiceTest extends TestCase
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
-            'quote_currency' => 'EUR',
-            'rate' => '1.1000',
-            'effective_on' => now((string) DB::table('organizations')->where('workspace_id', $workspace->id)->value('timezone'))->toDateString(),
-            'source' => 'manual',
-        ]);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری', 'type' => 'customer']);
@@ -4970,6 +4964,12 @@ class SharedOperationsServiceTest extends TestCase
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => now((string) DB::table('organizations')->where('workspace_id', $workspace->id)->value('timezone'))->toDateString(),
+            'source' => 'manual',
+        ]);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
