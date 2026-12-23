@@ -1662,6 +1662,90 @@ class SharedOperationsServiceTest extends TestCase
 
 
 
+
+
+    public function test_anonymous_sale_return_cannot_create_an_unassigned_customer_credit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از اعتبار مشتری ناشناس');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'ANONYMOUS-SALE-CREDIT-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'ANONYMOUS-SALE-CREDIT-WH');
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق فروش ناشناس',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت فروش ناشناس');
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'anonymous-sale-credit-stock',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'anonymous-sale-credit-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $cashAccount->id,
+            'category_id' => $income->id,
+        ]);
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        try {
+            $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+                'idempotency_key' => 'anonymous-sale-credit-return-0001',
+                'reason' => 'مرجوعی فروش بدون مشتری مشخص',
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A residual customer credit must not be assigned to an anonymous sale.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('customer_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('operations_sales_returns', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $saleId,
+        ]);
+        $this->assertDatabaseMissing('financial_receivable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $itemId)
+            ->value('returned_quantity')));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->value('quantity')));
+    }
+
     public function test_sale_return_applies_receivable_before_customer_credit_and_cash_refund(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اعتبار مشتری در مرجوعی فروش');
