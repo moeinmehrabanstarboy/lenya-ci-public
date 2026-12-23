@@ -2,6 +2,7 @@
 
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
+use App\Jobs\ProcessCommerceChannelOperation;
 use App\Models\User;
 use App\Notifications\HospitalityCheckoutDueNotification;
 use App\Support\Operations\Decimal;
@@ -640,6 +641,76 @@ Schedule::command('data-exchange:prune-expired-exports')
 Schedule::command('integrations:recover-stuck-deliveries')
     ->everyFifteenMinutes()
     ->withoutOverlapping(20);
+
+Artisan::command('commerce-channels:recover-operations {--limit=100}', function (): void {
+    if (! Schema::hasTable('commerce_channel_operations')) {
+        $this->comment('Commerce channel operation storage is not installed.');
+
+        return;
+    }
+
+    $limit = max(1, min(250, (int) $this->option('limit')));
+    $staleBefore = now()->subMinutes(15);
+    $now = now();
+
+    $ids = DB::table('commerce_channel_operations')
+        ->where(function ($query) use ($staleBefore, $now): void {
+            $query->where(function ($queued) use ($now): void {
+                $queued->where('status', 'queued')
+                    ->where(function ($due) use ($now): void {
+                        $due->whereNull('available_at')->orWhere('available_at', '<=', $now);
+                    });
+            })->orWhere(function ($retrying) use ($now): void {
+                $retrying->where('status', 'retrying')
+                    ->where(function ($due) use ($now): void {
+                        $due->whereNull('available_at')->orWhere('available_at', '<=', $now);
+                    });
+            })->orWhere(function ($processing) use ($staleBefore): void {
+                $processing->where('status', 'processing')
+                    ->where(function ($stale) use ($staleBefore): void {
+                        $stale->whereNull('processing_at')->orWhere('processing_at', '<=', $staleBefore);
+                    });
+            });
+        })
+        ->orderBy('id')
+        ->limit($limit)
+        ->pluck('id');
+
+    $dispatched = 0;
+    foreach ($ids as $id) {
+        $ready = DB::transaction(function () use ($id, $staleBefore): bool {
+            $operation = DB::table('commerce_channel_operations')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first(['status', 'available_at', 'processing_at']);
+
+            if ($operation === null) {
+                return false;
+            }
+
+            $now = now();
+            if (in_array($operation->status, ['queued', 'retrying'], true)) {
+                return $operation->available_at === null
+                    || CarbonImmutable::parse($operation->available_at)->lessThanOrEqualTo($now);
+            }
+
+            return $operation->status === 'processing'
+                && ($operation->processing_at === null
+                    || CarbonImmutable::parse($operation->processing_at)->lessThanOrEqualTo($staleBefore));
+        }, 3);
+
+        if ($ready) {
+            ProcessCommerceChannelOperation::dispatch((int) $id);
+            $dispatched++;
+        }
+    }
+
+    $this->info("Queued {$dispatched} commerce channel operation recovery job(s).");
+})->purpose('Recover due commerce channel operations and stale processing leases');
+
+Schedule::command('commerce-channels:recover-operations --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4);
 
 Schedule::command('sms:prune-delivery-reports')
     ->dailyAt('04:15')
