@@ -54,6 +54,24 @@ final class TenantMembershipLifecycleTest extends TestCase
                 'status' => 'pending',
             ]);
         }
+
+        try {
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->delete();
+            $this->fail('A pending ownership recipient membership must not be deleted directly.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+            ]);
+        }
     }
 
     public function test_tenant_suspension_cancels_pending_workspace_ownership_transfers(): void
