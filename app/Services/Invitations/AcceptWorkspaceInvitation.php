@@ -70,7 +70,7 @@ class AcceptWorkspaceInvitation
 
             // Serialize account disablement/deletion and invitation acceptance.
             $lockedUser = User::query()
-                ->whereKey($lockedUser->getKey())
+                ->whereKey($user->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
