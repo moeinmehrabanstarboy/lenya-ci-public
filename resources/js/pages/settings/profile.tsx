@@ -17,6 +17,13 @@ type PageProps = {
     mustVerifyEmail: boolean;
     status?: string | null;
     canDeleteAccount: boolean;
+    canRequestDeletionReview: boolean;
+    accountDeletionRequest: {
+        id: number;
+        status: string;
+        requestedAt: string | null;
+        reviewNote: string | null;
+    } | null;
     locale?: string;
 };
 
@@ -26,11 +33,14 @@ export default function Profile() {
         mustVerifyEmail,
         status,
         canDeleteAccount,
+        canRequestDeletionReview,
+        accountDeletionRequest,
         locale: localePreference,
     } = usePage<PageProps>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const verificationForm = useForm({});
+    const deletionRequestForm = useForm({});
     const profileForm = useForm({
         name: auth.user.name,
         email: auth.user.email,
@@ -346,6 +356,66 @@ export default function Profile() {
                     </div>
                 </form>
             </div>
+
+            {(!canDeleteAccount || accountDeletionRequest) && (
+                <section className="space-y-3 rounded-lg border p-4" aria-labelledby="account-deletion-review-title">
+                    <div className="space-y-1">
+                        <h2 id="account-deletion-review-title" className="font-medium">
+                            درخواست بررسی حذف حساب
+                        </h2>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            اگر حساب شما سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.
+                        </p>
+                    </div>
+                    {accountDeletionRequest ? (
+                        <div className="space-y-2 rounded-md bg-muted/40 p-3">
+                            <p className="text-sm font-medium">
+                                وضعیت: {{
+                                    pending: 'در انتظار بررسی',
+                                    in_review: 'در حال بررسی',
+                                    approved_for_manual_processing: 'تأیید برای رسیدگی دستی',
+                                }[accountDeletionRequest.status] ?? accountDeletionRequest.status}
+                            </p>
+                            {accountDeletionRequest.requestedAt && (
+                                <p className="text-xs text-muted-foreground">
+                                    تاریخ درخواست: {new Date(accountDeletionRequest.requestedAt).toLocaleString('fa-IR')}
+                                </p>
+                            )}
+                            {accountDeletionRequest.reviewNote && (
+                                <p className="text-sm">{accountDeletionRequest.reviewNote}</p>
+                            )}
+                            {accountDeletionRequest.status === 'pending' && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={deletionRequestForm.processing}
+                                    onClick={() => deletionRequestForm.delete('/settings/profile/deletion-request', {
+                                        preserveScroll: true,
+                                    })}
+                                >
+                                    لغو درخواست بررسی
+                                </Button>
+                            )}
+                        </div>
+                    ) : canRequestDeletionReview ? (
+                        <Button
+                            type="button"
+                            disabled={deletionRequestForm.processing}
+                            onClick={() => deletionRequestForm.post('/settings/profile/deletion-request', {
+                                preserveScroll: true,
+                            })}
+                        >
+                            {deletionRequestForm.processing ? 'در حال ثبت درخواست...' : 'ثبت درخواست بررسی'}
+                        </Button>
+                    ) : null}
+                    {deletionRequestForm.errors.account && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {deletionRequestForm.errors.account}
+                        </p>
+                    )}
+                </section>
+            )}
 
             <DeleteUser canDeleteAccount={canDeleteAccount} />
         </>
