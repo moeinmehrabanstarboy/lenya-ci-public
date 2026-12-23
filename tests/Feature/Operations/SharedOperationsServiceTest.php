@@ -1837,16 +1837,6 @@ class SharedOperationsServiceTest extends TestCase
             Decimal::add('0.0000', (string) $purchaseReturnMovement->total_cost),
         );
 
-        $purchaseReturnMovement = DB::table('operations_inventory_movements')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('type', 'purchase_return')
-            ->where('reference_id', $return->id)
-            ->firstOrFail();
-        $this->assertSame(
-            '3.0000',
-            Decimal::add('0.0000', (string) $purchaseReturnMovement->total_cost),
-        );
         $this->assertSame(1, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())

@@ -6519,12 +6519,6 @@ class SharedOperationsService
                 ]);
             }
             if (isset($data['refund_amount'])) {
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
-                    throw ValidationException::withMessages([
-                        'refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش تاریخی اقلام برگشتی باشد.',
-                    ]);
-                }
-
                 $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnCashRefund(
                     (int) $workspace->getKey(),
                     $orderId,

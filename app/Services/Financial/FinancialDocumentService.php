@@ -810,12 +810,9 @@ class FinancialDocumentService
                     $organization,
                 );
 
-                if (Decimal::compare($normalizedMovementCost, (string) $movement->total_cost) !== 0) {
-                    throw ValidationException::withMessages([
-                        'inventory_cost' => 'بهای میانگین موزون مرجوعی با دقت ارز مبنا قابل ثبت دقیق نیست.',
-                    ]);
-                }
-
+                // The immutable stock movement retains its full four-decimal valuation.
+                // The journal uses the Workspace currency precision and the difference
+                // is captured in purchase-price variance, never discarded or guessed.
                 $inventoryCost = Decimal::add($inventoryCost, $normalizedMovementCost);
             }
 
