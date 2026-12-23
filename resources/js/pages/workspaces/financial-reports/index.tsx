@@ -56,6 +56,7 @@ type Props = {
         id: number;
         name: string;
         defaultCurrency: string | null;
+        isBusiness: boolean;
     };
     filters: {
         from: string;
@@ -132,12 +133,15 @@ export default function WorkspaceFinancialReport({
                         >
                             مدیریت دارایی‌های ثابت
                         </Link>
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/financial-periods'}
-                            className="inline-flex text-sm text-primary hover:underline"
-                        >
-                            بستن دوره حسابداری
-                        </Link>
+                        {workspace.isBusiness ? (
+                            <Link
+                                href={'/workspaces/' + workspace.id + '/financial-periods'}
+                                className="inline-flex text-sm text-primary hover:underline"
+                            >
+                                بستن دوره حسابداری
+                            </Link>
+    
+                        ) : null}
                     </div>
                 </header>
 
