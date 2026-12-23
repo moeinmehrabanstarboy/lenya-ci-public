@@ -24,6 +24,8 @@ class RecordAuditEvent
         'workspace.brand.updated' => 'workspace_brand',
         'workspace.brand.logo_uploaded' => 'workspace_brand_asset',
         'workspace.role.created' => 'workspace_role',
+        'workspace.role.updated' => 'workspace_role',
+        'workspace.role.copied' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
