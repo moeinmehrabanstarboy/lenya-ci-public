@@ -15,23 +15,23 @@
 
 | # | دامنه | وضعیت فعلی | معیار خروج |
 |---:|---|---|---|
-| 1 | Git isolation، branch و checkpoint | ✅ شاخه مستقل ساخته شده؛ checkpoint ثبت شده | Branch اختصاصی، history قابل بازیابی، عدم تغییر main/development |
+| 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
 | 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، نکات/مراحل کوتاه، auto-open محدود و dismissal per-account افزوده شد؛ تشخیص operation/tool و Spotlight عمیق باز | guide content پوشش همه صفحات/عملیات، دکمه توضیح بیشتر و Learning Center یکپارچه |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
 | 7 | Unified Drag & Drop | 🟡 داشبورد اکنون reorder با Drag & Drop و جایگزین صفحه‌کلید دارد؛ اندازه نیم‌عرض/تمام‌عرض نیز per-profile ذخیره می‌شود | تعمیم به سایر سطوح محصول، touch alternatives و browser acceptance |
-| 8 | Smart Navigation | 🟡 ناوبری permission-aware و command center موجود است | recent/pinned/search/collapse پایدار و نقش‌محور |
+| 8 | Smart Navigation | 🟡 ناوبری permission-aware، Command Center، پین/اخیر/پرتکرار و ذخیره per-user موجود است؛ ثبت استفاده اکنون پس از تغییر مسیر واقعی انجام می‌شود | کامل‌کردن جست‌وجو/مدیریت پین‌ها، مسیرهای فراتر از کاتالوگ میانبرها و پذیرش نقش‌محور/موبایل |
 | 9 | Bulk Actions | 🟡 انتخاب و preview مشترک در اعلان‌ها، اعضا/دعوت‌ها و خروجی CSV پروژه‌ها؛ عملیات تغییردهنده با نتیجه per-item و undo هنوز باز | پوشش فایل‌ها، اسناد، ابزارها، کاربران/گزارش‌ها و اجرای عملیات گروهی با مجوز و گزارش مستقل |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
 | 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; a shared product-wide engine, localized form metadata, autosave/recovery and multi-step flows remain | Client/server parity, metadata localization, autosave/recovery, multi-step forms |
 | 12 | Undo / Redo | 🟡 چیدمان داشبورد از history محدود ۲۰ مرحله‌ای و میانبرهای Ctrl/Cmd+Z و Redo استفاده می‌کند؛ resize هم وارد history می‌شود | گسترش به عملیات reversible واقعی در سایر ماژول‌ها |
 | 13 | Agentic UX / AI-native | 🟡 AI action workflow موجود است؛ UI شفاف پیشرفت و تأیید باز | plan/step/status/stop/preview/approval و fallback دستی |
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
-| 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb موجود است؛ pin manager و recent items باز | مسیر قابل فهم و ذخیره سنجاق‌های کاربر |
+| 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb و پین/اخیر/پرتکرار حساب‌محور در Command Center موجودند؛ تجربه مدیریت مستقل و pin برای همه نوع آیتم هنوز باز است | مسیر چندسطحی، مدیریت صفحات/ابزارها/فایل‌ها و پذیرش موبایل/کیبورد |
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
-| 17 | Admin Feature Adoption | 🟡 Platform Intelligence و feature.used موجود؛ گزارش per-account کامل نیست | checklist هر کاربر، last-used/count، filters و export |
+| 17 | Admin Feature Adoption | 🟡 گزارش Customer 360 برای هر حساب وجود دارد: checklist کاتالوگ، تعداد، اولین/آخرین استفاده، کلیدهای ناشناخته، رضایت تحلیل و ثبت audit؛ پوشش telemetry و فیلترهای cohort همچنان ناقص است | تکمیل رویدادهای مجاز، فیلترهای مدیریتی و گزارش تجمیعی؛ «ثبت‌نشدن» هرگز به معنی عدم استفاده قطعی تلقی نشود |
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
@@ -183,3 +183,14 @@ This section records work performed after the original isolated-branch implement
 - Regression coverage added for a successful authorized export, the CSV response body, and rejection of an ID from another workspace. The registered frontend bulk-action contract now checks Projects wiring and all five locale dictionaries.
 - Exact-HEAD formatter, PHP/TypeScript quality, frontend contracts/build, SQLite, MySQL and browser results are pending for the resulting commit. No test is claimed passing in this entry.
 - Next: verify every exact-HEAD workflow; continue adding safe bulk operations to remaining eligible modules and broaden page-level keyboard/responsive acceptance.
+
+
+## Smart Navigation — route-visit recording and adoption audit — 2026-12-23
+
+- Active branch: `development`; base HEAD `82fc764b474bbb23f7610fd4023e5de2f2d77394`. Historical branch `feature/lenya-comprehensive-ux-experience` is not the active work target.
+- Recent/pinned/frequent shortcut data is already persisted per account through `UserPreferenceService`; server validation rejects external URLs, query/fragment paths and traversal, and limits stored entries.
+- Command Center used to record a shortcut at click time, even before an Inertia navigation completed; sidebar and mobile-dock visits were not recorded through that handler.
+- The current implementation now observes the rendered Inertia pathname and records only when it matches an existing permission-filtered shortcut. Duplicate rerenders do not increment usage; branch-bound destinations are not recorded while branch setup is required. Search/filter query changes do not create extra visits.
+- Added a frontend contract to ensure usage recording stays out of the click handler and remains attached to route changes.
+- Admin Feature Adoption was verified in `PlatformIntelligenceMetrics::customerProfile` and `resources/js/pages/admin/intelligence/customer.tsx`: the per-account checklist includes catalog features, counts, first/last use, unknown feature keys, consent gating, and audited admin access. Remaining work is wider consented event coverage and cohort/aggregate filters, not creation of the customer report.
+- Exact-head formatting, SQLite/MySQL, static quality, frontend contracts, build, and browser validation must be rechecked after this commit. No unrun test is recorded as passing.

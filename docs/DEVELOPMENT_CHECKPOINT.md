@@ -7243,3 +7243,38 @@ Six tests were added for:
 - Automated validation is pending on the resulting exact HEAD; no local test or browser result is claimed.
 - `main` remains unchanged; no PR, merge, rebase or change to `main` was performed.
 - Next: verify exact-HEAD CI, then continue with the remaining eligible Bulk Actions surfaces and responsive/accessibility acceptance.
+
+
+---
+
+## Current UX continuation — route-based Smart Navigation usage — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this continuation: `82fc764b474bbb23f7610fd4023e5de2f2d77394`.
+- Protected `main` observed before the write: `0339f608ea3055254128e7008210a1311838a14d`; no changes were made to it.
+- A separate owner/co-worker commit `8056664468e10c9fe9dbbbfe17a9b57e585881da` added a permission-aware selected-project CSV export; formatter commit `82fc764b474bbb23f7610fd4023e5de2f2d77394` normalized the UI. Both changes were preserved.
+- Verified existing navigation preferences:
+  - Per-account `pinned`, `recent` and `usage` state are persisted by `UserPreferenceService`.
+  - Server path validation, per-user transaction locking, maximum pinned/recent/usage sizes and guest protection exist.
+  - The previous client recorded usage from Command Center click only; visits via sidebar/mobile were not captured after successful routing.
+- Current code change:
+  - `resources/js/components/app-top-navigation.tsx` now observes the actual Inertia pathname, matches it against the current permission-filtered shortcut catalog, and records usage once per successful path transition.
+  - Query-string/filter changes and duplicate rerenders do not increment usage.
+  - Branch-bound paths are not recorded until branch setup is satisfied.
+  - The Command Center click handler no longer records usage before navigation.
+  - `tests/Frontend/SPA/navigation-contract.test.mjs` now guards the route-based behavior.
+- Roadmap reconciled:
+  - Smart Navigation and Pinned Items are marked as partially implemented, with route-based usage now covered.
+  - Admin Feature Adoption is documented accurately: per-account Customer 360 checklist, counts, first/last use, unknown keys, consent gating and audit already exist; telemetry coverage and cohort filters remain.
+  - Project CSV bulk export added by the parallel owner commit is retained and reflected in the bulk-action roadmap.
+- Validation:
+  - Security audit passed at the formatter-normalized base SHA `82fc764b474bbb23f7610fd4023e5de2f2d77394`.
+  - MySQL 8.4 had migrations completed and the complete Laravel suite running at the last poll.
+  - Exact-head tests for the base SHA were queued; exact results for this new commit must be checked after push.
+  - This GitHub-only environment did not execute local PHP, Node, TypeScript, build or visual browser tests.
+- Next:
+  1. Verify the resulting exact HEAD: static quality, frontend contracts, build, SQLite, MySQL, security and browser workflows.
+  2. Continue extending consented feature events through the catalog and close the remaining Bulk Actions, Smart Forms and accessibility gaps.
+  3. Keep the 38-point roadmap evidence-based; do not mark whole domains complete based on a shared primitive alone.
+- No PR, merge, rebase or change to `main` was performed.

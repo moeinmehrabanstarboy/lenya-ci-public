@@ -508,3 +508,36 @@ void test('payroll report GET filters use the Inertia Form component', () => {
     );
     assert.doesNotMatch(payrollReports, /<form[\s\S]*?method="get"/);
 });
+
+
+void test('recent navigation preferences record successful rendered routes across navigation surfaces', () => {
+    assert.ok(
+        appTopNavigation.includes(
+            'const { currentUrl, isCurrentUrl } = useCurrentUrl();',
+        ),
+    );
+    assert.match(
+        appTopNavigation,
+        /const lastObservedNavigationPath = useRef<string \| null>\(null\)/,
+    );
+    assert.match(
+        appTopNavigation,
+        /const lastRecordedNavigationPath = useRef<string \| null>\(null\)/,
+    );
+    assert.match(
+        appTopNavigation,
+        /lastObservedNavigationPath\.current !== currentUrl/,
+    );
+    assert.match(
+        appTopNavigation,
+        /recordNavigationShortcutUse\(currentShortcut\.href\)/,
+    );
+
+    const start = appTopNavigation.indexOf('function handleShortcutClick');
+    const end = appTopNavigation.indexOf('\\n    return (', start);
+    assert.ok(start >= 0 && end > start);
+    assert.doesNotMatch(
+        appTopNavigation.slice(start, end),
+        /recordNavigationShortcutUse/,
+    );
+});

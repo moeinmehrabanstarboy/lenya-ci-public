@@ -46,7 +46,7 @@ import {
     Zap,
     type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { toast } from 'sonner';
 
 import '../../css/app-navigation.css';
@@ -1535,7 +1535,7 @@ export function AppTopNavigation({
     }>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const [localCommandOpen, setLocalCommandOpen] = useState(false);
     const commandOpen = controlledCommandOpen ?? localCommandOpen;
     const setCommandOpen = onCommandOpenChange ?? setLocalCommandOpen;
@@ -1606,6 +1606,40 @@ export function AppTopNavigation({
                 .slice(0, 6),
         [navigationPreferences.usage, shortcutItems],
     );
+
+    const lastObservedNavigationPath = useRef<string | null>(null);
+    const lastRecordedNavigationPath = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (lastObservedNavigationPath.current !== currentUrl) {
+            lastObservedNavigationPath.current = currentUrl;
+            lastRecordedNavigationPath.current = null;
+        }
+
+        if (lastRecordedNavigationPath.current === currentUrl) {
+            return;
+        }
+
+        const currentShortcut = shortcutItems.find((item) =>
+            isCurrentUrl(item.href),
+        );
+
+        if (
+            !currentShortcut ||
+            (currentShortcut.requiresActiveBranch &&
+                (activeWorkspace?.active_branches_count ?? 0) === 0)
+        ) {
+            return;
+        }
+
+        lastRecordedNavigationPath.current = currentUrl;
+        recordNavigationShortcutUse(currentShortcut.href);
+    }, [
+        activeWorkspace?.active_branches_count,
+        currentUrl,
+        isCurrentUrl,
+        shortcutItems,
+    ]);
 
     const visibleGroups = useMemo(() => {
         const query = search.trim().toLocaleLowerCase(locale);
@@ -1857,8 +1891,6 @@ export function AppTopNavigation({
         if (needsBranchSetup) {
             event.preventDefault();
             setBranchGuideOpen(true);
-        } else {
-            recordNavigationShortcutUse(item.href);
         }
 
         closeCommandCenter();
