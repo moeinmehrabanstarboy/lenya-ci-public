@@ -507,10 +507,16 @@ class StripeWebhookController extends Controller
                 $record->forceFill(['processed_at' => now()])->save();
             });
         } catch (QueryException $exception) {
-            if (PaymentWebhookEvent::query()
+            // A concurrent duplicate delivery is acknowledged only after the
+            // winning transaction has durably marked the event complete.
+            // Legacy/incomplete records must remain retryable after DB errors.
+            $completed = PaymentWebhookEvent::query()
                 ->where('provider', 'stripe')
                 ->where('event_id', $event['id'])
-                ->exists() === false) {
+                ->whereNotNull('processed_at')
+                ->exists();
+
+            if (! $completed) {
                 throw $exception;
             }
         }
