@@ -3389,7 +3389,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             (require database_path('migrations/2026_12_23_000900_create_financial_purchase_return_refunds.php'))->down();
             $this->fail('The purchase-return refund migration must retain immutable evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable accounting state', $exception->getMessage());
         }
 
