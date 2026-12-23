@@ -36,6 +36,7 @@ final class FinancialReceivablesExportAdapter implements ExportAdapter
             'currency' => 'ارز',
             'total_amount' => 'مبلغ کل',
             'received_amount' => 'مبلغ دریافت‌شده',
+            'credited_amount' => 'بستانکاری اعمال‌شده',
             'remaining_amount' => 'مانده',
             'base_currency' => 'ارز مبنا',
             'base_total' => 'مبلغ کل به ارز مبنا',
@@ -86,6 +87,7 @@ final class FinancialReceivablesExportAdapter implements ExportAdapter
                 'documents.currency',
                 'documents.total_amount',
                 'documents.received_amount',
+                'documents.credited_amount',
                 'documents.base_total',
                 'documents.exchange_rate',
                 'organizations.currency as base_currency',
@@ -95,9 +97,10 @@ final class FinancialReceivablesExportAdapter implements ExportAdapter
             ]);
 
         foreach ($query->cursor() as $row) {
+            $creditedAmount = Decimal::add('0.0000', (string) ($row->credited_amount ?? '0.0000'));
             $remainingAmount = Decimal::subtract(
-                (string) $row->total_amount,
-                (string) $row->received_amount,
+                Decimal::subtract((string) $row->total_amount, (string) $row->received_amount),
+                $creditedAmount,
             );
 
             yield [
@@ -109,6 +112,7 @@ final class FinancialReceivablesExportAdapter implements ExportAdapter
                 'currency' => (string) $row->currency,
                 'total_amount' => (string) $row->total_amount,
                 'received_amount' => (string) $row->received_amount,
+                'credited_amount' => $creditedAmount,
                 'remaining_amount' => $remainingAmount,
                 'base_currency' => $row->base_currency === null ? '' : strtoupper((string) $row->base_currency),
                 'base_total' => $row->base_total === null ? '' : (string) $row->base_total,
