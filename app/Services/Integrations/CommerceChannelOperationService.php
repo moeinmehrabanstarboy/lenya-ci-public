@@ -59,14 +59,14 @@ final class CommerceChannelOperationService
             ]);
         }
 
+        [$tenantId, $workspace, $branch] = $this->authorizedScope($workspaceId, $branchId, $actor);
+
         $adapter = $this->channels->get($provider);
         if (! in_array($type, $adapter->capabilities(), true)) {
             throw ValidationException::withMessages([
                 'operation' => 'این کانال فروش قابلیت درخواستی را اعلام نکرده است.',
             ]);
         }
-
-        [$tenantId, $workspace, $branch] = $this->authorizedScope($workspaceId, $branchId, $actor);
         $operation = new CommerceChannelOperation(
             $type,
             $tenantId,
@@ -294,11 +294,15 @@ final class CommerceChannelOperationService
     ): void {
         $externalReference = $this->safeProviderValue($result->externalReference, 160);
         $nextCursor = $this->safeProviderValue($result->nextCursor, 4096);
-        if ($result->externalReference !== null && $externalReference === null && $result->succeeded()) {
+        if ($result->succeeded()
+            && (($result->externalReference !== null && $externalReference === null)
+                || ($result->nextCursor !== null && $nextCursor === null))) {
             $result = new CommerceChannelOperationResult(
                 CommerceChannelOperationResult::PERMANENT_FAILURE,
-                errorCode: 'invalid_provider_reference',
+                errorCode: 'invalid_provider_result',
             );
+            $externalReference = null;
+            $nextCursor = null;
         }
 
         $cursorCiphertext = $nextCursor === null ? null : Crypt::encryptString($nextCursor);
