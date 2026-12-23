@@ -1771,3 +1771,54 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No live provider credentials have been configured or verified. No integration to OTA/marketplace has been represented as live.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: build customer-credit application/settlement against future receivables, complete remaining financial/report reconciliation, then run the consolidated test and security stage after the implementation scope is complete.
+
+
+## Customer credit application workflow — 2026-12-23
+
+### Implemented
+- Added `database/migrations/2026_12_23_000500_create_financial_receivable_credit_note_applications.php`: scoped application records reference the source credit note, target receivable, target branch, journal entry and actor; amounts and both FX snapshots are retained. SQLite/MySQL update/delete triggers protect application evidence; rollback refuses to remove evidence-bearing rows.
+- Added `FinancialDocumentService::applyCustomerCreditNote`: finance-write permission, Workspace and branch checks; source credit must belong to the same customer and currency; source note must match the source receivable's branch and posted journal; source and target receivables are locked in stable order; same source invoice cannot receive its own excess credit.
+- Available balance is derived from immutable application rows using Decimal arithmetic. The application cannot exceed remaining source credit or target receivable balance. Journal posts debit customer-advance liability (2200), credit target receivable (1100), and FX gain/loss when source and target base values differ. The receivable credited balance/status and an Audit event are updated transactionally.
+- Exact idempotent retries return the existing application; reusing the key with a changed payload rejects. The credit note lock serializes competing applications, and target receivable lock serializes against concurrent collection/application.
+- Added authenticated, throttled route and controller validation: `POST /workspaces/{workspace}/financial-receivables/{receivable}/credit-notes/{creditNote}/apply`.
+- Receivables page data now lists same-customer/same-currency eligible credit notes, max applicable amount, available credit, and historical applications with target invoice and FX/journal references. The UI provides credit selection, amount, reason and submission with retry-safe idempotency key.
+- Sales-return posting now additionally rejects a positive receivable-applied, cash-refund or customer-credit component if its base-currency value rounds to zero, avoiding an unbalanced or missing journal line at small values.
+
+### Regression coverage authored (not yet confirmed passing)
+- Extended `test_sale_return_applies_receivable_before_customer_credit_and_cash_refund` to verify eligible credit display, cross-customer application rejection, successful application to another invoice, exact replay, changed-payload rejection, over-application rejection, base amounts, AR remaining/status, journal debit/credit, audit trail, application history, DB immutability and rollback protection.
+- Existing purchase-return, SMS provider-ID collision, immutable financial evidence rollback, sales-return, P&L period-comparison, and receivable export regressions remain.
+- `MoneyInput` prop compatibility, `Decimal::multiplyDivide` implementation, route, controller, scoped queries and service transaction code were inspected. No local PHP/Pint/PHPUnit/MySQL/SQLite/TypeScript/browser test was executed.
+
+### Current CI observation
+- Workflow `security-audit` run `51310651688`: **completed / success** (head `unknown`).
+- Workflow `tests` run `51310651597`: **completed / failure** (head `unknown`).
+- Workflow `operations-mysql` run `51310651614`: **completed / failure** (head `unknown`).
+- Failure detail — run `51310651597`, job `quality`, failed step(s): Run full SQLite PHPUnit suite.
+  2026-12-23T10:34:37.7291890Z   - Downloading symfony/error-handler (v8.2.2)
+  2026-12-23T10:34:40.5627770Z   - Installing symfony/error-handler (v8.2.2): Extracting archive
+  2026-12-23T10:34:43.6230397Z (node:3160) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+  2026-12-23T10:34:44.0648976Z No syntax errors detected in scripts/qa/seed-ai-load-users.php
+  2026-12-23T10:34:54.0095092Z An error occurred inside PHPUnit.
+  2026-12-23T10:34:54.0095560Z Message:  syntax error, unexpected token "\"
+  2026-12-23T10:34:54.0188200Z ##[error]Process completed with exit code 255.
+- Failure detail — run `51310651614`, job `mysql`, failed step(s): Run migrations against MySQL 8.4, Verify latest MySQL migrations roll back and reapply.
+  2026-12-23T10:34:58.7933935Z   - Downloading symfony/error-handler (v8.2.2)
+  2026-12-23T10:35:03.2894554Z   - Installing symfony/error-handler (v8.2.2): Extracting archive
+  2026-12-23T10:35:06.1478019Z    ErrorException 
+  2026-12-23T10:35:06.1481006Z   The use statement with non-compound name 'RuntimeException' has no effect
+  2026-12-23T10:35:06.1494800Z   ➜   7▕ use RuntimeException;
+  2026-12-23T10:35:06.1565810Z ##[error]Process completed with exit code 1.
+  2026-12-23T10:35:06.4927005Z    ErrorException 
+  2026-12-23T10:35:06.4927428Z   The use statement with non-compound name 'RuntimeException' has no effect
+  2026-12-23T10:35:06.4931503Z   ➜   7▕ use RuntimeException;
+  2026-12-23T10:35:06.4998314Z ##[error]Process completed with exit code 1.
+- This status is based on GitHub Actions only. An unavailable or pending job is not counted as passed.
+
+### Git and checkpoint state
+- Previous recorded feature head: `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`.
+- New feature HEAD before this checkpoint commit: `b4d851bfb0e2a58d7a1c429651a9db537fcd17ff`.
+- Current `development`: `bcb3f0da01fcbb4ab02b60e9060e76a2119c43ef`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare with development: ahead `814`, behind `578`, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- All writes in this work remain on `feature/lenya-financial-commercial-platform`; no merge, rebase, cherry-pick or PR was performed. No change was made to `development` or `main`.
+- Financial capability coverage is still incomplete: customer-credit cash-out as a later independent workflow, authoritative platform FX source/statutory policy, full reconciliation across branches, cheque/cash concurrent settlement, and final multi-currency report verification remain.
+- Next: use the CI failure log (if present) to identify and correct regressions; then complete remaining financial and commercial edge cases before one consolidated validation stage.
