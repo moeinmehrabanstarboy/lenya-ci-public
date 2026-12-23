@@ -221,3 +221,21 @@ await test('purchase return cash refunds post WAC inventory and purchase price v
     assert.ok(page.includes("['cash', 'bank'].includes"));
     assert.ok(!page.includes('purchase_return_category_'));
 });
+
+
+await test('purchase return offers a supplier credit note against a matching posted payable', () => {
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const finance = read('app/Services/Financial/FinancialDocumentService.php');
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+
+    assert.ok(service.includes("'supplierPayables' => $supplierPayables"));
+    assert.ok(service.includes('postPurchaseReturnSupplierCreditNote('));
+    assert.ok(finance.includes('public function postPurchaseReturnSupplierCreditNote('));
+    assert.ok(finance.includes('financial_payable_credit_notes'));
+    assert.ok(finance.includes('purchase-return-credit-note:'));
+    assert.ok(controller.includes("'supplier_credit_note_payable_id'"));
+    assert.ok(page.includes('purchase_return_credit_note_payable_'));
+    assert.ok(page.includes('supplier_credit_note_payable_id'));
+    assert.ok(page.includes('supplierPayables.some'));
+});

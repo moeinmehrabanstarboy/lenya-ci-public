@@ -1073,6 +1073,7 @@ export default function OperationsLivePage({
     const shifts = rows(records.shifts),
         branches = rows(records.branches),
         accounts = rows(records.accounts);
+    const supplierPayables = rows(records.supplierPayables);
     const categories = rows(records.categories),
         incomeCategories = rows(records.incomeCategories),
         expenseCategories = rows(records.expenseCategories);
@@ -4859,7 +4860,7 @@ export default function OperationsLivePage({
                                                             })}
                                                         </div>
                                                         {canManageFinancials ? (
-                                                            <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
+                                                            <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-2 lg:grid-cols-4">
                                                                 <p className="text-xs text-muted-foreground sm:col-span-3">
                                                                     ثبت بازپرداخت نقدی
                                                                     اختیاری است؛ سند
@@ -4956,6 +4957,27 @@ export default function OperationsLivePage({
                                                                                     </option>
                                                                                 ),
                                                                             )}
+                                                                    </select>
+                                                                </label>
+                                                                <label className="grid gap-1 text-xs sm:col-span-2">
+                                                                    ثبت به‌صورت اعتبار تأمین‌کننده
+                                                                    <select
+                                                                        aria-label={`سند پرداختنی برای اعتبار مرجوعی ${display(row.number)}`}
+                                                                        value={val(`purchase_return_credit_note_payable_${row.id}`)}
+                                                                        onChange={(event) => set(`purchase_return_credit_note_payable_${row.id}`, event.target.value)}
+                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                    >
+                                                                        <option value="">بازپرداخت نقدی یا فقط مرجوعی کالا</option>
+                                                                        {supplierPayables
+                                                                            .filter((payable) =>
+                                                                                Number(payable.purchaseOrderId) === Number(row.id) &&
+                                                                                String(payable.currency).toUpperCase() === String(row.currency).toUpperCase(),
+                                                                            )
+                                                                            .map((payable) => (
+                                                                                <option key={payable.id} value={String(payable.id)}>
+                                                                                    {display(payable.documentNumber)} · مانده {display(payable.remaining)} {display(payable.currency)}
+                                                                                </option>
+                                                                            ))}
                                                                     </select>
                                                                 </label>
                                                             </div>
@@ -5092,6 +5114,14 @@ export default function OperationsLivePage({
                                                                     val(
                                                                         `purchase_return_account_${row.id}`,
                                                                     );
+                                                                const supplierCreditNotePayableId = val(
+                                                                    `purchase_return_credit_note_payable_${row.id}`,
+                                                                ).trim();
+                                                                if (refundAmount && supplierCreditNotePayableId) {
+                                                                    setFeedbackType('alert');
+                                                                    setFeedback('بازپرداخت نقدی و اعتبار تأمین‌کننده دو مسیر جدا هستند؛ یکی را انتخاب کنید.');
+                                                                    return;
+                                                                }
                                                                 if (
                                                                     refundAmount &&
                                                                     (compareDecimalAmounts(
@@ -5109,10 +5139,26 @@ export default function OperationsLivePage({
                                                                     return;
                                                                 }
                                                                 if (
+                                                                    supplierCreditNotePayableId &&
+                                                                    !supplierPayables.some((payable) =>
+                                                                        Number(payable.id) === Number(supplierCreditNotePayableId) &&
+                                                                        Number(payable.purchaseOrderId) === Number(row.id) &&
+                                                                        String(payable.currency).toUpperCase() === String(row.currency).toUpperCase(),
+                                                                    )
+                                                                ) {
+                                                                    setFeedbackType('alert');
+                                                                    setFeedback('سند پرداختنی انتخاب‌شده برای این سفارش یا ارز قابل استفاده نیست.');
+                                                                    return;
+                                                                }
+                                                                if (
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        'مرجوعی اقلام این سفارش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، بازپرداخت نقدی با بهای میانگین موزون موجودی ثبت می‌شود؛ در غیر این صورت فقط مرجوعی کالا ثبت خواهد شد.',
+                                                                        supplierCreditNotePayableId
+                                                                            ? 'مرجوعی ثبت و اعتبار تأمین‌کننده روی سند پرداختنی انتخاب‌شده اعمال شود؟ مانده بدهی و دفترکل به‌روزرسانی می‌شود.'
+                                                                            : refundAmount
+                                                                                ? 'مرجوعی ثبت و بازپرداخت نقدی به بهای میانگین موزون موجودی در دفترکل ثبت شود؟'
+                                                                                : 'مرجوعی اقلام این سفارش بدون عملیات مالی ثبت شود؟',
                                                                         `/purchasing/${row.id}/returns`,
                                                                         {
                                                                             idempotency_key:
@@ -5123,13 +5169,12 @@ export default function OperationsLivePage({
                                                                             items: lines,
                                                                             ...(refundAmount
                                                                                 ? {
-                                                                                      refund_amount:
-                                                                                          refundAmount,
-                                                                                      financial_account_id:
-                                                                                          Number(
-                                                                                              financialAccountId,
-                                                                                          ),
-                                                                                                                                                                        }
+                                                                                      refund_amount: refundAmount,
+                                                                                      financial_account_id: Number(financialAccountId),
+                                                                                  }
+                                                                                : {}),
+                                                                            ...(supplierCreditNotePayableId
+                                                                                ? { supplier_credit_note_payable_id: Number(supplierCreditNotePayableId) }
                                                                                 : {}),
                                                                         },
                                                                         'post',
@@ -5144,6 +5189,10 @@ export default function OperationsLivePage({
                                                                             );
                                                                             set(
                                                                                 `purchase_return_account_${row.id}`,
+                                                                                '',
+                                                                            );
+                                                                            set(
+                                                                                `purchase_return_credit_note_payable_${row.id}`,
                                                                                 '',
                                                                             );
                                                                             orderLines(
