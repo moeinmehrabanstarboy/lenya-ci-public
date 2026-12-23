@@ -2020,20 +2020,6 @@ class FinancialDocumentService
                     'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
                     'reversalReason' => $payment->reversal_reason,
                 ])->values(),
-                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(fn ($creditNote): array => [
-                    'id' => (int) $creditNote->id,
-                    'number' => (string) $creditNote->document_number,
-                    'amount' => (string) $creditNote->amount,
-                    'appliedAmount' => (string) $creditNote->applied_amount,
-                    'refundAmount' => (string) $creditNote->refund_amount,
-                    'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
-                    'currency' => (string) $creditNote->currency,
-                    'reason' => (string) $creditNote->reason,
-                    'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
-                        ->setTimezone($organization->timezone)
-                        ->format('Y-m-d H:i'),
-                    'journalEntryId' => (int) $creditNote->journal_entry_id,
-                ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
@@ -3488,6 +3474,20 @@ class FinancialDocumentService
                         : (int) $payment->reversal_journal_entry_id,
                     'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
                     'reversalReason' => $payment->reversal_reason,
+                ])->values(),
+                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(fn ($creditNote): array => [
+                    'id' => (int) $creditNote->id,
+                    'number' => (string) $creditNote->document_number,
+                    'amount' => (string) $creditNote->amount,
+                    'appliedAmount' => (string) $creditNote->applied_amount,
+                    'refundAmount' => (string) $creditNote->refund_amount,
+                    'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
+                    'currency' => (string) $creditNote->currency,
+                    'reason' => (string) $creditNote->reason,
+                    'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
+                        ->setTimezone($organization->timezone)
+                        ->format('Y-m-d H:i'),
+                    'journalEntryId' => (int) $creditNote->journal_entry_id,
                 ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
