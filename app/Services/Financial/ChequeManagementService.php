@@ -2306,9 +2306,15 @@ final class ChequeManagementService
                     $this->assertPayrollPayableAccess($document, $payrollBranchScope);
                 }
 
+                $creditedBalance = $isOutgoing
+                    ? '0.0000'
+                    : Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
                 $remaining = Decimal::subtract(
-                    (string) $document->total_amount,
-                    (string) $document->{$balanceColumn},
+                    Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->{$balanceColumn},
+                    ),
+                    $creditedBalance,
                 );
                 if (Decimal::compare($amount, $remaining) > 0) {
                     throw ValidationException::withMessages([
@@ -2821,9 +2827,13 @@ final class ChequeManagementService
                     $reason,
                 ));
 
-            $newStatus = Decimal::compare($newBalance, '0') === 0
-                ? 'open'
-                : 'partially_paid';
+            $creditedBalance = $isOutgoing
+                ? '0.0000'
+                : Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
 
             DB::table($documentTable)
                 ->where('tenant_id', $tenant->getKey())
@@ -3070,15 +3080,21 @@ final class ChequeManagementService
                     $reason,
                 ));
 
+            $creditedBalance = $isOutgoing
+                ? '0.0000'
+                : Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newDocumentStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
+
             DB::table($documentTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $documentId)
                 ->update([
                     $balanceColumn => $newBalance,
-                    'status' => Decimal::compare($newBalance, '0') === 0
-                        ? 'open'
-                        : 'partially_paid',
+                    'status' => $newDocumentStatus,
                     'updated_at' => now(),
                 ]);
 
