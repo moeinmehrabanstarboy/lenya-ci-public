@@ -159,3 +159,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Added branch-scoped aggregate counts for total/open cases, awaiting-parts, in-service and ready-for-delivery stages, plus missing warranty/purchase evidence and replacement cases missing an external RMA reference.
 - The report query selects only status and allow-listed reference-presence fields; it does not read customer contact, serial, product, supplier identity, request text, reference values or financial data. It creates no provider request, stock movement or journal entry.
 - Added regression source for branch isolation and aggregate-only output. Tests remain deferred until the consolidated final validation.
+
+
+## After-sales aggregate evidence CSV — 2026-12-22
+
+- Added a throttled, branch-scoped CSV containing only aggregate case counts and evidence-completeness counts. It returns 404 outside the After-sales profile.
+- The export never contains customer, product, serial, supplier, case title, request text, reference values or financial details. It uses UTF-8 BOM, `private, no-store` and `nosniff`.
+- Feature regression source now checks CSV totals/labels, security headers and private-value exclusion. Tests remain deferred until the consolidated final stage.
