@@ -659,3 +659,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Sports adds branch-scoped membership status/expiry, booking state/date and attendance-result counters, excluding member and facility/instructor identifiers.
 - Both surfaces include Persian dashboard panels and throttled, profile-gated aggregate CSV downloads with privacy/security headers.
 - Feature regressions cover branch isolation and private-value exclusion. Industry Pack version is now 1.26.25; Registry Unit source count 42; Industry Workflow Feature source count 82. Tests remain pending.
+
+
+## Insurance and Sports report-page completion — 2026-12-22
+
+- Finished the previously incomplete frontend wiring: TypeScript interfaces, Inertia props, Persian aggregate metric panels and selected-branch CSV links for Insurance and Sports.
+- Added a Node frontend contract test and registered it in the package script used by CI. It checks the report/service/route/controller contract and privacy copy.
+- Registry Unit source count 42; Industry Workflow Feature source count 82; Industry Workflow Catalog Unit count 19. These source counts do not represent successful execution.
+- Remaining validation gates are exact-head SQLite/MySQL suites, Wayfinder/static/OpenAPI/frontend/build/dependency audits, plus owner WAMP browser and accessibility acceptance.
