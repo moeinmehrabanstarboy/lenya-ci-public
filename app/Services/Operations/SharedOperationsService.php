@@ -6416,6 +6416,7 @@ class SharedOperationsService
         User $actor,
         string $reason,
         array $data,
+        bool $includeCategory = true,
     ): string {
         $items = array_map(static fn (array $item): array => [
             'order_item_id' => (int) $item['order_item_id'],
@@ -6437,7 +6438,7 @@ class SharedOperationsService
             'financial_account_id' => isset($data['financial_account_id'])
                 ? (int) $data['financial_account_id']
                 : null,
-            'category_id' => isset($data['category_id'])
+            'category_id' => $includeCategory && isset($data['category_id'])
                 ? (int) $data['category_id']
                 : null,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -6454,7 +6455,7 @@ class SharedOperationsService
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
             }
-            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data);
+            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data, false);
             $existingReturn = DB::table('operations_purchase_returns')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())

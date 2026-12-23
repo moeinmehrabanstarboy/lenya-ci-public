@@ -506,8 +506,7 @@ class SharedOperationsServiceTest extends TestCase
             app(SharedOperationsService::class)->postSale($workspace->getKey(), $saleId, $manager, [
                 'payment_amount' => '12.0000',
                 'financial_account_id' => $account->getKey(),
-                'category_id' => $incomeCategory->getKey(),
-                'exchange_rate' => '1.0000',
+                    'exchange_rate' => '1.0000',
             ]);
 
             $this->fail('A branch manager without finance.manage must not post a financial payment.');
@@ -1757,24 +1756,33 @@ class SharedOperationsServiceTest extends TestCase
             'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
         ]);
 
+        // A second receipt changes the moving weighted-average cost from 2.00 to 3.00.
+        $revaluationPurchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'purchase-return-wac-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $revaluationItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $revaluationPurchaseId)
+            ->value('id');
+        $operations->receivePurchase($workspace->getKey(), $revaluationPurchaseId, $owner, [
+            'idempotency_key' => 'purchase-return-wac-receipt',
+            'items' => [['order_item_id' => $revaluationItemId, 'quantity' => '2.0000']],
+        ]);
+
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق بازپرداخت تأمین‌کننده',
             'type' => 'cash',
             'currency' => 'USD',
         ]);
-        $incomeCategory = app(CreateFinancialCategory::class)->execute(
-            $workspace,
-            $owner,
-            'income',
-            'دریافت بازپرداخت خرید',
-        );
-        $expenseCategory = app(CreateFinancialCategory::class)->execute(
-            $workspace,
-            $owner,
-            'expense',
-            'دسته نامعتبر برای بازپرداخت خرید',
-        );
-
         $payload = [
             'idempotency_key' => 'purchase-return-idempotency-0001',
             'reason' => 'بازگشت یک قلم به تأمین‌کننده',
@@ -1806,7 +1814,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $itemId)
             ->value('returned_quantity')));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('warehouse_id', $warehouseId)
@@ -1823,6 +1831,68 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $return->ledger_entry_id)
             ->count());
+
+        $journalEntry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $return->ledger_entry_id)
+            ->firstOrFail();
+        $this->assertSame('journal', $journalEntry->type);
+
+        $cashChartAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->value('id');
+        $inventoryChartAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '1200')
+            ->value('id');
+        $varianceChartAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '5200')
+            ->value('id');
+
+        $cashLine = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $return->ledger_entry_id)
+            ->where('chart_account_id', $cashChartAccountId)
+            ->first();
+        $inventoryLine = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $return->ledger_entry_id)
+            ->where('chart_account_id', $inventoryChartAccountId)
+            ->first();
+        $varianceLine = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $return->ledger_entry_id)
+            ->where('chart_account_id', $varianceChartAccountId)
+            ->first();
+
+        $this->assertSame('debit', $cashLine->side);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $this->assertSame('credit', $inventoryLine->side);
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $inventoryLine->amount));
+        $this->assertSame('debit', $varianceLine->side);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $varianceLine->amount));
+
+        $this->assertSame(0, DB::table('ledger_lines as lines')
+            ->join('financial_chart_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'lines.chart_account_id')
+                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->where('lines.ledger_entry_id', $return->ledger_entry_id)
+            ->where('accounts.code', '4000')
+            ->count());
+
         $purchaseReturnAudit = AuditEvent::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'operations.purchase.returned')
@@ -1840,9 +1910,9 @@ class SharedOperationsServiceTest extends TestCase
         try {
             $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
                 ...$payload,
-                'category_id' => $expenseCategory->getKey(),
+                'refund_amount' => '1.0000',
             ]);
-            $this->fail('Reusing a purchase-return key with a changed category must be rejected.');
+            $this->fail('Reusing a purchase-return key with a changed refund amount must be rejected.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
@@ -1857,7 +1927,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $itemId)
             ->value('returned_quantity')));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('warehouse_id', $warehouseId)

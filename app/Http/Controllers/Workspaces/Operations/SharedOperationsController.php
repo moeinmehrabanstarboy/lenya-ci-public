@@ -462,9 +462,17 @@ class SharedOperationsController extends Controller
         ];
     }
 
+    private function purchaseReturnRules(): array
+    {
+        $rules = $this->returnRules();
+        unset($rules['category_id']);
+
+        return $rules;
+    }
+
     public function returnPurchase(Request $request, int $workspace, int $order): RedirectResponse
     {
-        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->purchaseReturnRules()));
 
         return back()->with('success', 'برگشت خرید ثبت شد.');
     }
