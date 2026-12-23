@@ -10,6 +10,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\UserPreferences\UserPreferenceService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,10 +140,11 @@ final class PublicApiTokenAccessTest extends TestCase
             ['name' => 'API token visibility organization', 'business_type' => 'retail'],
         );
         app(CurrentTenant::class)->set($tenant);
+        $admin = $this->createWorkspaceAdmin($tenant, $workspace);
 
         $url = route('workspaces.api-tokens.index', ['workspace' => $workspace->getKey()]);
 
-        $this->actingAs($owner)
+        $this->actingAs($admin)
             ->withSession(['api_token_secret' => 'owner-only-one-time-secret'])
             ->get($url)
             ->assertOk()
@@ -151,11 +153,14 @@ final class PublicApiTokenAccessTest extends TestCase
                 ->where('canManage', true)
                 ->where('createdToken', 'owner-only-one-time-secret'));
 
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['role' => 'member']);
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $admin,
+            'member',
+            'active',
+        );
 
         $this->withSession(['api_token_secret' => 'stale-secret-after-permission-change'])
             ->get($url)
@@ -286,18 +291,22 @@ final class PublicApiTokenAccessTest extends TestCase
         )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
 
         app(CurrentTenant::class)->set($tenant);
+        $admin = $this->createWorkspaceAdmin($tenant, $workspace);
         $revokedMembership = app(ApiTokenService::class)->create(
             $workspace->getKey(),
-            $owner,
+            $admin,
             'Membership revocation',
             ['parties:read'],
             null,
         );
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'suspended']);
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $admin,
+            'admin',
+            'inactive',
+        );
 
         $this->getJson(
             '/api/v1/workspaces/'.$workspace->getKey().'/parties',
@@ -534,22 +543,26 @@ final class PublicApiTokenAccessTest extends TestCase
             ['name' => 'API role downgrade organization', 'business_type' => 'retail'],
         );
         app(CurrentTenant::class)->set($tenant);
+        $admin = $this->createWorkspaceAdmin($tenant, $workspace);
 
         $token = app(ApiTokenService::class)->create(
             $workspace->getKey(),
-            $owner,
+            $admin,
             'Role downgrade write token',
             ['parties:write'],
             null,
         );
 
         // Token scopes are a ceiling, not a durable grant. The API middleware
-        // must resolve the owner's current role on every request.
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['role' => 'member']);
+        // must resolve the member's current role on every request.
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $admin,
+            'member',
+            'active',
+        );
 
         $this->postJson(
             '/api/v1/workspaces/'.$workspace->getKey().'/parties',
@@ -612,19 +625,17 @@ final class PublicApiTokenAccessTest extends TestCase
             ['name' => 'Suspended tenant token organization', 'business_type' => 'retail'],
         );
         app(CurrentTenant::class)->set($tenant);
+        $admin = $this->createWorkspaceAdmin($tenant, $workspace);
 
         $token = app(ApiTokenService::class)->create(
             $workspace->getKey(),
-            $owner,
+            $admin,
             'Suspended Tenant membership token',
             ['parties:read'],
             null,
         );
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $admin, 'inactive');
 
         $this->getJson(
             '/api/v1/workspaces/'.$workspace->getKey().'/parties',
@@ -637,7 +648,7 @@ final class PublicApiTokenAccessTest extends TestCase
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'user_id' => $owner->getKey(),
+            'user_id' => $admin->getKey(),
             'status' => 'active',
         ]);
     }
@@ -695,6 +706,20 @@ final class PublicApiTokenAccessTest extends TestCase
             'workspace_permission_denied',
             json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR)['error']['code'],
         );
+    }
+
+
+    private function createWorkspaceAdmin($tenant, $workspace): User
+    {
+        $admin = User::factory()->create();
+        $tenant->users()->attach($admin->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($admin->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        return $admin;
     }
 
 
