@@ -2588,3 +2588,10 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Latest observed `development`: `3381650914e9aaafdb23ae489be5373f21352099`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Compare: 1,584 ahead / 2,830 behind, diverged. No protected branch was modified.
 - PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick or force update.
 - Implementation and regression sources are committed. No tests/build/audits have been run in this increment, per implementation-first sequencing. Final consolidated SQLite/PHPUnit, MySQL 8.4, PHP quality, OpenAPI/frontend contracts, Vite build, Composer/npm audit and owner WAMP/browser acceptance remain open.
+
+
+## Rental route contribution completion — 2026-12-22
+
+- Rental's server-owned module contribution now covers all 26 routes in `routes/rental.php`, including calendar, maintenance, contract print and all five CSV exports; all five export routes are report contributions.
+- Registry regression checks named-route existence, profile middleware and export throttling.
+- This closes the contribution metadata gap, not external vendor parity or public/legal booking workflows. Exact-head tests and owner browser acceptance remain gates.
