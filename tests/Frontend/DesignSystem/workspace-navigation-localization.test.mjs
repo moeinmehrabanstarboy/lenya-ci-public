@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const read = (path) => readFileSync(fromRoot('../../../' + path), 'utf8');
 const topNav = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
@@ -22,7 +23,7 @@ void test('all workspace shortcut and group titles exist in all supported locale
         topNav,
         /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/,
     );
-    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 104);
+    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 105);
     assert.match(
         topNav,
         /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,

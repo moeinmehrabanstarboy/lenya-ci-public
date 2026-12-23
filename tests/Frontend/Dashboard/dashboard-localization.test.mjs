@@ -18,6 +18,10 @@ const layoutBuilder = readFileSync(
     ),
     'utf8',
 );
+const activityCalendar = readFileSync(
+    fromRoot('../../../resources/js/components/UserActivityCalendar.tsx'),
+    'utf8',
+);
 const featureCatalog = readFileSync(
     fromRoot(
         '../../../app/Support/PlatformIntelligence/PlatformFeatureCatalog.php',
@@ -160,7 +164,7 @@ void test('dashboard uses the selected locale for labels, direction, numbers, se
     assert.doesNotMatch(dashboard, /dir="rtl"/);
     assert.match(dashboard, /dashboard\.workspace\.filterAll/);
     assert.match(dashboard, /dashboard\.workspace\.filterCommercial/);
-    assert.match(dashboard, /dashboard\.profile\.activityAria/);
+    assert.match(activityCalendar, /activity\.calendar\.aria/);
     assert.doesNotMatch(dashboard, /label: '[\u0600-\u06FF]/);
 });
 
@@ -168,7 +172,7 @@ void test('dashboard layout controls announce reorder actions and identify widge
     assert.match(layoutBuilder, /aria-live="polite"/);
     assert.match(
         layoutBuilder,
-        /document\.querySelector<HTMLElement>\(\s*'\.dashboard-layout-editor'\s*\)/,
+        /document\.querySelector<HTMLElement>\(\s*'\.dashboard-layout-editor',?\s*\)/,
     );
     assert.match(
         layoutBuilder,

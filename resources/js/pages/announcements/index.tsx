@@ -63,8 +63,8 @@ type Props = {
 };
 
 export default function AnnouncementsIndex({
-    filters,
     inbox,
+    filters,
     unreadCount,
     setupRequired = false,
     bulkResult,

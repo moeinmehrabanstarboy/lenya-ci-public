@@ -91,7 +91,7 @@ final class AnnouncementInboxController extends Controller
     {
         if (! $this->archiveSchemaReady()) {
             return back()->withErrors([
-                'announcements' => __('announcements.setup_required'),
+                'announcement_action' => __('announcements.setup_required'),
             ]);
         }
 

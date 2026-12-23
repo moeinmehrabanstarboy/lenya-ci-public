@@ -160,10 +160,12 @@ void test('contextual help accessible name begins with its visible button label 
         ],
     ];
 
+    const normalizedLocaleMessages = localeMessages.replace(/\s+/g, ' ');
+
     for (const [visibleLabel, accessibleName] of expectedLabels) {
-        assert.ok(localeMessages.includes(visibleLabel));
+        assert.ok(normalizedLocaleMessages.includes(visibleLabel));
         assert.ok(
-            localeMessages.includes(accessibleName),
+            normalizedLocaleMessages.includes(accessibleName),
             accessibleName + ' must include the visible button label',
         );
         assert.ok(

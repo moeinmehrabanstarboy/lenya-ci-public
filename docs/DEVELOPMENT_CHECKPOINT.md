@@ -7419,3 +7419,42 @@ Six tests were added for:
 - Fix: updated the frontend contract to assert the current callback-aware forwarding behavior. No application behavior was changed.
 - Required next validation: formatter, all frontend contract tests, build, SQLite/MySQL and security on the new exact HEAD.
 - No PR, merge, rebase or change to `main` was performed.
+
+
+## UX CI remediation — announcement, dashboard, search and navigation contracts — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`. No write, merge, PR, rebase or other operation was performed on `main`.
+- Exact-HEAD CI evidence for base `c23711bbd326e99baca11f8cb275e050b13dd482`:
+  - Formatter: success.
+  - Static Quality / TypeScript: success.
+  - Security Audit: success.
+  - SQLite migrations, full PHPUnit, Purchase Receipt Integrity, Workflow Regression, and migration rollback/reapply: success.
+  - MySQL 8.4 migrations and backend job: success.
+  - Frontend contracts: 580 passed / 44 failed out of 624. Failures were captured from run `51306065231`; no test result is inferred from cancelled runs.
+- Corrected 16 UX-scoped contract failures with evidence from their assertions:
+  - Announcement page test now checks the actual `usePage<Props & { locale?: string }>` generic and the payload contract tolerates the page's explicit filters prop. Page destructuring now keeps the `inbox` prop first.
+  - Renamed the announcement action validation error key to `announcement_action` so it cannot collide with the shared Inertia `announcements` notification prop.
+  - Dashboard contract checks now follow the current resizable 12-column `DashboardLayoutBuilder` grid instead of the retired static `dashboard-profile-activity-grid` wrapper. Responsive aria-pressed, querySelector formatting, current moveBy declaration and the calendar's own accessible label are tested against the actual implementation.
+  - French contextual-help assertion normalizes whitespace so a valid multi-line locale value is accepted.
+  - Unified-search contracts now assert the actual stricter root-relative URL allowlist (rejects protocol-relative paths and backslashes) and the formatted close handler.
+  - Navigation catalogue count is aligned with the actual 105 translated shortcut entries; the test's missing `read` helper is defined.
+- Prepared files changed in this remediation:
+  - `tests/Frontend/Announcements/announcements-page-localization.test.mjs`
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+  - `resources/js/pages/announcements/index.tsx`
+  - `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+  - `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`
+  - `tests/Frontend/Dashboard/dashboard-localization.test.mjs`
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
+  - `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `tests/Frontend/DesignSystem/unified-search.test.mjs`
+  - `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+  - This checkpoint.
+- The other 28 frontend failures are in unrelated Assistant4/POS, finance, Persian date controls, Settings and Shared Operations contracts. They remain open for their owning workstream; they were not edited in this UX-focused slice.
+- The remediated files have been prepared as blobs; exact-HEAD frontend contract/build, SQLite, MySQL and security validation remain pending after commit. No local test runner is available in this session.
+- Next: guarded commit to `development`, verify the new exact-HEAD CI and fix any remaining UX-scoped failure. Continue without touching `main`.
