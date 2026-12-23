@@ -203,17 +203,13 @@ void test('platform administrator navigation is translated in all supported loca
 
 void test('command center announces filtered shortcut result counts to assistive technology', () => {
     assert.ok(
-        topNavigation.includes('const visibleShortcutCount = visibleGroups.reduce('),
+        topNavigation.includes(
+            'const visibleShortcutCount = visibleGroups.reduce(',
+        ),
     );
-    assert.ok(
-        topNavigation.includes('total + group.items.length'),
-    );
-    assert.ok(
-        topNavigation.includes('formattedVisibleShortcutCount'),
-    );
-    assert.ok(
-        topNavigation.includes("'navigation.searchResultCount'"),
-    );
+    assert.ok(topNavigation.includes('total + group.items.length'));
+    assert.ok(topNavigation.includes('formattedVisibleShortcutCount'));
+    assert.ok(topNavigation.includes("'navigation.searchResultCount'"));
     assert.ok(topNavigation.includes('role="status"'));
     assert.ok(topNavigation.includes('aria-live="polite"'));
     assert.ok(topNavigation.includes('aria-atomic="true"'));

@@ -1644,7 +1644,9 @@ export function AppTopNavigation({
         toast.success(
             translate(
                 locale,
-                pinned ? 'navigation.shortcutUnpinned' : 'navigation.shortcutPinned',
+                pinned
+                    ? 'navigation.shortcutUnpinned'
+                    : 'navigation.shortcutPinned',
                 { title: item.title },
             ),
         );
@@ -1703,12 +1705,16 @@ export function AppTopNavigation({
                     className="lenya-command-pin"
                     aria-label={translate(
                         locale,
-                        pinned ? 'navigation.unpinShortcut' : 'navigation.pinShortcut',
+                        pinned
+                            ? 'navigation.unpinShortcut'
+                            : 'navigation.pinShortcut',
                         { title: item.title },
                     )}
                     title={translate(
                         locale,
-                        pinned ? 'navigation.unpinShortcut' : 'navigation.pinShortcut',
+                        pinned
+                            ? 'navigation.unpinShortcut'
+                            : 'navigation.pinShortcut',
                         { title: item.title },
                     )}
                     aria-pressed={pinned}
@@ -1960,10 +1966,15 @@ export function AppTopNavigation({
                                     <section className="lenya-command-quick-section">
                                         <h3>
                                             <Pin aria-hidden="true" />
-                                            {translate(locale, 'navigation.pinnedShortcuts')}
+                                            {translate(
+                                                locale,
+                                                'navigation.pinnedShortcuts',
+                                            )}
                                         </h3>
                                         <div className="grid gap-2 sm:grid-cols-2">
-                                            {pinnedShortcuts.map(renderShortcutCard)}
+                                            {pinnedShortcuts.map(
+                                                renderShortcutCard,
+                                            )}
                                         </div>
                                     </section>
                                 ) : null}
@@ -1971,10 +1982,15 @@ export function AppTopNavigation({
                                     <section className="lenya-command-quick-section">
                                         <h3>
                                             <Clock3 aria-hidden="true" />
-                                            {translate(locale, 'navigation.recentShortcuts')}
+                                            {translate(
+                                                locale,
+                                                'navigation.recentShortcuts',
+                                            )}
                                         </h3>
                                         <div className="grid gap-2 sm:grid-cols-2">
-                                            {recentShortcuts.map(renderShortcutCard)}
+                                            {recentShortcuts.map(
+                                                renderShortcutCard,
+                                            )}
                                         </div>
                                     </section>
                                 ) : null}
@@ -1982,10 +1998,15 @@ export function AppTopNavigation({
                                     <section className="lenya-command-quick-section">
                                         <h3>
                                             <Zap aria-hidden="true" />
-                                            {translate(locale, 'navigation.frequentShortcuts')}
+                                            {translate(
+                                                locale,
+                                                'navigation.frequentShortcuts',
+                                            )}
                                         </h3>
                                         <div className="grid gap-2 sm:grid-cols-2">
-                                            {frequentShortcuts.map(renderShortcutCard)}
+                                            {frequentShortcuts.map(
+                                                renderShortcutCard,
+                                            )}
                                         </div>
                                     </section>
                                 ) : null}
