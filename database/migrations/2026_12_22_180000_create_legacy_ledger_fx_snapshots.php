@@ -12,6 +12,10 @@ return new class extends Migration
 
     public function up(): void
     {
+        Schema::table('financial_exchange_rates', function (Blueprint $table): void {
+            $table->unique(['tenant_id', 'workspace_id', 'id'], 'financial_fx_scope_id_unique');
+        });
+
         Schema::create('financial_legacy_ledger_fx_snapshots', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -35,10 +39,16 @@ return new class extends Migration
 
             $table->foreign(['tenant_id', 'workspace_id'], 'legacy_ledger_fx_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
-            $table->foreign('ledger_entry_id', 'legacy_ledger_fx_entry_fk')
-                ->references('id')->on('ledger_entries')->restrictOnDelete();
-            $table->foreign('source_exchange_rate_id', 'legacy_ledger_fx_rate_fk')
-                ->references('id')->on('financial_exchange_rates')->restrictOnDelete();
+            $table->foreign(
+                ['tenant_id', 'workspace_id', 'ledger_entry_id'],
+                'legacy_ledger_fx_entry_fk',
+            )->references(['tenant_id', 'workspace_id', 'id'])
+                ->on('ledger_entries')->restrictOnDelete();
+            $table->foreign(
+                ['tenant_id', 'workspace_id', 'source_exchange_rate_id'],
+                'legacy_ledger_fx_rate_fk',
+            )->references(['tenant_id', 'workspace_id', 'id'])
+                ->on('financial_exchange_rates')->restrictOnDelete();
             $table->foreign('recorded_by', 'legacy_ledger_fx_recorder_fk')
                 ->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'ledger_entry_id'], 'legacy_ledger_fx_entry_unique');
@@ -91,5 +101,8 @@ return new class extends Migration
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
         Schema::dropIfExists('financial_legacy_ledger_fx_snapshots');
+        Schema::table('financial_exchange_rates', function (Blueprint $table): void {
+            $table->dropUnique('financial_fx_scope_id_unique');
+        });
     }
 };
