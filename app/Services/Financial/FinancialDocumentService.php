@@ -2872,6 +2872,13 @@ class FinancialDocumentService
                 $refundBookBaseAmount,
             );
 
+            if (Decimal::compare($customerCreditAmount, '0') > 0
+                && $invoice->customer_party_id === null) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'اعتبار مازاد مرجوعی باید به حساب یک مشتری مشخص متصل باشد.',
+                ]);
+            }
+
             if (Decimal::compare($customerCreditBaseAmount, '0') < 0) {
                 throw ValidationException::withMessages([
                     'refund_amount' => 'مبلغ بازپرداخت پس از تبدیل ارز از ارزش دفتری اعتبار مشتری بیشتر است.',
