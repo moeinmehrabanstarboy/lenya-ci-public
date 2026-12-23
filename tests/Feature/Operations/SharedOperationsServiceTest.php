@@ -4293,4 +4293,78 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_purchase_return_hides_supplier_credit_note_selection_for_multi_receipt_orders(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مرجوعی با چند رسید خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-MULTI-RECEIPT-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-MULTI-RECEIPT-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده چند رسید',
+            'type' => 'supplier',
+        ]);
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-credit-multi-receipt-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-multi-receipt-first',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $firstPayableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+        $this->assertGreaterThan(0, $firstPayableId);
+        app(FinancialDocumentService::class)->postPayable(
+            $workspace->getKey(),
+            $firstPayableId,
+            $owner,
+            [],
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-multi-receipt-second',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $this->assertSame(2, DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->count());
+        $this->assertSame(1, DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->whereNotNull('journal_entry_id')
+            ->count());
+
+        $pageData = $operations->pageData($workspace->getKey(), $owner, 'purchasing');
+        $eligiblePayables = $pageData['records']['supplierPayables'];
+
+        $this->assertCount(0, $eligiblePayables);
+    }
+
 }
