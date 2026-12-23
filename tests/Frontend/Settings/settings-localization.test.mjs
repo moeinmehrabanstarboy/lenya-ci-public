@@ -112,120 +112,93 @@ const settingsKeys = [
     'feedback.feature.workspaceBranch',
 ];
 
-void test(
-    'profile settings preserve localized copy and account controls',
-    () => {
-        assert.match(profile, /normalizeLocale\(localePreference\)/);
-        assert.match(profile, /localeDirection\(locale\)/);
-        assert.match(profile, /dir=\{direction\}/);
-        assert.match(profile, /profileForm\.patch\('\/settings\/profile'/);
-        assert.match(
-            profile,
-            /verificationForm\.post\('\/email\/verification-notification'\)/,
-        );
-        assert.match(profile, /value=\{profileForm\.data\.name\}/);
-        assert.match(profile, /value=\{profileForm\.data\.email\}/);
-        assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
-        assert.match(
-            profile,
-            /accountDeletionRequest \? \([\s\S]*?\) : canRequestDeletionReview \? \(/,
-        );
-        assert.match(profile, /accountDeletionRequest/);
-        assert.match(profile, /deletionRequestForm\.post/);
-        assert.match(profile, /accountDeletionRequest\.status === 'pending'/);
-        assert.match(
-            profile,
-            /deletionRequestForm\.delete\('\/settings\/profile\/deletion-request'/,
-        );
-        assert.match(profile, /settings\/profile\/deletion-request/);
-        assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
-        assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
-        assert.match(profile, /role="status"/);
-        assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
-        assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
-    },
-);
+void test('profile settings preserve localized copy and account controls', () => {
+    assert.match(profile, /normalizeLocale\(localePreference\)/);
+    assert.match(profile, /localeDirection\(locale\)/);
+    assert.match(profile, /dir=\{direction\}/);
+    assert.match(profile, /profileForm\.patch\('\/settings\/profile'/);
+    assert.match(
+        profile,
+        /verificationForm\.post\('\/email\/verification-notification'\)/,
+    );
+    assert.match(profile, /value=\{profileForm\.data\.name\}/);
+    assert.match(profile, /value=\{profileForm\.data\.email\}/);
+    assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
+    assert.match(
+        profile,
+        /accountDeletionRequest \? \([\s\S]*?\) : canRequestDeletionReview \? \(/,
+    );
+    assert.match(profile, /accountDeletionRequest/);
+    assert.match(profile, /deletionRequestForm\.post/);
+    assert.match(profile, /accountDeletionRequest\.status === 'pending'/);
+    assert.match(
+        profile,
+        /deletionRequestForm\.delete\('\/settings\/profile\/deletion-request'/,
+    );
+    assert.match(profile, /settings\/profile\/deletion-request/);
+    assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
+    assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
+    assert.match(profile, /role="status"/);
+    assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
+    assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
+});
 
-void test(
-    'privacy controls keep opt-in consent and transparent retention details',
-    () => {
-        assert.match(privacy, /useForm\(\{ analytics_consent: true \}\)/);
-        assert.match(privacy, /useForm\(\{ analytics_consent: false \}\)/);
-        assert.match(privacy, /\/settings\/privacy\/intelligence-consent/);
-        assert.match(privacy, /formatLocaleDateTime\(consentedAt, locale\)/);
-        assert.match(privacy, /privacy\.disableNotice/);
-        assert.match(privacy, /privacy\.recorded\.session/);
-        assert.match(privacy, /privacy\.notRecorded\.credentials/);
-        assert.match(privacy, /dir=\{direction\}/);
-        assert.doesNotMatch(
-            privacy,
-            /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/,
-        );
-    },
-);
+void test('privacy controls keep opt-in consent and transparent retention details', () => {
+    assert.match(privacy, /useForm\(\{ analytics_consent: true \}\)/);
+    assert.match(privacy, /useForm\(\{ analytics_consent: false \}\)/);
+    assert.match(privacy, /\/settings\/privacy\/intelligence-consent/);
+    assert.match(privacy, /formatLocaleDateTime\(consentedAt, locale\)/);
+    assert.match(privacy, /privacy\.disableNotice/);
+    assert.match(privacy, /privacy\.recorded\.session/);
+    assert.match(privacy, /privacy\.notRecorded\.credentials/);
+    assert.match(privacy, /dir=\{direction\}/);
+    assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+});
 
-void test(
-    'feedback remains structured-only and posts the existing payload',
-    () => {
-        assert.match(feedback, /form\.post\('\/settings\/feedback'/);
-        assert.match(feedback, /rating: 0/);
-        assert.match(feedback, /category: ''/);
-        assert.match(feedback, /module: ''/);
-        assert.match(feedback, /feature_key: ''/);
-        assert.match(feedback, /categoryLabelKeys\[category\.value\]/);
-        assert.match(feedback, /moduleLabelKeys\[module\]/);
-        assert.match(feedback, /featureLabelKeys\[feature\]/);
-        assert.match(feedback, /feedback\.privacyNotice/);
-        assert.match(feedback, /dir=\{direction\}/);
-        assert.doesNotMatch(
-            feedback,
-            /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/,
-        );
-    },
-);
+void test('feedback remains structured-only and posts the existing payload', () => {
+    assert.match(feedback, /form\.post\('\/settings\/feedback'/);
+    assert.match(feedback, /rating: 0/);
+    assert.match(feedback, /category: ''/);
+    assert.match(feedback, /module: ''/);
+    assert.match(feedback, /feature_key: ''/);
+    assert.match(feedback, /categoryLabelKeys\[category\.value\]/);
+    assert.match(feedback, /moduleLabelKeys\[module\]/);
+    assert.match(feedback, /featureLabelKeys\[feature\]/);
+    assert.match(feedback, /feedback\.privacyNotice/);
+    assert.match(feedback, /dir=\{direction\}/);
+    assert.doesNotMatch(feedback, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+});
 
-void test(
-    'appearance controls retain accessible selection and locale wiring',
-    () => {
-        assert.match(appearance, /normalizeLocale\(props\.locale\)/);
-        assert.match(appearance, /translate\(locale, 'appearance\.title'\)/);
-        assert.match(
-            appearance,
-            /translate\(locale, 'appearance\.description'\)/,
-        );
-        assert.match(appearance, /dir=\{localeDirection\(locale\)\}/);
-        assert.match(appearanceTabs, /role="group"/);
-        assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
-        assert.match(appearanceTabs, /onClick=\{\(\) => \{/);
-        assert.match(appearanceTabs, /if \(appearance === value\) return;/);
-        assert.match(appearanceTabs, /updateAppearance\(value\);/);
-        assert.match(appearanceTabs, /markOnboardingStepCompleted\('appearance'\)/);
-    },
-);
+void test('appearance controls retain accessible selection and locale wiring', () => {
+    assert.match(appearance, /normalizeLocale\(props\.locale\)/);
+    assert.match(appearance, /translate\(locale, 'appearance\.title'\)/);
+    assert.match(appearance, /translate\(locale, 'appearance\.description'\)/);
+    assert.match(appearance, /dir=\{localeDirection\(locale\)\}/);
+    assert.match(appearanceTabs, /role="group"/);
+    assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
+    assert.match(appearanceTabs, /onClick=\{\(\) => \{/);
+    assert.match(appearanceTabs, /if \(appearance === value\) return;/);
+    assert.match(appearanceTabs, /updateAppearance\(value\);/);
+    assert.match(appearanceTabs, /markOnboardingStepCompleted\('appearance'\)/);
+});
 
-void test(
-    'avatar gallery keeps localized labels, XP requirements, and save status',
-    () => {
-        assert.match(avatar, /normalizeLocale\(localePreference\)/);
-        assert.match(avatar, /localeDirection\(locale\)/);
-        assert.match(avatar, /dir=\{direction\}/);
-        assert.match(avatar, /new Intl\.NumberFormat\(/);
-        assert.match(avatar, /locale === 'fa' \? 'fa-IR' : locale/);
-        assert.match(avatar, /router\.patch\(\s*'\/settings\/avatar'/);
-        assert.match(avatar, /flame_avatar_figure: draftAvatar/);
-        assert.match(avatar, /disabled=\{locked\}/);
-        assert.match(avatar, /aria-pressed=\{selected\}/);
-        assert.match(avatar, /avatarNameKeys\[option\.key\]/);
-        assert.match(avatar, /avatarDescriptionKeys\[\s*option\.key\s*\]/);
-        assert.match(avatar, /avatar\.requirement\.locked/);
-        assert.match(avatar, /avatar\.save\.unsaved/);
-        assert.match(avatar, /title: 'avatar\.page\.title'/);
-        assert.doesNotMatch(
-            avatar,
-            /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/,
-        );
-    },
-);
+void test('avatar gallery keeps localized labels, XP requirements, and save status', () => {
+    assert.match(avatar, /normalizeLocale\(localePreference\)/);
+    assert.match(avatar, /localeDirection\(locale\)/);
+    assert.match(avatar, /dir=\{direction\}/);
+    assert.match(avatar, /new Intl\.NumberFormat\(/);
+    assert.match(avatar, /locale === 'fa' \? 'fa-IR' : locale/);
+    assert.match(avatar, /router\.patch\(\s*'\/settings\/avatar'/);
+    assert.match(avatar, /flame_avatar_figure: draftAvatar/);
+    assert.match(avatar, /disabled=\{locked\}/);
+    assert.match(avatar, /aria-pressed=\{selected\}/);
+    assert.match(avatar, /avatarNameKeys\[option\.key\]/);
+    assert.match(avatar, /avatarDescriptionKeys\[\s*option\.key\s*\]/);
+    assert.match(avatar, /avatar\.requirement\.locked/);
+    assert.match(avatar, /avatar\.save\.unsaved/);
+    assert.match(avatar, /title: 'avatar\.page\.title'/);
+    assert.doesNotMatch(avatar, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+});
 
 void test('avatar labels exist in each supported locale', () => {
     const avatarKeys = [
@@ -281,40 +254,34 @@ void test('avatar labels exist in each supported locale', () => {
     }
 });
 
-void test(
-    'shared settings navigation and breadcrumbs follow the selected locale',
-    () => {
-        assert.match(settingsLayout, /normalizeLocale\(localePreference\)/);
-        assert.match(settingsLayout, /localeDirection\(locale\)/);
-        assert.match(settingsLayout, /lang=\{locale\} dir=\{direction\}/);
-        assert.match(
-            settingsLayout,
-            /translate\(locale, 'settings\.layout\.title'\)/,
-        );
-        assert.match(settingsLayout, /translate\(locale, item\.title\)/);
-        assert.match(breadcrumbs, /translate\(locale, item\.title\)/);
-    },
-);
+void test('shared settings navigation and breadcrumbs follow the selected locale', () => {
+    assert.match(settingsLayout, /normalizeLocale\(localePreference\)/);
+    assert.match(settingsLayout, /localeDirection\(locale\)/);
+    assert.match(settingsLayout, /lang=\{locale\} dir=\{direction\}/);
+    assert.match(
+        settingsLayout,
+        /translate\(locale, 'settings\.layout\.title'\)/,
+    );
+    assert.match(settingsLayout, /translate\(locale, item\.title\)/);
+    assert.match(breadcrumbs, /translate\(locale, item\.title\)/);
+});
 
-void test(
-    'settings localization keys are present in every supported locale',
-    () => {
-        for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-            const start = locale.indexOf(`    ${language}: {`);
-            const nextLocale =
-                ['fa', 'en', 'zh', 'fr', 'ru']
-                    .map((candidate) =>
-                        locale.indexOf(`    ${candidate}: {`, start + 1),
-                    )
-                    .filter((index) => index > start)
-                    .sort((left, right) => left - right)[0] ?? locale.length;
-            const dictionary = locale.slice(start, nextLocale);
-            for (const key of [...settingsKeys, ...settingsShellKeys]) {
-                assert.ok(
-                    dictionary.includes(`'${key}':`),
-                    `${language} is missing ${key}`,
-                );
-            }
+void test('settings localization keys are present in every supported locale', () => {
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+        for (const key of [...settingsKeys, ...settingsShellKeys]) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
         }
-    },
-);
+    }
+});
