@@ -3,9 +3,15 @@
 namespace App\Services\DataExchange;
 
 use Illuminate\Support\Facades\DB;
+use App\Services\Financial\FinancialAccountingPeriodSnapshotHash;
+use Illuminate\Validation\ValidationException;
 
 final class FinancialAccountingPeriodsExportAdapter implements ExportAdapter
 {
+    public function __construct(
+        private readonly FinancialAccountingPeriodSnapshotHash $snapshotHashes,
+    ) {}
+
     public function key(): string
     {
         return 'financial_accounting_periods';
@@ -82,6 +88,21 @@ final class FinancialAccountingPeriodsExportAdapter implements ExportAdapter
             ]);
 
         foreach ($query as $period) {
+            if (! $this->snapshotHashes->verify([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'period_start' => (string) $period->period_start,
+                'period_end' => (string) $period->period_end,
+                'entry_count' => (int) $period->entry_count,
+                'line_count' => (int) $period->line_count,
+                'currency_totals' => $period->currency_totals,
+                'snapshot_hash' => (string) $period->snapshot_hash,
+            ])) {
+                throw ValidationException::withMessages([
+                    'resource_key' => 'هش Snapshot دوره حسابداری معتبر نیست؛ خروجی برای جلوگیری از تحویل داده ناسازگار متوقف شد.',
+                ]);
+            }
+
             $totals = is_array($period->currency_totals)
                 ? $period->currency_totals
                 : (json_decode((string) $period->currency_totals, true) ?: []);
