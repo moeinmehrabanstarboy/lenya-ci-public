@@ -505,7 +505,7 @@ export default function FinancialReceivablesPage() {
                                                 <p className="text-xs text-muted-foreground">
                                                     {note.reason} · سند دفترکل #{note.journalEntryId}
                                                 </p>
-                                                {Number(note.customerCreditAmount) > 0 && (
+                                                {note.customerCreditAmount !== '0.0000' && note.customerCreditAmount !== '0' && (
                                                     <p className="text-xs text-muted-foreground">
                                                         اعتبار قابل استفاده: {note.availableCustomerCreditAmount} {note.currency}
                                                     </p>
