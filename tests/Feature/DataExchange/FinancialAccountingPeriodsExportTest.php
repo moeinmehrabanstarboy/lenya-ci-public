@@ -20,6 +20,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class FinancialAccountingPeriodsExportTest extends TestCase
@@ -77,6 +78,58 @@ final class FinancialAccountingPeriodsExportTest extends TestCase
             [(int) $branch->getKey()],
         ));
         $this->assertCount(0, $branchOnlyRows);
+    }
+
+    public function test_accounting_period_export_rejects_a_snapshot_with_a_mismatched_hash(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد Snapshot ناسازگار',
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData($account, $category, $branch),
+        );
+
+        app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
+            'period_start' => now()->subDay()->toDateString(),
+            'period_end' => now()->subDay()->toDateString(),
+            'idempotency_key' => 'accounting-export-valid-close-0001',
+        ]);
+        $valid = DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+
+        DB::table('financial_accounting_period_closures')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_start' => now()->subDays(4)->toDateString(),
+            'period_end' => now()->subDays(4)->toDateString(),
+            'currency_totals' => $valid->currency_totals,
+            'entry_count' => $valid->entry_count,
+            'line_count' => $valid->line_count,
+            'snapshot_hash' => str_repeat('0', 64),
+            'idempotency_key' => hash('sha256', 'accounting-export-corrupt-snapshot'),
+            'payload_hash' => hash('sha256', 'accounting-export-corrupt-payload'),
+            'closed_by' => $owner->getKey(),
+            'closed_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            iterator_to_array(app(ExportAdapterRegistry::class)
+                ->get('financial_accounting_periods')
+                ->rows((int) $tenant->getKey(), (int) $workspace->getKey(), [], null));
+            $this->fail('Accounting period export must reject a snapshot whose hash does not match its stored content.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('resource_key', $exception->errors());
+        }
     }
 
     /**
