@@ -91,9 +91,8 @@ final class CommerceChannelOperationService
         $payloadCiphertext = Crypt::encryptString($encodedPayload);
 
         $operationId = DB::transaction(function () use (
-            $tenantId,
-            $workspace,
-            $branch,
+            $workspaceId,
+            $branchId,
             $actor,
             $provider,
             $type,
@@ -101,11 +100,12 @@ final class CommerceChannelOperationService
             $payloadHash,
             $payloadCiphertext,
         ): int {
-            Workspace::query()
-                ->where('tenant_id', $tenantId)
-                ->whereKey($workspace->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+            [$tenantId, $workspace, $branch] = $this->authorizedScope(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
 
             $existing = DB::table('commerce_channel_operations')
                 ->where('tenant_id', $tenantId)
@@ -394,28 +394,40 @@ final class CommerceChannelOperationService
     /**
      * @return array{0:int,1:Workspace,2:object}
      */
-    private function authorizedScope(int $workspaceId, int $branchId, User $actor): array
-    {
+    private function authorizedScope(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        bool $forUpdate = false,
+    ): array {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+            ->whereKey($workspaceId);
+        if ($forUpdate) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
-        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
 
-        $tenantMembership = DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey());
+        if ($forUpdate) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $tenantMembershipQuery->first(['id']);
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->exists();
-        $membership = $tenantMembership
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
+            ->where('status', 'active');
+        if ($forUpdate) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $tenantMembership !== null
+            ? $membershipQuery->first()
             : null;
 
         if (! $membership) {
@@ -441,26 +453,33 @@ final class CommerceChannelOperationService
             $modulePermission.'.manage',
             (int) $workspace->getKey(),
         );
+        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
 
-        $branch = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first(['id']);
+            ->where('status', 'active');
+        if ($forUpdate) {
+            $branchQuery->lockForUpdate();
+        }
+        $branch = $branchQuery->first(['id']);
 
         abort_unless($branch, 404);
 
         if (! in_array((string) $membership->role, ['owner', 'admin'], true)) {
-            $hasBranchAccess = DB::table('branch_memberships')
+            $branchMembershipQuery = DB::table('branch_memberships')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branchId)
                 ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
+                ->where('status', 'active');
+            if ($forUpdate) {
+                $branchMembershipQuery->lockForUpdate();
+            }
+            $branchMembership = $branchMembershipQuery->first(['id']);
 
-            if (! $hasBranchAccess) {
+            if (! $branchMembership) {
                 throw new AuthorizationException('دسترسی به شعبه انتخاب‌شده برای عملیات کانال فروش مجاز نیست.');
             }
         }
