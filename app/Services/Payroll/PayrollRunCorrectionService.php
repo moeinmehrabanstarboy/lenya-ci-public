@@ -825,6 +825,7 @@ final class PayrollRunCorrectionService
                 $entry,
                 $actor,
                 'اصلاحیه حقوق و دستمزد #'.$correction->getKey().' — '.$correction->reason,
+                allowPayrollRunCorrection: true,
             );
 
             $runSlips = DB::table('payroll_slips')
