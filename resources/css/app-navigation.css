@@ -290,7 +290,9 @@
 }
 
 #main-content:focus {
-    outline: none;
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+    border-radius: var(--lenya-radius-card);
 }
 
 @media (prefers-reduced-motion: reduce) {

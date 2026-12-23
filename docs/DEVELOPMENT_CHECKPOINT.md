@@ -7663,3 +7663,14 @@ Six tests were added for:
 - Settings browser run on `934d28a6afba512e28c13188f459869c954348d4` still failed 11/12; the cancel click did not hide the dialog even after moving Cancel outside the form and attaching Confirm through `form=delete-account-form`.
 - Added a DialogContent click-capture handler for the explicit cancel button target. It closes the controlled dialog before the target click handler / Radix close event and only when no deletion is processing. The Radix DialogClose remains as a keyboard/fallback close path.
 - Cancel is outside the form; the DELETE request remains reachable only through submitDeletion. This new behavior must pass exact-head Playwright and zero-mutation checks before acceptance.
+
+## Skip-to-content keyboard focus — 2026-12-23
+
+- Active branch: `development`; exact base HEAD: `0bc3cdaf580551e857e01f454dc37a9c1b5cc2d5`.
+- `main` was re-read before the change and remains `0339f608ea3055254128e7008210a1311838a14d`; no operation targets it.
+- Both authenticated navigation headers already expose localized skip-to-main links, and all three `AppContent` variants render the shared `#main-content` target with `tabIndex={-1}`.
+- The target previously removed its focus outline. It now displays a two-pixel outline in the interactive design token with a four-pixel offset when focused, while the skip link retains logical inline-start positioning and reduced-motion behavior.
+- Extended `tests/Frontend/DesignSystem/ltr-navigation.test.mjs` to verify all three target variants are focusable and the focus indicator is present.
+- CI at the base: security audit succeeded; MySQL was in progress; the test workflow was pending. The frontend formatter succeeded on the pre-format candidate `7ae479f` and generated the base commit `0bc3cd`. No exact-head overall validation is claimed.
+- Re-run formatter, Static Quality, frontend contracts/build, SQLite/MySQL, browser/axe and security on the new exact HEAD. No pass is claimed until those jobs complete.
+- No PR, merge, rebase or change to `main`.

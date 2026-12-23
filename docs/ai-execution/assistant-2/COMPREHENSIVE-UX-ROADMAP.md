@@ -330,3 +330,11 @@ This section records work performed after the original isolated-branch implement
 - Moving the Cancel footer outside the form did not resolve Playwright (11/12 on `934d28a6afba512e28c13188f459869c954348d4`).
 - Added capture-phase click handling at DialogContent, targeting only the explicit cancel button and closing controlled state before child event handlers. Processing guard remains; no destructive path is connected to Cancel.
 - Exact-head browser/axe verification remains required.
+
+## Accessibility — skip-to-main focus handoff — 2026-12-23
+
+- Both authenticated navigation header variants provide a localized skip-to-main link; RTL/LTR placement uses logical inline-start.
+- The common `AppContent` exposes the `#main-content` target as focusable (`tabIndex={-1}`) for sidebar, header and standalone variants.
+- Added a visible focus outline to the destination so keyboard users can identify the handoff after activating the skip link. Reduced-motion handling for the link remains unchanged.
+- The LTR/navigation contract now verifies all three target variants and the focus indicator. Exact-head test/browser results remain pending.
+- This is one focused WCAG improvement, not completion of the full 2.2 AA audit.
