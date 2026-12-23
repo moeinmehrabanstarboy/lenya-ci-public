@@ -526,3 +526,11 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Bakery assertions cover exact-decimal planned/actual totals by unit and best-before risk counts. MDF assertions cover stage, sheet and evidence-completeness counters. Medical assertions cover only administrative appointment stage/date metrics. Beauty assertions cover administrative appointment and package-validity metrics.
 - Each CSV is requested through its profile route and checked for private/no-store and nosniff headers. Product/service names, provider/appointment identities, consent references, order titles, materials and cross-branch identifiers are asserted absent.
 - Registry Unit source count is 43 and Industry Workflow Feature source count is 83. These are authored method counts; exact-head execution remains a separate CI gate.
+
+
+## Aggregate-only identity suppression acceptance
+
+- For the 13 aggregate-only workflow domains, the service must not select or serialize per-record title/reference rows into `overdueItems` or `upcomingItems`; those arrays must be empty while branch-scoped aggregate counters remain available.
+- The report page must hide the per-record overdue/upcoming panels for those profiles. The Feature regression asserts empty arrays on Insurance, Sports, Bakery/Grains, Wood/MDF, Medical Practice and Beauty Clinic; the frontend contract test checks the server allowlist and UI guard.
+- This is additive to the existing count-only CSV privacy requirements: selected-branch isolation, profile/module gate, throttle, formula-prefix safety, UTF-8 BOM, `private, no-store`, `nosniff`, and omission of raw/private identifiers, free text and monetary values.
+- Exact-head test execution and owner browser/accessibility acceptance remain required.
