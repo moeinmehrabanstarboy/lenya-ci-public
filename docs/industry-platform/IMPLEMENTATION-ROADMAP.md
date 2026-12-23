@@ -618,3 +618,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Added a registry unit test ensuring every operational industry workflow route/report is included in the trusted module contribution set; the existing manifest-wide route existence test verifies the names resolve through Laravel's route registry.
 - Updated the route/permission matrix and coverage counts: 12 industry workflow routes, six report endpoints, 38 Registry Unit methods, 19 Catalog Unit methods and 78 Feature methods.
 - These tests are authored and await the consolidated final run; no successful test result is claimed here.
+
+
+## Rental contribution inventory closure — 2026-12-22
+
+- Reconciled the Rental module's server-owned contribution allowlist against `routes/rental.php`. Added the previously omitted calendar, maintenance overview/mutations, contract print and two dedicated report exports (overdue contracts and upcoming returns), bringing the module catalogue to all 26 actual named Rental routes and five report exports.
+- Added Registry Unit regression for all 26 route names, actual Laravel route existence, the `workspace.profile:commercial,rental` middleware, report allowlist inclusion and 10-per-minute export throttles.
+- Updated the route/permission matrix and acceptance/gap inventory. This is capability metadata alignment; it does not add public booking, e-signature or policy-dependent financial actions.
+- Registry Unit source count is now 39. Tests remain authored pending the consolidated final run.
