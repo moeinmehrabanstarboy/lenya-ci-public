@@ -96,6 +96,55 @@ class StripeWebhookTest extends TestCase
             ->count());
     }
 
+    public function test_incomplete_stripe_event_is_not_acknowledged_when_processing_fails(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('This deterministic trigger regression currently targets SQLite.');
+        }
+
+        Config::set('services.stripe.webhook_secret', 'whsec_test');
+        PaymentWebhookEvent::query()->create([
+            'provider' => 'stripe',
+            'event_id' => 'evt_legacy_db_failure',
+            'event_type' => 'customer.updated',
+            'processed_at' => null,
+        ]);
+
+        DB::unprepared(<<<'SQL'
+CREATE TRIGGER stripe_webhook_test_fail_processing
+BEFORE UPDATE OF processed_at ON payment_webhook_events
+WHEN NEW.processed_at IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'simulated transient processing failure');
+END;
+SQL);
+
+        $payload = json_encode([
+            'id' => 'evt_legacy_db_failure',
+            'type' => 'customer.updated',
+            'data' => ['object' => ['id' => 'cus_retry_required']],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+
+        try {
+            $this->call('POST', '/webhooks/stripe', [], [], [], [
+                'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+                'CONTENT_TYPE' => 'application/json',
+            ], $payload)->assertServerError();
+        } finally {
+            DB::unprepared('DROP TRIGGER IF EXISTS stripe_webhook_test_fail_processing');
+        }
+
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_db_failure')
+            ->firstOrFail();
+
+        $this->assertNull($record->processed_at);
+        $this->assertDatabaseCount('payment_webhook_events', 1);
+    }
+
     public function test_incomplete_stripe_event_replay_with_a_different_type_is_rejected(): void
     {
         Config::set('services.stripe.webhook_secret', 'whsec_test');
