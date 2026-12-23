@@ -1060,6 +1060,48 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_permission_definition_deletion_fails_closed_when_a_role_has_invalid_stored_permissions(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $definitionService = app(ManageWorkspacePermissionDefinitions::class);
+        $definition = $definitionService->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'stock_adjust',
+            'اصلاح موجودی',
+        );
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش دارای داده نامعتبر',
+            ['reports.view'],
+        );
+
+        DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش دارای داده نامعتبر')
+            ->update(['permissions' => '{invalid-json']);
+
+        try {
+            $definitionService->delete($workspace, $tenant, $owner, (int) $definition->getKey());
+            $this->fail('Invalid role permission JSON must block permission definition deletion.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('permission', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_permission_definitions', [
+            'id' => $definition->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+    }
+
     public function test_disabled_workspace_owner_cannot_create_a_workspace_permission_definition(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();

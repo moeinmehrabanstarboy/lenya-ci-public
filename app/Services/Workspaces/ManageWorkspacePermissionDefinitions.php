@@ -138,7 +138,13 @@ final class ManageWorkspacePermissionDefinitions
                     ? json_decode($role->permissions, true)
                     : $role->permissions;
 
-                if (is_array($grants) && in_array($definition->permission_key, $grants, true)) {
+                if (! is_array($grants)) {
+                    throw ValidationException::withMessages([
+                        'permission' => 'مجوزهای ذخیره‌شده یکی از نقش‌ها معتبر نیست؛ پیش از حذف تعریف، نقش را بررسی کنید.',
+                    ]);
+                }
+
+                if (in_array($definition->permission_key, $grants, true)) {
                     throw ValidationException::withMessages([
                         'permission' => 'این مجوز در یک نقش سفارشی استفاده می‌شود؛ ابتدا آن را از نقش مربوط حذف کنید.',
                     ]);
