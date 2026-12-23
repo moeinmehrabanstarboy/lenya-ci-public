@@ -129,6 +129,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.store-catalog.price-lists.items.update',
                 'workspaces.store-catalog.stock-reservations.store',
                 'workspaces.store-catalog.stock-reservations.release',
+                'workspaces.store.purchase-payments.index',
+                'workspaces.store.purchase-payments.store',
             ],
             'navigation' => ['store'],
             'permissions' => ['store.view', 'store.manage'],
@@ -512,8 +514,6 @@ final class IndustryPackContributionCatalog
                 'workspaces.financial-balances.index',
                 'workspaces.financial-balances.store',
                 'workspaces.financial-analytics.cash-flow.export',
-                'workspaces.store.purchase-payments.index',
-                'workspaces.store.purchase-payments.store',
             ],
             'navigation' => ['business-finance'],
             'permissions' => [
