@@ -11,6 +11,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceWideAccess;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -847,21 +848,60 @@ final class SmsService
                 return;
             }
 
-            $updated = DB::table('sms_messages')
-                ->where('tenant_id', $message->tenant_id)
-                ->where('workspace_id', $message->workspace_id)
-                ->where('id', $messageId)
-                ->where('status', 'sending')
-                ->where('attempts', $attempt)
-                ->update([
-                    'status' => 'sent',
-                    'provider_message_id' => $response['provider_message_id'],
-                    'provider_status_code' => $response['status_code'],
-                    'sending_at' => null,
-                    'sent_at' => now(),
-                    'last_error' => null,
-                    'updated_at' => now(),
-                ]);
+            $providerMessageId = trim((string) $response['provider_message_id']);
+            $response['provider_message_id'] = $providerMessageId;
+
+            $providerIdAlreadyUsed = DB::table('sms_messages')
+                ->where('provider_message_id', $providerMessageId)
+                ->where('id', '<>', $messageId)
+                ->exists();
+
+            if ($providerIdAlreadyUsed) {
+                throw new SmsProviderException(
+                    'Provider شناسه‌ای را برگرداند که قبلاً به پیام دیگری متصل شده است؛ تعیین تکلیف دستی لازم است.',
+                    false,
+                    'provider_message_id_collision',
+                    isset($response['status_code']) ? (int) $response['status_code'] : null,
+                    outcomeUnknown: true,
+                );
+            }
+
+            try {
+                $updated = DB::table('sms_messages')
+                    ->where('tenant_id', $message->tenant_id)
+                    ->where('workspace_id', $message->workspace_id)
+                    ->where('id', $messageId)
+                    ->where('status', 'sending')
+                    ->where('attempts', $attempt)
+                    ->update([
+                        'status' => 'sent',
+                        'provider_message_id' => $providerMessageId,
+                        'provider_status_code' => $response['status_code'],
+                        'sending_at' => null,
+                        'sent_at' => now(),
+                        'last_error' => null,
+                        'updated_at' => now(),
+                    ]);
+            } catch (QueryException $exception) {
+                $databaseError = $exception->getMessage();
+                $providerIdUniqueViolation = str_contains($databaseError, 'sms_provider_message_global_unique')
+                    || str_contains($databaseError, 'UNIQUE constraint failed: sms_messages.provider_message_id');
+
+                if (! $providerIdUniqueViolation) {
+                    throw $exception;
+                }
+
+                // The global unique index closes the race between the
+                // preflight query and another Workspace persisting the same ID.
+                throw new SmsProviderException(
+                    'Provider شناسه‌ای را برگرداند که هم‌زمان به پیام دیگری متصل شد؛ تعیین تکلیف دستی لازم است.',
+                    false,
+                    'provider_message_id_collision',
+                    isset($response['status_code']) ? (int) $response['status_code'] : null,
+                    $exception,
+                    outcomeUnknown: true,
+                );
+            }
 
             if ($updated !== 1) {
                 return;
@@ -902,7 +942,8 @@ final class SmsService
                     : null);
             $errorCode = $providerFailure?->errorCode ?? 'provider_or_internal_error';
             $requiresReview = $outcomeUnknown
-                && (! $idempotencySupported || $errorCode === 'provider_message_id_missing');
+                && (! $idempotencySupported
+                    || in_array($errorCode, ['provider_message_id_missing', 'provider_message_id_collision'], true));
             $terminal = ! $retryable || $attempt >= 4;
             $targetStatus = $requiresReview ? 'unknown' : ($terminal ? 'failed' : 'retrying');
             $safeMessage = $requiresReview
