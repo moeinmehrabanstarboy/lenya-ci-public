@@ -3,6 +3,7 @@
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\Integrations\CommerceChannelAdapter;
+use App\Jobs\ProcessCommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperationResult;
 use App\Data\Integrations\IntegrationConnectionHealth;
@@ -16,6 +17,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -261,6 +263,75 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'catalog-wrong-branch-0001',
             [],
         );
+    }
+
+    public function test_recovery_command_dispatches_due_and_stale_operations_but_not_future_or_fresh_work(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        Queue::fake();
+
+        $base = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'provider' => 'test_marketplace',
+            'operation_type' => CommerceChannelOperation::PULL_ORDERS,
+            'payload_hash' => hash('sha256', '{}'),
+            'payload_ciphertext' => Crypt::encryptString('{}'),
+            'requested_by' => $owner->getKey(),
+            'attempt_count' => 1,
+            'created_at' => now()->subMinutes(30),
+            'updated_at' => now()->subMinutes(30),
+        ];
+
+        $queuedId = (int) DB::table('commerce_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'recovery-commerce-queued-0001',
+            'status' => 'queued',
+            'available_at' => now()->subMinutes(2),
+        ]);
+        $futureRetryId = (int) DB::table('commerce_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'recovery-commerce-future-0001',
+            'status' => 'retrying',
+            'available_at' => now()->addMinutes(10),
+        ]);
+        $staleId = (int) DB::table('commerce_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'recovery-commerce-stale-0001',
+            'status' => 'processing',
+            'available_at' => now()->subMinutes(30),
+            'processing_at' => now()->subMinutes(20),
+            'processing_token' => str_repeat('b', 48),
+        ]);
+        $freshId = (int) DB::table('commerce_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'recovery-commerce-fresh-0001',
+            'status' => 'processing',
+            'available_at' => now()->subMinutes(3),
+            'processing_at' => now()->subMinutes(2),
+            'processing_token' => str_repeat('c', 48),
+        ]);
+
+        Artisan::call('commerce-channels:recover-operations', ['--limit' => 100]);
+
+        Queue::assertPushed(ProcessCommerceChannelOperation::class, 2);
+        Queue::assertPushed(
+            ProcessCommerceChannelOperation::class,
+            fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $queuedId,
+        );
+        Queue::assertPushed(
+            ProcessCommerceChannelOperation::class,
+            fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $staleId,
+        );
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'id' => $futureRetryId,
+            'status' => 'retrying',
+        ]);
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'id' => $freshId,
+            'status' => 'processing',
+        ]);
     }
 
     public function test_unknown_provider_is_not_submitted_or_reported_as_connected(): void
