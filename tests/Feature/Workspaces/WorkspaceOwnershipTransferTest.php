@@ -616,7 +616,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -625,7 +625,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $recipient->forceFill(['disabled_at' => now()])->save();
 
         try {
-            app(\\App\\Services\\Workspaces\\RespondToWorkspaceOwnershipTransfer::class)->execute(
+            app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
                 $transfer,
                 $tenant,
                 $recipient,
@@ -661,7 +661,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -673,7 +673,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ->update(['status' => 'inactive']);
 
         try {
-            app(\\App\\Services\\Workspaces\\RespondToWorkspaceOwnershipTransfer::class)->execute(
+            app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
                 $transfer,
                 $tenant,
                 $recipient,
