@@ -97,6 +97,18 @@
 - API-token, webhook/SMS, import/export and other module controllers/services must keep their explicit WorkspaceAuthorization, permission, Branch and entitlement checks.
 - No frontend visibility flag is treated as authorization.
 
+## Runtime route inventory — code head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`
+
+GitHub Actions \`tests\` run \`51341570775\` generated artifact \`17666621578\` (\`assistant-1-runtime-route-inventory-e5288be3c32f6aebc8f442ee900bc50b8707ea71\`). The artifact was downloaded and inspected:
+
+- Runtime Laravel route count: **746**.
+- Unresolved controller/method references: **0**.
+- Focused identity lifecycle route set: **32** (Tenant membership/switch, Workspace membership/role/leave/archive/restore, ownership transfer, invitations, profile/privacy/deletion and platform-admin deletion review).
+- Every route in that focused 32-route set has the \`auth\` middleware attached.
+- Workspace role update/copy routes are registered with the intended PATCH/POST verbs. Account deletion request/cancel routes include \`RequirePassword\`; platform review routes include \`EnsureGrowthPlatformAdmin\`.
+- This inventory confirms runtime route resolution and authentication middleware attachment only. It does not substitute for service-level authorization verification or a route-by-route Permission/Policy assertion audit for the full 746-route application.
+- Public API and module routes account for many additional Workspace/Branch-scoped endpoints and are intentionally not counted in the 32-route identity lifecycle subset.
+
 ## Verification status
 
 - Static source review completed for the existing identity controllers, services, policies/middleware, role resolver/catalog, EntitlementService and workspace lifecycle services.
