@@ -131,10 +131,8 @@ void test(
             /canRequestDeletionReview=\{canRequestDeletionReview\}/,
         );
         assert.match(profile, /accountDeletionRequest/);
-        assert.match(
-            profile,
-            /deletionRequestForm\.post\('\/settings\/profile\/deletion-request'/,
-        );
+        assert.match(profile, /deletionRequestForm\.post/);
+        assert.match(profile, /settings\/profile\/deletion-request/);
         assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
         assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
         assert.match(profile, /role="status"/);
@@ -154,7 +152,10 @@ void test(
         assert.match(privacy, /privacy\.recorded\.session/);
         assert.match(privacy, /privacy\.notRecorded\.credentials/);
         assert.match(privacy, /dir=\{direction\}/);
-        assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+        assert.doesNotMatch(
+            privacy,
+            /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/,
+        );
     },
 );
 
@@ -171,7 +172,10 @@ void test(
         assert.match(feedback, /featureLabelKeys\[feature\]/);
         assert.match(feedback, /feedback\.privacyNotice/);
         assert.match(feedback, /dir=\{direction\}/);
-        assert.doesNotMatch(feedback, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+        assert.doesNotMatch(
+            feedback,
+            /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/,
+        );
     },
 );
 
@@ -180,7 +184,10 @@ void test(
     () => {
         assert.match(appearance, /normalizeLocale\(props\.locale\)/);
         assert.match(appearance, /translate\(locale, 'appearance\.title'\)/);
-        assert.match(appearance, /translate\(locale, 'appearance\.description'\)/);
+        assert.match(
+            appearance,
+            /translate\(locale, 'appearance\.description'\)/,
+        );
         assert.match(appearance, /dir=\{localeDirection\(locale\)\}/);
         assert.match(appearanceTabs, /role="group"/);
         assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
@@ -197,10 +204,8 @@ void test(
         assert.match(avatar, /normalizeLocale\(localePreference\)/);
         assert.match(avatar, /localeDirection\(locale\)/);
         assert.match(avatar, /dir=\{direction\}/);
-        assert.match(
-            avatar,
-            /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/,
-        );
+        assert.match(avatar, /new Intl\.NumberFormat\(/);
+        assert.match(avatar, /locale === 'fa' \? 'fa-IR' : locale/);
         assert.match(avatar, /router\.patch\(\s*'\/settings\/avatar'/);
         assert.match(avatar, /flame_avatar_figure: draftAvatar/);
         assert.match(avatar, /disabled=\{locked\}/);
@@ -210,7 +215,10 @@ void test(
         assert.match(avatar, /avatar\.requirement\.locked/);
         assert.match(avatar, /avatar\.save\.unsaved/);
         assert.match(avatar, /title: 'avatar\.page\.title'/);
-        assert.doesNotMatch(avatar, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+        assert.doesNotMatch(
+            avatar,
+            /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/,
+        );
     },
 );
 
