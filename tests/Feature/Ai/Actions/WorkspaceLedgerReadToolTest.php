@@ -109,7 +109,7 @@ final class WorkspaceLedgerReadToolTest extends TestCase
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای دفترکل هوشمند'],
-            ['name' => 'سازمان دفترکل', 'business_type' => 'retail'],
+            ['name' => 'سازمان دفترکل', 'business_type' => 'retail', 'currency' => 'USD'],
         );
         $this->workspaceContext->set($workspace);
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
