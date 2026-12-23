@@ -22,6 +22,7 @@ return new class extends Migration
             $table->decimal('base_amount', 20, 4);
             $table->decimal('inventory_cost', 20, 4);
             $table->decimal('purchase_price_variance', 20, 4);
+            $table->string('reason', 180);
             $table->string('idempotency_key', 100);
             $table->char('payload_hash', 64);
             $table->unsignedBigInteger('created_by');
