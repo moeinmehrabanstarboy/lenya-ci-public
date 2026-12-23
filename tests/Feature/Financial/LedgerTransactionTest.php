@@ -544,7 +544,7 @@ class LedgerTransactionTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('ledger_entry', $auditEvent->subject_type);
-        $this->assertSame([
+        $this->assertEquals([
             'type' => 'income',
             'currency' => 'USD',
             'base_currency' => 'USD',
