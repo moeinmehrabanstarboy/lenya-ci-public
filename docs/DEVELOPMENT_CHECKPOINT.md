@@ -7095,3 +7095,14 @@ Six tests were added for:
   - Formatter run `51214801007` passed on the preceding UI SHA `7996f8046295e9921991429f278471f1beed8fc9`; the later `fb5204` commit is the Oxfmt-only head.
   - New resize implementation requires fresh exact-HEAD formatter, frontend contracts, SQLite, MySQL and security validation.
 - Next: verify all exact-HEAD workflows, then continue generic drag/drop outside dashboard, shared undo/redo for reversible operations, bulk-action preview/selection, responsive and WCAG 2.2 AA page acceptance. `main` remains untouched; no merge or PR was performed.
+
+
+---
+
+## Dashboard resize contract registered — 2026-12-23
+
+- Follow-up to implementation `c6608809c29aa1780cddc76aa86608fff6fdbe19`; Oxfmt-only formatter commit: `a2ada9fc2431cdf8542e6252a129ae9e50ba09e1`.
+- Registered `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs` in `npm run test:frontend:contracts`; the file had existed but was omitted from the explicit script list.
+- The frontend contract now executes under the standard CI workflow instead of remaining an unrun file.
+- Exact-HEAD validation is pending/running for the current branch; verify again after this registration commit.
+- `main` unchanged; no merge.
