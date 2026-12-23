@@ -263,7 +263,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         await cancel.evaluate((button) => {
             const dialogElement = button.closest('[role="dialog"]');
             const eventLog = [];
-            const observe = (target: EventTarget | null, label: string) => {
+            const observe = (target, label) => {
                 if (!target) return;
                 for (const type of ['pointerdown', 'pointerup', 'click']) {
                     target.addEventListener(
@@ -292,10 +292,10 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         await cancel.click();
         await page.waitForTimeout(100);
         const diagnostic = await page.evaluate(() => {
-            const button = document.querySelector<HTMLButtonElement>(
+            const button = document.querySelector(
                 '[data-test="delete-account-cancel"]',
             );
-            const dialogElement = document.querySelector<HTMLElement>(
+            const dialogElement = document.querySelector(
                 '[role="dialog"]',
             );
             return {
