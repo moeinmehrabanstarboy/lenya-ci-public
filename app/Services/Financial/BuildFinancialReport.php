@@ -154,6 +154,16 @@ class BuildFinancialReport
                     ->on('original.workspace_id', '=', 'entries.workspace_id')
                     ->on('original.id', '=', 'entries.reversal_of_id');
             })
+            ->leftJoin('financial_legacy_ledger_fx_snapshots as entry_fx', function ($join): void {
+                $join->on('entry_fx.tenant_id', '=', 'entries.tenant_id')
+                    ->on('entry_fx.workspace_id', '=', 'entries.workspace_id')
+                    ->on('entry_fx.ledger_entry_id', '=', 'entries.id');
+            })
+            ->leftJoin('financial_legacy_ledger_fx_snapshots as original_fx', function ($join): void {
+                $join->on('original_fx.tenant_id', '=', 'original.tenant_id')
+                    ->on('original_fx.workspace_id', '=', 'original.workspace_id')
+                    ->on('original_fx.ledger_entry_id', '=', 'original.id');
+            })
             ->where('entries.tenant_id', $tenant->getKey())
             ->whereIn('entries.workspace_id', $workspaceIds)
             ->whereIn('accounts.account_type', ['income', 'expense'])
