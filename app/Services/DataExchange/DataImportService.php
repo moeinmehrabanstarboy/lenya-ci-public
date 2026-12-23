@@ -1640,7 +1640,7 @@ final class DataImportService
                         (int) $workspace->getKey(),
                         $mappedRows[0],
                     );
-                    $idempotencyKey = 'data-import:'.$importId.':group:'.(string) $groupKey;
+                    $idempotencyKey = hash('sha256', 'data-import:'.$importId.':group:'.(string) $groupKey);
                     $result = $adapter->importGroup(
                         $this->operations,
                         (int) $workspace->getKey(),
