@@ -204,3 +204,12 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 
 - The branch-scoped aggregate payloads now surface in the report page as typed Insurance and Sports panels. The page shows lifecycle and completeness counts only; no policy/claim values, premiums/commissions, member IDs, booking references or facility/instructor names are rendered.
 - Added one frontend contract suite covering data props, panel labels/metrics, branch-relative CSV links and privacy text; it is included in the repository's main frontend contract command.
+
+
+## Four additional specialist reports — 2026-12-22
+
+- Bakery/Grains: branch-scoped batch-stage, missing actual/quality/best-before evidence, expiry-risk and planned/actual/waste exact-decimal totals grouped by unit.
+- Wood/MDF: branch-scoped production-job stages, sheet totals and missing quotation/customer approval/material issue/quality/delivery evidence counts.
+- Medical Practice: strictly administrative appointment stage, overdue/upcoming window and confirmation/attendance completeness counts; no patient, provider, appointment kind or clinical details.
+- Beauty Clinic: appointment lifecycle/date/evidence counts and active/paused/consumed/expired package validity counts; no visitor/provider/service/package or consent identifiers.
+- All CSVs are throttled, formula-safe and private/no-store with nosniff. No stock, finance, payroll, medical, insurer or provider side effect is created.
