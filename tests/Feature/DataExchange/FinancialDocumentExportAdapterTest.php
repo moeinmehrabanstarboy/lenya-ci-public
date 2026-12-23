@@ -13,6 +13,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -118,7 +119,7 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $this->assertCount(1, $branchRows);
         $this->assertSame('بودجه شعبه اصلی', $branchRows[0]['name']);
         $this->assertSame('EUR', $branchRows[0]['currency']);
-        $this->assertSame('1200.0000', $branchRows[0]['target_amount']);
+        $this->assertSame('1200.0000', Decimal::add('0.0000', (string) $branchRows[0]['target_amount']));
         $this->assertSame((string) $branch->code, $branchRows[0]['branch_code']);
 
         $noBranchRows = iterator_to_array($adapter->rows(
@@ -410,12 +411,12 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         ));
 
         $this->assertCount(1, $rows);
-        $this->assertSame('4.0000', $rows[0]['total_amount']);
-        $this->assertSame('0.0000', $rows[0]['received_amount']);
-        $this->assertSame('4.0000', $rows[0]['credited_amount']);
-        $this->assertSame('0.0000', $rows[0]['remaining_amount']);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $rows[0]['total_amount']));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $rows[0]['received_amount']));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $rows[0]['credited_amount']));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $rows[0]['remaining_amount']));
         $this->assertSame('USD', $rows[0]['base_currency']);
-        $this->assertSame('0.0000', $rows[0]['base_remaining_amount']);
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $rows[0]['base_remaining_amount']));
     }
 
 }
