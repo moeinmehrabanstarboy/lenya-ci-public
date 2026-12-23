@@ -20,6 +20,7 @@ return new class extends Migration
         'workspaces_preserve_ownership_transfer_history',
         'tenant_user_prevent_pending_owner_recipient_suspend',
         'tenant_user_prevent_pending_owner_recipient_delete',
+        'tenant_user_prevent_role_update',
     ];
 
     public function up(): void
@@ -490,6 +491,18 @@ return new class extends Migration
                     ) THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Workspace ownership transfer history must be retained before Workspace deletion';
+                    END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER tenant_user_prevent_role_update
+                BEFORE UPDATE ON tenant_user
+                FOR EACH ROW
+                BEGIN
+                    IF NEW.role <> OLD.role THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Tenant membership roles are immutable; Owner authority cannot be granted by direct membership updates';
                     END IF;
                 END
             SQL);
