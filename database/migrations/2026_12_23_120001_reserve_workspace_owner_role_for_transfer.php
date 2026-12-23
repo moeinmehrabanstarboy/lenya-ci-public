@@ -11,6 +11,7 @@ return new class extends Migration
         'workspace_user_validate_role_update',
         'workspace_invitation_validate_role_insert',
         'workspace_invitation_validate_role_update',
+        'workspace_user_prevent_owner_delete',
     ];
 
     public function up(): void
@@ -54,12 +55,19 @@ return new class extends Migration
                 BEFORE INSERT ON workspace_user
                 FOR EACH ROW
                 BEGIN
-                    IF NEW.role = 'owner' AND NOT EXISTS (
-                        SELECT 1 FROM tenant_user
-                        WHERE tenant_id = NEW.tenant_id
-                          AND user_id = NEW.user_id
-                          AND role = 'owner'
-                          AND status = 'active'
+                    IF NEW.role = 'owner' AND (
+                        NOT EXISTS (
+                            SELECT 1 FROM tenant_user
+                            WHERE tenant_id = NEW.tenant_id
+                              AND user_id = NEW.user_id
+                              AND role = 'owner'
+                              AND status = 'active'
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1 FROM users
+                            WHERE id = NEW.user_id
+                              AND disabled_at IS NULL
+                        )
                     ) THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Workspace ownership can only be initialized for an active Tenant owner';
@@ -85,23 +93,60 @@ return new class extends Migration
                         NEW.role <> OLD.role
                         OR NEW.tenant_id <> OLD.tenant_id
                         OR NEW.workspace_id <> OLD.workspace_id
+                        OR (OLD.role = 'owner' AND NEW.role = 'owner' AND NEW.status <> 'active')
                     ) THEN
-                        IF NEW.role = 'owner'
+                        IF OLD.role = 'owner'
+                           AND (
+                                NEW.role <> 'owner'
+                                OR NEW.status <> 'active'
+                                OR NEW.tenant_id <> OLD.tenant_id
+                                OR NEW.workspace_id <> OLD.workspace_id
+                           )
+                           AND NOT EXISTS (
+                                SELECT 1 FROM workspace_ownership_transfers transfer
+                                INNER JOIN workspace_user recipient_membership
+                                    ON recipient_membership.tenant_id = transfer.tenant_id
+                                   AND recipient_membership.workspace_id = transfer.workspace_id
+                                   AND recipient_membership.user_id = transfer.to_user_id
+                                WHERE transfer.tenant_id = OLD.tenant_id
+                                  AND transfer.workspace_id = OLD.workspace_id
+                                  AND transfer.from_user_id = OLD.user_id
+                                  AND transfer.status = 'pending'
+                                  AND transfer.expires_at > CURRENT_TIMESTAMP
+                                  AND recipient_membership.role = 'owner'
+                                  AND recipient_membership.status = 'active'
+                           ) THEN
+                            SIGNAL SQLSTATE '45000'
+                                SET MESSAGE_TEXT = 'An active Workspace owner can only be demoted through an accepted ownership transfer';
+                        ELSEIF NEW.role = 'owner'
                            AND (
                                 OLD.role <> 'owner'
                                 OR NEW.tenant_id <> OLD.tenant_id
                                 OR NEW.workspace_id <> OLD.workspace_id
                            )
-                           AND NOT EXISTS (
-                                SELECT 1 FROM workspace_ownership_transfers
-                                WHERE tenant_id = NEW.tenant_id
-                                  AND workspace_id = NEW.workspace_id
-                                  AND to_user_id = NEW.user_id
-                                  AND status = 'pending'
-                                  AND expires_at > CURRENT_TIMESTAMP
+                           AND (
+                                NOT EXISTS (
+                                    SELECT 1 FROM workspace_ownership_transfers
+                                    WHERE tenant_id = NEW.tenant_id
+                                      AND workspace_id = NEW.workspace_id
+                                      AND to_user_id = NEW.user_id
+                                      AND status = 'pending'
+                                      AND expires_at > CURRENT_TIMESTAMP
+                                )
+                                OR NOT EXISTS (
+                                    SELECT 1 FROM tenant_user
+                                    WHERE tenant_id = NEW.tenant_id
+                                      AND user_id = NEW.user_id
+                                      AND status = 'active'
+                                )
+                                OR NOT EXISTS (
+                                    SELECT 1 FROM users
+                                    WHERE id = NEW.user_id
+                                      AND disabled_at IS NULL
+                                )
                            ) THEN
                             SIGNAL SQLSTATE '45000'
-                                SET MESSAGE_TEXT = 'Workspace ownership can only be granted through a pending ownership transfer';
+                                SET MESSAGE_TEXT = 'Workspace ownership can only be granted to an enabled active Tenant member through a pending ownership transfer';
                         ELSEIF NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
                            AND NOT EXISTS (
                                 SELECT 1 FROM workspace_roles
@@ -112,6 +157,18 @@ return new class extends Migration
                             SIGNAL SQLSTATE '45000'
                                 SET MESSAGE_TEXT = 'Workspace membership role must belong to the same Tenant and Workspace';
                         END IF;
+                    END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER workspace_user_prevent_owner_delete
+                BEFORE DELETE ON workspace_user
+                FOR EACH ROW
+                BEGIN
+                    IF OLD.role = 'owner' AND OLD.status = 'active' THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'An active Workspace owner must transfer ownership before membership removal';
                     END IF;
                 END
             SQL);
