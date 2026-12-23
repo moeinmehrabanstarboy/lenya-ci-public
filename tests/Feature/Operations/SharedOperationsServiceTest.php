@@ -1686,7 +1686,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $return->ledger_entry_id,
             'type' => 'journal',
-            'idempotency_key' => 'financial.sale.return.credit-note:'.$return->id,
+            'idempotency_key' => hash('sha256', 'financial.sale.return.credit-note:'.$return->id),
         ]);
         $this->assertDatabaseHas('financial_receivable_credit_notes', [
             'tenant_id' => $tenant->getKey(),
