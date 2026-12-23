@@ -2349,8 +2349,8 @@ class SharedOperationsServiceTest extends TestCase
             'type' => 'customer',
         ]);
         $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'حساب بازپرداخت مرجوعی',
-            'type' => 'cash',
+            'name' => 'حساب بانکی بازپرداخت مرجوعی',
+            'type' => 'bank',
             'currency' => 'USD',
         ]);
         $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت فروش اعتبار');
@@ -2456,6 +2456,68 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $customerCreditLine->amount));
         $this->assertSame('credit', $cashLine->side);
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $this->assertSame('USD', strtoupper((string) $creditNote->refund_account_currency));
+
+        // This refund is part of the original sales-return credit-note journal,
+        // not a later standalone customer-credit payout. It must still match a
+        // bank withdrawal exactly and flow into the account balance.
+        $bankDate = now('UTC')->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',-1.0100,USD,بازپرداخت اولیه مبلغ نامنطبق,INITIAL-RETURN-REFUND-INVALID',
+            $bankDate.',-1.0000,USD,بازپرداخت اولیه مرجوعی فروش,INITIAL-RETURN-REFUND-VALID',
+        ]);
+        $bankImport = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('initial-sale-return-refund.csv', $bankCsv),
+            (int) $cashAccount->id,
+        );
+        $bankRows = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->get()
+            ->keyBy('description');
+        $invalidRefundRow = $bankRows->get('بازپرداخت اولیه مبلغ نامنطبق');
+        $validRefundRow = $bankRows->get('بازپرداخت اولیه مرجوعی فروش');
+        $this->assertNotNull($invalidRefundRow);
+        $this->assertNotNull($validRefundRow);
+
+        try {
+            app(FinancialDocumentService::class)->matchBankTransaction(
+                (int) $workspace->getKey(),
+                (int) $invalidRefundRow->id,
+                (int) $creditNote->journal_entry_id,
+                $owner,
+            );
+            $this->fail('An immediate sale-return refund must reject a bank row with a different amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('journal_entry_id', $exception->errors());
+        }
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $validRefundRow->id,
+            (int) $creditNote->journal_entry_id,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $validRefundRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $creditNote->journal_entry_id,
+        ]);
+
+        $bankAnalytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $accountBalance = collect($bankAnalytics['bankBalances'])
+            ->firstWhere('accountId', (int) $cashAccount->id);
+        $this->assertNotNull($accountBalance);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $accountBalance['balance']));
 
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             try {
