@@ -6875,3 +6875,10 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 - Remaining: final SQLite/MySQL suites, migration rollback/reapply, static/frontend/OpenAPI checks and build, route-inventory reconciliation, and remediation of any CI failures. No automated cross-Tenant ownership transfer, linked-account erasure/anonymization or personal Workspace data disposition is implemented. No PostgreSQL/SQL Server parity is claimed for MySQL-specific lifecycle triggers.
 - See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for the detailed implementation inventory and exact next steps. Keep `main` and `development` untouched; no merge without separate explicit approval.
 
+## Latest Tenant identity guard update — 2026-12-23
+
+- Application code HEAD before this documentation-only refresh: `26c09f53d2aba2094ffa689d07149be51206d044` on `feature/lenya-identity-access-governance-v4`.
+- MySQL/MariaDB identity migration now also rejects direct changes to `tenant_user.role`, direct Tenant Owner suspension/demotion, and direct Tenant membership deletion where Workspace membership history exists. The Tenant status service remains responsible for authorized suspensions and cancelling/auditing pending ownership transfers before changing status.
+- CI for exact code HEAD: security audit run 51216020241 queued/in progress; tests/quality run 51216020290 pending; MySQL operations run 51216020221 initializing. Do not mark the suite or rollback/reapply successful until those exact-HEAD jobs report completion.
+- See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`, `docs/ACCOUNT_DATA_RETENTION_POLICY.md`, and the security matrices for the updated lifecycle boundaries and known limitations. No changes were made to `development` or `main`; no merge was performed.
+

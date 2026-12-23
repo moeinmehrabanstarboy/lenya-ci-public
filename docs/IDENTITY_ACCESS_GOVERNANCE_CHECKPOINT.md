@@ -380,3 +380,10 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - Known product/legal boundaries remain: no cross-Tenant Workspace ownership transfer, no automated disposition of personal Workspace data, no linked-account purge/anonymization, and no statutory retention duration is assumed. Workspace closure remains archive/restore. Tenant Owner recovery/succession is not an automated workflow in this branch.
 - Keep this branch review-only. Do not merge it into `development` or `main` without Moein's separate explicit permission.
 
+### Final governance refresh — 2026-12-23 (application code HEAD `26c09f53d2aba2094ffa689d07149be51206d044`)
+
+- The Tenant membership database boundary now also makes `tenant_user.role` immutable after creation, blocks direct Tenant Owner role/status changes, and rejects direct deletion of Tenant memberships that have Workspace history. MySQL/MariaDB tests cover member-to-Owner escalation, Owner demotion/suspension and history-preserving deletion.
+- This supplements the prior Workspace Owner and transfer state machine: the Tenant service remains the only supported path for member status changes and it cancels/audits pending transfers before suspension. No application role-change service exists for Tenant memberships; provisioning owns the initial Tenant Owner assignment.
+- Exact code HEAD CI as of this refresh: `security-audit` queued/in progress (run `51216020241`); SQLite/quality tests pending (run `51216020290`); MySQL operations initializing (run `51216020221`). These runs are for `26c09f5`. Prior code-head results are not final validation. No exact-HEAD full test or migration rollback/reapply result is claimed, and no local test command was run.
+- All five checkpoint/policy/matrix documents are refreshed in a separate documentation-only commit after the application-code SHA above. Protected branch refs are not changed and this workstream remains unmerged.
+
