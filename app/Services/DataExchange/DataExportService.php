@@ -116,7 +116,7 @@ final class DataExportService
 
     private function assertResourceScope(string $resourceKey, ?array $allowedBranchIds): void
     {
-        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'workspace_bundle'], true)) {
+        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'financial_accounting_periods', 'workspace_bundle'], true)) {
             throw new AuthorizationException(
                 'خروجی این منبع شامل داده‌های سطح کل فضای کاری است و برای اعضای محدود به شعبه در دسترس نیست.'
             );
@@ -175,6 +175,7 @@ final class DataExportService
                         'loyalty_points_ledger',
                         'financial_categories',
                         'financial_exchange_rates',
+                        'financial_accounting_periods',
                     ], true);
             },
             ARRAY_FILTER_USE_BOTH,
@@ -209,6 +210,7 @@ final class DataExportService
                 'fixed_assets',
                 'financial_balance_items',
                 'financial_accounts',
+                'financial_accounting_periods',
                 'workspace_bundle',
             ]);
         }
@@ -221,6 +223,7 @@ final class DataExportService
                 'loyalty_points_ledger',
                 'financial_categories',
                 'financial_exchange_rates',
+                'financial_accounting_periods',
                 'workspace_bundle',
             ]);
         }
@@ -387,7 +390,7 @@ final class DataExportService
         }
 
         if (filled($filters['branch_id'] ?? null)
-            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'workspace_bundle'], true)) {
+            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'financial_accounting_periods', 'workspace_bundle'], true)) {
             throw ValidationException::withMessages([
                 'branch_id' => 'این منبع مالکیت شعبه‌ای ندارد؛ خروجی آن فقط در سطح کل فضای کاری قابل تهیه است.',
             ]);
