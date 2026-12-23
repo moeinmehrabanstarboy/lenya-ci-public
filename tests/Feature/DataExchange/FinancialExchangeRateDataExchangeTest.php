@@ -129,7 +129,7 @@ final class FinancialExchangeRateDataExchangeTest extends TestCase
             'quote_currency' => 'USD',
             'rate' => '0',
             'effective_on' => '2026-02-31',
-            'expires_on' => '2026-01-01',
+            'expires_on' => '2026-02-31',
             'source' => 'licensed_provider_reference',
         ], (int) $tenant->getKey(), (int) $workspace->getKey());
 
