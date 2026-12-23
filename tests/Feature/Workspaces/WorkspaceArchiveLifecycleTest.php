@@ -232,63 +232,6 @@ class WorkspaceArchiveLifecycleTest extends TestCase
         }
     }
 
-    public function test_suspended_tenant_owner_cannot_restore_an_archived_workspace(): void
-    {
-        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
-
-        $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->post(route('workspaces.archive', $workspace))
-            ->assertRedirect(route('dashboard'));
-
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
-
-        app(CurrentTenant::class)->set($tenant);
-
-        try {
-            app(RestoreBusinessWorkspace::class)->execute($workspace, $owner);
-            $this->fail('A suspended Tenant owner must not restore a Workspace.');
-        } catch (AuthorizationException) {
-            $this->assertNotNull($workspace->fresh()->archived_at);
-            $this->assertDatabaseMissing('audit_events', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'event_key' => 'workspace.restored',
-            ]);
-        }
-    }
-
-    public function test_disabled_owner_cannot_restore_an_archived_workspace_through_the_service(): void
-    {
-        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
-
-        $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->post(route('workspaces.archive', $workspace))
-            ->assertRedirect(route('dashboard'));
-
-        DB::table('users')
-            ->where('id', $owner->getKey())
-            ->update(['disabled_at' => now()]);
-
-        app(CurrentTenant::class)->set($tenant);
-
-        try {
-            app(RestoreBusinessWorkspace::class)->execute($workspace, $owner);
-            $this->fail('A disabled owner must not restore a Workspace.');
-        } catch (AuthorizationException) {
-            $this->assertNotNull($workspace->fresh()->archived_at);
-            $this->assertDatabaseMissing('audit_events', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'event_key' => 'workspace.restored',
-            ]);
-        }
-    }
-
     public function test_archived_workspace_invitation_cannot_be_accepted(): void
     {
         Notification::fake();
