@@ -330,7 +330,7 @@ Distinct profile IDs can intentionally reuse one shared engine. A Store-focused 
 - Insurance report counts policy/claim lifecycle stages, expiry-risk dates and evidence-reference completeness. Its projection excludes premiums, commissions, insurer and policy/claim identifiers, raw references and case details.
 - Sports report counts membership validity, booking stages/date risks and attendance outcomes. It excludes member references, facility/instructor names, booking references and personal/contact data.
 - Both reports are restricted to the active tenant/Workspace/branch, are exposed as count-only CSV endpoints behind the shared Industry Workflow module gate, and use throttling, UTF-8 BOM, `private, no-store`, and `nosniff`.
-- Industry Workflow module now exposes 15 routes and 9 report endpoints. Registry Unit source count is 42; Workflow Feature source count is 82; Workflow Catalog Unit remains 19. These are authored source counts, not pass claims.
+- Industry Workflow module now exposes 19 routes and 13 report endpoints. Registry Unit source count is 44; Workflow Feature source count is 84; Workflow Catalog Unit remains 19. These are authored source counts, not pass claims.
 
 
 ## Specialist aggregate report additions — 2026-12-22
@@ -338,3 +338,11 @@ Distinct profile IDs can intentionally reuse one shared engine. A Store-focused 
 - Industry Workflow now declares 19 routes and 13 report endpoints, including count-only aggregate exports for Bakery/Grains, Wood/MDF, Medical Practice administrative appointments and Beauty Clinic appointments/packages.
 - All four specialist exports use the shared Workspace/branch context, workspace.module industry workflow gate, 10-per-minute throttle, UTF-8 BOM, CSV formula-prefix protection, private/no-store and nosniff.
 - Medical Practice output is strictly administrative and contains no patient UUID, provider identity, appointment kind or clinical record. Beauty Clinic output excludes visitor/provider/service/package names, consent references and monetary values.
+
+
+## Profile-route security gate audit — 2026-12-23
+
+- All branch-level Restaurant routes now include `workspace.profile:commercial,restaurant`.
+- All branch-level Gaming routes now include `workspace.profile:commercial,gaming`.
+- All branch-level Hospitality routes now include `workspace.profile:commercial,hospitality`.
+- Registry Unit regression enumerates each module's server-owned route contribution and asserts the exact expected profile middleware for every route.
