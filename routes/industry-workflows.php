@@ -26,6 +26,12 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
         Route::get('/reports/recycling-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportRecyclingOperationalEvidence'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.recycling-evidence.export');
+        Route::get('/reports/insurance-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportInsuranceOperationalEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.insurance-evidence.export');
+        Route::get('/reports/sports-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportSportsOperationalEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.sports-evidence.export');
         Route::get('/reports/auto-service-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportAutoServiceOperationalEvidence'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.auto-service-evidence.export');
