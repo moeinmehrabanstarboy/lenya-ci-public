@@ -90,6 +90,7 @@ class ReverseFinancialTransaction
                 'financial_receivable_credit_notes' => ['journal_entry_id'],
                 'financial_receivable_credit_note_applications' => ['journal_entry_id'],
                 'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
+                'financial_purchase_return_refunds' => ['journal_entry_id'],
                 'financial_cheque_settlement_allocations' => ['journal_entry_id'],
                 'financial_bank_transaction_allocations' => ['journal_entry_id'],
                 'financial_bank_cheque_reconciliation_items' => ['journal_entry_id'],
