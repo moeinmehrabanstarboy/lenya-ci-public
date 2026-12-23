@@ -18,6 +18,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -433,6 +434,74 @@ class WorkspaceInvitationTest extends TestCase
                 'revoked_at' => null,
             ]);
         }
+    }
+
+    public function test_owner_role_cannot_be_sent_or_accepted_through_a_workspace_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $recipient = User::factory()->create([
+            'email' => 'owner-role-recipient@example.com',
+        ]);
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                $recipient->email,
+                'owner',
+            );
+            $this->fail('A Workspace owner role cannot be granted by invitation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('workspace_invitations', 0);
+
+        // Defend the acceptance service even against legacy or directly inserted
+        // invitations whose role was set to the reserved built-in owner value.
+        $token = 'owner-role-direct-invitation-token';
+        $invitationId = DB::table('workspace_invitations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => $recipient->email,
+            'role' => 'owner',
+            'token_hash' => hash('sha256', $token),
+            'invited_by' => $owner->getKey(),
+            'expires_at' => now()->addDay(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $recipient);
+            $this->fail('A legacy or forged owner invitation must not assign Workspace ownership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('invitation', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $invitationId,
+            'role' => 'owner',
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $recipient->getKey(),
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+        ]);
+        $this->assertSame(1, DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role', 'owner')
+            ->where('status', 'active')
+            ->count());
     }
 
     public function test_only_workspace_owner_can_send_an_invitation(): void
