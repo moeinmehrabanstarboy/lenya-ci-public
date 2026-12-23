@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -1005,6 +1007,42 @@ class ChequeManagementTest extends TestCase
             'currency' => 'USD',
         ]);
         $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
+
+        $firstAllocation = DB::table('financial_cheque_settlement_allocations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('cheque_id', $chequeId)
+            ->where('settlement_sequence', 1)
+            ->orderBy('id')
+            ->firstOrFail();
+        $firstPayment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $firstAllocation->payment_id)
+            ->firstOrFail();
+        $paymentEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->whereKey((int) $firstPayment->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $paymentEntry,
+                $owner,
+                'تلاش برای برگشت عمومی پرداخت تسویه چک',
+            );
+            $this->fail('A cheque-settled payment must only be reversed through its cheque settlement workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'reversal_of_id' => $paymentEntry->getKey(),
+        ]);
 
         $reversalId = app(ChequeManagementService::class)->reverseSettlement(
             $workspace->getKey(),
