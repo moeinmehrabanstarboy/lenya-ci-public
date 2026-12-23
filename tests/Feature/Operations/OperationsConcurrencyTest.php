@@ -651,12 +651,19 @@ class OperationsConcurrencyTest extends TestCase
             ->first();
         $this->assertNotNull($paymentEntry);
 
-        // closeShift includes entries created at or before its closed_at.
-        // Timestamps use the same database precision as the close query, so
-        // equality is deliberately treated as included.
-        $paymentWasInsideShiftSnapshot = (string) $paymentEntry->created_at <= (string) $shift->closed_at;
-        $expectedClosingAmount = $paymentWasInsideShiftSnapshot ? '0.0000' : '2.0000';
-        $this->assertSame($expectedClosingAmount, (string) $shift->expected_closing_amount);
+        // closeShift includes entries created at or before closed_at. Some
+        // MySQL installations store timestamps at second precision, so equal
+        // values cannot distinguish the lock winner; either valid snapshot is
+        // accepted in that tie case.
+        $paymentCreatedAt = (string) $paymentEntry->created_at;
+        $shiftClosedAt = (string) $shift->closed_at;
+        $expectedSnapshotAmounts = ['0.0000', '2.0000'];
+        $this->assertContains((string) $shift->expected_closing_amount, $expectedSnapshotAmounts);
+        if ($paymentCreatedAt < $shiftClosedAt) {
+            $this->assertSame('0.0000', (string) $shift->expected_closing_amount);
+        } elseif ($paymentCreatedAt > $shiftClosedAt) {
+            $this->assertSame('2.0000', (string) $shift->expected_closing_amount);
+        }
         $this->assertSame(1, DB::table('financial_payable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
