@@ -216,6 +216,89 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
+    public function test_financial_channel_operations_require_finance_permission_in_addition_to_store_permission(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $member = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'commerce_catalog_operator',
+            'name' => 'اپراتور کاتالوگ',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'store.view',
+                'store.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'commerce_catalog_operator',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->registerAdapter($this->adapter());
+        Queue::fake();
+
+        $service = app(CommerceChannelOperationService::class);
+        $catalogOperationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $member,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_CATALOG,
+            'catalog-operator-publish-0001',
+            ['sku' => 'SKU-OPERATOR'],
+        );
+        $this->assertGreaterThan(0, $catalogOperationId);
+
+        try {
+            $service->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $member,
+                'test_marketplace',
+                CommerceChannelOperation::REFUND_ORDER,
+                'catalog-operator-refund-0001',
+                ['external_order_id' => 'ORDER-PRIVATE-01', 'amount' => '10.00'],
+            );
+            $this->fail('A catalog operator without finance.manage must not initiate an external refund.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('commerce_channel_operations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'idempotency_key' => 'catalog-operator-refund-0001',
+            ]);
+        }
+    }
+
     public function test_worker_rechecks_membership_before_calling_the_provider(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
