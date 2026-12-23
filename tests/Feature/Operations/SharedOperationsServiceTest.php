@@ -1310,7 +1310,7 @@ class SharedOperationsServiceTest extends TestCase
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
-        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.1000',
             'effective_on' => now((string) DB::table('organizations')->where('workspace_id', $workspace->id)->value('timezone'))->toDateString(),
@@ -4875,7 +4875,7 @@ class SharedOperationsServiceTest extends TestCase
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
-        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.1000',
             'effective_on' => now('UTC')->toDateString(),
@@ -4915,7 +4915,7 @@ class SharedOperationsServiceTest extends TestCase
                 'exchange_rate' => '1.1200',
             ]);
             $this->fail('A caller must not override the Workspace effective-dated FX rate.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->assertArrayHasKey('exchange_rate', $exception->errors());
         }
 
