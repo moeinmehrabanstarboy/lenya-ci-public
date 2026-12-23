@@ -1,0 +1,198 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import InputError from '@/components/input-error';
+import { formatCurrencyAmount } from '@/lib/finance';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
+type RateOption = {
+    id: number;
+    rate: string;
+    effectiveOn: string;
+    expiresOn: string | null;
+    revision: number;
+    source: string;
+    sourceReference: string | null;
+};
+
+type LegacyEntry = {
+    id: number;
+    branchId: number | null;
+    branchName: string | null;
+    type: 'income' | 'expense';
+    amount: string;
+    currency: string;
+    description: string;
+    occurredAt: string;
+    effectiveOn: string;
+    rateOptions: RateOption[];
+    suggestedRateId: number | null;
+};
+
+type Props = {
+    workspace: { id: number; name: string };
+    baseCurrency: string;
+    timezone: string;
+    entries: LegacyEntry[];
+    hasMore: boolean;
+    canManage: boolean;
+    cutoff: string;
+};
+
+function sourceLabel(source: string): string {
+    return ({
+        manual: 'ثبت دستی',
+        central_bank_reference: 'مرجع بانک مرکزی',
+        licensed_provider_reference: 'مرجع ارائه‌دهنده مجاز',
+        contractual_reference: 'مرجع قراردادی',
+    } as Record<string, string>)[source] ?? source;
+}
+
+function LegacyFxEntryCard({
+    workspaceId,
+    entry,
+}: {
+    workspaceId: number;
+    entry: LegacyEntry;
+}) {
+    const [idempotencyKey] = useState(
+        () => 'legacy-fx-' + entry.id + '-' + Math.random().toString(36).slice(2, 22),
+    );
+    const form = useForm({
+        source_exchange_rate_id: entry.suggestedRateId ? String(entry.suggestedRateId) : '',
+        reason: '',
+        idempotency_key: idempotencyKey,
+    });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(
+            '/workspaces/' + workspaceId + '/financial-legacy-fx/' + entry.id,
+            { preserveScroll: true },
+        );
+    }
+
+    return (
+        <article className="rounded-xl border bg-card p-4 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                    <div className="font-semibold">
+                        #{entry.id} · {entry.type === 'income' ? 'درآمد' : 'هزینه'} · {entry.currency}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        {entry.description || 'بدون شرح'} · {entry.branchName || 'سطح Workspace'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        تاریخ مؤثر: {entry.effectiveOn} · زمان ثبت: {entry.occurredAt}
+                    </p>
+                </div>
+                <div className="text-left font-semibold" dir="ltr">
+                    {formatCurrencyAmount(entry.amount, entry.currency)}
+                </div>
+            </div>
+
+            <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
+                <label className="space-y-1 text-sm">
+                    <span className="font-medium">نرخ مرجع معتبر برای تاریخ ثبت</span>
+                    <select
+                        className="h-10 w-full rounded-md border bg-background px-3"
+                        value={form.data.source_exchange_rate_id}
+                        onChange={(event) => form.setData('source_exchange_rate_id', event.target.value)}
+                        required
+                    >
+                        <option value="">انتخاب نرخ</option>
+                        {entry.rateOptions.map((rate) => (
+                            <option key={rate.id} value={String(rate.id)}>
+                                {rate.rate} · {rate.effectiveOn} · نسخه {rate.revision} · {sourceLabel(rate.source)}
+                            </option>
+                        ))}
+                    </select>
+                    <InputError message={form.errors.source_exchange_rate_id} />
+                </label>
+
+                <label className="space-y-1 text-sm">
+                    <span className="font-medium">دلیل ثبت Snapshot اصلاحی</span>
+                    <input
+                        className="h-10 w-full rounded-md border bg-background px-3"
+                        value={form.data.reason}
+                        onChange={(event) => form.setData('reason', event.target.value)}
+                        maxLength={255}
+                        required
+                        placeholder="مثلاً تکمیل نرخ تاریخی بر اساس مرجع ثبت‌شده"
+                    />
+                    <InputError message={form.errors.reason} />
+                </label>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
+                    <div className="text-xs text-muted-foreground">
+                        {entry.rateOptions.length > 0
+                            ? 'نرخ انتخابی به سند تاریخی متصل و غیرقابل‌ویرایش خواهد شد.'
+                            : 'برای این ارز و تاریخ، نرخ مرجع معتبر ثبت نشده است.'}
+                    </div>
+                    <Button type="submit" disabled={!form.data.source_exchange_rate_id || form.processing || !form.data.reason.trim()}>
+                        {form.processing ? 'در حال ثبت…' : 'ثبت Snapshot ارزی'}
+                    </Button>
+                </div>
+                <InputError message={form.errors.entry} />
+                <InputError message={form.errors.idempotency_key} />
+            </form>
+        </article>
+    );
+}
+
+export default function FinancialLegacyFxPage(props: Props) {
+    return (
+        <>
+            <Head title={'تکمیل نرخ ارز تاریخی ـ ' + props.workspace.name} />
+            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+                <header className="space-y-3">
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/financial-reports'}
+                        className="text-sm text-muted-foreground hover:underline"
+                    >
+                        بازگشت به گزارش مالی
+                    </Link>
+                    <div>
+                        <h1 className="text-2xl font-bold">تکمیل Snapshot ارز ثبت‌های تاریخی</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {props.workspace.name} · ارز مبنا {props.baseCurrency} · منطقه زمانی {props.timezone}
+                        </p>
+                    </div>
+                    <p className="max-w-4xl text-sm leading-7 text-muted-foreground">
+                        این فرایند دفترکل قطعی را تغییر نمی‌دهد. نرخ باید از جدول نرخ‌های ثبت‌شده همین Workspace و معتبر برای تاریخ سند انتخاب شود؛ Snapshot فقط به‌صورت الحاقی ثبت می‌شود. اسناد واقع در دوره حسابداری بسته برای بازنویسی پذیرفته نمی‌شوند و باید در دوره باز با سند تعدیلی اصلاح شوند.
+                    </p>
+                </header>
+
+                <BusinessTaskSection
+                    title="ثبت‌های ارزی فاقد Snapshot"
+                    description="فقط ثبت‌های درآمد/هزینه تاریخی، غیرمعکوس و واقع در دوره باز نمایش داده می‌شوند."
+                >
+                    {props.entries.length === 0 ? (
+                        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            ثبت تاریخی واجد شرایطی برای تکمیل Snapshot وجود ندارد.
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {props.entries.map((entry) => (
+                                <LegacyFxEntryCard
+                                    key={entry.id}
+                                    workspaceId={props.workspace.id}
+                                    entry={entry}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </BusinessTaskSection>
+
+                {props.hasMore ? (
+                    <p className="text-xs text-muted-foreground">
+                        بیش از ۲۰۰ ثبت واجد شرایط وجود دارد؛ فهرست فعلی فقط اولین ۲۰۰ مورد را نمایش می‌دهد.
+                    </p>
+                ) : null}
+                <p className="text-xs text-muted-foreground">
+                    تعریف Legacy در این نسخه: ثبت ایجادشده پیش از {props.cutoff} UTC که هنوز Snapshot تبدیل ارز ندارد.
+                </p>
+            </main>
+        </>
+    );
+}
