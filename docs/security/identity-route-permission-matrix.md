@@ -20,7 +20,7 @@ This is the identity-focused route inventory verified from the current routes/we
 | DELETE /workspaces/{workspace}/roles/{roleKey} | Delete custom role | Owner/Admin; denied while any membership or invitation references the role |
 | POST /workspaces/{workspace}/members/{user}/transfer-ownership | Request ownership transfer | Current enabled owner; target enabled and active in same Tenant and Workspace; Workspace locked |
 | POST /workspace-ownership-transfers/{transfer}/accept | Accept ownership transfer | Intended recipient; pending unexpired transfer; recent password confirmation; enabled account and active Tenant membership; exactly one current active owner; the only supported path that grants the `owner` role |
-| POST /workspace-ownership-transfers/{transfer}/decline | Decline ownership transfer | Intended recipient and active Tenant context; transfer must remain pending |
+| POST /workspace-ownership-transfers/{transfer}/decline | Decline ownership transfer | Intended recipient; enabled account and active Tenant membership rechecked under lock for a live decline; transfer must remain pending |
 | POST /workspaces/{workspace}/ownership-transfers/{transfer}/cancel | Cancel pending transfer | Current Workspace owner; transfer bound to the same Tenant and Workspace |
 | POST /workspaces/{workspace}/invitations/bulk-revoke | Revoke invitations in bulk | members.manage; each invitation is scoped to the current Tenant and Workspace |
 | DELETE /workspaces/{workspace}/invitations/{invitation} | Revoke invitation | members.manage; current invitation state and scope rechecked |
