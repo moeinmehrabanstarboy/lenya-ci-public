@@ -3,6 +3,7 @@
 namespace Tests\Feature\Operations;
 
 use App\Models\AuditEvent;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
@@ -10,6 +11,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\MeasurementUnitConversionService;
@@ -2039,6 +2041,41 @@ class SharedOperationsServiceTest extends TestCase
             ],
         );
         $this->assertGreaterThan(0, $applicationId);
+
+        $application = DB::table('financial_receivable_credit_note_applications')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $applicationId)
+            ->firstOrFail();
+
+        foreach ([
+            (int) $refund->journal_entry_id,
+            (int) $application->journal_entry_id,
+        ] as $specializedEntryId) {
+            $specializedEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($specializedEntryId)
+                ->firstOrFail();
+
+            try {
+                app(ReverseFinancialTransaction::class)->execute(
+                    $workspace,
+                    $specializedEntry,
+                    $owner,
+                    'تلاش برای برگشت عمومی سند تهاتر یا بازپرداخت اعتبار',
+                );
+                $this->fail('Customer credit applications and refunds must be reversed only by their specialized workflow.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('entry', $exception->errors());
+            }
+
+            $this->assertDatabaseMissing('ledger_entries', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reversal_of_id' => $specializedEntryId,
+            ]);
+        }
 
         $remainingPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $sourceAfterSettlement = collect($remainingPage['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
