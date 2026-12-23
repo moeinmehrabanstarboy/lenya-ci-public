@@ -1281,6 +1281,7 @@ class FinancialAccountTest extends TestCase
             [
                 'name' => $name.' سازمان',
                 'business_type' => 'retail',
+                'currency' => 'USD',
             ],
         );
 
