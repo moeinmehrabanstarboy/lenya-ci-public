@@ -3,7 +3,8 @@
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\Integrations\ReservationChannelAdapter;
-use App\Data\Integrations\ReservationChannelConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionScope;
 use App\Data\Integrations\ReservationChannelOperation;
 use App\Data\Integrations\ReservationChannelOperationResult;
 use App\Exceptions\Integrations\ReservationChannelNotConfigured;
@@ -19,7 +20,7 @@ final class ReservationChannelRegistryTest extends TestCase
         $registry = app(ReservationChannelRegistry::class);
 
         $this->assertSame([], $registry->all());
-        $this->assertSame([], $registry->connectionOverview());
+        $this->assertSame([], $registry->connectionOverview(new IntegrationConnectionScope(7, 18, 29)));
         $this->expectException(ReservationChannelNotConfigured::class);
         $registry->get('unconfigured');
     }
@@ -37,10 +38,10 @@ final class ReservationChannelRegistryTest extends TestCase
                 return [ReservationChannelOperation::PULL_RESERVATIONS];
             }
 
-            public function checkConnection(): ReservationChannelConnectionHealth
+            public function checkConnection(IntegrationConnectionScope $scope): IntegrationConnectionHealth
             {
-                return new ReservationChannelConnectionHealth(
-                    ReservationChannelConnectionHealth::UNKNOWN,
+                return new IntegrationConnectionHealth(
+                    IntegrationConnectionHealth::UNKNOWN,
                     '2026-12-22T12:00:00+00:00',
                     'credentials_not_verified',
                 );
