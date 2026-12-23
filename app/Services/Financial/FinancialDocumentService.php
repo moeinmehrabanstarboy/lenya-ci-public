@@ -5885,12 +5885,6 @@ class FinancialDocumentService
                     ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
-            ->leftJoinSub($purchaseReturnRefundAccountMovements, 'purchase_return_refund_account_movements', function ($join): void {
-                $join->on('purchase_return_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('purchase_return_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
             ->where('lines.tenant_id', $tenantId)
             ->where('lines.workspace_id', $workspaceId)
             ->where('lines.financial_account_id', $accountId)
@@ -8043,6 +8037,12 @@ class FinancialDocumentService
                     ->on('immediate_credit_note_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
                     ->on('immediate_credit_note_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('immediate_credit_note_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($purchaseReturnRefundAccountMovements, 'purchase_return_refund_account_movements', function ($join): void {
+                $join->on('purchase_return_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('purchase_return_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
