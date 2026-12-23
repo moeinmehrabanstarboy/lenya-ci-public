@@ -349,7 +349,7 @@ class BuildFinancialReport
         }
 
         foreach ($baseSummaryByCurrency as $currency => $row) {
-            $baseSummaryByCurrency[$currency]['netTotal'] = Decimal::subtract(
+            $baseSummaryByCurrency[$currency]['netTotal'] = Decimal::subtractSigned(
                 $row['incomeTotal'],
                 $row['expenseTotal'],
             );
@@ -389,7 +389,7 @@ class BuildFinancialReport
         }
 
         foreach ($summaryByCurrency as $currency => $row) {
-            $summaryByCurrency[$currency]['netTotal'] = Decimal::subtract(
+            $summaryByCurrency[$currency]['netTotal'] = Decimal::subtractSigned(
                 $row['incomeTotal'],
                 $row['expenseTotal'],
             );
