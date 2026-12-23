@@ -256,3 +256,22 @@ void test('AI form changes are debounced and autosaved to the server without bro
         }
     }
 });
+
+
+void test('a preview requested during autosave is queued and replayed after persistence settles', () => {
+    assert.match(form, /const pendingPreview = useRef\(false\)/);
+    assert.match(
+        form,
+        /if \(showPreview && busy === 'autosave'\)\s*\{\s*pendingPreview\.current = true;/,
+    );
+    assert.match(
+        form,
+        /if \(busy !== null \|\| !pendingPreview\.current\)\s*\{\s*return;/,
+    );
+    assert.match(
+        form,
+        /pendingPreview\.current = false;\s*void saveDraft\(true\);/,
+    );
+    assert.match(form, /aiClient\.previewFormDraft/);
+    assert.match(form, /disabled=\{Boolean\(busy\) \|\| Boolean\(preview\?\.actionPreview\)\}/);
+});

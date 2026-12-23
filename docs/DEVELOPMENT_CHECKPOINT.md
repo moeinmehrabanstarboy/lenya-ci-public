@@ -7765,3 +7765,15 @@ Six tests were added for:
 - Exact-head MySQL workflow 51453077405: completed / success. Frontend format workflow 51453077324: completed / success. Security workflow 51453077207: failed due to a medium Composer advisory for spomky-labs/pki-framework 1.6.4 (PKSA-5fcg-ymjr-sx1z; affected range >=1.6.2,<1.6.5). Composer.lock shows it arrives transitively through web-auth/cose-lib 4.9.0 (constraint ^1.6.2). No stable 1.6.5 release was present in the Packagist package versions verified during this work; do not suppress the audit or switch the application to an unverified development branch. Recheck upstream stable releases and update the dependency as soon as a patched stable version is available.
 - The latest SQLite / frontend quality job had the Personal Finance contract failure above; Assistant 4 browser had the autosave/manual-save assertion failure above. Retest both after this commit. No full-suite pass is claimed yet.
 - No PR, merge, rebase or change to main.
+
+
+## AI form preview/autosave race — follow-up on exact-head browser failure — 2026-12-23
+
+- Active branch: development; exact base HEAD: 7417283fb9cf78f97c7c730996f7bb26ede1bd19. main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- Exact-head SQLite suite at job 159007427522 reached and passed all 1,939 PHP tests; its subsequent static-quality, frontend contract, build and separate loyalty checks were still running at last poll.
+- The Assistant 4 fixture browser passed 14/14 cases. The separate real Laravel/browser lifecycle failed because it did not observe POST /api/ai/v1/form-drafts/{id}/preview after saving. The test log showed the edited draft PATCH completed, but preview was not requested.
+- Root cause in FormDraftCard: saveDraft() returned immediately whenever busy was non-null. If the Preview click raced with an in-flight autosave, that explicit user intent could be dropped while the PATCH still succeeded. Added a one-shot queued-preview ref: requests arriving during autosave are replayed once the autosave finishes; other busy operations remain guarded. The queued flag is reset when the draft identity/data is reinitialized. Preview still goes through normal update/preview API calls, server validation and authorization.
+- Added a frontend regression contract for the queued-preview behavior and corrected roadmap rows 3/28: finance targets already existed and the tour covers 21 explicit targets.
+- At the time this checkpoint was prepared, MySQL 8.4 full suite and the main tests workflow were still running. The Assistant 4 mocked browser suite passed 14/14; the real Laravel lifecycle failed only at missing form preview request after successful PATCH. Re-run real browser and all exact-head CI after this change.
+- Security audit remains blocked by medium Composer advisory PKSA-5fcg-ymjr-sx1z on transitive spomky-labs/pki-framework 1.6.4 via web-auth/cose-lib 4.9.0. No patched stable release was verified; do not suppress the audit or use an unverified development version.
+- No PR, merge, rebase or change to main.

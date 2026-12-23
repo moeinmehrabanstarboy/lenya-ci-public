@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, LoaderCircle, Save } from 'lucide-react';
 
 import { AiApiError, aiClient } from '@/lib/ai/client';
@@ -119,6 +119,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [busy, setBusy] = useState<'save' | 'autosave' | 'preview' | null>(
         null,
     );
+    const pendingPreview = useRef(false);
     const [autoSaveBlockedSignature, setAutoSaveBlockedSignature] = useState<
         string | null
     >(null);
@@ -130,6 +131,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
+        pendingPreview.current = false;
         setValues(initialValues);
         setPersistedValues(initialValues);
         setValidationErrors({});
@@ -166,6 +168,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const saveDraft = useCallback(
         async (showPreview: boolean, automatic = false): Promise<void> => {
             if (busy) {
+                if (showPreview && busy === 'autosave') {
+                    pendingPreview.current = true;
+                }
+
                 return;
             }
 
@@ -310,6 +316,15 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             valuesSignature,
         ],
     );
+
+    useEffect(() => {
+        if (busy !== null || !pendingPreview.current) {
+            return;
+        }
+
+        pendingPreview.current = false;
+        void saveDraft(true);
+    }, [busy, saveDraft]);
 
     useEffect(() => {
         if (

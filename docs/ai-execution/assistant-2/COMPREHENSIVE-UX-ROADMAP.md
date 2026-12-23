@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، سه گام، auto-open محدود، dismissal per-account و Spotlight مرحله‌ای پیاده‌سازی شده؛ markerهای واقعی برای dashboard/appearance/AI/workspace/admin/Feature Discovery افزوده شده و finance در نبود marker از heading/main fallback استفاده می‌کند | تکمیل markerهای Finance و سایر صفحات پرتردد، operation-level guidance و Learning Center نسخه‌دار؛ browser QA جامع |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، سه گام، auto-open محدود، dismissal per-account و Spotlight مرحله‌ای پیاده‌سازی شده؛ ۲۱ target واقعی از dashboard/appearance/AI/finance/workspace/admin/Feature Discovery در قرارداد تست پوشش دارند | operation-level guidance، پوشش کامل route inventory و پذیرش مرورگر/صفحه‌خوان |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -42,7 +42,7 @@
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
 | 27 | Privacy Dashboard & Security | 🟡 settings امنیت و analytics consent موجود؛ privacy hub کامل باز | sessions/export/delete transparency و re-auth برای اقدام حساس |
-| 28 | Learning Center & Product Tours | 🟡 Docs موجود؛ guided tours و feature spotlight باز | محتوای نسخه‌دار، قابل جست‌وجو و نمایش غیرمزاحم |
+| 28 | Learning Center & Product Tours | 🟡 Docs و guided tour سه‌مرحله‌ای route-aware با Spotlight به targetهای ۲۱گانه پیاده‌سازی شده‌اند؛ محتوای نسخه‌دار/قابل جست‌وجو و راهنمای سطح عملیات هنوز تکمیل نشده | ساخت Learning Center نسخه‌دار، جست‌وجوپذیر، غیرمزاحم و متصل به عملیات واقعی |
 | 29 | Cognitive UX / Progressive Complexity | ⬜ ممیزی سراسری باز | سلسله‌مراتب، اصطلاحات سازگار و progressive disclosure بدون مخفی‌سازی |
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
@@ -375,3 +375,10 @@ This section records work performed after the original isolated-branch implement
 - Assistant 4 browser form-draft coverage now accepts the accessible manual-save or autosave status message, and still asserts a server PATCH occurred and that saving/previewing a draft does not execute another operation.
 - Earlier exact-head checks: MySQL and frontend formatting passed; Security Audit failed on the medium transitive `spomky-labs/pki-framework 1.6.4` advisory; SQLite/frontend contract and Assistant 4 browser had the two test-contract failures described above. A stable patched upstream release must be verified before dependency remediation.
 - Contextual help remains 🟡 because finance and remaining route inventory need target IDs, operation-level guidance and full browser coverage.
+
+
+## Contextual Assistance / Learning Center — target coverage correction — 2026-12-23
+
+- Rechecked the actual page sources and contextual-help frontend contracts: the Personal Finance overview, transactions and reports pages already expose `finance-overview`, `finance-transactions` and `finance-reports`. These targets are present in the 21-target contract inventory; no duplicate page attributes were added.
+- Row 3 is now explicit that the remaining contextual-help work is operation-level guidance, broader route inventory and browser/screen-reader acceptance, not missing finance markers.
+- Row 28 now distinguishes the completed three-step route-aware Spotlight tour from the still-open versioned/searchable Learning Center and operation-linked help content.
