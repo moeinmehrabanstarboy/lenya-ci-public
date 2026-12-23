@@ -97,7 +97,21 @@
 
 قرارداد فعلی Import سفارش فروش/خرید، هر ردیف را یک پیش‌نویس تک‌قلمی می‌سازد و گروه‌بندی چند ردیف در یک سفارش چندقلمی ندارد. این قابلیت نباید به‌عنوان اتصال کامل Marketplace معرفی شود. پیش از پذیرش سفارش واقعی چندقلمی، باید Batch/Document Group، نگاشت کد SKU، کنترل قیمت و مالیات، تخصیص انبار، وضعیت تحویل، کارمزد کانال و تسویه مالی پیاده‌سازی و آزمون شود. Import فعلی فقط Draft ایجاد می‌کند؛ فروش قطعی، کسر موجودی، دریافت وجه یا سند حسابداری را از طریق فایل خارجی اجرا نمی‌کند.
 
-## ۷. تفکیک Secret، Tenant و مجوز
+## ۷. Outbox عملیات کانال‌های فروش
+
+برای عملیات خروجی کانال‌های فروش، یک Outbox داخلی با جدول `commerce_channel_operations` و سرویس `CommerceChannelOperationService` فراهم شده است. این زیرساخت انتقال واقعی به Provider نیست؛ فقط اجرای آیندهٔ Adapterها را با محدوده، Retry و Audit کنترل می‌کند.
+
+- عملیات فعلی قابل‌مدل‌سازی عبارت‌اند از `catalog.publish`، `inventory.publish`، `orders.pull`، `orders.cancel`، `orders.refund` و `settlements.pull`. هر Adapter تنها قابلیت‌هایی را می‌تواند اجرا کند که در `capabilities()` اعلام کرده است.
+- هر عملیات در Tenant، Workspace و Branch مشخص ذخیره می‌شود. کلید یکتا در محدوده Workspace و Provider همراه با SHA-256 payload hash، تکرار عین درخواست را به همان شناسه قبلی متصل می‌کند؛ استفاده از کلید برای محتوای متفاوت Conflict است.
+- Payload قبل از ذخیره با کلید برنامه رمزگذاری می‌شود؛ Cursor ادامه صفحه نیز رمزگذاری‌شده می‌ماند. Payload، Cursor، پاسخ خام، Secret و متن Exception در Audit یا داشبورد سلامت منتشر نمی‌شوند.
+- Worker پیش از هر فراخوانی Provider مجدداً فعال بودن Workspace/سازمان، وضعیت اشتراک، عضویت درخواست‌کننده، مجوز ماژول، دسترسی Branch و قابلیت Adapter را بررسی می‌کند. لغو عضویت یا دسترسی بعد از صف‌شدن، عملیات را با خطای غیرحساس `operation_scope_unavailable` متوقف می‌کند؛ عملیات مالی `orders.refund` و `settlements.pull` علاوه بر مجوز فروش به پشتیبانی Finance در پروفایل و `finance.manage` نیاز دارند.
+- پردازش با قفل ردیف، Lease پانزده‌دقیقه‌ای و Processing Token انجام می‌شود. Worker قدیمی پس از انقضای Lease نمی‌تواند پاسخ دیررس خود را روی تلاش جدید بنویسد. Job یکتا نیز از صف‌شدن هم‌زمان چند Job برای یک شناسه جلوگیری می‌کند.
+- شکست‌های موقت با کد عمومی، تلاش محدود و backoff افزایشی تا سقف یک ساعت زمان‌بندی می‌شوند. شکست نهایی، Provider پیکربندی‌نشده یا قابلیت پشتیبانی‌نشده به‌صورت وضعیت پایدار و Audit ثبت می‌شود.
+- فرمان `commerce-channels:recover-operations` هر پنج دقیقه عملیات موعدرسیده و Lease منقضی را بازیابی می‌کند. داشبورد سلامت فقط شمارش صف‌ها، تلاش‌های موعدرسیده، پردازش‌های قدیمی و شکست‌های ۲۴ ساعت اخیر را نشان می‌دهد؛ اجرای واقعی Scheduler/Worker همچنان باید در محیط مقصد پایش شود.
+- عملیات Provider باید همان `idempotency_key` داخلی را در درخواست بیرونی به کلید Idempotency Provider نگاشت کند. اگر Provider چنین تضمینی ندارد، Adapter باید پس از نتیجه مبهم ابتدا وضعیت سفارش/تراکنش بیرونی را استعلام کند و نباید Refund/Create را کورکورانه تکرار کند.
+- این Outbox هنوز Channel Account، نگاشت واقعی SKU/انبار/نرخ، نگاشت شناسه سفارش بیرونی و Inbox رویدادهای ورودی را به‌عنوان اتصال عملیاتی کامل فراهم نمی‌کند. تا وقتی Adapter اختصاصی، Secret معتبر و Sandbox Contract Test تأیید نشده باشد، هیچ کانالی Connected یا Delivery Verified محسوب نمی‌شود.
+
+## ۸. تفکیک Secret، Tenant و مجوز
 
 - هر Connection باید Tenant، Workspace و در صورت نیاز Branch scope مستقل داشته باشد. کلید Provider فقط به یک اتصال محدود شود.
 - مدیر Workspace فقط اتصال‌های همان Workspace را مدیریت می‌کند؛ Platform Admin به داده خام مهمان یا Secretها دسترسی ضمنی ندارد.
@@ -105,7 +119,7 @@
 - سطح دسترسی جدا برای View، Manage Connection، Approve Conflict و Finance Refund لازم است.
 - گزارش سلامت باید تعداد صف، آخرین Sync موفق، سن قدیمی‌ترین پیام، خطای دسته‌بندی‌شده و وضعیت Retry را ارائه کند؛ Secret، URL حساس، Guest Data و payload کامل را نمایش ندهد.
 
-## ۸. مراحل فعال‌سازی واقعی
+## ۹. مراحل فعال‌سازی واقعی
 
 1. مالک محصول یک Provider/Channel Manager را انتخاب و قرارداد فنی رسمی، Sandbox، محدوده کشور/Property و مجوزهای API را ارائه کند.
 2. Adapter اختصاصی با ماتریس قابلیت‌ها و Contract Test همان Sandbox ساخته شود.
@@ -113,10 +127,11 @@
 4. تست امضای Webhook، replay، duplicate، out-of-order events، رقابت رزرو مستقیم/کانال، ARI revisions، partial failure، cancel/refund، ارز/مالیات و قطع Worker انجام شود.
 5. ابتدا محیط Sandbox و یک Workspace/Branch آزمایشی فعال شود؛ سپس پس از تأیید مالک محصول، انتشار عملیاتی انجام شود.
 
-## ۹. وضعیت فعلی Lenya
+## ۱۰. وضعیت فعلی Lenya
 
 - موجود: گردش رزرو داخلی، availability، rate snapshots، revision، idempotency، reservation event/audit، لغو، پیش‌پرداخت، ثبت Refund در دفترکل و رویدادهای Webhook خروجی.
 - موجود: Webhook خروجی عمومی با امضا، Idempotency-Key، صف و retry کنترل‌شده؛ این زیرساخت به‌تنهایی Adapter OTA یا همگام‌سازی ARI نیست.
+- موجود: Outbox عملیات کانال فروش با Payload رمزگذاری‌شده، idempotency، Worker یکتا، Lease/processing token، بازیابی زمان‌بندی‌شده، کنترل مجدد مجوز در زمان اجرا و داشبورد سلامت صف؛ این زیرساخت هنوز Adapter زنده/نگاشت سفارش/موجودی/اتصال Provider محسوب نمی‌شود.
 - موجود: Import پیش‌نویس فروش/خرید و Adapterهای عمومی Import/Export؛ Import فروش یک سفارش Draft تک‌قلمی به‌ازای هر ردیف ایجاد می‌کند.
 - **هنوز موجود/اثبات‌شده نیست:** Provider اختصاصی OTA/Channel Manager، دریافت/ارسال رزرو واقعی، ARI دوطرفه، Channel Mapping، Inbox/Outbox رزرو خارجی، اتصال Marketplace فروش و تسویه کارمزد کانال.
 - بنابراین هیچ سرویس خارجی به‌عنوان متصل، قابل‌رزرو یا تأییدشده اعلام نمی‌شود؛ انتخاب Provider و دسترسی Sandbox شرط ادامه پیاده‌سازی اختصاصی است.
