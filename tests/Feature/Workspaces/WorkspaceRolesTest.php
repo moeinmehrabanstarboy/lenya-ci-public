@@ -921,4 +921,62 @@ class WorkspaceRolesTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_owner_role_cannot_be_granted_through_standard_member_management(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->assertFalse(
+            app(WorkspacePermission::class)->isAssignableRole($workspace, $tenant, 'owner'),
+        );
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $owner,
+                'ordinary-owner-assignment@example.test',
+                'owner',
+            );
+            $this->fail('The owner role must only be granted through an accepted ownership transfer.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $member = $this->addMember($tenant, $workspace, 'ordinary-owner-update', 'member');
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $member,
+                'owner',
+                'active',
+            );
+            $this->fail('A standard member update must not promote a user to workspace owner.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->count(),
+        );
+    }
+
+
 }
