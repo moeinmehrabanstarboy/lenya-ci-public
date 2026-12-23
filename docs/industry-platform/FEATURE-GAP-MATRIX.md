@@ -176,3 +176,6 @@ The V1 operational path now includes:
 - Idempotent branch asset transfer with branch authorization and event history.
 
 Still open are customer-facing/public booking and legally binding electronic signature/contract flows. These require approved customer identity, consent, legal text, payment and retention contracts; no public booking or legal signature capability is implied by the current V1.
+
+
+| Rental Goods route and report contribution | Official Rental Goods product listing | The pack contribution catalogue now declares every existing Rental route, including calendar, maintenance, contract print, asset/booking/contract mutations and five branch-scoped CSV exports. | Route/report capability inventory aligned with actual routes; public booking, legal signature and vendor parity remain open. | Exact-head Unit/Feature tests and browser/WAMP acceptance; preserve current identity/legal/payment gates. |
