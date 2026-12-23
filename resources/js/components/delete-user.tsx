@@ -215,7 +215,9 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                     <DialogClose
                                         type="button"
                                         disabled={deleteForm.processing}
-                                        className={buttonVariants({ variant: 'secondary' })}
+                                        className={buttonVariants({
+                                            variant: 'secondary',
+                                        })}
                                     >
                                         {translate(
                                             locale,
