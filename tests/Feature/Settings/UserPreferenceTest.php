@@ -304,10 +304,11 @@ class UserPreferenceTest extends TestCase
         ];
 
         $this->actingAs($user)
-            ->patchJson(route('settings.preferences.dashboard-layout.update'), [
+            ->from(route('profile.edit'))
+            ->patch(route('settings.preferences.dashboard-layout.update'), [
                 'layout' => $layout,
             ])
-            ->assertOk();
+            ->assertRedirect(route('profile.edit'));
 
         $stored = DB::table('user_preferences')
             ->where('user_id', $user->getKey())

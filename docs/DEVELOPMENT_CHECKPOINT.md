@@ -7138,3 +7138,19 @@ Six tests were added for:
 - CI before this slice: Growth backend tests and MySQL migrations passed; Growth frontend build passed, TypeScript failed as listed. The full repo tests on `c9286f219024fb06edfe1bd2c8dc8b598916d59f` were queued when reviewed. Re-run formatter, full SQLite/PHPUnit, MySQL, Growth TypeScript and security on the new exact HEAD.
 - `main` remains unchanged; no merge or PR was performed.
 - Next: verify current exact-HEAD TypeScript and test results, then continue remaining WCAG 2.2 AA and Bulk Actions UX gaps.
+
+
+---
+
+## Dashboard legacy preference test response contract — 2026-12-23
+
+- Base HEAD: `0d61d5adfa570b6da6c2e71971682c235788d6bd`; `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Exact CI evidence: SQLite PHPUnit run `51217293617` executed 1,927 tests and reported one failure: `test_legacy_dashboard_layout_profiles_without_width_overrides_remain_valid`; the response was 302 instead of the test's expected 200.
+- Root cause: the existing dashboard-layout update controller intentionally returns `back()`; the established successful test uses a referrer and asserts a redirect. The new legacy-compatibility test incorrectly used `patchJson()->assertOk()`.
+- Correction: the test now mirrors the existing route contract with `from(route('profile.edit'))->patch(...)->assertRedirect(route('profile.edit'))`, then still verifies that the stored JSON contains the legacy profile without a `spans` key.
+- No application behavior or authorization was changed.
+- Files changed:
+  - `tests/Feature/Settings/UserPreferenceTest.php`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- The MySQL suite for base HEAD `0d61d5adfa570b6da6c2e71971682c235788d6bd` was still running when this test-only correction was prepared and will be re-run against the resulting commit.
+- Next: verify exact-HEAD SQLite, MySQL, TypeScript/static checks, frontend contracts, format and security. `main` remains untouched; no merge or PR was performed.
