@@ -272,7 +272,7 @@ void test('live operations preserve unrelated drafts after inline mutations', ()
         source,
         /if \(clearDrafts\) \{[\s\S]*?setValues\(\{\}\);[\s\S]*?setLineItems/,
     );
-    assert.match(source, /send\(path, build\(\), 'post', true\)/);
+    assert.match(source, /send\(path, data, method, afterSuccess === undefined, afterSuccess\)/);
     assert.match(source, /processingRef\.current\) return/);
 });
 

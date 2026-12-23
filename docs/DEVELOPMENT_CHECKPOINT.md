@@ -7397,3 +7397,25 @@ Six tests were added for:
   - Full tests run `51304918266` and MySQL run `51304923380` were pending/in progress at the last observation on the base HEAD. They do not validate this follow-up.
 - No local PHP, Node or browser runner is available here. The exact resulting HEAD must pass frontend formatting/contracts/build, full SQLite, MySQL 8.4 and security. No test is claimed passing based on the base commit.
 - Next: verify current HEAD after CI; fix any specific remaining test/type failure, then continue remaining responsive/WCAG 2.2 AA and notification-center preferences.
+
+
+---
+
+## CI follow-up — inline operation draft contract — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this fix: `bcb3f0da01fcbb4ab02b60e9060e76a2119c43ef`.
+- Protected `main` observed immediately before the write: `0339f608ea3055254128e7008210a1311838a14d`; no changes to `main`.
+- Exact-head CI run `51306065231`:
+  - Full SQLite PHPUnit suite passed.
+  - SQLite purchase-receipt integrity tests passed.
+  - SQLite workflow regression tests passed.
+  - SQLite migrations rolled back and reapplied successfully.
+  - Static quality checks and OpenAPI lint passed.
+  - Frontend contract suite had one failure at `tests/Frontend/WorkstreamThree/ux-contract.test.mjs:275`.
+  - MySQL 8.4 workflow `51306069048` passed; dependency security audit `51306074064` passed.
+- Root cause: a stale contract asserted an old literal call `send(path, build(), 'post', true)`. The current shared operation submitter forwards `method`, `clearDrafts` and `afterSuccess`; the inline mutation helper selects `clearDrafts` as `afterSuccess === undefined`, so custom inline success callbacks preserve unrelated drafts.
+- Fix: updated the frontend contract to assert the current callback-aware forwarding behavior. No application behavior was changed.
+- Required next validation: formatter, all frontend contract tests, build, SQLite/MySQL and security on the new exact HEAD.
+- No PR, merge, rebase or change to `main` was performed.
