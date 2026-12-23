@@ -1003,4 +1003,34 @@ class WorkspaceRolesTest extends TestCase
     }
 
 
+
+    public function test_mysql_rejects_direct_owner_assignment_without_a_pending_transfer(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL owner assignment triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $member = $this->addMember($tenant, $workspace, 'direct-owner-trigger', 'member');
+
+        try {
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $member->getKey())
+                ->update(['role' => 'owner']);
+            $this->fail('The database must reject owner assignment without a pending ownership transfer.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
+    }
+
+
 }
