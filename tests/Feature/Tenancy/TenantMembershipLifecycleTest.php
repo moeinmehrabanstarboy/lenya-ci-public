@@ -507,19 +507,16 @@ final class TenantMembershipLifecycleTest extends TestCase
         ]);
     }
 
-    public function test_suspended_tenant_owner_cannot_open_member_administration(): void
+    public function test_tenant_member_cannot_open_member_administration(): void
     {
         [$owner, $tenant] = $this->scenario();
-
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
 
         app(CurrentTenant::class)->set($tenant);
 
         $this->expectException(AuthorizationException::class);
-        app(ManageTenantMembers::class)->members($owner);
+        app(ManageTenantMembers::class)->members($member);
     }
 
     /**

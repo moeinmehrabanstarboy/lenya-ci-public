@@ -204,12 +204,11 @@ class ProfileUpdateTest extends TestCase
     public function test_inactive_tenant_membership_history_still_blocks_physical_account_deletion(): void
     {
         $user = User::factory()->create();
-        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
-
-        \Illuminate\Support\Facades\DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $user->getKey())
-            ->update(['status' => 'inactive']);
+        $tenantOwner = User::factory()->create();
+        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($tenantOwner);
+        $tenant->users()->attach($user->getKey(), ['role' => 'member']);
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($tenantOwner, $user, 'inactive');
 
         $this->actingAs($user)
             ->from(route('profile.edit'))

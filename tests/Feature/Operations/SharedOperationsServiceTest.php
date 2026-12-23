@@ -2055,15 +2055,18 @@ class SharedOperationsServiceTest extends TestCase
     public function test_store_catalog_requires_both_active_tenant_and_workspace_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('عضویت دوبل کاتالوگ');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
         app(CurrentTenant::class)->set($tenant);
-
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->id)
-            ->where('user_id', $owner->id)
-            ->delete();
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         try {
-            app(StoreCatalogExtensionService::class)->catalogData($workspace->id, $owner);
+            app(StoreCatalogExtensionService::class)->catalogData($workspace->id, $member);
             $this->fail('A stale workspace membership cannot bypass revoked tenant membership.');
         } catch (AuthorizationException $exception) {
             $this->assertStringContainsString('عضویت فعال', $exception->getMessage());

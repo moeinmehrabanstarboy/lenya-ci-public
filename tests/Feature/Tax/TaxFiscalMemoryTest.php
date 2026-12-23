@@ -568,13 +568,17 @@ class TaxFiscalMemoryTest extends TestCase
     public function test_suspended_tenant_member_cannot_register_a_tax_credential_or_call_key_provider(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
         // createMemory provisions its own unique Workspace-scope profile.
         $memoryId = $this->createMemory($owner, $workspace, 'FM-SUSPENDED-TENANT-001');
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $provider = \Mockery::mock(TaxCredentialKeyProvider::class);
         $provider->shouldNotReceive('isAvailable');
@@ -585,7 +589,7 @@ class TaxFiscalMemoryTest extends TestCase
 
         app(RegisterTaxCredential::class)->execute(
             $workspace,
-            $owner,
+            $member,
             $memoryId,
             'hsm-test://taxpayer/credential-001',
             "-----BEGIN CERTIFICATE-----\n".str_repeat('A', 64)."\n-----END CERTIFICATE-----",

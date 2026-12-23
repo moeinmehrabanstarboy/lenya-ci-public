@@ -7,6 +7,9 @@ use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Services\Loyalty\LoyaltyService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
@@ -643,13 +646,19 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
         ]);
         $loyalty->activateCampaign($workspaceId, $campaignId, $owner);
 
-        // A delayed campaign worker must not require the creator to remain a
-        // tenant/workspace member after the campaign was activated.
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'suspended']);
+        // A delayed campaign worker must not require its creator to remain a
+        // Workspace member after the campaign was activated. The new owner
+        // accepts a formal transfer before removing the previous owner.
+        $successor = User::factory()->create();
+        $tenant->users()->attach($successor->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($successor->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute($workspace, $tenant, $owner, $successor);
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute($transfer, $tenant, $successor, true);
+        app(ManageWorkspaceMembers::class)->remove($workspace, $tenant, $successor, $owner);
 
         $loyalty->awardCampaign($campaignId);
 
@@ -874,17 +883,21 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
     public function test_inactive_tenant_member_cannot_access_loyalty_with_stale_active_workspace_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Loyalty inactive tenant membership');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $this->expectException(AuthorizationException::class);
 
         app(LoyaltyService::class)->dashboard(
             (int) $workspace->getKey(),
-            $owner,
+            $member,
         );
     }
 
