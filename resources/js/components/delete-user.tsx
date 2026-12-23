@@ -101,10 +101,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         </p>
                     </div>
 
-                    <Dialog
-                        open={dialogOpen}
-                        onOpenChange={setDialogOpen}
-                    >
+                    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                         <DialogTrigger asChild>
                             <Button
                                 variant="destructive"
@@ -119,10 +116,12 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         <DialogContent
                             onCloseAutoFocus={resetDeleteForm}
                             onEscapeKeyDown={(event) => {
-                                if (deleteForm.processing) event.preventDefault();
+                                if (deleteForm.processing)
+                                    event.preventDefault();
                             }}
                             onPointerDownOutside={(event) => {
-                                if (deleteForm.processing) event.preventDefault();
+                                if (deleteForm.processing)
+                                    event.preventDefault();
                             }}
                         >
                             <DialogTitle>
