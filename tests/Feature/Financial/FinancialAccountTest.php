@@ -839,6 +839,238 @@ class FinancialAccountTest extends TestCase
         );
     }
 
+    public function test_ap_ar_payment_idempotency_includes_normalized_effective_timestamp(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('تطبیق تاریخ پرداخت');
+
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'timezone' => 'America/New_York',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق تاریخ پرداخت',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'payment-date-product-0001',
+            'sku' => 'PAYMENT-DATE-001',
+            'name' => 'خدمت آزمایشی تاریخ پرداخت',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار اسناد تاریخ پرداخت',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده تاریخ پرداخت',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'payment-date-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $purchaseItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'payment-date-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+        $documents->postPayable($workspace->getKey(), $payableId, $owner, []);
+
+        $paidAt = '2026-04-04T10:00:00-04:00';
+        $payablePayload = [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'paid_at' => $paidAt,
+            'idempotency_key' => 'payment-date-payable-0001',
+        ];
+        $payablePaymentId = $documents->payPayable(
+            $workspace->getKey(),
+            $payableId,
+            $owner,
+            $payablePayload,
+        );
+
+        $equivalentPayableReplay = $documents->payPayable(
+            $workspace->getKey(),
+            $payableId,
+            $owner,
+            [
+                ...$payablePayload,
+                'paid_at' => '2026-04-04T14:00:00Z',
+            ],
+        );
+        $this->assertSame($payablePaymentId, $equivalentPayableReplay);
+
+        $payableCountBeforeConflict = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->count();
+        $payableEntryCountBeforeConflict = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $documents->payPayable(
+                $workspace->getKey(),
+                $payableId,
+                $owner,
+                [
+                    ...$payablePayload,
+                    'paid_at' => '2026-04-04T15:00:00Z',
+                ],
+            );
+            $this->fail('A different effective payment timestamp must not replay under the same idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame($payableCountBeforeConflict, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->count());
+        $this->assertSame($payableEntryCountBeforeConflict, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری تاریخ دریافت',
+            'type' => 'customer',
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'payment-date-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '6.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $receivableId = (int) DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $receivableId);
+
+        $receivedAt = '2026-04-05T10:00:00-04:00';
+        $receivablePayload = [
+            'amount' => '6.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'received_at' => $receivedAt,
+            'idempotency_key' => 'payment-date-receivable-0001',
+        ];
+        $receivablePaymentId = $documents->receiveReceivable(
+            $workspace->getKey(),
+            $receivableId,
+            $owner,
+            $receivablePayload,
+        );
+
+        $equivalentReceivableReplay = $documents->receiveReceivable(
+            $workspace->getKey(),
+            $receivableId,
+            $owner,
+            [
+                ...$receivablePayload,
+                'received_at' => '2026-04-05T14:00:00Z',
+            ],
+        );
+        $this->assertSame($receivablePaymentId, $equivalentReceivableReplay);
+
+        $receivableCountBeforeConflict = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->count();
+        $receivableEntryCountBeforeConflict = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $documents->receiveReceivable(
+                $workspace->getKey(),
+                $receivableId,
+                $owner,
+                [
+                    ...$receivablePayload,
+                    'received_at' => '2026-04-05T15:00:00Z',
+                ],
+            );
+            $this->fail('A different effective receipt timestamp must not replay under the same idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame($receivableCountBeforeConflict, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->count());
+        $this->assertSame($receivableEntryCountBeforeConflict, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $this->assertDatabaseHas('financial_payable_payments', [
+            'id' => $payablePaymentId,
+            'paid_at' => '2026-04-04 14:00:00',
+        ]);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $receivablePaymentId,
+            'received_at' => '2026-04-05 14:00:00',
+        ]);
+    }
+
     public function test_advanced_foreign_currency_receipts_and_payments_use_bank_account_currency(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('گزارش مانده ارزی');
