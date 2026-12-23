@@ -845,6 +845,37 @@ class LedgerTransactionTest extends TestCase
         );
     }
 
+    public function test_long_reversal_reason_cannot_overflow_ledger_description_column(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+        $reason = str_repeat('دلیل برگشت طولانی ', 40);
+
+        $reversal = app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+            $reason,
+        );
+
+        $this->assertLessThanOrEqual(255, mb_strlen((string) $reversal->description));
+        $this->assertStringStartsWith('برگشت ثبت #'.$original->getKey(), (string) $reversal->description);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $reversal->getKey(),
+            'reversal_of_id' => $original->getKey(),
+        ]);
+    }
+
     public function test_transaction_can_only_be_reversed_once(): void
     {
         [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();

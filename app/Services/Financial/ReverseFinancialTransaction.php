@@ -126,7 +126,9 @@ class ReverseFinancialTransaction
             $reason = trim((string) $reason);
 
             if ($reason !== '') {
-                $description .= ' — '.$reason;
+                $separator = ' — ';
+                $remainingLength = max(0, 255 - mb_strlen($description) - mb_strlen($separator));
+                $description .= $separator.mb_substr($reason, 0, $remainingLength);
             }
 
             $timestamp = now()->utc();
