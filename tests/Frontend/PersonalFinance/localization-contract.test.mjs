@@ -80,7 +80,7 @@ void test('Personal Finance overview is fully localized and keeps exact financia
     assert.match(dashboard, /formatLocaleDate\(value, locale\)/);
     assert.match(
         dashboard,
-        /formatLocaleDateTime\(transaction\.occurredAt, locale\)/,
+        /formatLocaleDateTime\(\s*transaction\.occurredAt,\s*locale,?\s*\)/,
     );
     assert.match(dashboard, /formatCurrencyAmountInLocale/);
     assert.doesNotMatch(dashboard, /[\u0600-\u06FF]/);

@@ -419,7 +419,7 @@ void test('Personal Finance dashboard uses exact locale-aware currency formattin
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmountInLocale\(row\.netTotal,\s*row\.currency,\s*locale\)/,
+        /formatCurrencyAmountInLocale\(\s*row\.netTotal,\s*row\.currency,\s*locale,?\s*\)/,
     );
     assert.doesNotMatch(finance, /parseFloat|toFixed\(/);
 });
@@ -435,7 +435,7 @@ void test('Personal Finance dashboard formats date ranges using the active local
     assert.match(source, /return formatLocaleDate\(value, locale\)/);
     assert.match(
         source,
-        /formatLocaleDateTime\(transaction\.occurredAt, locale\)/,
+        /formatLocaleDateTime\(\s*transaction\.occurredAt,\s*locale,?\s*\)/,
     );
     assert.match(source, /personalFinance\.overview\.period/);
     assert.doesNotMatch(source, /formatPersianDate/);
