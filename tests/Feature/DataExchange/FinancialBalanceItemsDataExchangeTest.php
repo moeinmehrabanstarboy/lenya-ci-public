@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\DataExchange;
 
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -79,6 +81,31 @@ final class FinancialBalanceItemsDataExchangeTest extends TestCase
         $journal = DB::table('ledger_entries')->where('id', $balance->journal_entry_id)->first();
         $this->assertNotNull($journal);
         $this->assertSame('journal', $journal->type);
+
+        $journalEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $journal->id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $journalEntry,
+                $owner,
+                'تلاش برای برگشت عمومی مانده افتتاحیه',
+            );
+            $this->fail('An opening-balance journal must not be reversed without its balance-item workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $journal->id,
+        ]);
+
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
