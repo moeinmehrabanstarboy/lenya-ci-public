@@ -990,6 +990,16 @@ class FinancialAccountTest extends TestCase
             $owner,
             $defaultPayablePayload,
         );
+        $legacyPayableHash = hash('sha256', json_encode([
+            'payable_id' => $payableId,
+            'amount' => '2.0000',
+            'financial_account_id' => (int) $cashAccount->getKey(),
+            'rate' => '1.0000',
+            'note' => '',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        DB::table('financial_payable_payments')
+            ->where('id', $defaultPayablePaymentId)
+            ->update(['payload_hash' => $legacyPayableHash]);
         $this->assertSame(
             $defaultPayablePaymentId,
             $documents->payPayable($workspace->getKey(), $payableId, $owner, $defaultPayablePayload),
@@ -1095,6 +1105,16 @@ class FinancialAccountTest extends TestCase
             $owner,
             $defaultReceivablePayload,
         );
+        $legacyReceivableHash = hash('sha256', json_encode([
+            'receivable_id' => $receivableId,
+            'amount' => '3.0000',
+            'financial_account_id' => (int) $cashAccount->getKey(),
+            'rate' => '1.0000',
+            'note' => '',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        DB::table('financial_receivable_payments')
+            ->where('id', $defaultReceivablePaymentId)
+            ->update(['payload_hash' => $legacyReceivableHash]);
         $this->assertSame(
             $defaultReceivablePaymentId,
             $documents->receiveReceivable($workspace->getKey(), $receivableId, $owner, $defaultReceivablePayload),
