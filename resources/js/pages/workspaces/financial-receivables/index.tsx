@@ -56,6 +56,20 @@ type CreditNote = {
     createdAt: string;
     journalEntryId: number;
 };
+type AvailableCredit = {
+    id: number;
+    sourceReceivableId: number;
+    sourceReceivableNumber: string;
+    number: string;
+    customerPartyId: number;
+    currency: string;
+    availableAmount: string;
+    availableBaseAmount: string;
+    maxApplyAmount: string;
+    reason: string;
+    createdAt: string;
+    branchId: number | null;
+};
 type Receivable = {
     id: number;
     number: string;
@@ -74,6 +88,7 @@ type Receivable = {
     journalEntryId: number | null;
     payments: Payment[];
     creditNotes: CreditNote[];
+    availableCredits: AvailableCredit[];
 };
 type Props = {
     workspace: { id: number; name: string };
@@ -108,6 +123,10 @@ export default function FinancialReceivablesPage() {
     const [busy, setBusy] = useState<number | null>(null);
     const reversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
     const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
+    const creditApplicationAttempts = useRef<Record<string, { signature: string; idempotencyKey: string }>>({});
+    const [creditSelections, setCreditSelections] = useState<Record<number, string>>({});
+    const [creditAmounts, setCreditAmounts] = useState<Record<number, string>>({});
+    const [creditReasons, setCreditReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
 
@@ -141,6 +160,53 @@ export default function FinancialReceivablesPage() {
                     setNotice(
                         'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
                     ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function applyCustomerCredit(item: Receivable) {
+        const creditNoteId = Number(creditSelections[item.id] ?? '');
+        const credit = item.availableCredits.find((candidate) => candidate.id === creditNoteId);
+        const amount = (creditAmounts[item.id] ?? credit?.maxApplyAmount ?? '').trim();
+        const reason = (creditReasons[item.id] ?? '').trim();
+
+        if (!credit || !amount || busy !== null) {
+            setNotice('اعتبار مشتری و مبلغ تهاتر را انتخاب کنید.');
+            return;
+        }
+        if (reason.length > 500) {
+            setNotice('شرح تهاتر نباید بیش از ۵۰۰ نویسه باشد.');
+            return;
+        }
+
+        const attemptKey = item.id + ':' + credit.id;
+        const signature = amount + '|' + reason;
+        const previous = creditApplicationAttempts.current[attemptKey];
+        const idempotencyKey = previous?.signature === signature
+            ? previous.idempotencyKey
+            : key();
+        creditApplicationAttempts.current[attemptKey] = { signature, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-receivables/' + item.id +
+                '/credit-notes/' + credit.id + '/apply',
+            {
+                amount,
+                reason,
+                idempotency_key: idempotencyKey,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete creditApplicationAttempts.current[attemptKey];
+                    setCreditAmounts((current) => ({ ...current, [item.id]: '' }));
+                    setCreditReasons((current) => ({ ...current, [item.id]: '' }));
+                    setNotice('اعتبار مشتری با فاکتور ' + item.number + ' تهاتر شد.');
+                },
+                onError: () => setNotice('تهاتر اعتبار انجام نشد؛ مانده اعتبار، مشتری و ارز فاکتور را بررسی کنید.'),
                 onFinish: () => setBusy(null),
             },
         );
@@ -428,6 +494,71 @@ export default function FinancialReceivablesPage() {
                                         ))}
                                     </ul>
                                 </details>
+                            )}
+                            {props.canManage && item.status !== 'paid' && item.availableCredits.length > 0 && (
+                                <div className="space-y-3 rounded-lg border p-3">
+                                    <div>
+                                        <h3 className="text-sm font-semibold">تهاتر اعتبار مشتری</h3>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            فقط اعتبار ثبت‌شده برای همین مشتری و همین ارز قابل استفاده است؛ تهاتر در دفترکل ثبت می‌شود.
+                                        </p>
+                                    </div>
+                                    <div className="grid gap-3 md:grid-cols-3">
+                                        <label className="space-y-1 text-sm">
+                                            سند اعتبار مبدأ
+                                            <select
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                value={creditSelections[item.id] ?? ''}
+                                                onChange={(event) => {
+                                                    const selected = item.availableCredits.find((credit) => credit.id === Number(event.target.value));
+                                                    setCreditSelections((current) => ({ ...current, [item.id]: event.target.value }));
+                                                    setCreditAmounts((current) => ({ ...current, [item.id]: selected?.maxApplyAmount ?? '' }));
+                                                }}
+                                            >
+                                                <option value="">انتخاب سند اعتبار</option>
+                                                {item.availableCredits.map((credit) => (
+                                                    <option key={credit.id} value={credit.id}>
+                                                        {credit.number} · {credit.availableAmount} {credit.currency} · فاکتور {credit.sourceReceivableNumber}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label className="space-y-1 text-sm">
+                                            مبلغ تهاتر
+                                            <MoneyInput
+                                                value={creditAmounts[item.id] ?? item.availableCredits.find((credit) => credit.id === Number(creditSelections[item.id]))?.maxApplyAmount ?? ''}
+                                                onValueChange={(value) => setCreditAmounts((current) => ({ ...current, [item.id]: value }))}
+                                                currency={item.currency}
+                                                min="0.0001"
+                                                max={item.availableCredits.find((credit) => credit.id === Number(creditSelections[item.id]))?.maxApplyAmount ?? '0'}
+                                                density="compact"
+                                            />
+                                        </label>
+                                        <label className="space-y-1 text-sm">
+                                            شرح تهاتر
+                                            <input
+                                                maxLength={500}
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                value={creditReasons[item.id] ?? ''}
+                                                onChange={(event) => setCreditReasons((current) => ({ ...current, [item.id]: event.target.value }))}
+                                                placeholder="اختیاری"
+                                            />
+                                        </label>
+                                    </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-xs text-muted-foreground">
+                                            مانده پس از تهاتر به‌صورت خودکار کاهش می‌یابد؛ سند اعتبار اصلی حذف یا ویرایش نمی‌شود.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            disabled={busy !== null || !creditSelections[item.id]}
+                                            onClick={() => applyCustomerCredit(item)}
+                                            className="h-10 rounded-md border px-4 text-sm font-medium disabled:opacity-50"
+                                        >
+                                            {busy === item.id ? 'در حال ثبت…' : 'ثبت تهاتر اعتبار'}
+                                        </button>
+                                    </div>
+                                </div>
                             )}
                             {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
