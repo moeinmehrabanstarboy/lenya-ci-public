@@ -114,7 +114,12 @@ final class WorkspacePermission
             return false;
         }
 
-        if (in_array($role, ['owner', 'member', 'manager', 'admin'], true)) {
+        // Ownership is a transfer-only capability, never an assignable role.
+        if ($role === 'owner') {
+            return false;
+        }
+
+        if (in_array($role, ['member', 'manager', 'admin'], true)) {
             return true;
         }
 
