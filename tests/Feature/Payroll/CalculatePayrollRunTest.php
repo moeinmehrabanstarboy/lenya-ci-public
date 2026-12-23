@@ -1071,11 +1071,16 @@ class CalculatePayrollRunTest extends TestCase
             $this->createPostedLockedPayrollRunForCorrection('maker-checker');
 
         app(CurrentTenant::class)->set($tenant);
+        $originalLedgerEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $originalEntry->id)
+            ->firstOrFail();
 
         try {
             app(ReverseFinancialTransaction::class)->execute(
                 $workspace,
-                $originalEntry,
+                $originalLedgerEntry,
                 $owner,
                 'تلاش برای برگشت عمومی سند اجرای حقوق',
             );
