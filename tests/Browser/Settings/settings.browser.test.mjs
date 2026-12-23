@@ -266,8 +266,12 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
 
     void it('keeps security notifications mandatory while optional categories can be changed', async () => {
         await openSettings('notifications');
-        const product = page.getByRole('checkbox', { name: 'محصول و به‌روزرسانی‌ها' });
-        const workspace = page.getByRole('checkbox', { name: 'فعالیت فضای کاری' });
+        const product = page.getByRole('checkbox', {
+            name: 'محصول و به‌روزرسانی‌ها',
+        });
+        const workspace = page.getByRole('checkbox', {
+            name: 'فعالیت فضای کاری',
+        });
         const billing = page.getByRole('checkbox', { name: 'اشتراک و پرداخت' });
         const security = page.getByRole('checkbox', { name: 'امنیت حساب' });
         await product.waitFor({ state: 'visible' });
