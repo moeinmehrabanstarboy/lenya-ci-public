@@ -59,19 +59,34 @@ final class CloseFinancialAccountingPeriod
                     'periods.closed_at',
                     'actors.name as closed_by_name',
                 ])
-                ->map(static fn (object $row): array => [
-                    'id' => (int) $row->id,
-                    'periodStart' => (string) $row->period_start,
-                    'periodEnd' => (string) $row->period_end,
-                    'currencyTotals' => is_array($row->currency_totals)
+                ->map(function (object $row) use ($tenant, $workspace): array {
+                    $currencyTotals = is_array($row->currency_totals)
                         ? $row->currency_totals
-                        : (json_decode((string) $row->currency_totals, true) ?: []),
-                    'entryCount' => (int) $row->entry_count,
-                    'lineCount' => (int) $row->line_count,
-                    'snapshotHash' => (string) $row->snapshot_hash,
-                    'closedAt' => (string) $row->closed_at,
-                    'closedByName' => $row->closed_by_name,
-                ])
+                        : (json_decode((string) $row->currency_totals, true) ?: []);
+                    $integrityValid = $this->snapshotHashes->verify([
+                        'tenant_id' => (int) $tenant->getKey(),
+                        'workspace_id' => (int) $workspace->getKey(),
+                        'period_start' => (string) $row->period_start,
+                        'period_end' => (string) $row->period_end,
+                        'entry_count' => (int) $row->entry_count,
+                        'line_count' => (int) $row->line_count,
+                        'currency_totals' => $row->currency_totals,
+                        'snapshot_hash' => (string) $row->snapshot_hash,
+                    ]);
+
+                    return [
+                        'id' => (int) $row->id,
+                        'periodStart' => (string) $row->period_start,
+                        'periodEnd' => (string) $row->period_end,
+                        'currencyTotals' => $integrityValid ? $currencyTotals : [],
+                        'integrityValid' => $integrityValid,
+                        'entryCount' => (int) $row->entry_count,
+                        'lineCount' => (int) $row->line_count,
+                        'snapshotHash' => (string) $row->snapshot_hash,
+                        'closedAt' => (string) $row->closed_at,
+                        'closedByName' => $row->closed_by_name,
+                    ];
+                })
                 ->all();
         }
 
