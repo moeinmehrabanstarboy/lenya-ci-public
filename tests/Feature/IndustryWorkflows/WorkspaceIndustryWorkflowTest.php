@@ -7666,6 +7666,109 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_auto_service_operational_report_is_branch_scoped_and_excludes_vehicle_and_customer_details(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $makeOrder = function (string $suffix, string $status, array $details) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            $data = $this->autoServiceCaseData('industry-workflow.auto-service-report-'.$suffix.'.0001');
+            $data['title'] = 'سفارش خصوصی '.$suffix;
+            $data['details'] = array_merge($data['details'], $details);
+            $item = $service->create($workspace, $branch, $owner, $data);
+
+            DB::table('industry_workflow_items')
+                ->where('id', $item->getKey())
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->update([
+                    'status' => $status,
+                    'details' => json_encode($data['details'], JSON_THROW_ON_ERROR),
+                    'updated_at' => now(),
+                ]);
+
+            return $item->refresh();
+        };
+
+        $makeOrder('IN-SERVICE', 'in_service', [
+            'promised_date' => now()->subDay()->toDateString(),
+        ]);
+        $makeOrder('READY', 'ready', [
+            'inspection_summary' => 'PRIVATE-INSPECTION-SUMMARY',
+            'estimate_reference' => 'PRIVATE-ESTIMATE-REFERENCE',
+            'customer_approval_reference' => 'PRIVATE-CUSTOMER-APPROVAL',
+            'technician' => 'PRIVATE-TECHNICIAN-NAME',
+            'promised_date' => now()->addDays(3)->toDateString(),
+        ]);
+        $makeOrder('DELIVERED', 'delivered', [
+            'inspection_summary' => 'PRIVATE-DELIVERY-INSPECTION',
+            'estimate_reference' => 'PRIVATE-DELIVERY-ESTIMATE',
+            'customer_approval_reference' => 'PRIVATE-DELIVERY-APPROVAL',
+            'technician' => 'PRIVATE-DELIVERY-TECHNICIAN',
+            'quality_check_reference' => 'PRIVATE-QC-REFERENCE',
+            'delivery_reference' => 'PRIVATE-DELIVERY-REFERENCE',
+            'delivered_on' => now()->toDateString(),
+            'promised_date' => now()->subDays(2)->toDateString(),
+        ]);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر خدمات خودرو',
+            'code' => 'AUTOSERVICEANALYTICS02',
+        ]);
+        $otherData = $this->autoServiceCaseData('industry-workflow.auto-service-report-other-branch.0001');
+        $service->create($workspace, $otherBranch, $owner, $otherData);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['autoServiceAnalytics'];
+
+        $this->assertSame(3, $analytics['totalOrders']);
+        $this->assertSame(2, $analytics['openOrders']);
+        $this->assertSame(1, $analytics['inService']);
+        $this->assertSame(1, $analytics['readyForDelivery']);
+        $this->assertSame(1, $analytics['deliveredOrders']);
+        $this->assertSame(1, $analytics['missingInspectionEvidence']);
+        $this->assertSame(1, $analytics['missingEstimateReference']);
+        $this->assertSame(1, $analytics['missingCustomerApprovalReference']);
+        $this->assertSame(1, $analytics['missingTechnicianReference']);
+        $this->assertSame(1, $analytics['missingQualityCheckReference']);
+        $this->assertSame(0, $analytics['missingDeliveryEvidence']);
+        $this->assertSame(1, $analytics['overduePromisedOrders']);
+
+        $encoded = json_encode($analytics, JSON_THROW_ON_ERROR);
+        foreach ([
+            'HH-AB-1234',
+            'خودروی نمونه',
+            'مشتری آزمون',
+            'PRIVATE-INSPECTION-SUMMARY',
+            'PRIVATE-TECHNICIAN-NAME',
+            'AUTOSERVICEANALYTICS02',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
+
+        $csvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.auto-service-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $csvResponse->assertOk();
+        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('موعد تحویل گذشته', $csv);
+        $this->assertStringContainsString('PRIVATE', $csv) === false;
+        foreach ([
+            'HH-AB-1234',
+            'خودروی نمونه',
+            'مشتری آزمون',
+            'PRIVATE-DELIVERY-REFERENCE',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $csv);
+        }
+    }
+
     public function test_after_sales_aggregate_report_is_readable_only_by_active_branch_members(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
