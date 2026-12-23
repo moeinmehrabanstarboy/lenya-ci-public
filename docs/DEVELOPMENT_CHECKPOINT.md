@@ -7278,3 +7278,12 @@ Six tests were added for:
   2. Continue extending consented feature events through the catalog and close the remaining Bulk Actions, Smart Forms and accessibility gaps.
   3. Keep the 38-point roadmap evidence-based; do not mark whole domains complete based on a shared primitive alone.
 - No PR, merge, rebase or change to `main` was performed.
+
+
+## Contract assertion correction — navigation handler boundary — 2026-12-23
+
+- Base HEAD: `74d0dcc4e560417cd675934ce1cc9c79193b663f` on `development`.
+- Oxfmt normalized the navigation test but retained a double-escaped newline in the test source. Corrected the handler-end search to use a real JavaScript newline escape, so the assertion now covers the entire click handler.
+- Application code is unchanged in this correction.
+- Exact-head formatting, frontend contracts, static quality, SQLite/MySQL and browser workflows remain required.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was created.

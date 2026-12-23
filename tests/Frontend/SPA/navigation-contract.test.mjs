@@ -533,7 +533,7 @@ void test('recent navigation preferences record successful rendered routes acros
     );
 
     const start = appTopNavigation.indexOf('function handleShortcutClick');
-    const end = appTopNavigation.indexOf('\\n    return (', start);
+    const end = appTopNavigation.indexOf('\n    return (', start);
     assert.ok(start >= 0 && end > start);
     assert.doesNotMatch(
         appTopNavigation.slice(start, end),
