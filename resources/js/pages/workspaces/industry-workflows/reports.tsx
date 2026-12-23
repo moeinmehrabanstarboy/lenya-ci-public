@@ -110,6 +110,44 @@ type CateringAnalytics = {
     invalidGuestCount: number;
 };
 
+type InsuranceAnalytics = {
+    totalPolicies: number;
+    activePolicies: number;
+    renewalDuePolicies: number;
+    expiredPolicies: number;
+    expiringWithin30Days: number;
+    pastExpiryDate: number;
+    invalidPolicyDates: number;
+    missingPolicyReference: number;
+    missingInsurerQuoteReference: number;
+    totalClaims: number;
+    openClaims: number;
+    submittedClaims: number;
+    underReviewClaims: number;
+    decisionRecordedClaims: number;
+    missingDocumentationReference: number;
+    missingInsurerCaseReference: number;
+    missingInsurerDecisionReference: number;
+};
+type SportsAnalytics = {
+    totalMemberships: number;
+    activeMemberships: number;
+    suspendedMemberships: number;
+    expiredMemberships: number;
+    expiringWithin30Days: number;
+    missingMemberReference: number;
+    totalBookings: number;
+    confirmedBookings: number;
+    checkedInBookings: number;
+    completedBookings: number;
+    cancelledBookings: number;
+    overdueBookings: number;
+    upcoming7Days: number;
+    missingAttendanceReference: number;
+    totalAttendanceEntries: number;
+    presentEntries: number;
+    lateEntries: number;
+};
 type AutoServiceAnalytics = {
     totalOrders: number;
     openOrders: number;
@@ -177,6 +215,8 @@ type Props = {
     hvacAnalytics: HvacAnalytics | null;
     afterSalesAnalytics: AfterSalesAnalytics | null;
     autoServiceAnalytics: AutoServiceAnalytics | null;
+    insuranceAnalytics: InsuranceAnalytics | null;
+    sportsAnalytics: SportsAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -233,7 +273,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -447,6 +487,70 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                 {hvacAnalytics.invalidScheduledAt.toLocaleString('fa-IR')} تاریخ زمان‌بندی نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
+                    </section>
+                ) : null}
+
+                {insuranceAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت اداری نمایندگی بیمه</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش به‌صورت تجمیعی و فقط برای همین شعبه است؛ مبلغ حق بیمه و کارمزد، شناسه بیمه‌نامه و خسارت، نام بیمه‌گر و جزئیات پرونده در آن نمایش داده نمی‌شود. این اعداد وضعیت اداری هستند و تصمیم پوشش یا پرداخت خسارت محسوب نمی‌شوند.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل بیمه‌نامه‌ها" value={insuranceAnalytics.totalPolicies} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بیمه‌نامه فعال" value={insuranceAnalytics.activePolicies} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در انتظار تمدید" value={insuranceAnalytics.renewalDuePolicies} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="منقضی در وضعیت ثبت‌شده" value={insuranceAnalytics.expiredPolicies} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="پایان اعتبار تا ۳۰ روز" value={insuranceAnalytics.expiringWithin30Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="گذشته از تاریخ اعتبار" value={insuranceAnalytics.pastExpiryDate} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بدون مرجع بیمه‌نامه" value={insuranceAnalytics.missingPolicyReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بدون مرجع پیشنهاد بیمه‌گر" value={insuranceAnalytics.missingInsurerQuoteReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="کل پرونده‌های خسارت" value={insuranceAnalytics.totalClaims} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="پرونده‌های خسارت باز" value={insuranceAnalytics.openClaims} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="ارسال‌شده به بیمه‌گر" value={insuranceAnalytics.submittedClaims} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در حال بررسی بیمه‌گر" value={insuranceAnalytics.underReviewClaims} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="نتیجه ثبت‌شده" value={insuranceAnalytics.decisionRecordedClaims} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فاقد مدرک در مرحله ارسال یا بعد" value={insuranceAnalytics.missingDocumentationReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع پرونده بیمه‌گر" value={insuranceAnalytics.missingInsurerCaseReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع تصمیم بیمه‌گر" value={insuranceAnalytics.missingInsurerDecisionReference} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {insuranceAnalytics.invalidPolicyDates > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {insuranceAnalytics.invalidPolicyDates.toLocaleString('fa-IR')} تاریخ اعتبار نامعتبر در سوابق قدیمی شناسایی شد.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {sportsAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت عملیاتی مجموعه ورزشی</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط شمار عضویت‌ها، رزروها و حضورهای همین شعبه را نشان می‌دهد؛ شناسه اعضا، نام مربیان و محل رزرو از خروجی تجمیعی حذف شده‌اند. این گزارش ثبت مالی عضویت یا حقوق مربیان انجام نمی‌دهد.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل عضویت‌ها" value={sportsAnalytics.totalMemberships} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="عضویت فعال" value={sportsAnalytics.activeMemberships} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="عضویت متوقف" value={sportsAnalytics.suspendedMemberships} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="عضویت منقضی" value={sportsAnalytics.expiredMemberships} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="پایان عضویت تا ۳۰ روز" value={sportsAnalytics.expiringWithin30Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="عضویت فعال بدون شناسه" value={sportsAnalytics.missingMemberReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="کل رزروها" value={sportsAnalytics.totalBookings} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تأییدشده" value={sportsAnalytics.confirmedBookings} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="حضور ثبت‌شده در رزرو" value={sportsAnalytics.checkedInBookings} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تکمیل‌شده" value={sportsAnalytics.completedBookings} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="لغوشده" value={sportsAnalytics.cancelledBookings} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="رزرو عقب‌افتاده" value={sportsAnalytics.overdueBookings} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="رزرو تا ۷ روز آینده" value={sportsAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="رزرو بدون مرجع حضور" value={sportsAnalytics.missingAttendanceReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="کل ثبت‌های حضور" value={sportsAnalytics.totalAttendanceEntries} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="حاضر" value={sportsAnalytics.presentEntries} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="با تأخیر" value={sportsAnalytics.lateEntries} icon={<CalendarClock className="size-4" />} />
+                        </div>
                     </section>
                 ) : null}
 
