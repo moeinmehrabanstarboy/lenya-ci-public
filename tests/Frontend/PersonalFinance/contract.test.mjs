@@ -419,7 +419,18 @@ void test('Personal Finance transactions are fully localized in all supported la
     assert.doesNotMatch(transactionSource, /[\u0600-\u06FF]/);
     assert.match(transactionSource, /formatCurrencyAmountInLocale/);
     assert.match(transactionSource, /formatLocaleDateTime/);
-    assert.match(transactionSource, /typeLabelKeys/);
+    assert.match(
+        transactionSource,
+        /type=\\{\\s*translate\\(\\s*locale,\\s*typeLabelKeys\\[entry\\.type\\],?\\s*\\)\\s*\\}/,
+    );
+    assert.match(
+        transactionSource,
+        /formatDate\\(\\s*entry\\.occurredAt,\\s*workspace\\.timezone,\\s*locale,?\\s*\\)/,
+    );
+    assert.match(
+        transactionSource,
+        /formatAmount\\(\\s*entry\\.amount,\\s*entry\\.currency,\\s*locale,?\\s*\\)/,
+    );
     assert.match(
         transactionSource,
         /return formatLocaleDateTime\(value, locale, timezone\)/,
