@@ -93,6 +93,23 @@ type Props = {
             expense: string;
             net: string;
         }[];
+        comparison: null | {
+            from: string;
+            to: string;
+            periodDays: number;
+            byCurrency: {
+                currency: string;
+                previousIncome: string;
+                currentIncome: string;
+                incomeChange: string;
+                previousExpense: string;
+                currentExpense: string;
+                expenseChange: string;
+                previousNet: string;
+                currentNet: string;
+                netChange: string;
+            }[];
+        };
     };
     balanceSheet: {
         assets: string;
@@ -267,6 +284,60 @@ export default function FinancialAnalyticsPage() {
                         </table>
                     </div>
                 </section>
+                {props.profitLoss.comparison ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <div>
+                            <h2 className="text-lg font-semibold">
+                                مقایسه سود و زیان با دوره قبل
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                دوره فعلی با بازه هم‌طول قبلی مقایسه شده است؛
+                                محاسبات برای هر ارز جداگانه انجام می‌شود و
+                                تبدیل ارزی ضمنی ندارد.
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                دوره قبل: {formatPersianDate(props.profitLoss.comparison.from)}
+                                {' '}تا{' '}
+                                {formatPersianDate(props.profitLoss.comparison.to)}
+                                {' '}· {props.profitLoss.comparison.periodDays} روز
+                            </p>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[980px] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-2">ارز</th>
+                                        <th className="p-2">درآمد دوره قبل</th>
+                                        <th className="p-2">درآمد فعلی</th>
+                                        <th className="p-2">تغییر درآمد</th>
+                                        <th className="p-2">هزینه دوره قبل</th>
+                                        <th className="p-2">هزینه فعلی</th>
+                                        <th className="p-2">تغییر هزینه</th>
+                                        <th className="p-2">خالص دوره قبل</th>
+                                        <th className="p-2">خالص فعلی</th>
+                                        <th className="p-2">تغییر خالص</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.profitLoss.comparison.byCurrency.map((row) => (
+                                        <tr key={row.currency} className="border-b">
+                                            <td className="p-2 font-medium">{row.currency}</td>
+                                            <td className="p-2 tabular-nums">{money(row.previousIncome, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.currentIncome, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.incomeChange, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.previousExpense, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.currentExpense, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.expenseChange, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.previousNet, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.currentNet, row.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(row.netChange, row.currency)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ) : null}
                 <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="text-lg font-semibold">
                         ترازنامه تا تاریخ پایان · ارز مبنا (
