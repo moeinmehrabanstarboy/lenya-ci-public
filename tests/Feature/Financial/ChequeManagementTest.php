@@ -284,13 +284,13 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
         $chequeIssueDate = now($timezone)->subDay()->toDateString();
-        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'USD',
             'rate' => '1.5000',
             'effective_on' => $chequeIssueDate,
             'source' => 'manual',
         ]);
-        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'USD',
             'rate' => '1.2500',
             'effective_on' => now($timezone)->toDateString(),
