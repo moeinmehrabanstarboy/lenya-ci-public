@@ -4028,7 +4028,7 @@ export default function OperationsLivePage({
                                                 label="مقدار رزرو"
                                                 type="number"
                                                 min={0.0001}
-                                                step="0.0001"
+                                                step={0.0001}
                                                 value={line.quantity}
                                                 onChange={(value) => setManualReservationLines((old) =>
                                                     old.map((item) => item.key === line.key ? { ...item, quantity: value } : item)
