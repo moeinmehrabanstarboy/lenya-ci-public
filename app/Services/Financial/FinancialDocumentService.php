@@ -1977,6 +1977,29 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
+        $visiblePayablePaymentIds = $payments->flatten(1)->pluck('id')->map(static fn ($id): int => (int) $id);
+        $chequeLinkedPayablePaymentIds = $visiblePayablePaymentIds->isEmpty()
+            ? collect()
+            : DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('payment_id', $visiblePayablePaymentIds)
+                ->pluck('payment_id')
+                ->merge(
+                    DB::table('financial_cheque_events')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('event_key', 'settled')
+                        ->whereIn('note', $visiblePayablePaymentIds->map(
+                            static fn (int $id): string => 'payment_id:'.$id,
+                        ))
+                        ->pluck('note')
+                        ->map(static fn (string $note): int => (int) substr($note, strlen('payment_id:'))),
+                )
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
         $agingSummary = $this->outstandingDocumentAgingSummary(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
@@ -2020,6 +2043,7 @@ class FinancialDocumentService
                 'journalEntryId' => $payable->journal_entry_id === null ? null : (int) $payable->journal_entry_id,
                 'payments' => $payments->get($payable->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
+                    'chequeLinked' => $chequeLinkedPayablePaymentIds->contains((int) $payment->id),
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
                     'paidAt' => CarbonImmutable::parse($payment->paid_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
@@ -3443,6 +3467,29 @@ class FinancialDocumentService
             ->get()
             ->groupBy('receivable_id');
 
+        $visibleReceivablePaymentIds = $payments->flatten(1)->pluck('id')->map(static fn ($id): int => (int) $id);
+        $chequeLinkedReceivablePaymentIds = $visibleReceivablePaymentIds->isEmpty()
+            ? collect()
+            : DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('payment_id', $visibleReceivablePaymentIds)
+                ->pluck('payment_id')
+                ->merge(
+                    DB::table('financial_cheque_events')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('event_key', 'settled')
+                        ->whereIn('note', $visibleReceivablePaymentIds->map(
+                            static fn (int $id): string => 'payment_id:'.$id,
+                        ))
+                        ->pluck('note')
+                        ->map(static fn (string $note): int => (int) substr($note, strlen('payment_id:'))),
+                )
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
         $creditNotes = DB::table('financial_receivable_credit_notes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -3662,6 +3709,7 @@ class FinancialDocumentService
                     : collect(),
                 'payments' => $payments->get($invoice->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
+                    'chequeLinked' => $chequeLinkedReceivablePaymentIds->contains((int) $payment->id),
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
                     'receivedAt' => CarbonImmutable::parse($payment->received_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
