@@ -488,3 +488,25 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - `tests` / quality run `51219428615`: pending; no jobs/results are available yet.
 - Do not infer the final Tenant trigger behavior from the earlier `ed90f` run. The corrected migration has not yet finished its exact-HEAD MySQL migration stage.
 - Branch tip at this checkpoint refresh is documentation-only; application code remains `dbe4c142223511a617ea87240df26fbec9eb278b`.
+
+### MySQL full-suite result — code HEAD `dbe4c142223511a617ea87240df26fbec9eb278b` (2026-12-23)
+
+- Exact application-code run: `operations-mysql` `51219428649`.
+- Result: MySQL 8.4 schema migrations succeeded; the complete Laravel test command failed; the workflow's final `migrate:rollback --step=3` followed by `migrate` succeeded.
+- Test totals: **1,908 passed, 59 failed, 3 skipped** (22,161 assertions). This is not a green MySQL suite.
+- Failure output is dominated by `QueryException` raised by the new Workspace/Tenant history and owner triggers, affecting existing test fixtures and legacy lifecycle paths. Representative trigger messages:
+  - `Active owners and pending ownership recipients must use the authorized membership lifecycle`
+  - `Tenant owner identity is reserved; cancel pending ownership transfers before suspending a recipient`
+  - `Ownership transfers require one active owner and an enabled active Workspace recipient`
+  - `Initial Workspace ownership requires an enabled active Tenant owner and no prior Workspace owner membership`
+  - `Tenant owners and memberships with Workspace history cannot be deleted directly`
+  - `An active Workspace owner can only be demoted through an accepted ownership transfer`
+  - `Workspace invitations cannot grant ownership and must use a valid scoped role`
+- Affected test families include AI workspace actions, Financial account access, Public API token access, Workspace invitations, Loyalty, Payroll, Tenant lifecycle, Workspace capabilities, Branch lifecycle, Workspace switching, profile/preferences and tax fiscal memory. The failures require triage to distinguish legitimate security-boundary rejection from code paths/fixtures that must use an authorized lifecycle; do not weaken the triggers wholesale.
+- Dependency audit on the same application code SHA: `security-audit` run `51219428674` completed / success (Composer and npm).
+- SQLite/quality run `51219428615` was cancelled/superseded after later branch commits; it does not provide a pass/fail result for current code. No exact-code SQLite/quality pass is recorded.
+- No local PHP, PHPUnit or MySQL test was run in this remote-only session.
+- At report time, branch ref was documentation-only tip `535cdcef623465d46e826e877852d6e002a276bc`; application code remains `dbe4c142223511a617ea87240df26fbec9eb278b`.
+- Latest observed `development`: `46c7514015246b89a4749e55d403529398f89a18`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Compare: `176 ahead / 167 behind` at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- No write or integration operation was performed on `development` or `main`.
+- Next work: classify all 59 failures; correct only legitimate caller/fixture/service incompatibilities while preserving real authorization and history protections; rerun exact MySQL suite, migrations/rollback and SQLite/quality; regenerate final route inventory and update this checkpoint.
