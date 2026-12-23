@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `d3acf959fa404559b2cea3730554c6fc079daa53`
-- Current observed `development` HEAD: `cab273f5710d954be0c2368115066faba1be21c3`
+- Latest implementation commit before this checkpoint update: `8139a7a459d4a20ee4c6f934214fb8be7c0bac59`
+- Current observed `development` HEAD: `1bdffe2ba645dedf63c0100cd1b362553c1ffed7`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 577 / behind 505; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 626 / behind 521; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 64% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L and category summaries, journal category snapshot/type/normal-side validation, budget actuals including journals and reversals, cheque FX snapshots, fixed-asset register, opening-balance and privacy-safe account/category/cost-center/budget/rate/bank/cheque Data Exchange implemented; general accounting close, legacy conversion and statutory/local reporting policy remain |
+| Financial platform | 68% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, general Workspace accounting-period closure with immutable per-currency snapshots, overlap/idempotency controls and period guards on ledger posts/journals/reversals, cash-shift reconciliation, FX snapshots, base-currency P&L/category summaries, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
 | Commercial operations | 40% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; authored MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase return replay and cash-movement versus shift-close serialization; cross-module reconciliation and remaining approval/concurrency edges remain |
-| External integrations | 62% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, composite mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports, Warehouse/price-list and privacy-safe finance-domain imports/exports implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
+| External integrations | 63% | Stripe/Vandar billing callbacks, incomplete Stripe event replay with durable-completion acknowledgement, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and privacy-safe finance-domain imports/exports implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -126,9 +126,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 ## Remaining implementation — next actions
 
-1. Financial: continue bank/cheque reconciliation edge cases, legacy FX migration strategy, period-closing scope and currency-safe financial statements. Journal-category P&L and budget actuals now include advanced journal postings/reversals; do not activate depreciation, revaluation, impairment or disposal journal formulas without approved accounting policy.
+1. Financial: general accounting-period closure and ledger/reversal guards are now implemented with immutable per-currency snapshots; continue bank/cheque edge cases, legacy FX migration strategy and currency-safe/statutory reporting policy. Do not activate depreciation, revaluation, impairment or disposal journal formulas without approved accounting policy.
 2. Commercial: policy, stock locking, margin controls, returns and cash-shift ledger snapshots exist. New source-level regression coverage covers sale posting, purchase receipt, exact sale/purchase-return replay, cash close against direct cash movements and advanced journal lines, and the race between shift close and a new cash movement. Continue the cross-module reconciliation matrix for sale/POS receivable and COGS, purchase receipt/payable, supplier refund and cash-shift count/ledger consistency.
-3. Integrations: continue only provider contracts with verifiable official specifications and genuine sandbox/configuration evidence. OTA/marketplace adapters and live email/SMS delivery verification remain unimplemented/unverified; current mailer checks report configuration only.
+3. Integrations: Stripe duplicate-event acknowledgement now requires a durable `processed_at` marker; pre-existing incomplete records remain retryable after DB errors. Continue only provider contracts with verifiable official specifications and genuine sandbox/configuration evidence. OTA/marketplace adapters and live email/SMS delivery verification remain unimplemented/unverified; current mailer checks report configuration only.
 4. Platform: subscription lifecycle/capacity, storage quotas, archive lifecycle, Growth retention observability and aggregate payment/Webhook health are present. Complete the isolated backup/restore rehearsal and finalize retention/archival decisions only with approved legal/product policy.
 5. After implementation is complete, run the consolidated PHPUnit/Pest, PHP lint/format, migration, MySQL 8.4 + SQLite, authorization/tenant isolation, concurrency, API, TypeScript/frontend build, browser and defensive-security matrix; record actual results and resolve every failure.
 6. Before requesting merge approval, refresh and review the large divergence against current `development`; do not rebase, merge, cherry-pick or create a PR without explicit owner approval.
@@ -1490,3 +1490,35 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint update was `d3acf959fa404559b2cea3730554c6fc079daa53`; observed `development` HEAD was `cab273f5710d954be0c2368115066faba1be21c3`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 577 ahead / 505 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue closing sales/purchase/payment and cash-shift reconciliation edge cases, then complete integrations/platform operational work before the final test matrix and explicit merge-readiness decision.
+
+
+## Immutable general accounting-period close and Stripe incomplete-event retry hardening — 2026-12-22
+
+### General accounting-period close
+
+- Added `financial_accounting_period_closures` with tenant/workspace-scoped date range, per-currency debit/credit totals, entry/line counts, SHA-256 snapshot hash, close actor/time and idempotency evidence. SQLite/MySQL triggers block update/delete; rollback refuses while closure evidence exists.
+- Added `CloseFinancialAccountingPeriod` and `AssertFinancialAccountingPeriodOpen`. Closing is limited to active business Workspaces and Workspace-wide finance managers. Dates use the Organization timezone; only completed periods (end date before local today) are eligible. Overlapping periods and changed-payload idempotency replays are rejected.
+- The close transaction locks the Workspace and validates every entry in the period has at least two valid positive debit/credit lines and exact per-entry balance. It calculates exact decimal totals by currency, verifies every entry has lines, stores the immutable snapshot and writes audit evidence.
+- The period guard is connected to ordinary financial transactions, advanced journal postings and ledger reversals. Reversals of old entries are still allowed when posted in a currently open period; a reversal timestamp inside a closed period is rejected. Existing bank reconciliation guards remain independent and both apply where relevant.
+- Added a Persian RTL page at `/workspaces/{workspace}/financial-periods`, route/controller, a conditional link from business Workspace financial reports, and a read-only snapshot list. Personal financial aggregate reports do not offer a Workspace-level close action. Branch-only finance viewers can access the page only with reports.view, but receive no Workspace-wide snapshot totals and cannot close a period.
+- Added finance-only Data Exchange export resource `financial_accounting_periods`. It streams immutable per-currency snapshot rows, hides internal IDs/idempotency/payload hashes, is restricted to Tenant/Workspace, and is unavailable to branch-only users. CSV/XLSX formula neutralization is inherited from the shared SpreadsheetWriter.
+- Added regression coverage in `tests/Feature/Financial/FinancialAccountingPeriodCloseTest.php` and `tests/Feature/DataExchange/FinancialAccountingPeriodsExportTest.php` for balanced snapshot, immutable DB guards, exact replay, no overlap, malformed/unbalanced legacy entries, current/future period rejection, backdated transaction/journal/reversal rejection, current-open-period reversal behavior, branch privacy and safe export.
+- Documentation: `docs/architecture/financial-ledger-contract.md`, `docs/integrations/financial-accounting-period-export.md`.
+- Follow-up source review found and fixed test defects before execution: removed a duplicate PHP test method and corrected a fixture helper that referenced an undefined variable. The period export query now uses a database cursor instead of materializing all closures.
+- Implementation commits include migration `e1d72f99a802ea50b7aae949e6d42eb07e2424de`; close/guard services `ac7d1edf4d5f64e18e80d9406f2909568bc00df7`, `02feb5e38781d688b2ef952bd1e75ee843682ee0`; journal/transaction/reversal integration `0d316ba049932acfcf9006dfdedbc9d2b9da4bde`, `26810b9b11629633cd32dce32ebe7b7003c6706e`, `e5367190e619baa79bbc7352c81e6e31b82fb88d`; UI/routes `ebc99462482c42ed7c7342fb19d829299b7b9ab5`, `2169451e52883382f56b2fd8de733f968ebc2b35`, `0800a1a0318c8b149415feb5d64ec9e5146d23d6`; Data Exchange `84083a2b5f857772dead0ffc5ad3edcd1d884960`, `989a6ca4776e454baaa56789937fc5c97e567b8d`, `05168297e759a8027ec0365585ae7d71fdee79bc`.
+
+### Stripe incomplete event recovery
+
+- `StripeWebhookController` previously acknowledged any `QueryException` when a row with the same event ID existed, even if a legacy/incomplete event still had `processed_at = null`. That could strand an event instead of allowing Stripe to retry.
+- The catch path now acknowledges a duplicate only if the matching Stripe event is durably marked processed. A DB failure during replay of an incomplete event is rethrown, leaving it eligible for another signed delivery.
+- Added `test_incomplete_stripe_event_is_not_acknowledged_when_processing_fails` using a SQLite trigger to simulate failure when writing `processed_at`; asserts the request fails and the incomplete row remains. Updated `docs/payments.md` with the retry contract.
+- Files changed: `app/Http/Controllers/Payments/StripeWebhookController.php`, `tests/Feature/Payments/StripeWebhookTest.php`, `docs/payments.md`.
+- Commits: controller `e2a1835e4dc670ffb64c04028f98a2d30326cbf5`; regression `c381e06c7d9d3dfb4e72eb40070b6bfec3969c6e`; documentation `8139a7a459d4a20ee4c6f934214fb8be7c0bac59`.
+
+### Validation and branch state
+
+- Source-level verification confirmed period guards, UTC/local-date conversion, Workspace-wide authorization, immutable snapshot triggers, exact decimal comparisons, branch-snapshot privacy, streaming Data Exchange export, Stripe `processed_at` acknowledgement, and unique test method declarations.
+- PHPUnit/Pest, PHP lint, migrations, MySQL 8.4 concurrency tests, TypeScript/frontend build, browser validation and CI were **not run**. All remain part of the final consolidated validation phase; no passing result is claimed.
+- At this checkpoint, feature HEAD before this metadata commit was `8139a7a459d4a20ee4c6f934214fb8be7c0bac59`; latest observed `development` HEAD was `1bdffe2ba645dedf63c0100cd1b362553c1ffed7`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Compare before this checkpoint commit: 626 ahead / 521 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue cross-module sale/purchase/cash/ledger reconciliation and the remaining integration/platform lifecycle work before final validation and an explicit merge-approval request.
