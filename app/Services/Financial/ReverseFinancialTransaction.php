@@ -85,6 +85,7 @@ class ReverseFinancialTransaction
             $immutableEvidenceTables = [
                 'financial_payables' => ['journal_entry_id'],
                 'financial_receivables' => ['journal_entry_id'],
+                'payroll_payable_events' => ['journal_entry_id'],
                 'financial_payable_credit_notes' => ['journal_entry_id'],
                 'financial_receivable_credit_notes' => ['journal_entry_id'],
                 'financial_receivable_credit_note_applications' => ['journal_entry_id'],
@@ -113,7 +114,12 @@ class ReverseFinancialTransaction
                 // their independently reviewed posting workflow. Only that
                 // internal caller may bypass the payroll-source guards.
                 if ($allowPayrollRunCorrection
-                    && in_array($table, ['payroll_runs', 'payroll_run_corrections'], true)) {
+                    && in_array($table, [
+                        'financial_payables',
+                        'payroll_payable_events',
+                        'payroll_runs',
+                        'payroll_run_corrections',
+                    ], true)) {
                     continue;
                 }
 
