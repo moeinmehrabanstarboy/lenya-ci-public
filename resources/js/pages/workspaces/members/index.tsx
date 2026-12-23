@@ -1022,7 +1022,11 @@ export default function WorkspaceMembers({
                             limitReachedLabel={translate(
                                 locale,
                                 'bulkAction.selection.limitReached',
-                                { count: numberFormatter.format(invitationMaxSelection) },
+                                {
+                                    count: numberFormatter.format(
+                                        invitationMaxSelection,
+                                    ),
+                                },
                             )}
                             selectionLabel={
                                 selectedInvitationCount.toLocaleString(
@@ -1263,7 +1267,11 @@ export default function WorkspaceMembers({
                             limitReachedLabel={translate(
                                 locale,
                                 'bulkAction.selection.limitReached',
-                                { count: numberFormatter.format(memberMaxSelection) },
+                                {
+                                    count: numberFormatter.format(
+                                        memberMaxSelection,
+                                    ),
+                                },
                             )}
                             selectionLabel={
                                 selectedCount.toLocaleString('fa-IR') +

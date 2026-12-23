@@ -20,7 +20,6 @@ const workspaceMembersPage = read(
     'resources/js/pages/workspaces/members/index.tsx',
 );
 
-
 void test('bulk confirmation summaries are localized and announce pending state', () => {
     assert.match(component, /usePage<\{ locale\?: string \}>\(\)/);
     assert.match(component, /normalizeLocale\(/);
@@ -91,9 +90,7 @@ void test('bulk selection limit is exposed and announced only when eligible item
         ),
     );
     assert.ok(
-        workspaceMembersPage.includes(
-            'selectableInvitationIds.length >',
-        ),
+        workspaceMembersPage.includes('selectableInvitationIds.length >'),
     );
     assert.ok(
         workspaceMembersPage.includes(

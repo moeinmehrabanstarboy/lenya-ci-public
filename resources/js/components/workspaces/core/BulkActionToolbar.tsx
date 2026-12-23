@@ -52,11 +52,7 @@ export default function BulkActionToolbar({
                     aria-label={selectAllAriaLabel}
                 />
                 <div className="min-w-0">
-                    <div
-                        role="status"
-                        aria-live="polite"
-                        aria-atomic="true"
-                    >
+                    <div role="status" aria-live="polite" aria-atomic="true">
                         <p className="text-sm font-semibold tabular-nums">
                             {selectionLabel}
                         </p>

@@ -620,7 +620,11 @@ export default function BranchMembersPage({
                             limitReachedLabel={translate(
                                 locale,
                                 'bulkAction.selection.limitReached',
-                                { count: numberFormatter.format(branchMaxSelection) },
+                                {
+                                    count: numberFormatter.format(
+                                        branchMaxSelection,
+                                    ),
+                                },
                             )}
                             selectionLabel={
                                 selectedCount.toLocaleString('fa-IR') +

@@ -2197,7 +2197,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.description':
             'رویدادهای ماه را با جابه‌جایی بین ماه‌ها مرور کنید.',
         'bulkAction.preview.selectedCount': 'موارد انتخاب‌شده',
-        'bulkAction.selection.limitReached': 'به سقف انتخاب {count} مورد رسیدید؛ برای ادامه، موارد انتخاب‌شده را پاک کنید.',
+        'bulkAction.selection.limitReached':
+            'به سقف انتخاب {count} مورد رسیدید؛ برای ادامه، موارد انتخاب‌شده را پاک کنید.',
         'bulkAction.preview.moreItems': 'و {count} مورد دیگر',
         'bulkAction.preview.processing': 'در حال اجرا...',
     },
@@ -4496,7 +4497,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.description':
             'Browse the month by moving between calendar months.',
         'bulkAction.preview.selectedCount': 'Selected items',
-        'bulkAction.selection.limitReached': 'You have reached the {count}-item selection limit. Clear the selection to continue.',
+        'bulkAction.selection.limitReached':
+            'You have reached the {count}-item selection limit. Clear the selection to continue.',
         'bulkAction.preview.moreItems': 'and {count} more',
         'bulkAction.preview.processing': 'Processing...',
     },
@@ -6509,7 +6511,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.description':
             '切换月份以浏览该月事件。',
         'bulkAction.preview.selectedCount': '已选项目',
-        'bulkAction.selection.limitReached': '已达到 {count} 项选择上限。请清除当前选择后继续。',
+        'bulkAction.selection.limitReached':
+            '已达到 {count} 项选择上限。请清除当前选择后继续。',
         'bulkAction.preview.moreItems': '以及另外 {count} 项',
         'bulkAction.preview.processing': '正在执行…',
     },
@@ -8903,7 +8906,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.description':
             'Parcourez le mois en naviguant entre les mois du calendrier.',
         'bulkAction.preview.selectedCount': 'Éléments sélectionnés',
-        'bulkAction.selection.limitReached': 'La limite de sélection de {count} éléments est atteinte. Effacez la sélection pour continuer.',
+        'bulkAction.selection.limitReached':
+            'La limite de sélection de {count} éléments est atteinte. Effacez la sélection pour continuer.',
         'bulkAction.preview.moreItems': 'et {count} autres',
         'bulkAction.preview.processing': 'Traitement en cours…',
     },
@@ -11234,7 +11238,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.description':
             'Переключайте месяцы, чтобы просматривать события.',
         'bulkAction.preview.selectedCount': 'Выбрано элементов',
-        'bulkAction.selection.limitReached': 'Достигнут лимит выбора: {count}. Очистите выбор, чтобы продолжить.',
+        'bulkAction.selection.limitReached':
+            'Достигнут лимит выбора: {count}. Очистите выбор, чтобы продолжить.',
         'bulkAction.preview.moreItems': 'и ещё {count}',
         'bulkAction.preview.processing': 'Выполняется…',
     },
