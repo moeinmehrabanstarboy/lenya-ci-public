@@ -1,14 +1,15 @@
 # Financial, Commercial, Integrations and Platform — Development Checkpoint
 
-- Updated: 2026-12-22
+- Updated: 2026-12-23
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `6e66c7edac5904d648fd2adce7ac4ee3f3a70afc`
-- Current observed `development` HEAD: `42628a6da5feebf95560c5a3c9337096279b65a5`
+- Latest implementation commit before this checkpoint update: `3569269d4bb0ca1a5c4f8f69c329132283e2b284`
+- Latest branch HEAD before this checkpoint update: `4388f790b79fdb4a33d4275113eac6bf5fb62355`
+- Current observed `development` HEAD: `ab1f4349d812991fb8d63ea90ae448574d273c74`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 685 / behind 544; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 763 / behind 572; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +19,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 71% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
-| Commercial operations | 41% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
-| External integrations | 64% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
+| Financial platform | 73% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Commercial operations | 43% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
+| External integrations | 68% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1647,3 +1648,57 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Files changed in the implementation slices recorded above include `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Financial/ChequeManagementService.php`, `app/Services/Financial/ReverseFinancialTransaction.php`, `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`, `routes/advanced-finance.php`, `resources/js/pages/workspaces/financial-payables/index.tsx`, `resources/js/pages/workspaces/financial-receivables/index.tsx`, the two financial feature-test files, `tests/Frontend/Financial/financial-module-contract.test.mjs`, `database/migrations/2026_12_22_200000_add_financial_document_payment_reversals.php`, `composer.lock`, the CSV and Export test files, the OTA adapter/config/test/doc files, and this checkpoint.
 - No changes were made to `development` or `main`; no merge, rebase, cherry-pick or PR was performed. No live external provider was connected, and no production data or secrets were used.
 - Next: wait for the in-flight CI for this exact HEAD to finish; inspect and fix any confirmed test failures. Then align AP/AR reversal UI capability with the backend's workspace-wide restriction and hide cheque-linked payments from direct reversal UI; implement the separate commerce-channel adapter contract (catalog, inventory, orders and settlements) without claiming a live provider; complete purchase-return/AP credit-note accounting only after its accounting policy is explicit; then complete remaining platform lifecycle/reporting checks and run the consolidated test matrix.
+
+
+## Purchase-return supplier-credit and SMS callback identity boundaries — 2026-12-23
+
+### Financial and commercial return settlement
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Removed a duplicated supplier-credit-note branch in `SharedOperationsService::returnPurchase`.
+- The purchase-page supplier-payable projection now shows a credit-note candidate only when the purchase has exactly one receipt and exactly one posted non-payroll payable. It joins the payable to the purchase by Tenant, Workspace, currency and supplier, and to the warehouse branch; existing branch visibility and status/balance filters remain active.
+- `FinancialDocumentService::postPurchaseReturnSupplierCreditNote` now independently rejects a payable whose supplier or branch does not match the purchase order and its warehouse. Backend validation remains authoritative if a stale or tampered UI payload is submitted.
+- Added feature coverage for the WAC return accounting: a return with purchase value 4.00 and inventory cost 5.00 reduces the supplier payable from 8.00 to 4.00 and posts balanced lines (debit AP 4.00, credit inventory 5.00, debit purchase-price variance 1.00). The regression also verifies replay idempotency, payable binding, audit evidence and rejection of changed payable selection.
+- Added coverage that the supplier-credit selector is hidden for multi-receipt orders and for payables tied to a different supplier.
+- The supplier credit-note evidence table now has SQLite and MySQL BEFORE UPDATE / BEFORE DELETE triggers. Its rollback refuses to remove evidence-bearing rows and drops the triggers only when the table is empty.
+
+### SMS integration identity and callback isolation
+- The DLR payload contains a provider message ID but no Tenant/Workspace selector. Applying a delivery report now locks and accepts only exactly one matching outbound SMS record; zero or multiple matches remain unapplied instead of changing an arbitrary Workspace message.
+- The stuck-delivery recovery command now requeues a report only when its provider ID has exactly one matching outbound message.
+- Added a migration that preflights existing non-null provider IDs and adds a global unique index. If ambiguous legacy IDs already exist, the migration stops before changing indexes or message rows; no automatic deletion or rewriting is performed. The prior scoped index is dropped only after the global constraint has been created successfully.
+- When a Provider returns an ID already assigned to another message, Lenya records the new message as `unknown`, emits an Audit event, does not persist the colliding ID and does not retry the external send automatically. The global unique index also closes the race between the application preflight and concurrent Workspace sends.
+- Updated `docs/integrations/sms-provider-contract.md` to require provider message IDs to be globally unique for the configured provider account and to document the manual-review outcome for collisions.
+
+### Files changed in this slice
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- `database/migrations/2026_12_23_000100_create_financial_payable_credit_notes.php`
+- `database/migrations/2026_12_23_000200_enforce_global_sms_provider_message_ids.php`
+- `app/Services/Integrations/SmsService.php`
+- `app/Console/Commands/RecoverStuckCustomerIntegrations.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Feature/Integrations/SmsConsentDeliveryTest.php`
+- `docs/integrations/sms-provider-contract.md`
+- This checkpoint.
+
+### Validation status
+- Added feature regressions:
+  - `test_purchase_return_supplier_credit_note_reduces_the_matching_payable_and_posts_wac_journal_once`
+  - `test_purchase_return_hides_supplier_credit_note_selection_for_multi_receipt_orders`
+  - `test_purchase_return_credit_note_rejects_a_payable_from_another_supplier`
+  - `test_provider_message_id_collision_cannot_cross_workspace_sms_messages`
+  - The supplier credit-note regression also verifies direct database UPDATE and DELETE are rejected on SQLite/MySQL.
+- GitHub Actions for code commit `3569269d4bb0ca1a5c4f8f69c329132283e2b284`:
+  - Security Audit run `51302623542`: **completed / success**.
+  - Operations MySQL run `51302623493`: **in progress** at the last observation.
+  - Tests run `51302623471`: **pending** at the last observation.
+  - The subsequent branch commit `4388f790b79fdb4a33d4275113eac6bf5fb62355` only updates the SMS integration contract documentation and did not produce new CI runs.
+- No local PHP/Pint, PHPUnit, MySQL/SQLite migration execution, TypeScript, frontend contract, browser, or performance tests were run in this GitHub-only environment. Source inspection is not counted as a passing test; all new regressions remain pending CI.
+- The global SMS ID migration has not been run against the user's live/local database. Its duplicate-ID preflight must pass before deployment; if it fails, ambiguous legacy records require manual reconciliation first.
+
+### Current progress and remaining work
+- Conservative implementation estimates at this checkpoint: Financial **73%**, Commercial **43%**, External Integrations **68%**, Platform **36%**. These are implementation estimates, not test coverage or production-readiness claims.
+- Still outstanding: final cross-module financial report reconciliation and statutory/local FX policy; remaining purchase/sale/stock/cash and multi-branch reconciliation; actual SMS/email provider configuration and sandbox verification; OTA/marketplace/channel providers and workspace-scoped live credentials; infrastructure backup/restore verification and RPO/RTO; final subscription/Workspace lifecycle and support-policy review.
+- No live provider credentials were supplied or configured. No claim is made that SMS, email, OTA or marketplace delivery is connected to a production provider.
+- Current observed refs before this checkpoint commit: feature branch `4388f790b79fdb4a33d4275113eac6bf5fb62355`; development `ab1f4349d812991fb8d63ea90ae448574d273c74`; main `0339f608ea3055254128e7008210a1311838a14d`. Compare against development: ahead **763**, behind **572**, status **diverged**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
+- Next action: continue the platform-management audit (capacity/quota reporting, Workspace/plan lifecycle and retention execution signals), then continue remaining financial and commercial gaps. Run the consolidated mission-wide validation only after all implementation domains are complete.
