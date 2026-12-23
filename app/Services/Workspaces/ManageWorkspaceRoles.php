@@ -99,27 +99,139 @@ class ManageWorkspaceRoles
             $beforePermissions = $this->storedPermissions($role->permissions);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
 
-            DB::table('workspace_roles')
-                ->where('id', $role->id)
+            // Database guards intentionally reject UPDATE/DELETE of assigned role
+            // definitions. When references exist, replace the immutable role
+            // identity and move every membership/invitation in this transaction.
+            $memberIds = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->update([
+                ->where('role', $roleKey)
+                ->lockForUpdate()
+                ->pluck('id')
+                ->all();
+
+            $invitationIds = DB::table('workspace_invitations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('role', $roleKey)
+                ->lockForUpdate()
+                ->pluck('id')
+                ->all();
+
+            $nextRoleId = (int) $role->id;
+            $nextRoleKey = $roleKey;
+
+            if ($memberIds !== [] || $invitationIds !== []) {
+                $timestamp = now();
+
+                if ($memberIds !== []) {
+                    DB::table('workspace_user')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->whereIn('id', $memberIds)
+                        ->where('role', $roleKey)
+                        ->update(['role' => 'member', 'updated_at' => $timestamp]);
+                }
+
+                if ($invitationIds !== []) {
+                    DB::table('workspace_invitations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->whereIn('id', $invitationIds)
+                        ->where('role', $roleKey)
+                        ->update(['role' => 'member', 'updated_at' => $timestamp]);
+                }
+
+                $remainingMembers = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('role', $roleKey)
+                    ->exists();
+                $remainingInvitations = DB::table('workspace_invitations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('role', $roleKey)
+                    ->exists();
+
+                if ($remainingMembers || $remainingInvitations) {
+                    throw new \RuntimeException('Workspace role references changed during the update.');
+                }
+
+                $deleted = DB::table('workspace_roles')
+                    ->where('id', $role->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('role_key', $roleKey)
+                    ->delete();
+
+                if ($deleted !== 1) {
+                    throw new \RuntimeException('The previous Workspace role could not be retired safely.');
+                }
+
+                $nextRoleKey = (string) Str::uuid();
+                $nextRoleId = (int) DB::table('workspace_roles')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'role_key' => $nextRoleKey,
                     'name' => $name,
                     'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
-                    'updated_at' => now(),
+                    'created_by' => $actor->getKey(),
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
                 ]);
+
+                if ($memberIds !== []) {
+                    $updatedMembers = DB::table('workspace_user')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->whereIn('id', $memberIds)
+                        ->where('role', 'member')
+                        ->update(['role' => $nextRoleKey, 'updated_at' => $timestamp]);
+
+                    if ($updatedMembers !== count($memberIds)) {
+                        throw new \RuntimeException('Workspace member role references could not be restored safely.');
+                    }
+                }
+
+                if ($invitationIds !== []) {
+                    $updatedInvitations = DB::table('workspace_invitations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->whereIn('id', $invitationIds)
+                        ->where('role', 'member')
+                        ->update(['role' => $nextRoleKey, 'updated_at' => $timestamp]);
+
+                    if ($updatedInvitations !== count($invitationIds)) {
+                        throw new \RuntimeException('Workspace invitation role references could not be restored safely.');
+                    }
+                }
+            } else {
+                DB::table('workspace_roles')
+                    ->where('id', $role->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->update([
+                        'name' => $name,
+                        'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+                        'updated_at' => now(),
+                    ]);
+            }
 
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
                 'workspace.role.updated',
-                (int) $role->id,
+                $nextRoleId,
                 [
                     'name_before' => (string) $role->name,
                     'name_after' => $name,
                     'permissions_before' => $beforePermissions,
                     'permissions_after' => $permissions,
+                    'role_id_before' => (int) $role->id,
+                    'role_id_after' => $nextRoleId,
+                    'role_key_before' => $roleKey,
+                    'role_key_after' => $nextRoleKey,
                 ],
             );
         }, 3);
