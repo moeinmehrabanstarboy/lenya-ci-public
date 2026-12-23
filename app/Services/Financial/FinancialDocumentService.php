@@ -5628,7 +5628,21 @@ class FinancialDocumentService
             ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
+        $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE refund_base_amount END AS account_amount',
+            );
+
+        $creditRefundAccountMovements = DB::query()
+            ->fromSub($creditRefundMovementRows, 'credit_refund_movement_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, lines.amount)';
         $query = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.id', '=', 'lines.ledger_entry_id')
@@ -5646,6 +5660,12 @@ class FinancialDocumentService
                     ->on('receivable_account_movements.workspace_id', '=', 'lines.workspace_id')
                     ->on('receivable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('receivable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($creditRefundAccountMovements, 'credit_refund_account_movements', function ($join): void {
+                $join->on('credit_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('credit_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('credit_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('credit_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
             ->where('lines.tenant_id', $tenantId)
             ->where('lines.workspace_id', $workspaceId)
@@ -6444,11 +6464,25 @@ class FinancialDocumentService
                     ->where('financial_account_id', $bank->financial_account_id)
                     ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
                 : null;
+            $customerCreditRefund = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_receivable_credit_note_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'refund_base_amount as base_amount',
+                        'created_at as paid_at',
+                    ])
+                : null;
 
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
             // decimal affinity on SQLite and reject numerically equal amounts.
             $paymentMatches = false;
-            foreach ([$payablePayment, $receivablePayment] as $payment) {
+            foreach ([$payablePayment, $receivablePayment, $customerCreditRefund] as $payment) {
                 if (! $payment) {
                     continue;
                 }
@@ -7675,7 +7709,21 @@ class FinancialDocumentService
             ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
+        $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE refund_base_amount END AS account_amount',
+            );
+
+        $creditRefundAccountMovements = DB::query()
+            ->fromSub($creditRefundMovementRows, 'credit_refund_movement_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, lines.amount)';
         $bankBalanceAsOf = CarbonImmutable::now((string) $organization->timezone)
             ->utc()
             ->toDateTimeString();
@@ -7702,6 +7750,12 @@ class FinancialDocumentService
                     ->on('receivable_account_movements.workspace_id', '=', 'lines.workspace_id')
                     ->on('receivable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('receivable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($creditRefundAccountMovements, 'credit_refund_account_movements', function ($join): void {
+                $join->on('credit_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('credit_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('credit_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('credit_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
