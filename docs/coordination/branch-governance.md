@@ -257,3 +257,16 @@ Scope and boundaries:
 - Maintain the mission and root checkpoints on this branch.
 
 All new work belongs only on `feature/flame-living-avatar-visi`. Do not push commits to `development` or `main`. The owner explicitly forbids creating a Pull Request or performing a merge, rebase or synchronization as part of this mission. Preserve this branch and all other source histories; no force-push, branch deletion or history rewrite.
+
+
+## 18. Owner-re-authorized Assistant 3 Identity and Access Governance workstream (2026-12-23)
+
+The project owner explicitly re-authorized Assistant 3 to continue the identity, Workspace RBAC, permission governance, ownership transfer, membership lifecycle, Workspace archive/restore and account-deletion review mission on the exact existing branch `feature/lenya-identity-access-governance-v5`. This is a narrow exception to the general frozen-`feature/*` rule and applies only to this branch and this mission.
+
+- Continue from the existing branch history; do not create a replacement branch or rewrite existing commits.
+- Keep all mission changes and checkpoints only on `feature/lenya-identity-access-governance-v5`.
+- Do not merge, rebase, cherry-pick or synchronize with `development` or any other branch as part of this mission. Record divergence and integration risks for coordinator review.
+- Do not write to `development` or `main`; do not open a PR or merge without a separate explicit owner request.
+- Keep irreversible account deletion/anonymization disabled until retention and shared-data ownership policies receive explicit product/legal approval.
+- Maintain `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and update `docs/DEVELOPMENT_CHECKPOINT.md` on this branch after every logical implementation/validation slice.
+- Preserve all existing branch refs and PR history; never force-push, delete, rename or rewrite history.
