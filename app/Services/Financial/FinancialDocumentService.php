@@ -6005,6 +6005,109 @@ class FinancialDocumentService
             return $totals;
         }, $profitLossTotals));
 
+        // Compare an explicitly selected interval with the immediately
+        // preceding interval of the same inclusive calendar-day length.
+        // Each currency remains independent; no implicit FX conversion is used.
+        $profitLossComparison = null;
+        if (! empty($filters['from']) && ! empty($filters['to'])) {
+            $selectedStart = CarbonImmutable::parse(
+                (string) $filters['from'],
+                (string) $organization->timezone,
+            )->startOfDay();
+            $selectedEnd = CarbonImmutable::parse(
+                (string) $filters['to'],
+                (string) $organization->timezone,
+            )->startOfDay();
+
+            if ($selectedEnd->lessThan($selectedStart)) {
+                throw ValidationException::withMessages([
+                    'to' => 'تاریخ پایان دوره باید پس از تاریخ شروع باشد.',
+                ]);
+            }
+
+            $periodDays = (int) $selectedStart->diffInDays($selectedEnd) + 1;
+            $comparisonEnd = $selectedStart->subDay();
+            $comparisonStart = $comparisonEnd->subDays($periodDays - 1);
+            $comparisonStartUtc = $comparisonStart->startOfDay()->utc()->toDateTimeString();
+            $comparisonEndExclusiveUtc = $comparisonEnd->addDay()->startOfDay()->utc()->toDateTimeString();
+
+            $comparisonAccounts = $summarize(
+                (clone $baseQuery)
+                    ->where('entries.occurred_at', '>=', $comparisonStartUtc)
+                    ->where('entries.occurred_at', '<', $comparisonEndExclusiveUtc),
+            );
+
+            $previousTotals = [];
+            foreach ($comparisonAccounts->whereIn('type', ['income', 'expense'])->values() as $row) {
+                $currency = (string) $row['currency'];
+                $previousTotals[$currency] ??= [
+                    'income' => '0.0000',
+                    'expense' => '0.0000',
+                ];
+
+                $key = $row['type'] === 'income' ? 'income' : 'expense';
+                $previousTotals[$currency][$key] = Decimal::add(
+                    $previousTotals[$currency][$key],
+                    (string) $row['balance'],
+                );
+            }
+
+            $currentTotals = collect($profitLossByCurrency)->keyBy('currency');
+            $currencies = array_values(array_unique(array_merge(
+                array_keys($previousTotals),
+                $currentTotals->keys()->all(),
+            )));
+            sort($currencies, SORT_STRING);
+
+            $negateDecimal = static fn (string $value): string => str_starts_with($value, '-')
+                ? substr($value, 1)
+                : '-'.$value;
+
+            $comparisonRows = [];
+            foreach ($currencies as $currency) {
+                $previous = $previousTotals[$currency] ?? [
+                    'income' => '0.0000',
+                    'expense' => '0.0000',
+                ];
+                $current = $currentTotals->get($currency) ?? [
+                    'income' => '0.0000',
+                    'expense' => '0.0000',
+                    'net' => '0.0000',
+                ];
+                $previousNet = Decimal::add(
+                    $previous['income'],
+                    $negateDecimal($previous['expense']),
+                );
+                $currentNet = (string) $current['net'];
+
+                $comparisonRows[] = [
+                    'currency' => $currency,
+                    'previousIncome' => $previous['income'],
+                    'currentIncome' => $current['income'],
+                    'incomeChange' => Decimal::add(
+                        (string) $current['income'],
+                        $negateDecimal($previous['income']),
+                    ),
+                    'previousExpense' => $previous['expense'],
+                    'currentExpense' => $current['expense'],
+                    'expenseChange' => Decimal::add(
+                        (string) $current['expense'],
+                        $negateDecimal($previous['expense']),
+                    ),
+                    'previousNet' => $previousNet,
+                    'currentNet' => $currentNet,
+                    'netChange' => Decimal::add($currentNet, $negateDecimal($previousNet)),
+                ];
+            }
+
+            $profitLossComparison = [
+                'from' => $comparisonStart->toDateString(),
+                'to' => $comparisonEnd->toDateString(),
+                'periodDays' => $periodDays,
+                'byCurrency' => $comparisonRows,
+            ];
+        }
+
         $baseCurrency = strtoupper((string) $organization->currency);
         $baseProfitLoss = collect($profitLossByCurrency)->firstWhere('currency', $baseCurrency)
             ?? ['currency' => $baseCurrency, 'income' => '0.0000', 'expense' => '0.0000', 'net' => '0.0000'];
@@ -6243,6 +6346,7 @@ class FinancialDocumentService
                 'expense' => $expenseTotal,
                 'net' => $baseProfitLoss['net'],
                 'byCurrency' => $profitLossByCurrency,
+                'comparison' => $profitLossComparison,
             ],
             'balanceSheet' => [
                 'assets' => $assetTotal,
