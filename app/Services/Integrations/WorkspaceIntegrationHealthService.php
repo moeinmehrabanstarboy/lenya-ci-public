@@ -243,8 +243,11 @@ final class WorkspaceIntegrationHealthService
                 'data_exchange_command' => 'data-exchange:recover-stuck-exports',
                 'data_exchange_scheduler_declared' => true,
                 'data_exchange_declared_cadence' => 'everyFifteenMinutes',
+                'commerce_command' => 'commerce-channels:recover-operations',
+                'commerce_scheduler_declared' => true,
+                'commerce_declared_cadence' => 'everyFiveMinutes',
                 'runtime_verified' => false,
-                'note' => 'فرمان Integration برای SMS، Webhook و Import و فرمان Data Exchange برای Export در Scheduler تعریف شده است؛ اجرای واقعی Scheduler و Worker در این گزارش قابل مشاهده نیست.',
+                'note' => 'فرمان بازیابی SMS، Webhook، Import، Export و عملیات کانال‌های فروش در Scheduler تعریف شده است؛ اجرای واقعی Scheduler و Worker در این گزارش قابل مشاهده نیست.',
             ],
         ];
     }
