@@ -731,16 +731,21 @@ class OperationsConcurrencyTest extends TestCase
             ->where('idempotency_key', $transactionPayload['idempotency_key'])
             ->exists();
 
+        $this->assertSame(str_contains($logs[0], 'SUCCESS'), $transactionExists);
+
+        $currencySnapshot = collect(
+            json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR),
+        )->firstWhere('currency', $currency);
+
+        $this->assertNotNull($currencySnapshot);
+        $this->assertSame($currencySnapshot['debit_total'], $currencySnapshot['credit_total']);
+
         if ($transactionExists) {
             $this->assertSame(2, $entriesInPeriod);
-            $this->assertSame('17.0000', (string) collect(
-                json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR),
-            )->firstWhere('currency', $currency)['debit_total']);
+            $this->assertSame('17.0000', (string) $currencySnapshot['debit_total']);
         } else {
             $this->assertSame(1, $entriesInPeriod);
-            $this->assertSame('10.0000', (string) collect(
-                json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR),
-            )->firstWhere('currency', $currency)['debit_total']);
+            $this->assertSame('10.0000', (string) $currencySnapshot['debit_total']);
         }
     }
 
