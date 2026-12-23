@@ -121,7 +121,7 @@ void test('service worker validates network and cached asset MIME types before s
 void test('offline document contains no account data and offers a retry action', () => {
     assert.match(offlinePage, /lang="fa-IR" dir="rtl"/);
     assert.match(offlinePage, /window\.location\.reload\(\)/);
-    assert.match(offlinePage, /role="status"[\\s\\S]*?aria-live="polite"/);
+    assert.match(offlinePage, /role="status"[\s\S]*?aria-live="polite"/);
     assert.doesNotMatch(offlinePage, /data-page|csrf-token|auth\/user/i);
 });
 
@@ -134,7 +134,7 @@ void test('offline fallback restores only an allow-listed locale and localizes e
     assert.match(offlinePage, /localStorage\.getItem\('lenya-locale'\)/);
     assert.match(
         offlinePage,
-        /Object\.prototype\.hasOwnProperty\.call\(messages, storedLocale\)/,
+        /Object\.prototype\.hasOwnProperty\.call\(\s*messages\s*,\s*storedLocale\s*,?\s*\)/,
     );
     assert.match(offlinePage, /document\.documentElement\.lang = copy\.lang/);
     assert.match(offlinePage, /document\.documentElement\.dir = copy\.dir/);
