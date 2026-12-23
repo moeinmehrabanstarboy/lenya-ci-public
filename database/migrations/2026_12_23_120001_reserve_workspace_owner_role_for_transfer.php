@@ -13,6 +13,7 @@ return new class extends Migration
         'workspace_invitation_validate_role_update',
         'workspace_user_prevent_owner_delete',
         'workspace_ownership_transfer_validate_insert',
+        'workspace_ownership_transfer_validate_update',
         'tenant_user_prevent_pending_owner_recipient_suspend',
     ];
 
@@ -138,8 +139,9 @@ return new class extends Migration
                                 WHERE ownership_request.tenant_id = OLD.tenant_id
                                   AND ownership_request.workspace_id = OLD.workspace_id
                                   AND ownership_request.from_user_id = OLD.user_id
-                                  AND ownership_request.status = 'pending'
-                                  AND ownership_request.expires_at > CURRENT_TIMESTAMP
+                                  AND ownership_request.status = 'accepted'
+                                  AND ownership_request.accepted_at IS NOT NULL
+                                  AND ownership_request.accepted_at <= ownership_request.expires_at
                                   AND EXISTS (
                                       SELECT 1 FROM tenant_user
                                       WHERE tenant_id = ownership_request.tenant_id
@@ -275,6 +277,94 @@ return new class extends Migration
                     ) THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Ownership transfers require one active owner and an enabled active Workspace recipient';
+                    END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER workspace_ownership_transfer_validate_update
+                BEFORE UPDATE ON workspace_ownership_transfers
+                FOR EACH ROW
+                BEGIN
+                    IF (
+                        NEW.tenant_id <> OLD.tenant_id
+                        OR NEW.workspace_id <> OLD.workspace_id
+                        OR NEW.expires_at <> OLD.expires_at
+                        OR (
+                            OLD.from_user_id IS NOT NULL
+                            AND NEW.from_user_id IS NOT NULL
+                            AND NEW.from_user_id <> OLD.from_user_id
+                        )
+                        OR (
+                            OLD.to_user_id IS NOT NULL
+                            AND NEW.to_user_id IS NOT NULL
+                            AND NEW.to_user_id <> OLD.to_user_id
+                        )
+                    ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Ownership transfer identity and expiry are immutable';
+                    ELSEIF NEW.status <> OLD.status THEN
+                        IF OLD.status <> 'pending'
+                           OR NEW.status NOT IN ('accepted', 'declined', 'cancelled', 'expired')
+                           OR (
+                                NEW.status = 'accepted'
+                                AND (
+                                    NEW.accepted_at IS NULL
+                                    OR NEW.accepted_at > NEW.expires_at
+                                    OR NOT EXISTS (
+                                        SELECT 1 FROM workspace_user AS current_owner
+                                        WHERE current_owner.tenant_id = OLD.tenant_id
+                                          AND current_owner.workspace_id = OLD.workspace_id
+                                          AND current_owner.user_id = OLD.from_user_id
+                                          AND current_owner.role = 'owner'
+                                          AND current_owner.status = 'active'
+                                    )
+                                    OR NOT EXISTS (
+                                        SELECT 1 FROM workspace_user AS new_owner
+                                        WHERE new_owner.tenant_id = OLD.tenant_id
+                                          AND new_owner.workspace_id = OLD.workspace_id
+                                          AND new_owner.user_id = OLD.to_user_id
+                                          AND new_owner.role = 'owner'
+                                          AND new_owner.status = 'active'
+                                    )
+                                    OR (
+                                        SELECT COUNT(*) FROM workspace_user
+                                        WHERE tenant_id = OLD.tenant_id
+                                          AND workspace_id = OLD.workspace_id
+                                          AND role = 'owner'
+                                          AND status = 'active'
+                                    ) <> 2
+                                    OR NOT EXISTS (
+                                        SELECT 1 FROM tenant_user
+                                        WHERE tenant_id = OLD.tenant_id
+                                          AND user_id = OLD.from_user_id
+                                          AND status = 'active'
+                                    )
+                                    OR NOT EXISTS (
+                                        SELECT 1 FROM tenant_user
+                                        WHERE tenant_id = OLD.tenant_id
+                                          AND user_id = OLD.to_user_id
+                                          AND status = 'active'
+                                    )
+                                    OR NOT EXISTS (
+                                        SELECT 1 FROM users
+                                        WHERE id = OLD.from_user_id
+                                          AND disabled_at IS NULL
+                                    )
+                                    OR NOT EXISTS (
+                                        SELECT 1 FROM users
+                                        WHERE id = OLD.to_user_id
+                                          AND disabled_at IS NULL
+                                    )
+                                )
+                           )
+                           OR (NEW.status = 'declined' AND NEW.declined_at IS NULL)
+                           OR (NEW.status = 'cancelled' AND NEW.cancelled_at IS NULL)
+                           OR (NEW.status = 'expired' AND NEW.expired_at IS NULL)
+                        THEN
+                            SIGNAL SQLSTATE '45000'
+                                SET MESSAGE_TEXT = 'Ownership transfer state transition is invalid';
+                        END IF;
                     END IF;
                 END
             SQL);
