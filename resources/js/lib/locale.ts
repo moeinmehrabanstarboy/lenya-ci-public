@@ -1705,6 +1705,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.description':
             'حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.',
                 'accountDeletion.review.title': "بررسی درخواست حذف حساب",
+        'accountDeletion.review.status.label': "وضعیت",
         'accountDeletion.review.description': "اگر حساب سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.",
         'accountDeletion.review.status.pending': "در انتظار بررسی",
         'accountDeletion.review.status.in_review': "در حال بررسی",
@@ -4025,6 +4026,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.description':
             'Your account is connected to one or more workspaces. To protect their records, transfer ownership and resolve workspace memberships before requesting account deletion.',
                 'accountDeletion.review.title': "Account deletion review",
+        'accountDeletion.review.status.label': "Status",
         'accountDeletion.review.description': "If the account has Tenant, Workspace, or Branch membership or ownership history, physical deletion remains blocked until shared records are reviewed. A request starts a manual review; it does not delete the account.",
         'accountDeletion.review.status.pending': "Pending review",
         'accountDeletion.review.status.in_review': "Under review",
@@ -6142,6 +6144,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.description':
             '您的账户仍连接到一个或多个工作区。为保护这些工作区的记录，请先转移所有权并处理工作区成员关系，然后再申请删除账户。',
                 'accountDeletion.review.title': "账户删除审核",
+        'accountDeletion.review.status.label': "状态",
         'accountDeletion.review.description': "如果账户具有 Tenant、工作区或分支成员关系或所有权记录，在共享记录完成审核前不会执行物理删除。提交请求仅启动人工审核，不会删除账户。",
         'accountDeletion.review.status.pending': "待审核",
         'accountDeletion.review.status.in_review': "审核中",
@@ -8489,6 +8492,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.description':
             'Votre compte est associé à un ou plusieurs espaces de travail. Pour protéger leurs données, transférez la propriété et réglez les adhésions aux espaces avant de demander la suppression du compte.',
                 'accountDeletion.review.title': "Examen de la demande de suppression",
+        'accountDeletion.review.status.label': "Statut",
         'accountDeletion.review.description': "Si le compte possède un historique d’appartenance ou de propriété dans un Tenant, un espace de travail ou une branche, sa suppression physique reste bloquée jusqu’à l’examen des données partagées. La demande ouvre un examen manuel sans supprimer le compte.",
         'accountDeletion.review.status.pending': "En attente d’examen",
         'accountDeletion.review.status.in_review': "En cours d’examen",
@@ -10890,6 +10894,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.description':
             'Ваш аккаунт связан с одним или несколькими рабочими пространствами. Чтобы сохранить их данные, сначала передайте владение и урегулируйте членство в пространствах, а затем запросите удаление аккаунта.',
                 'accountDeletion.review.title': "Проверка запроса на удаление аккаунта",
+        'accountDeletion.review.status.label': "Статус",
         'accountDeletion.review.description': "Если у аккаунта есть история членства или владения в Tenant, рабочем пространстве или филиале, физическое удаление заблокировано до проверки общих данных. Запрос запускает ручную проверку и не удаляет аккаунт.",
         'accountDeletion.review.status.pending': "Ожидает проверки",
         'accountDeletion.review.status.in_review': "На рассмотрении",
