@@ -140,7 +140,8 @@ void test(
         assert.match(profile, /role="status"/);
         assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
         assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
-});
+    },
+);
 
 void test(
     'privacy controls keep opt-in default, consent endpoint and transparent retention details',
@@ -154,7 +155,8 @@ void test(
         assert.match(privacy, /privacy\.notRecorded\.credentials/);
         assert.match(privacy, /dir=\{direction\}/);
         assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
-});
+    },
+);
 
 void test(
     'feedback remains structured-only and posts the existing payload',
@@ -170,7 +172,8 @@ void test(
         assert.match(feedback, /feedback\.privacyNotice/);
         assert.match(feedback, /dir=\{direction\}/);
         assert.doesNotMatch(feedback, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
-});
+    },
+);
 
 void test(
     'appearance controls retain accessible selection and locale wiring',
@@ -185,7 +188,8 @@ void test(
             appearanceTabs,
             /onClick=\{\(\) => updateAppearance\(value\)\}/,
         );
-});
+    },
+);
 
 void test(
     'avatar gallery uses localized figure names, XP requirements, and save status',
@@ -207,7 +211,8 @@ void test(
         assert.match(avatar, /avatar\.save\.unsaved/);
         assert.match(avatar, /title: 'avatar\.page\.title'/);
         assert.doesNotMatch(avatar, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
-});
+    },
+);
 
 void test('avatar labels exist in each supported locale', () => {
     const avatarKeys = [
@@ -275,7 +280,8 @@ void test(
         );
         assert.match(settingsLayout, /translate\(locale, item\.title\)/);
         assert.match(breadcrumbs, /translate\(locale, item\.title\)/);
-});
+    },
+);
 
 void test(
     'settings localization keys are present in every supported locale',
@@ -297,4 +303,5 @@ void test(
                 );
             }
         }
-});
+    },
+);
