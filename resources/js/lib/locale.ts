@@ -239,6 +239,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.scopeLabel':
             'نمایش بر اساس دسترسی حساب، نقش و پلن فعلی',
         'featureDiscovery.availableCount': '{count} قابلیت در دسترس',
+        'featureDiscovery.visibleCount': '{count} قابلیت در نتایج',
         'featureDiscovery.searchPlaceholder': 'جست‌وجوی قابلیت، ابزار یا بخش…',
         'featureDiscovery.allGroups': 'همه بخش‌ها',
         'featureDiscovery.pinnedHeading': 'قابلیت‌های سنجاق‌شده',
@@ -2415,6 +2416,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.scopeLabel':
             'Availability follows your account, role and current plan',
         'featureDiscovery.availableCount': '{count} available features',
+        'featureDiscovery.visibleCount': '{count} features found',
         'featureDiscovery.searchPlaceholder':
             'Search features, tools or sections…',
         'featureDiscovery.allGroups': 'All sections',
@@ -4684,6 +4686,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '浏览当前工作空间可使用的工具，并直接打开所需功能。',
         'featureDiscovery.scopeLabel': '可用功能取决于账户、角色和当前套餐',
         'featureDiscovery.availableCount': '可使用 {count} 项功能',
+        'featureDiscovery.visibleCount': '找到 {count} 项功能',
         'featureDiscovery.searchPlaceholder': '搜索功能、工具或模块…',
         'featureDiscovery.allGroups': '所有模块',
         'featureDiscovery.pinnedHeading': '已固定功能',
@@ -6689,6 +6692,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La disponibilité dépend du compte, du rôle et de l’offre actuelle',
         'featureDiscovery.availableCount':
             '{count} fonctionnalités disponibles',
+        'featureDiscovery.visibleCount': '{count} fonctionnalités trouvées',
         'featureDiscovery.searchPlaceholder':
             'Rechercher une fonctionnalité, un outil ou une section…',
         'featureDiscovery.allGroups': 'Toutes les sections',
@@ -9054,6 +9058,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.scopeLabel':
             'Доступность зависит от аккаунта, роли и текущего тарифа',
         'featureDiscovery.availableCount': 'Доступно функций: {count}',
+        'featureDiscovery.visibleCount': 'Найдено функций: {count}',
         'featureDiscovery.searchPlaceholder':
             'Поиск функций, инструментов или разделов…',
         'featureDiscovery.allGroups': 'Все разделы',

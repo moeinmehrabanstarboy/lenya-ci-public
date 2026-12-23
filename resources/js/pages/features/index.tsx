@@ -145,6 +145,14 @@ export default function FeatureDiscoveryPage() {
             .filter((group) => group.items.length > 0);
     }, [groups, locale, searchTerm, selectedGroup]);
 
+    const visibleItemCount = visibleGroups.reduce(
+        (total, group) => total + group.items.length,
+        0,
+    );
+    const formattedVisibleItemCount = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    ).format(visibleItemCount);
+
     const isActive = useCallback(
         (href: string) =>
             currentUrl === href || currentUrl.startsWith(href + '/'),
@@ -412,6 +420,17 @@ export default function FeatureDiscoveryPage() {
                         </div>
                     </div>
                 </header>
+
+                <p
+                    className="sr-only"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
+                    {translate(locale, 'featureDiscovery.visibleCount', {
+                        count: formattedVisibleItemCount,
+                    })}
+                </p>
 
                 {!searchTerm ? (
                     <div className="grid gap-4 lg:grid-cols-2">
