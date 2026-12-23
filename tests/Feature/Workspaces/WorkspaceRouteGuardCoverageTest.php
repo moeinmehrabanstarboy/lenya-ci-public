@@ -20,7 +20,7 @@ class WorkspaceRouteGuardCoverageTest extends TestCase
         $this->assertNotEmpty($routes, 'The runtime workspace route inventory must not be empty.');
 
         foreach ($routes as $route) {
-            $middleware = $route->gatherMiddleware();
+            $middleware = $route->middleware();
             $uri = $route->uri();
             $isPublicApi = str_starts_with($uri, 'api/v1/workspaces/');
 
