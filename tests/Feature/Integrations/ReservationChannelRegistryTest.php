@@ -64,7 +64,7 @@ final class ReservationChannelRegistryTest extends TestCase
         $this->assertSame($adapter, $registry->get('test_channel'));
         $this->assertSame([[
             'provider' => 'test_channel',
-            'state' => ReservationChannelConnectionHealth::UNKNOWN,
+            'state' => IntegrationConnectionHealth::UNKNOWN,
             'checked_at' => '2026-12-22T12:00:00+00:00',
             'reason_code' => 'credentials_not_verified',
             'capabilities' => [ReservationChannelOperation::PULL_RESERVATIONS],
