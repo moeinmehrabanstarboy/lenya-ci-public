@@ -1092,7 +1092,7 @@ export default function WorkspaceFixedAssets({
         }
 
         const assetCode = form.data.asset_code.trim().toUpperCase();
-        if (!/^[A-Z0-9][A-Z0-9._\/-]{0,63}$/.test(assetCode)) {
+        if (!/^[A-Z0-9][A-Z0-9._/-]{0,63}$/.test(assetCode)) {
             form.setError(
                 'asset_code',
                 'شناسه باید با حرف لاتین یا عدد شروع شود و فقط شامل حروف لاتین، عدد، نقطه، خط تیره و ممیز باشد.',
