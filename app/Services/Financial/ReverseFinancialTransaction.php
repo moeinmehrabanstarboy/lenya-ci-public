@@ -29,6 +29,7 @@ class ReverseFinancialTransaction
         ?string $reason = null,
         bool $allowFinancialDocumentPayment = false,
         bool $allowPayrollRunCorrection = false,
+        bool $allowChequeSettlementReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -40,6 +41,7 @@ class ReverseFinancialTransaction
             $reason,
             $allowFinancialDocumentPayment,
             $allowPayrollRunCorrection,
+            $allowChequeSettlementReversal,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -124,6 +126,14 @@ class ReverseFinancialTransaction
                     continue;
                 }
 
+                // ChequeManagementService owns the settlement-reversal workflow:
+                // it records per-allocation reversal evidence, restores each
+                // payable/receivable, updates cheque state and audits the event.
+                // No generic caller can opt into this bypass.
+                if ($allowChequeSettlementReversal && $table === 'financial_cheque_settlement_allocations') {
+                    continue;
+                }
+
                 $hasEvidence = DB::table($table)
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
@@ -163,8 +173,6 @@ class ReverseFinancialTransaction
                     'entry' => 'این ثبت قبلاً برگشت داده شده است.',
                 ]);
             }
-
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lines = $original->lines()
                 ->orderBy('line_number')
@@ -217,6 +225,11 @@ class ReverseFinancialTransaction
                 $occurredAt,
                 $timezone,
             );
+
+            // Keep the period-close result deterministic for backdated attempts:
+            // permission is checked first, period policy next, and plan write
+            // entitlement still runs before any reversal row is persisted.
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $financialAccountIds = $lines
                 ->pluck('financial_account_id')
