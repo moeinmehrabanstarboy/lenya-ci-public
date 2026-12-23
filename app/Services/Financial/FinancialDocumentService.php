@@ -264,7 +264,7 @@ class FinancialDocumentService
      * representations. The UTC instant is the idempotency contract; the local
      * representation is passed to the journal service with the same timezone.
      *
-     * @return array{local:string,utc:string}
+     * @return array{local:string,utc:string,provided:bool}
      */
     private function normalizePaymentEffectiveAt(
         mixed $value,
@@ -283,6 +283,7 @@ class FinancialDocumentService
             return [
                 'local' => $occurredAt->setTimezone($timezone)->toDateTimeString(),
                 'utc' => $occurredAt->utc()->toDateTimeString(),
+                'provided' => $value !== null && $value !== '',
             ];
         } catch (\Throwable) {
             throw ValidationException::withMessages([
@@ -1448,7 +1449,7 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => (int) $account->id,
                 'rate' => $rate,
-                'paid_at_utc' => $paymentOccurredAt['utc'],
+                'paid_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existingPayment = DB::table('financial_payable_payments')
@@ -2254,7 +2255,7 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => (int) $account->id,
                 'rate' => $rate,
-                'received_at_utc' => $paymentOccurredAt['utc'],
+                'received_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existingPayment = DB::table('financial_receivable_payments')
