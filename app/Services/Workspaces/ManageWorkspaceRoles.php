@@ -440,14 +440,41 @@ class ManageWorkspaceRoles
 
     private function assertRoleAdministrator(Workspace $workspace, Tenant $tenant, User $actor): void
     {
-        $membership = $workspace->users()
+        // Revalidate mutable identity state while holding the same locks used by
+        // Tenant suspension/account disablement and Workspace membership changes.
+        // The Workspace itself is locked by the caller before these rows.
+        $lockedActor = User::query()
             ->whereKey($actor->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($lockedActor->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot manage Workspace roles.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
             ->first();
 
-        if (! $membership || ! in_array($membership->pivot->role, ['owner', 'admin'], true)) {
-            throw new AuthorizationException('Only the workspace owner or administrator can manage custom roles.');
+        if (! $tenantMembership || $tenantMembership->status !== 'active') {
+            throw new AuthorizationException('An active Tenant membership is required to manage Workspace roles.');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            ! $membership
+            || $membership->status !== 'active'
+            || ! in_array($membership->role, ['owner', 'admin'], true)
+        ) {
+            throw new AuthorizationException('Only the active Workspace owner or administrator can manage custom roles.');
         }
     }
 }
