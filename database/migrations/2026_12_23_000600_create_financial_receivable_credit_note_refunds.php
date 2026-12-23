@@ -17,6 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('financial_account_id');
             $table->unsignedBigInteger('journal_entry_id');
             $table->char('currency', 3);
+            $table->char('account_currency', 3);
             $table->decimal('amount', 20, 4);
             $table->decimal('source_base_amount', 20, 4);
             $table->decimal('refund_base_amount', 20, 4);
