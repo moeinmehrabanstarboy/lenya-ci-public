@@ -34,6 +34,7 @@ type Account = {
 };
 type Payment = {
     id: number;
+    chequeLinked: boolean;
     amount: string;
     currency: string;
     receivedAt: string;
@@ -896,7 +897,7 @@ export default function FinancialReceivablesPage() {
                                                         ? ' · دلیل: ' + payment.reversalReason
                                                         : ''}
                                                 </span>
-                                                {props.canManage && payment.reversedAt === null && (
+                                                {props.canManage && payment.reversedAt === null && !payment.chequeLinked && (
                                                     <div className="flex w-full flex-wrap items-center gap-2">
                                                         <input
                                                             type="text"
@@ -919,6 +920,11 @@ export default function FinancialReceivablesPage() {
                                                             برگشت دریافت
                                                         </button>
                                                     </div>
+                                                )}
+                                                {props.canManage && payment.reversedAt === null && payment.chequeLinked && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        این دریافت به چک متصل است؛ برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود.
+                                                    </p>
                                                 )}
                                             </li>
                                         ))}
