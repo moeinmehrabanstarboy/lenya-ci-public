@@ -9,7 +9,7 @@ This is the identity-focused route inventory verified from the current routes/we
 | GET /tenant/members | Read Tenant members | Authenticated enabled account; active Tenant context; active Tenant owner |
 | PATCH /tenant/members/{member}/status | Suspend/reactivate a Tenant membership | Active Tenant owner; account and Tenant rows are rechecked under lock; cannot change own or another owner's membership; suspension is blocked while the member remains the last eligible active owner of any Workspace |
 | GET /workspaces/{workspace}/members | Read members, invitations, custom roles and audit activity | Active Tenant + Workspace membership; members.view |
-| POST /workspaces/{workspace}/members | Invite a member | members.manage; writable business Workspace; current member entitlement/quota; only a role the actor may delegate |
+| POST /workspaces/{workspace}/members | Invite a member | members.manage; writable business Workspace; current member entitlement/quota; only a role the actor may delegate; `owner` is forbidden and ownership must use the two-party transfer flow |
 | PATCH /workspaces/{workspace}/members/{user} | Change a member's role/status | members.manage; enabled account; active Tenant membership; actor may not grant permissions above their own; only owner may grant/manage Admin |
 | DELETE /workspaces/{workspace}/members/{user} | Revoke Workspace membership | members.manage; cannot remove the last/only owner or bypass Tenant constraints |
 | POST /workspaces/{workspace}/members/bulk-status | Bulk member status changes | Same service authorization as a single-member update; each target is independently validated |
@@ -19,13 +19,13 @@ This is the identity-focused route inventory verified from the current routes/we
 | POST /workspaces/{workspace}/roles/{roleKey}/copy | Copy custom role | Same owner/Admin and scope checks; generates a new UUID role key and records an audit event |
 | DELETE /workspaces/{workspace}/roles/{roleKey} | Delete custom role | Owner/Admin; denied while any membership or invitation references the role |
 | POST /workspaces/{workspace}/members/{user}/transfer-ownership | Request ownership transfer | Current enabled owner; target enabled and active in same Tenant and Workspace; Workspace locked |
-| POST /workspace-ownership-transfers/{transfer}/accept | Accept ownership transfer | Intended recipient; pending unexpired transfer; recent password confirmation; enabled account and active Tenant membership; exactly one current active owner |
+| POST /workspace-ownership-transfers/{transfer}/accept | Accept ownership transfer | Intended recipient; pending unexpired transfer; recent password confirmation; enabled account and active Tenant membership; exactly one current active owner; the only supported path that grants the `owner` role |
 | POST /workspace-ownership-transfers/{transfer}/decline | Decline ownership transfer | Intended recipient and active Tenant context; transfer must remain pending |
 | POST /workspaces/{workspace}/ownership-transfers/{transfer}/cancel | Cancel pending transfer | Current Workspace owner; transfer bound to the same Tenant and Workspace |
 | POST /workspaces/{workspace}/invitations/bulk-revoke | Revoke invitations in bulk | members.manage; each invitation is scoped to the current Tenant and Workspace |
 | DELETE /workspaces/{workspace}/invitations/{invitation} | Revoke invitation | members.manage; current invitation state and scope rechecked |
 | POST /workspaces/{workspace}/invitations/{invitation}/resend | Resend invitation | members.manage; pending invitation, enabled destination account if it exists, throttled |
-| GET /invitations/{token}, POST /invitations/{token}/accept | View/accept invitation | Hashed token lookup; recipient email binding; enabled account; active Tenant membership if present; Tenant and Workspace scope + entitlements checked |
+| GET /invitations/{token}, POST /invitations/{token}/accept | View/accept invitation | Hashed token lookup; recipient email binding; enabled account; active Tenant membership if present; Tenant and Workspace scope + entitlements checked; invitation role is revalidated and cannot grant `owner` |
 | POST /invitations/{token}/decline | Decline invitation | Hashed token lookup and pending-state validation |
 | POST /workspaces/{workspace}/archive | Archive business Workspace | Owner-only; active account and Tenant/Workspace membership; invitations and pending transfers are revoked/cancelled; data retained |
 | POST /workspaces/{workspace}/restore | Restore archived Workspace | Enabled active Tenant owner and Workspace owner; plan quota checked before restore |
