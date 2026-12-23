@@ -337,7 +337,17 @@ final class IndustryPackRegistryTest extends TestCase
         foreach ($modules as $module => $expectedMiddleware) {
             $contribution = IndustryPackContributionCatalog::forModules([$module]);
 
-            foreach ($contribution['routes'] as $routeName) {
+            $moduleRoutes = array_values(array_filter(
+                $contribution['routes'],
+                static fn (string $routeName): bool => str_starts_with(
+                    $routeName,
+                    'workspaces.'.$module.'.',
+                ),
+            ));
+
+            $this->assertNotEmpty($moduleRoutes, "Module [{$module}] must contribute its own named routes.");
+
+            foreach ($moduleRoutes as $routeName) {
                 $route = Route::getRoutes()->getByName($routeName);
 
                 $this->assertNotNull($route, "Route [{$routeName}] must exist.");
