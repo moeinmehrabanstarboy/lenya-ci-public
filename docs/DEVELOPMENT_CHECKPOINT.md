@@ -7584,3 +7584,29 @@ For source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`:
 - The previous exact full-suite baseline at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339` passed SQLite with 1,952 passed / 13 skipped / 23,446 assertions and MySQL 8.4 with 1,950 passed / 2 skipped / 22,778 assertions; both engines' migration rollback/reapply steps passed. The c8 quality stage then exposed two formatting/JSX issues, both fixed in later commits. Do not treat c8 results as final validation for this newer source head.
 
 See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-route-permission-matrix.md` for detailed changes and verification boundaries. Keep `main` and `development` untouched; do not merge without separate explicit Moein approval.
+
+## Assistant 3 — final owner-role and CI checkpoint (2026-12-23)
+
+- Dedicated branch: `feature/lenya-identity-access-governance-v5`.
+- Latest source-code head: `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`; current feature branch HEAD at this checkpoint refresh: `5a049a62904e29b753400687abafebfd1215295a` (documentation-only commits after the source head).
+- Latest observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; latest `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare feature to development: 90 commits ahead / 8 behind; merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No merge/rebase/cherry-pick occurred. `main` and `development` remain untouched.
+
+### Security correction — Workspace owner role cannot be assigned
+
+- `WorkspacePermission::isAssignableRole()` now returns false for owner but still resolves built-in owner permissions for the actual owner.
+- `ManageWorkspaceMembers` rejects owner on direct add/update; `CreateWorkspaceInvitation` rejects it at creation; `AcceptWorkspaceInvitation` rejects it even on legacy/forged invitation records.
+- Workspace ownership promotion remains exclusive to the existing locked two-party transfer-acceptance transaction.
+- Role UI retains the current owner's display value but does not permit the role selector to change that owner.
+- Added three regression cases: owner permission remains resolvable but non-assignable; direct member add/update cannot create another owner; invitation creation/acceptance cannot grant owner.
+- Mission branch now tracks 24 focused/extended identity regression tests.
+
+### CI for source head 50f31e4
+
+- Dependency security audit run `51355819209`: success.
+- SQLite/quality run `51355819878`: in progress at last poll. Full SQLite PHPUnit was in progress; the prior run at source head `72e37fd29af12920bdc9dd0165d2888984f5e28d` completed 1,955 passed / 13 skipped / 23,459 assertions plus integrity/workflow/SQLite migration rollback checks. The sole Quality failure on that prior run was a strict import-format issue in WorkspaceRolesTest; fixed in `50f31e4`.
+- MySQL 8.4 run `51355819335`: in progress at last poll. MySQL migrations succeeded and full Laravel suite was in progress; rollback/reapply was not yet reached.
+- Dependency/security checks are green. Do not mark the exact current source head ready until SQLite static/frontend quality and MySQL full suite plus rollback/reapply complete.
+- Detailed code files, migration list, role/ownership/account lifecycle details and route inventory are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-route-permission-matrix.md`.
+
+Keep working only on this feature branch. Do not integrate without separate explicit Moein approval.
