@@ -1644,7 +1644,7 @@ class FinancialDocumentService
             ->orderBy('documents.due_date')
             ->orderByDesc('documents.id')
             ->limit($limit)
-            ->get([
+            ->get(array_merge([
                 'documents.document_number',
                 'documents.issue_date',
                 'documents.due_date',
@@ -1652,8 +1652,10 @@ class FinancialDocumentService
                 'documents.total_amount',
                 'documents.'.$settledColumn.' as settled_amount',
                 'documents.status',
-            ])
+            ], $kind === 'receivables' ? ['documents.credited_amount'] : []))
             ->map(static function (object $document): array {
+                $credited = Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
+
                 return [
                     'number' => mb_substr((string) $document->document_number, 0, 64, 'UTF-8'),
                     'issue_date' => (string) $document->issue_date,
@@ -1661,9 +1663,10 @@ class FinancialDocumentService
                     'currency' => strtoupper((string) $document->currency),
                     'total_amount' => Decimal::add('0.0000', (string) $document->total_amount),
                     'settled_amount' => Decimal::add('0.0000', (string) $document->settled_amount),
+                    'credited_amount' => $credited,
                     'remaining_amount' => Decimal::subtract(
-                        (string) $document->total_amount,
-                        (string) $document->settled_amount,
+                        Decimal::subtract((string) $document->total_amount, (string) $document->settled_amount),
+                        $credited,
                     ),
                     'status' => mb_substr((string) $document->status, 0, 20, 'UTF-8'),
                 ];
@@ -1710,11 +1713,14 @@ class FinancialDocumentService
         $byCurrency = [];
         $missingBaseCount = 0;
 
+        $hasCreditColumn = $documentTable === 'financial_receivables';
         $query = DB::table($documentTable.' as documents')
             ->where('documents.tenant_id', $tenantId)
             ->where('documents.workspace_id', $workspaceId)
             ->whereIn('documents.status', ['open', 'partially_paid'])
-            ->whereRaw('(documents.total_amount - documents.'.$settledColumn.') > 0');
+            ->whereRaw($hasCreditColumn
+                ? '(documents.total_amount - documents.'.$settledColumn.' - COALESCE(documents.credited_amount, 0)) > 0'
+                : '(documents.total_amount - documents.'.$settledColumn.') > 0');
 
         if ($branchScope !== null) {
             $query->whereIn('documents.branch_id', $branchScope);
@@ -1735,7 +1741,7 @@ class FinancialDocumentService
             });
         }
 
-        $query->select([
+        $query->select(array_merge([
             'documents.id',
             'documents.currency',
             'documents.exchange_rate',
@@ -1743,7 +1749,7 @@ class FinancialDocumentService
             'documents.total_amount',
             'documents.'.$settledColumn,
             'documents.due_date',
-        ]);
+        ], $hasCreditColumn ? ['documents.credited_amount'] : []));
 
         $query->chunkById(500, function ($documents) use (
             &$byCurrency,
@@ -1756,12 +1762,16 @@ class FinancialDocumentService
             $cutoff60,
             $cutoff90,
             $settledColumn,
+            $hasCreditColumn,
         ): void {
             foreach ($documents as $document) {
                 $currency = strtoupper((string) $document->currency);
                 $remaining = Decimal::subtract(
-                    (string) $document->total_amount,
-                    (string) $document->{$settledColumn},
+                    Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->{$settledColumn},
+                    ),
+                    $hasCreditColumn ? (string) ($document->credited_amount ?? '0.0000') : '0.0000',
                 );
 
                 if (Decimal::compare($remaining, '0') <= 0) {
@@ -2618,6 +2628,7 @@ class FinancialDocumentService
                 'total_amount' => $total,
                 'base_total' => $baseTotal,
                 'received_amount' => $paid,
+                'credited_amount' => '0.0000',
                 'status' => $status,
                 'idempotency_key' => 'sale-order:'.$saleOrderId,
                 'payload_hash' => hash('sha256', $saleOrderId.'|'.$total.'|'.$paid.'|'.$rate),
@@ -3366,6 +3377,7 @@ class FinancialDocumentService
                 'receivables.total_amount',
                 'receivables.base_total',
                 'receivables.received_amount',
+                'receivables.credited_amount',
                 'receivables.status',
                 'receivables.journal_entry_id',
                 'customers.name as customer_name',
@@ -3413,7 +3425,11 @@ class FinancialDocumentService
                 'total' => (string) $invoice->total_amount,
                 'baseTotal' => (string) $invoice->base_total,
                 'received' => (string) $invoice->received_amount,
-                'remaining' => Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                'credited' => (string) $invoice->credited_amount,
+                'remaining' => Decimal::subtract(
+                    Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                    (string) $invoice->credited_amount,
+                ),
                 'status' => $invoice->status,
                 'journalEntryId' => $invoice->journal_entry_id === null ? null : (int) $invoice->journal_entry_id,
                 'payments' => $payments->get($invoice->id, collect())->map(fn ($payment): array => [
@@ -3549,7 +3565,10 @@ class FinancialDocumentService
             if (! in_array($invoice->status, ['open', 'partially_paid'], true)) {
                 throw ValidationException::withMessages(['receivable' => 'این فاکتور مانده قابل دریافت ندارد.']);
             }
-            $remaining = Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount);
+            $remaining = Decimal::subtract(
+                Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                (string) ($invoice->credited_amount ?? '0.0000'),
+            );
             if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
                 throw ValidationException::withMessages(['amount' => 'مبلغ دریافتی باید مثبت و حداکثر برابر مانده فاکتور باشد.']);
             }
@@ -3608,7 +3627,11 @@ class FinancialDocumentService
             ]);
 
             $receivedAmount = Decimal::add((string) $invoice->received_amount, $amount);
-            $status = Decimal::compare($receivedAmount, (string) $invoice->total_amount) === 0
+            $settledAmount = Decimal::add(
+                $receivedAmount,
+                (string) ($invoice->credited_amount ?? '0.0000'),
+            );
+            $status = Decimal::compare($settledAmount, (string) $invoice->total_amount) >= 0
                 ? 'paid'
                 : 'partially_paid';
 
@@ -3629,7 +3652,10 @@ class FinancialDocumentService
                     'payment_id' => $paymentId,
                     'amount' => $amount,
                     'received_amount' => $receivedAmount,
-                    'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                        (string) ($invoice->credited_amount ?? '0.0000'),
+                    ),
                     'currency' => $currency,
                     'due_date' => (string) $invoice->due_date,
                     'status' => $status,
@@ -3657,7 +3683,10 @@ class FinancialDocumentService
                     'customer_id' => $invoice->customer_party_id === null ? null : (int) $invoice->customer_party_id,
                     'amount' => $amount,
                     'received_amount' => $receivedAmount,
-                    'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                        (string) ($invoice->credited_amount ?? '0.0000'),
+                    ),
                     'currency' => $currency,
                     'status' => $status,
                 ],
@@ -6636,12 +6665,15 @@ class FinancialDocumentService
             ->whereIn('status', ['open', 'partially_paid'])
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('due_date')
-            ->get(['id', 'document_number', 'currency', 'total_amount', 'received_amount', 'due_date'])
+            ->get(['id', 'document_number', 'currency', 'total_amount', 'received_amount', 'credited_amount', 'due_date'])
             ->map(fn ($row): array => [
                 'id' => (int) $row->id,
                 'number' => $row->document_number,
                 'currency' => $row->currency,
-                'remaining' => Decimal::subtract((string) $row->total_amount, (string) $row->received_amount),
+                'remaining' => Decimal::subtract(
+                    Decimal::subtract((string) $row->total_amount, (string) $row->received_amount),
+                    (string) $row->credited_amount,
+                ),
                 'dueDate' => $row->due_date,
                 'daysOverdue' => max(0, CarbonImmutable::parse($row->due_date, $organization->timezone)->startOfDay()->diffInDays(CarbonImmutable::now($organization->timezone)->startOfDay(), false)),
             ]);
@@ -6948,6 +6980,7 @@ class FinancialDocumentService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('status', ['open', 'partially_paid'])
+            ->whereRaw('(total_amount - received_amount - COALESCE(credited_amount, 0)) > 0')
             ->whereDate('due_date', '<=', $horizonEnd->toDateString())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
 
@@ -6982,7 +7015,7 @@ class FinancialDocumentService
             ->limit(1000)
             ->get([
                 'id', 'branch_id', 'document_number', 'currency',
-                'total_amount', 'received_amount', 'due_date',
+                'total_amount', 'received_amount', 'credited_amount', 'due_date',
             ])
             ->merge(
                 (clone $receivablesQuery)
@@ -7271,8 +7304,8 @@ class FinancialDocumentService
 
         foreach ($receivables as $document) {
             $remaining = Decimal::subtract(
-                (string) $document->total_amount,
-                (string) $document->received_amount,
+                Decimal::subtract((string) $document->total_amount, (string) $document->received_amount),
+                (string) ($document->credited_amount ?? '0.0000'),
             );
             $coverageKey = strtoupper((string) $document->currency).'|'.(int) ($document->branch_id ?? 0);
             $coveredByCheques = $coverage['receivable'][(int) $document->id][$coverageKey] ?? '0.0000';
