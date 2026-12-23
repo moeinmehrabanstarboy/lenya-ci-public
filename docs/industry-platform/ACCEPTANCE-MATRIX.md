@@ -489,3 +489,10 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Registry tests verify that all 26 Rental, 24 Manufacturing and 28 Project Accounting route names are present in the server-owned module contribution sets and resolve to actual Laravel routes.
 - Tests also verify the respective profile middleware (`workspace.profile:commercial,rental`, `workspace.profile:industrial,manufacturing`, `workspace.profile:contracting,projects`) is present on every route.
 - Rental report endpoints are confirmed as report contributions and are throttled to 10 requests/minute. Existing write/critical actions retain their route-level throttles.
+
+
+## Complete core module route matrix
+
+- Server-owned module contribution sets are reconciled to named routes: Operations 62, Store 15, Restaurant 37, Gaming 31, Hospitality 24, Finance 83, Rental 26, Manufacturing 24, Projects/Project Accounting 28 and Industry Workflows 12.
+- Cross-cutting business-wide contribution includes 34 named routes: Payroll 33 plus Loyalty entry. Finance declares seven report contributions; Operations declares two Procurement evidence exports; Rental declares five report exports.
+- Route membership in the manifest is descriptive/capability metadata only. It does not grant role permissions; controller/service authorization and tenant/Workspace/branch scoping remain mandatory.
