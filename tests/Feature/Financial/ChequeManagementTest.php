@@ -498,6 +498,123 @@ class ChequeManagementTest extends TestCase
         $this->assertNotNull($reversedPayment->reversal_journal_entry_id);
     }
 
+
+
+    public function test_cheque_idempotent_retry_reuses_issue_date_and_fx_snapshot_after_new_rate_revision(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('بازپخش چک با نرخ تاریخی');
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'EUR',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+                'timezone' => 'UTC',
+            ]);
+
+        $effectiveOn = now('UTC')->toDateString();
+        $rateManager = app(\App\Services\Financial\ManageWorkspaceExchangeRates::class);
+        $rateManager->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '1.5000',
+            'effective_on' => $effectiveOn,
+            'source' => 'manual',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری بازپخش چک',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-fx-replay-product-001',
+            'sku' => 'CHQ-FX-REPLAY-01',
+            'name' => 'خدمت چک ارزی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-FX-REPLAY-WH',
+            'name' => 'انبار خدمات چک ارزی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-fx-replay-sale-001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        // issue_date and exchange_rate are intentionally omitted. Registration
+        // stores both defaults in the immutable cheque record.
+        $payload = [
+            'direction' => 'incoming',
+            'financial_account_id' => $account->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_number' => 'IN-CHQ-FX-REPLAY-001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'مشتری بازپخش چک',
+            'amount' => '1.0000',
+            'currency' => 'USD',
+            'due_date' => now('UTC')->addDays(3)->toDateString(),
+            'receivable_id' => $receivable->id,
+            'idempotency_key' => 'cheque-fx-replay-idempotency-0001',
+        ];
+
+        $cheques = app(ChequeManagementService::class);
+        $firstId = $cheques->register($workspace->getKey(), $owner, $payload);
+        $first = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstId)
+            ->firstOrFail();
+
+        $this->assertSame($effectiveOn, $first->issue_date);
+        $this->assertSame('1.5000', Decimal::add('0.0000', (string) $first->exchange_rate));
+
+        // A later revision at the same effective date must not change the
+        // already-issued cheque or turn an exact retry into a conflict.
+        $rateManager->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '1.6000',
+            'effective_on' => $effectiveOn,
+            'source' => 'manual',
+        ]);
+
+        $replayedId = $cheques->register($workspace->getKey(), $owner, $payload);
+
+        $this->assertSame($firstId, $replayedId);
+        $this->assertSame(1, DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->count());
+        $this->assertDatabaseHas('financial_cheques', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $firstId,
+            'issue_date' => $effectiveOn,
+            'exchange_rate' => '1.5000',
+            'status' => 'registered',
+        ]);
+    }
+
     public function test_cheque_event_history_is_append_only(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
