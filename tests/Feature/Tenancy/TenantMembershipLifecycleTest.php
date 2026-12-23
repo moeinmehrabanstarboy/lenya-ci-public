@@ -164,6 +164,74 @@ final class TenantMembershipLifecycleTest extends TestCase
         }
     }
 
+    public function test_mysql_rejects_direct_tenant_owner_membership_insert(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL Tenant owner insertion triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, , $member] = $this->scenario();
+
+        try {
+            DB::table('tenant_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->fail('A Tenant Owner cannot be created through a direct membership insert.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+            ]);
+        }
+    }
+
+    public function test_mysql_preserves_tenant_creator_and_personal_owner_identity(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL Tenant identity triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant] = $this->scenario();
+        $replacement = User::factory()->create();
+
+        try {
+            DB::table('tenants')
+                ->where('id', $tenant->getKey())
+                ->update(['created_by' => $replacement->getKey()]);
+            $this->fail('Tenant creator identity must not be changed directly.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenants', [
+                'id' => $tenant->getKey(),
+                'created_by' => $owner->getKey(),
+            ]);
+        }
+
+        try {
+            DB::table('tenants')
+                ->where('id', $tenant->getKey())
+                ->update(['personal_owner_id' => $replacement->getKey()]);
+            $this->fail('Personal Tenant owner identity must not be changed directly.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenants', [
+                'id' => $tenant->getKey(),
+                'personal_owner_id' => $owner->getKey(),
+            ]);
+        }
+    }
+
     public function test_tenant_suspension_cancels_pending_workspace_ownership_transfers(): void
     {
         [$owner, $tenant, $workspace, $member] = $this->businessScenario();
