@@ -362,24 +362,24 @@ export default function Profile() {
                 <section className="space-y-3 rounded-lg border p-4" aria-labelledby="account-deletion-review-title">
                     <div className="space-y-1">
                         <h2 id="account-deletion-review-title" className="font-medium">
-                            درخواست بررسی حذف حساب
+                            {translate(locale, 'accountDeletion.review.title')}
                         </h2>
                         <p className="text-sm leading-6 text-muted-foreground">
-                            اگر حساب شما سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.
+                            {translate(locale, 'accountDeletion.review.description')}
                         </p>
                     </div>
                     {accountDeletionRequest ? (
                         <div className="space-y-2 rounded-md bg-muted/40 p-3">
                             <p className="text-sm font-medium">
                                 وضعیت: {{
-                                    pending: 'در انتظار بررسی',
-                                    in_review: 'در حال بررسی',
-                                    approved_for_manual_processing: 'تأیید برای رسیدگی دستی',
+                                    pending: translate(locale, 'accountDeletion.review.status.pending'),
+                                    in_review: translate(locale, 'accountDeletion.review.status.in_review'),
+                                    approved_for_manual_processing: translate(locale, 'accountDeletion.review.status.approved'),
                                 }[accountDeletionRequest.status] ?? accountDeletionRequest.status}
                             </p>
                             {accountDeletionRequest.requestedAt && (
                                 <p className="text-xs text-muted-foreground">
-                                    تاریخ درخواست: {new Date(accountDeletionRequest.requestedAt).toLocaleString('fa-IR')}
+                                    {translate(locale, 'accountDeletion.review.requestedAt')}: {new Date(accountDeletionRequest.requestedAt).toLocaleString('fa-IR')}
                                 </p>
                             )}
                             {accountDeletionRequest.reviewNote && (
@@ -395,7 +395,7 @@ export default function Profile() {
                                         preserveScroll: true,
                                     })}
                                 >
-                                    لغو درخواست بررسی
+                                    {translate(locale, 'accountDeletion.review.cancel')}
                                 </Button>
                             )}
                         </div>
@@ -407,7 +407,7 @@ export default function Profile() {
                                 preserveScroll: true,
                             })}
                         >
-                            {deletionRequestForm.processing ? 'در حال ثبت درخواست...' : 'ثبت درخواست بررسی'}
+                            {deletionRequestForm.processing ? '{translate(locale, 'accountDeletion.review.submitting')}' : '{translate(locale, 'accountDeletion.review.submit')}'}
                         </Button>
                     ) : null}
                     {deletionRequestErrors.account && (
