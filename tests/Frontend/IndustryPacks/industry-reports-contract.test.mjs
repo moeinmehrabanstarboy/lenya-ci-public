@@ -82,3 +82,29 @@ await test('Medical and beauty reports remain administrative-only and aggregate-
     assert.match(reportController, /exportMedicalAdministrativeEvidence/);
     assert.match(reportController, /exportBeautyOperationalEvidence/);
 });
+
+
+await test('aggregate-only specialist reports never serialize or render individual record lists', () => {
+    const restrictedDomains = [
+        'auto_service',
+        'after_sales',
+        'insurance_agency',
+        'sports_facility',
+        'bakery_grains',
+        'wood_mdf',
+        'medical_practice',
+        'beauty_clinic',
+        'food_retail',
+        'recycling',
+        'print_service',
+        'hvac_service',
+        'catering_service',
+    ];
+    for (const domain of restrictedDomains) {
+        assert.match(reportService, new RegExp("'" + domain + "'"));
+    }
+    assert.match(reportService, /if \(in_array\(\$definition\['key'\], \$aggregateOnlyReportDomains, true\)\)/);
+    assert.match(reportService, /\$overdueItems = \[\];\s*\$upcomingItems = \[\];/);
+    assert.match(reportPage, /const showRecordLists = !\[/);
+    assert.match(reportPage, /showRecordLists \? \(/);
+});
