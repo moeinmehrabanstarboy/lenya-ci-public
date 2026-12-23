@@ -44,6 +44,18 @@ type Payment = {
     reversedBy: number | null;
     reversalReason: string | null;
 };
+type CreditNote = {
+    id: number;
+    number: string;
+    amount: string;
+    appliedAmount: string;
+    refundAmount: string;
+    customerCreditAmount: string;
+    currency: string;
+    reason: string;
+    createdAt: string;
+    journalEntryId: number;
+};
 type Receivable = {
     id: number;
     number: string;
@@ -56,10 +68,12 @@ type Receivable = {
     total: string;
     baseTotal: string;
     received: string;
+    credited: string;
     remaining: string;
     status: string;
     journalEntryId: number | null;
     payments: Payment[];
+    creditNotes: CreditNote[];
 };
 type Props = {
     workspace: { id: number; name: string };
@@ -352,7 +366,7 @@ export default function FinancialReceivablesPage() {
                                     {labels[item.status] ?? item.status}
                                 </span>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 <div>
                                     <p className="text-xs text-muted-foreground">
                                         مبلغ کل
@@ -371,6 +385,14 @@ export default function FinancialReceivablesPage() {
                                 </div>
                                 <div>
                                     <p className="text-xs text-muted-foreground">
+                                        بستانکاری اعمال‌شده
+                                    </p>
+                                    <p className="font-semibold tabular-nums">
+                                        {item.credited} {item.currency}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
                                         مانده
                                     </p>
                                     <p className="font-semibold tabular-nums">
@@ -378,6 +400,35 @@ export default function FinancialReceivablesPage() {
                                     </p>
                                 </div>
                             </div>
+                            {item.creditNotes.length > 0 && (
+                                <details className="rounded-lg border p-3 text-sm">
+                                    <summary className="cursor-pointer font-medium">
+                                        اسناد بستانکاری ({item.creditNotes.length})
+                                    </summary>
+                                    <ul className="mt-3 space-y-3">
+                                        {item.creditNotes.map((note) => (
+                                            <li key={note.id} className="space-y-1 border-t pt-3">
+                                                <div className="flex flex-wrap justify-between gap-2">
+                                                    <span className="font-medium">
+                                                        {note.number} · {note.amount} {note.currency}
+                                                    </span>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {formatPersianDateTime(note.createdAt, props.policy.timezone)}
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    اعمال به دریافتنی: {note.appliedAmount} {note.currency}
+                                                    {' · '}بازپرداخت نقدی: {note.refundAmount} {note.currency}
+                                                    {' · '}اعتبار مشتری: {note.customerCreditAmount} {note.currency}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {note.reason} · سند دفترکل #{note.journalEntryId}
+                                                </p>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </details>
+                            )}
                             {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
                                     <label className="space-y-1 text-sm">
