@@ -62,13 +62,7 @@ final class AnnouncementInboxTest extends TestCase
             'متن اعلان برای آزمایش آرشیو.',
             $readAt,
         );
-        $this->deliver(
-            $otherRecipient,
-            $recipient,
-            'اطلاعیه بایگانی',
-            'همان اعلان برای حساب دیگر.',
-            $readAt,
-        );
+        $this->attach($announcement, $otherRecipient, $readAt);
 
         $this->actingAs($recipient)
             ->from('/announcements')
@@ -152,6 +146,16 @@ final class AnnouncementInboxTest extends TestCase
             'body' => $body,
             'created_by' => $creator->getKey(),
         ]);
+        $this->attach($announcement, $recipient, $readAt);
+
+        return $announcement;
+    }
+
+    private function attach(
+        PlatformAnnouncement $announcement,
+        User $recipient,
+        ?string $readAt = null,
+    ): void {
         $now = now();
 
         DB::table('platform_announcement_user')->insert([
@@ -162,7 +166,5 @@ final class AnnouncementInboxTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-
-        return $announcement;
     }
 }

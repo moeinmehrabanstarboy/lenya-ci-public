@@ -182,7 +182,7 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
 
     assert.match(inbox, /function submitSearch\(/);
     assert.match(inbox, /router\.get\('\/announcements', data/);
-    assert.match(inbox, /announcements\.page\.view\.archived/);
+    assert.match(inbox, /\['all', 'unread', 'archived'\]/);
     assert.match(inbox, /updateAnnouncementArchive/);
     assert.match(inbox, /announcements\.page\.action\.restore/);
     assert.match(inbox, /announcements\.page\.action\.archive/);

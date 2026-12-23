@@ -174,6 +174,14 @@ void test('feature discovery uses only supported Inertia reload options', () => 
 });
 
 void test('shared Smart Form errors and schema use string-only keys', () => {
+    assert.match(
+        smartFormTypes,
+        /const errors: Record<string, string \| undefined> = \{\}/,
+    );
+    assert.match(
+        smartFormTypes,
+        /hasOwnProperty\.call\(values, field\)/,
+    );
     assert.ok(smartFormTypes.includes('keyof T,\n    string'));
     assert.ok(
         smartFormTypes.includes(

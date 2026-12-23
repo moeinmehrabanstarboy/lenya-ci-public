@@ -7371,3 +7371,29 @@ Six tests were added for:
   - This checkpoint and `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`.
 - No local PHP, Node or browser runner is available here. The exact branch-base CI was still running when this work was prepared (tests run `51303619781`, MySQL run `51303619755`, security run `51303619878` passed on the base HEAD only). These runs do not validate this new uncommitted slice.
 - Next: verify current branch HEAD, commit these prepared blobs only if it has not moved, then run formatter, frontend contracts, full SQLite, MySQL 8.4 and security on the exact resulting commit. Fix any evidence-backed failures before continuing to notification categories/preferences.
+
+
+## UX validation follow-up — announcement archive and Smart Forms type safety — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `01a2d9d51841e5e9b67a9611ced62ca12f3eb5fc`.
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; no change to main, no PR or merge.
+- Corrected the announcement archive feature fixture so the same announcement is delivered to two recipients. The test now genuinely proves that one recipient can archive while another recipient's delivery remains unarchived.
+- Updated the frontend contract to assert the actual computed All/Unread/Archived view tuple rather than expecting a literal translation key in the component.
+- Hid announcement search/filter controls when the announcement schema is not ready; filter changes clear stale action feedback. Added an accessible name to the icon-only mobile archive/restore control.
+- Corrected Smart Form validation's generic write accumulator: validation now constructs messages in a mutable string-keyed map, ignores schema keys absent from the values object, and casts only at the typed return boundary. The public `SmartFormErrors<T>` contract remains schema-key constrained.
+- Added frontend regression assertions for own-property field guarding and the mutable validation accumulator.
+- Files changed:
+  - `resources/js/lib/smart-form-validation.ts`
+  - `resources/js/pages/announcements/index.tsx`
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - `tests/Feature/Announcements/AnnouncementInboxTest.php`
+  - `tests/Frontend/AI/form-draft-validation.test.mjs`
+  - This checkpoint.
+- Evidence before this follow-up:
+  - Security audit run `51304928633` succeeded for base HEAD `01a2d9d51841e5e9b67a9611ced62ca12f3eb5fc`.
+  - Growth validation run `51304822131` passed MySQL migrations, backend tests and dependency audit but found 16 TypeScript generic assignment errors in `smart-form-validation.ts`; the UX-scoped accumulator fix above targets those errors.
+  - Full tests run `51304918266` and MySQL run `51304923380` were pending/in progress at the last observation on the base HEAD. They do not validate this follow-up.
+- No local PHP, Node or browser runner is available here. The exact resulting HEAD must pass frontend formatting/contracts/build, full SQLite, MySQL 8.4 and security. No test is claimed passing based on the base commit.
+- Next: verify current HEAD after CI; fix any specific remaining test/type failure, then continue remaining responsive/WCAG 2.2 AA and notification-center preferences.

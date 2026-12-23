@@ -137,6 +137,7 @@ export default function AnnouncementsIndex({
 
         clear();
         setBulkPreview(null);
+        setReadActionStatus(null);
         router.get('/announcements', data, {
             preserveScroll: true,
             preserveState: true,
@@ -408,9 +409,10 @@ export default function AnnouncementsIndex({
                     </div>
                 </section>
 
-                <section className="rounded-2xl border bg-card p-4 shadow-sm">
-                    <form
-                        role="search"
+                {!setupRequired && (
+                    <section className="rounded-2xl border bg-card p-4 shadow-sm">
+                        <form
+                            role="search"
                         aria-label={translate(
                             locale,
                             'announcements.page.search.label',
@@ -484,7 +486,8 @@ export default function AnnouncementsIndex({
                             ),
                         )}
                     </div>
-                </section>
+                    </section>
+                )}
 
                 {!setupRequired && unreadAnnouncementIds.length > 0 ? (
                     <BulkActionToolbar
@@ -779,6 +782,12 @@ export default function AnnouncementsIndex({
                                                 archiveProcessingId !== null ||
                                                 bulkProcessing
                                             }
+                                            aria-label={translate(
+                                                locale,
+                                                archived
+                                                    ? 'announcements.page.action.restore'
+                                                    : 'announcements.page.action.archive',
+                                            )}
                                             aria-busy={
                                                 archiveProcessingId === item.id
                                             }

@@ -70,13 +70,19 @@ export function validateSmartForm<T extends Record<string, unknown>>(
     locale: string,
     onlyField?: SmartFormFieldKey<T>,
 ): SmartFormErrors<T> {
-    const errors: SmartFormErrors<T> = {};
+    // Use a mutable string-keyed accumulator while constructing errors. The
+    // public return type remains constrained to the schema's known keys.
+    const errors: Record<string, string | undefined> = {};
     const fields: SmartFormFieldKey<T>[] =
         onlyField === undefined
             ? (Object.keys(schema) as SmartFormFieldKey<T>[])
             : [onlyField];
 
     for (const field of fields) {
+        if (!Object.prototype.hasOwnProperty.call(values, field)) {
+            continue;
+        }
+
         const rule = schema[field];
         if (!rule) continue;
 
@@ -309,5 +315,5 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         }
     }
 
-    return errors;
+    return errors as SmartFormErrors<T>;
 }
