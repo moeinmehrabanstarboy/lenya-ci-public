@@ -362,9 +362,10 @@ class FinancialDocumentService
         $normalizedOverride = null;
 
         if ($rate !== null && $rate !== '') {
-            if (! is_string($rate) && ! is_int($rate)) {
+            if ((! is_string($rate) && ! is_int($rate) && ! is_float($rate))
+                || (is_float($rate) && ! is_finite($rate))) {
                 throw ValidationException::withMessages([
-                    'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست؛ مبلغ باید به‌صورت رشته عددی ارسال شود.',
+                    'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست؛ مبلغ باید عدد متناهی باشد.',
                 ]);
             }
 
