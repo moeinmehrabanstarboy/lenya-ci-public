@@ -97,6 +97,12 @@ try {
             $actor,
             $payload['payment'],
         ),
+        'receivable-payment' => app(FinancialDocumentService::class)->receiveReceivable(
+            (int) $workspaceId,
+            (int) $payload['receivable_id'],
+            $actor,
+            $payload['payment'],
+        ),
         'sale-post' => app(SharedOperationsService::class)->postSale(
             (int) $workspaceId,
             (int) $payload['order_id'],
