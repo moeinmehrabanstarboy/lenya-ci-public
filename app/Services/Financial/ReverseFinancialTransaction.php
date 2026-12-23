@@ -81,24 +81,44 @@ class ReverseFinancialTransaction
             // source references and downstream reconciliation evidence. A
             // generic journal reversal would leave those records inconsistent.
             $immutableEvidenceTables = [
-                'financial_payable_credit_notes' => 'journal_entry_id',
-                'financial_receivable_credit_notes' => 'journal_entry_id',
-                'financial_receivable_credit_note_applications' => 'journal_entry_id',
-                'financial_receivable_credit_note_refunds' => 'journal_entry_id',
-                'financial_cheque_settlement_allocations' => 'journal_entry_id',
-                'financial_bank_transaction_allocations' => 'journal_entry_id',
-                'financial_bank_cheque_reconciliation_items' => 'journal_entry_id',
-                'operations_inventory_cost_journal_links' => 'ledger_entry_id',
+                'financial_payables' => ['journal_entry_id'],
+                'financial_receivables' => ['journal_entry_id'],
+                'financial_payable_credit_notes' => ['journal_entry_id'],
+                'financial_receivable_credit_notes' => ['journal_entry_id'],
+                'financial_receivable_credit_note_applications' => ['journal_entry_id'],
+                'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
+                'financial_cheque_settlement_allocations' => ['journal_entry_id'],
+                'financial_bank_transaction_allocations' => ['journal_entry_id'],
+                'financial_bank_cheque_reconciliation_items' => ['journal_entry_id'],
+                'financial_bank_transactions' => ['matched_ledger_entry_id'],
+                'financial_balance_items' => ['journal_entry_id'],
+                'payroll_run_corrections' => [
+                    'original_journal_entry_id',
+                    'journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'manufacturing_cost_ledger_links' => ['ledger_entry_id'],
+                'operations_inventory_cost_journal_links' => ['ledger_entry_id'],
             ];
 
-            foreach ($immutableEvidenceTables as $table => $entryColumn) {
-                if (DB::table($table)
+            foreach ($immutableEvidenceTables as $table => $entryColumns) {
+                $hasEvidence = DB::table($table)
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->where($entryColumn, $original->getKey())
-                    ->exists()) {
+                    ->where(function ($query) use ($entryColumns, $original): void {
+                        foreach ($entryColumns as $index => $entryColumn) {
+                            if ($index === 0) {
+                                $query->where($entryColumn, $original->getKey());
+                            } else {
+                                $query->orWhere($entryColumn, $original->getKey());
+                            }
+                        }
+                    })
+                    ->exists();
+
+                if ($hasEvidence) {
                     throw ValidationException::withMessages([
-                        'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست.',
+                        'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، حقوق‌ودستمزد، تولید، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست.',
                     ]);
                 }
             }
