@@ -1346,6 +1346,14 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            // Keep the global lock order consistent with period close, cash-shift
+            // close and journal posting: Workspace before payable/account rows.
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2142,6 +2150,14 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope): int {
+            // Keep the global lock order consistent with period close, cash-shift
+            // close and journal posting: Workspace before receivable/account rows.
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $invoice = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
