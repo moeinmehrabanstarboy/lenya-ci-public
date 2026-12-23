@@ -13,7 +13,7 @@ This is the identity-focused route inventory verified from the current routes/we
 | PATCH /workspaces/{workspace}/members/{user} | Change a member's role/status | members.manage; enabled account; active Tenant membership; actor may not grant permissions above their own; only owner may grant/manage Admin |
 | DELETE /workspaces/{workspace}/members/{user} | Revoke Workspace membership | members.manage; cannot remove the last/only owner or bypass Tenant constraints |
 | POST /workspaces/{workspace}/members/bulk-status | Bulk member status changes | Same service authorization as a single-member update; each target is independently validated |
-| POST /workspaces/{workspace}/leave | Leave a Workspace | Active membership; owner cannot leave while sole active owner |
+| POST /workspaces/{workspace}/leave | Leave a Workspace | Enabled account; active Tenant and Workspace membership are rechecked under lock; owner cannot leave and must first transfer ownership |
 | POST /workspaces/{workspace}/roles | Create custom role | Active Workspace owner/Admin; members.manage; keys from the shared permission catalog; only actor-held permissions can be delegated |
 | PUT /workspaces/{workspace}/roles/{roleKey} | Update a custom role | Same owner/Admin and permission-delegation checks; the role is resolved by Tenant + Workspace + key; exact before/after permission snapshots are stored in append-only workspace role history |
 | POST /workspaces/{workspace}/roles/{roleKey}/copy | Copy custom role | Same owner/Admin and scope checks; generates a new UUID role key and records an audit event |
