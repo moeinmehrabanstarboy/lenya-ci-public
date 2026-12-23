@@ -356,6 +356,7 @@ final class FinancialDocumentExportAdapterTest extends TestCase
             'type' => 'customer',
         ]);
         $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'ar-credit-export-product-01',
             'sku' => 'AR-CREDIT-EXPORT-01',
             'name' => 'کالای خروجی دریافتنی',
             'type' => 'product',
