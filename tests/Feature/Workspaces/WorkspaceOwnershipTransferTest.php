@@ -273,6 +273,46 @@ class WorkspaceOwnershipTransferTest extends TestCase
         }
     }
 
+    public function test_workspace_with_ownership_transfer_history_cannot_be_physically_deleted(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        try {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->delete();
+            $this->fail('A Workspace with ownership history must not be physically deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspaces', [
+                'tenant_id' => $tenant->getKey(),
+                'id' => $workspace->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'status' => 'pending',
+            ]);
+        }
+    }
+
     public function test_owner_requests_transfer_and_new_owner_must_accept_before_roles_change(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
