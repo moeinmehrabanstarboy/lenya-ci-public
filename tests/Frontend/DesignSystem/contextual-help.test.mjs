@@ -29,6 +29,63 @@ const preferenceRoute = readFileSync(
     'utf8',
 );
 
+const dashboardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/dashboard.tsx'),
+    'utf8',
+);
+const dashboardLayout = readFileSync(
+    fromRoot('../../../resources/js/components/dashboard/dashboard-layout-builder.tsx'),
+    'utf8',
+);
+const appearanceTabs = readFileSync(
+    fromRoot('../../../resources/js/components/appearance-tabs.tsx'),
+    'utf8',
+);
+const appearancePalette = readFileSync(
+    fromRoot('../../../resources/js/components/appearance-palette.tsx'),
+    'utf8',
+);
+const appearanceLanguage = readFileSync(
+    fromRoot('../../../resources/js/components/appearance-language-selector.tsx'),
+    'utf8',
+);
+const assistantChat = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-chat.tsx'),
+    'utf8',
+);
+const assistantComposer = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-composer.tsx'),
+    'utf8',
+);
+const assistantContext = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-context-panel.tsx'),
+    'utf8',
+);
+const financeOverview = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/personal-finance/index.tsx'),
+    'utf8',
+);
+const financeTransactions = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/personal-finance/transactions/index.tsx'),
+    'utf8',
+);
+const financeReports = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/personal-finance/reports/index.tsx'),
+    'utf8',
+);
+const workspacePage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
+    'utf8',
+);
+const adminDashboard = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/dashboard.tsx'),
+    'utf8',
+);
+const featureDiscovery = readFileSync(
+    fromRoot('../../../resources/js/pages/features/index.tsx'),
+    'utf8',
+);
+
 const supportedLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
 const guideIds = [
     'dashboard',
@@ -183,6 +240,49 @@ void test('contextual help accessible name begins with its visible button label 
     }
 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
+});
+
+
+void test('every contextual tour step resolves to a real page element', () => {
+    const targets = [
+        ['dashboard-profile', dashboardPage],
+        ['dashboard-layout', dashboardLayout],
+        ['dashboard-workspaces', dashboardPage],
+        ['appearance-mode', appearanceTabs],
+        ['appearance-palette', appearancePalette],
+        ['appearance-language', appearanceLanguage],
+        ['assistant-chat', assistantChat],
+        ['assistant-composer', assistantComposer],
+        ['assistant-context', assistantContext],
+        ['finance-overview', financeOverview],
+        ['finance-transactions', financeTransactions],
+        ['finance-reports', financeReports],
+        ['workspace-overview', workspacePage],
+        ['workspace-list', workspacePage],
+        ['workspace-actions', workspacePage],
+        ['admin-overview', adminDashboard],
+        ['admin-users', adminDashboard],
+        ['admin-shortcuts', adminDashboard],
+        ['general-overview', featureDiscovery],
+        ['general-search', featureDiscovery],
+        ['general-guides', featureDiscovery],
+    ];
+
+    for (const [target, source] of targets) {
+        assert.ok(
+            guide.includes("'" + target + "'"),
+            'The contextual guide must map ' + target,
+        );
+        assert.ok(
+            source.includes('data-lenya-tour-target="' + target + '"') ||
+                (target === 'dashboard-workspaces' &&
+                    source.includes('data-lenya-tour-target={') &&
+                    source.includes("'dashboard-workspaces'")),
+            'The target element is missing: ' + target,
+        );
+    }
+
+    assert.equal(targets.length, 21);
 });
 
 void test('guided steps provide a keyboard-safe spotlight with reduced-motion behavior', () => {

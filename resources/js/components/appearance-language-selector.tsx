@@ -73,6 +73,7 @@ export default function AppearanceLanguageSelector() {
         <section
             className="lenya-palette-section"
             aria-labelledby="lenya-language-title"
+            data-lenya-tour-target="appearance-language"
             dir={locale === 'fa' ? 'rtl' : 'ltr'}
         >
             <header className="lenya-palette-heading">

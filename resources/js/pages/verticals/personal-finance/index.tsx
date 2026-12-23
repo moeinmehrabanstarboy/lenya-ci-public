@@ -107,7 +107,10 @@ export default function PersonalFinanceDashboard({
             subtitle={t('personalFinance.overview.subtitle', { workspace: workspace.name })}
             live
         >
-            <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+            <section
+                className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3"
+                data-lenya-tour-target="finance-overview"
+            >
                 {summary.flatMap((row) => [
                     <MetricCard
                         key={row.currency + '-income'}

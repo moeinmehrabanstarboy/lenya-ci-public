@@ -181,6 +181,7 @@ export default function PersonalFinanceReports({
         >
             <form
                 onSubmit={applyFilters}
+                data-lenya-tour-target="finance-reports"
                 className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
             >
                 <label className="grid gap-1.5 text-sm">

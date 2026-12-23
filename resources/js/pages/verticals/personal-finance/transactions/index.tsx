@@ -835,6 +835,7 @@ export default function PersonalFinanceTransactions({
             >
                 <form
                     onSubmit={applyFilters}
+                    data-lenya-tour-target="finance-transactions"
                     className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                 >
                     <div className="relative lg:col-span-2">

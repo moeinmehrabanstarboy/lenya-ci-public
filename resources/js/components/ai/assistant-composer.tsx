@@ -347,6 +347,7 @@ export default function AssistantComposer({
 
     return (
         <form
+            data-lenya-tour-target="assistant-composer"
             data-experience-mode={experienceMode}
             onSubmit={(event) => {
                 event.preventDefault();
