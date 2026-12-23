@@ -50,14 +50,50 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_payable_credit_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'payable_id', 'created_at'], 'fin_payable_credit_payable_date_index');
         });
+
+        if (DB::getDriverName() === 'sqlite') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_payable_credit_notes_no_update
+BEFORE UPDATE ON financial_payable_credit_notes
+BEGIN
+    SELECT RAISE(ABORT, 'financial payable credit notes are immutable');
+END;
+SQL);
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_payable_credit_notes_no_delete
+BEFORE DELETE ON financial_payable_credit_notes
+BEGIN
+    SELECT RAISE(ABORT, 'financial payable credit notes are immutable');
+END;
+SQL);
+        } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_payable_credit_notes_no_update
+BEFORE UPDATE ON financial_payable_credit_notes
+FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'financial payable credit notes are immutable'
+SQL);
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_payable_credit_notes_no_delete
+BEFORE DELETE ON financial_payable_credit_notes
+FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'financial payable credit notes are immutable'
+SQL);
+        }
     }
 
     public function down(): void
     {
-        if (DB::table('financial_payable_credit_notes')->exists()) {
+        if (Schema::hasTable('financial_payable_credit_notes')
+            && DB::table('financial_payable_credit_notes')->exists()) {
             throw new RuntimeException(
                 'Supplier credit-note evidence is immutable; retain/export it before rollback.',
             );
+        }
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            DB::unprepared('DROP TRIGGER IF EXISTS financial_payable_credit_notes_no_update');
+            DB::unprepared('DROP TRIGGER IF EXISTS financial_payable_credit_notes_no_delete');
         }
 
         Schema::dropIfExists('financial_payable_credit_notes');
