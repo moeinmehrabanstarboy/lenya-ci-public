@@ -1,0 +1,344 @@
+<?php
+
+namespace Tests\Feature\Integrations;
+
+use App\Contracts\Integrations\CommerceChannelAdapter;
+use App\Data\Integrations\CommerceChannelOperation;
+use App\Data\Integrations\CommerceChannelOperationResult;
+use App\Data\Integrations\IntegrationConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionScope;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Integrations\CommerceChannelOperationService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Tests\TestCase;
+
+final class CommerceChannelOperationServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_submit_encrypts_payload_and_persists_a_branch_scoped_idempotent_operation(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $payload = [
+            'product' => [
+                'sku' => 'PRIVATE-SKU-01',
+                'description' => 'private supplier mapping',
+            ],
+        ];
+        $service = app(CommerceChannelOperationService::class);
+        $operationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_CATALOG,
+            'catalog-publish-00000001',
+            $payload,
+        );
+
+        $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
+        $this->assertSame((int) $tenant->getKey(), (int) $record->tenant_id);
+        $this->assertSame((int) $workspace->getKey(), (int) $record->workspace_id);
+        $this->assertSame((int) $branch->getKey(), (int) $record->branch_id);
+        $this->assertSame('test_marketplace', $record->provider);
+        $this->assertSame(CommerceChannelOperation::PUBLISH_CATALOG, $record->operation_type);
+        $this->assertSame('queued', $record->status);
+        $this->assertSame(0, (int) $record->attempt_count);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $record->payload_hash);
+        $this->assertStringNotContainsString('PRIVATE-SKU-01', (string) $record->payload_ciphertext);
+        $this->assertSame($payload, json_decode(Crypt::decryptString((string) $record->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR));
+
+        Queue::assertPushed(\App\Jobs\ProcessCommerceChannelOperation::class, 1);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_queued',
+            'subject_type' => 'commerce_channel_operation',
+            'subject_id' => $operationId,
+        ]);
+    }
+
+    public function test_exact_idempotent_replay_returns_existing_record_and_changed_payload_is_rejected(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createCommerceWorkspace();
+        $this->registerAdapter($this->adapter());
+        $service = app(CommerceChannelOperationService::class);
+
+        $first = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_INVENTORY,
+            'inventory-publish-0001',
+            ['sku' => 'SKU-1', 'available' => 3],
+        );
+        $replay = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_INVENTORY,
+            'inventory-publish-0001',
+            ['available' => 3, 'sku' => 'SKU-1'],
+        );
+
+        $this->assertSame($first, $replay);
+        $this->assertSame(1, DB::table('commerce_channel_operations')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        try {
+            $service->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $owner,
+                'test_marketplace',
+                CommerceChannelOperation::PUBLISH_INVENTORY,
+                'inventory-publish-0001',
+                ['sku' => 'SKU-1', 'available' => 4],
+            );
+            $this->fail('A commerce idempotency key cannot be reused with a changed payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+    }
+
+    public function test_worker_executes_only_the_persisted_scope_and_stores_a_sanitized_success_result(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-catalog-42',
+            nextCursor: 'opaque-page-cursor-42',
+        );
+        $this->registerAdapter($adapter);
+
+        $service = app(CommerceChannelOperationService::class);
+        $operationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_CATALOG,
+            'catalog-worker-0000001',
+            ['sku' => 'SKU-42'],
+        );
+        $service->process($operationId);
+
+        $this->assertNotNull($adapter->receivedOperation);
+        $this->assertSame((int) $tenant->getKey(), $adapter->receivedOperation->tenantId);
+        $this->assertSame((int) $workspace->getKey(), $adapter->receivedOperation->workspaceId);
+        $this->assertSame((int) $branch->getKey(), $adapter->receivedOperation->branchId);
+        $this->assertSame(['sku' => 'SKU-42'], $adapter->receivedOperation->payload);
+
+        $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
+        $this->assertSame('succeeded', $record->status);
+        $this->assertSame('provider-catalog-42', $record->external_reference);
+        $this->assertNotNull($record->processed_at);
+        $this->assertNull($record->processing_token);
+        $this->assertNotNull($record->next_cursor_ciphertext);
+        $this->assertSame('opaque-page-cursor-42', Crypt::decryptString((string) $record->next_cursor_ciphertext));
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_succeeded',
+            'subject_id' => $operationId,
+        ]);
+    }
+
+    public function test_provider_exception_is_reduced_to_a_safe_retry_code_without_logging_raw_error(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $adapter->throwOnExecute = true;
+        $this->registerAdapter($adapter);
+
+        $service = app(CommerceChannelOperationService::class);
+        $operationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'orders-pull-retry-0001',
+            ['page' => 1],
+        );
+        $service->process($operationId);
+
+        $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
+        $this->assertSame('retrying', $record->status);
+        $this->assertSame('adapter_execution_failed', $record->error_code);
+        $this->assertGreaterThan(0, (int) $record->retry_after_seconds);
+        $this->assertNotNull($record->available_at);
+        $this->assertNull($record->processing_token);
+
+        $audit = DB::table('audit_events')->where('subject_id', $operationId)->get();
+        $this->assertStringNotContainsString('provider-private-response', json_encode($audit, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('provider-private-response', json_encode($record, JSON_THROW_ON_ERROR));
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_retry_scheduled',
+            'subject_id' => $operationId,
+        ]);
+    }
+
+    public function test_member_without_the_selected_branch_cannot_queue_a_commerce_operation(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم عملیات کانال',
+            'status' => 'active',
+        ]);
+        $member = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondBranch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->registerAdapter($this->adapter());
+
+        $this->expectException(AuthorizationException::class);
+        app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $member,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_CATALOG,
+            'catalog-wrong-branch-0001',
+            [],
+        );
+    }
+
+    public function test_unknown_provider_is_not_submitted_or_reported_as_connected(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        config(['commerce_channels.providers' => []]);
+
+        try {
+            app(CommerceChannelOperationService::class)->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $owner,
+                'missing_provider',
+                CommerceChannelOperation::PUBLISH_CATALOG,
+                'catalog-missing-provider-0001',
+                [],
+            );
+            $this->fail('A provider absent from configuration must not accept operations.');
+        } catch (\App\Exceptions\Integrations\CommerceChannelNotConfigured) {
+            $this->assertDatabaseCount('commerce_channel_operations', 0);
+        }
+
+        $this->assertSame([], app(\App\Services\Integrations\CommerceChannelRegistry::class)
+            ->connectionOverview(new IntegrationConnectionScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+            )));
+    }
+
+    private function createCommerceWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری کانال فروش'],
+            ['name' => 'سازمان کانال فروش', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه کانال فروش',
+            'status' => 'active',
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+
+    private function registerAdapter(?object $adapter = null): void
+    {
+        $adapter ??= $this->adapter();
+        app()->instance($adapter::class, $adapter);
+        config(['commerce_channels.providers' => ['test_marketplace' => $adapter::class]]);
+    }
+
+    private function adapter(): object
+    {
+        return new class implements CommerceChannelAdapter {
+            public ?CommerceChannelOperation $receivedOperation = null;
+            public ?CommerceChannelOperationResult $nextResult = null;
+            public bool $throwOnExecute = false;
+
+            public function key(): string
+            {
+                return 'test_marketplace';
+            }
+
+            public function capabilities(): array
+            {
+                return CommerceChannelOperation::supportedTypes();
+            }
+
+            public function checkConnection(IntegrationConnectionScope $scope): IntegrationConnectionHealth
+            {
+                return new IntegrationConnectionHealth(
+                    IntegrationConnectionHealth::UNKNOWN,
+                    now()->toIso8601String(),
+                    'test_credentials_not_verified',
+                );
+            }
+
+            public function execute(CommerceChannelOperation $operation): CommerceChannelOperationResult
+            {
+                $this->receivedOperation = $operation;
+                if ($this->throwOnExecute) {
+                    throw new RuntimeException('provider-private-response and token=private');
+                }
+
+                return $this->nextResult
+                    ?? new CommerceChannelOperationResult(CommerceChannelOperationResult::SUCCEEDED);
+            }
+        };
+    }
+}
