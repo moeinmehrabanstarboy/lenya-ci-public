@@ -788,6 +788,53 @@ class WorkspaceRolesTest extends TestCase
         ));
     }
 
+    public function test_owner_role_cannot_be_granted_through_direct_workspace_member_management(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $target = User::factory()->create();
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $owner,
+                $target->email,
+                'owner',
+            );
+            $this->fail('The owner role must only be granted through the ownership-transfer workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $target,
+                'owner',
+                'active',
+            );
+            $this->fail('A member must not be promoted directly to Workspace owner.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role', 'owner')
+            ->where('status', 'active')
+            ->count());
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $target->getKey(),
+            'role' => 'owner',
+        ]);
+    }
+
     public function test_custom_role_updates_cannot_rename_a_role_to_a_reserved_system_role(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
