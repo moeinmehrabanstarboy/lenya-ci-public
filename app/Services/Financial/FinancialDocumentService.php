@@ -333,13 +333,21 @@ class FinancialDocumentService
     {
         $isBaseCurrency = strtoupper($currency) === strtoupper((string) $organization->currency);
 
-        return $this->currencyPolicy->normalize(
+        $normalized = $this->currencyPolicy->normalize(
             (string) $amount,
             $isBaseCurrency
                 ? (int) $organization->currency_precision
                 : $this->currencyPolicy->precision($currency),
             $isBaseCurrency ? (string) $organization->rounding_mode : 'half_up',
         );
+
+        if (Decimal::compare($normalized, (string) $amount) !== 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'مبلغ با دقت مجاز ارز سازگار نیست؛ سیستم اجازه گردکردن پنهانی مبلغ مالی را نمی‌دهد.',
+            ]);
+        }
+
+        return $normalized;
     }
 
     private function fxRate(object $organization, string $currency, mixed $rate, ?string $effectiveOn = null): string
