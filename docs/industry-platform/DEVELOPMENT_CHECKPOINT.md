@@ -2687,3 +2687,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Draft PR #174 remains open and unmerged.
 - Next: refresh Git refs; finish exact-head focused SQLite Unit tests, MySQL 8.4 Feature + migration lifecycle, Static/TypeScript, OpenAPI, frontend contracts, production build and dependency audits; fix reproducible failures only. Owner WAMP/browser RTL/mobile/accessibility and official manual/edition/kit validation remain handoff gates.
 - No merge, rebase, cherry-pick or force update.
+
+
+## Final checkpoint — aggregate-only report identity privacy and exact-head CI — 2026-12-23
+
+- Feature branch HEAD before this checkpoint update: `d1857e375bab7d4549adfce2672440665678cd65`.
+- For `auto_service`, `after_sales`, `insurance_agency`, `sports_facility`, `bakery_grains`, `wood_mdf`, `medical_practice`, `beauty_clinic`, `food_retail`, `recycling`, `print_service`, `hvac_service` and `catering_service`, the report service skips per-record overdue/upcoming queries and returns empty detail arrays. React hides the per-record lists for the same allowlist. Aggregate summary counters and count-only exports remain.
+- Added Feature checks for empty detail arrays across six representative profiles and a frontend contract test verifying the restricted-domain allowlist and UI guard.
+- Current authored-source inventories: Registry Unit 44; Workflow Catalog Unit 19; Industry Workflow Feature 84; specialist report frontend contracts 6. Industry Workflow route/report inventory: 19 routes / 13 report endpoints. Pack version: `1.26.26`.
+- Exact-head focused validation run `51217203186` was observed in progress with SQLite Unit, MySQL 8.4 Feature/migration lifecycle, and Static/TypeScript/frontend/OpenAPI/production build jobs. No exact-head test/build pass is claimed until these jobs finish.
+- Latest observed protected refs: development `0d61d5adfa570b6da6c2e71971682c235788d6bd`, main `0339f608ea3055254128e7008210a1311838a14d`. No protected branch changes or merge.
+- PR #174 remains Draft/open.
+- Next: refresh Git refs and CI for the commit produced by this checkpoint update; resolve verified failures only. WAMP/browser RTL/mobile/accessibility plus official product manual/edition/kit checks remain owner-side review gates.
+- No merge, rebase, cherry-pick or force update.
