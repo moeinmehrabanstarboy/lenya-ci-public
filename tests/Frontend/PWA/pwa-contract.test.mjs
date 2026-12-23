@@ -14,6 +14,7 @@ const [
     icon512,
     draftsModule,
     pwaStatus,
+    localeSource,
 ] = await Promise.all([
     readFile(
         new URL('../../../public/manifest.webmanifest', import.meta.url),
@@ -48,6 +49,10 @@ const [
             '../../../resources/js/components/pwa/pwa-status.tsx',
             import.meta.url,
         ),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/lib/locale.ts', import.meta.url),
         'utf8',
     ),
 ]);
@@ -197,4 +202,54 @@ void test('user draft cleanup is propagated between application tabs', () => {
     assert.match(draftsModule, /announceUserPurge/);
     assert.match(pwaStatus, /openDraftCleanupChannel/);
     assert.match(pwaStatus, /cleanupChannel\?\.announceUserPurge/);
+});
+
+void test('PWA connection, update and install prompts follow the selected locale', () => {
+    assert.match(pwaStatus, /normalizeLocale\(pageProps\.locale\)/);
+    assert.match(pwaStatus, /localeDirection\(locale\)/);
+    assert.match(pwaStatus, /dir=\{direction\}/);
+    assert.match(pwaStatus, /pwa\.offline\.message/);
+    assert.match(pwaStatus, /pwa\.update\.available/);
+    assert.match(pwaStatus, /pwa\.install\.guide\.instruction/);
+    assert.match(pwaStatus, /aria-live="polite"/);
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const keys = [
+        'pwa.offline.message',
+        'pwa.update.available',
+        'pwa.update.action',
+        'pwa.update.activated',
+        'pwa.update.reload',
+        'pwa.install.description',
+        'pwa.install.action',
+        'pwa.install.guideAction',
+        'pwa.install.guide.label',
+        'pwa.install.guide.instruction',
+    ];
+
+    for (const [index, language] of languages.entries()) {
+        const start = localeSource.indexOf('    ' + language + ': {');
+        const nextLocale = languages.slice(index + 1)
+            .map((candidate) => localeSource.indexOf('    ' + candidate + ': {', start + 1))
+            .find((position) => position > start);
+        const dictionary = localeSource.slice(start, nextLocale ?? localeSource.length);
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' dictionary is missing ' + key,
+            );
+        }
+    }
+
+    for (const legacyCopy of [
+        'اتصال اینترنت برقرار نیست؛ اطلاعات حساب',
+        'نسخه تازه Lenya آماده است.',
+        'Lenya را روی دستگاه خود نصب کنید.',
+        'در Safari، گزینه Share را باز کنید',
+    ]) {
+        assert.ok(!pwaStatus.includes(legacyCopy), 'Untranslated PWA copy remains: ' + legacyCopy);
+    }
 });

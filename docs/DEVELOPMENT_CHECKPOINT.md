@@ -7674,3 +7674,16 @@ Six tests were added for:
 - CI at the base: security audit succeeded; MySQL was in progress; the test workflow was pending. The frontend formatter succeeded on the pre-format candidate `7ae479f` and generated the base commit `0bc3cd`. No exact-head overall validation is claimed.
 - Re-run formatter, Static Quality, frontend contracts/build, SQLite/MySQL, browser/axe and security on the new exact HEAD. No pass is claimed until those jobs complete.
 - No PR, merge, rebase or change to `main`.
+
+
+## PWA status localization and cache freshness — 2026-12-23
+
+- Active branch: `development`; exact base HEAD: `eb00059e7b472801b62de5a6efede552b2ad7133`.
+- `main` was re-read as `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- The authenticated PWA status already detected online/offline transitions, pending service-worker updates and install availability. Its user-facing copy was Persian-only and forced RTL despite the five supported locales.
+- Moved offline, update, reload, install and iOS install-guide copy into the fa/en/zh/fr/ru dictionaries. The status now inherits the account locale direction.
+- The offline notice explicitly warns that displayed data may be stale and that server-dependent actions resume after reconnection; live status announcements remain polite.
+- Added a PWA frontend contract that checks the selected direction and every PWA key in all five dictionaries.
+- Exact-base validation: frontend formatter and Security Audit succeeded; Workspace dashboard/pricing browser and Settings browser succeeded; live Qwen and Piper/Faster-Whisper checks succeeded. Full SQLite quality, assistant browser and MySQL were still running at the time of this update. No full-suite pass is claimed.
+- Re-run formatter, type/static quality, frontend contracts/build, SQLite/MySQL, browser and security on the new exact HEAD.
+- No PR, merge, rebase or change to `main`.
