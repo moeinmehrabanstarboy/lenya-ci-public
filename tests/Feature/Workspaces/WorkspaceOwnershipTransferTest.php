@@ -603,4 +603,99 @@ class WorkspaceOwnershipTransferTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_disabled_recipient_cannot_decline_ownership_transfer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+        $recipient->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(\\App\\Services\\Workspaces\\RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                false,
+            );
+            $this->fail('A disabled account must not decline an ownership transfer.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+                'declined_at' => null,
+            ]);
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_tenant_suspended_recipient_cannot_decline_ownership_transfer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(\\App\\Services\\Workspaces\\RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                false,
+            );
+            $this->fail('A Tenant-suspended account must not decline an ownership transfer.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+                'declined_at' => null,
+            ]);
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+    }
+
+
 }
