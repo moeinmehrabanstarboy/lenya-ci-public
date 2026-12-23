@@ -299,6 +299,7 @@ return new class extends Migration
                         NEW.tenant_id <> OLD.tenant_id
                         OR NEW.workspace_id <> OLD.workspace_id
                         OR NEW.expires_at <> OLD.expires_at
+                        OR NEW.created_at <> OLD.created_at
                         OR (
                             OLD.from_user_id IS NOT NULL
                             AND NEW.from_user_id IS NOT NULL
