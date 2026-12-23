@@ -122,6 +122,66 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function rental_contribution_includes_calendar_maintenance_and_all_five_operational_exports(): void
+    {
+        $contribution = IndustryPackContributionCatalog::forModules(['rental']);
+
+        $routes = [
+            'workspaces.rental.entry',
+            'workspaces.rental.show',
+            'workspaces.rental.assets',
+            'workspaces.rental.bookings',
+            'workspaces.rental.calendar',
+            'workspaces.rental.contracts',
+            'workspaces.rental.maintenance',
+            'workspaces.rental.contracts.print',
+            'workspaces.rental.maintenance.store',
+            'workspaces.rental.maintenance.update',
+            'workspaces.rental.maintenance.status',
+            'workspaces.rental.assets.store',
+            'workspaces.rental.assets.update',
+            'workspaces.rental.assets.status',
+            'workspaces.rental.assets.transfer',
+            'workspaces.rental.bookings.store',
+            'workspaces.rental.bookings.cancel',
+            'workspaces.rental.bookings.handover',
+            'workspaces.rental.contracts.return',
+            'workspaces.rental.contracts.deposit-refunds',
+            'workspaces.rental.contracts.payments',
+            'workspaces.rental.reports.overdue-contracts.export',
+            'workspaces.rental.reports.upcoming-returns.export',
+            'workspaces.rental.reports.contracts.export',
+            'workspaces.rental.reports.utilization.export',
+            'workspaces.rental.reports.maintenance.export',
+        ];
+
+        foreach ($routes as $routeName) {
+            $this->assertContains($routeName, $contribution['routes']);
+            $route = Route::getRoutes()->getByName($routeName);
+
+            $this->assertNotNull($route, "Rental pack route [{$routeName}] must exist.");
+            $this->assertContains(
+                'workspace.profile:commercial,rental',
+                $route->middleware(),
+                "Rental pack route [{$routeName}] must enforce the profile family/module gate.",
+            );
+        }
+
+        $reportRoutes = [
+            'workspaces.rental.reports.overdue-contracts.export',
+            'workspaces.rental.reports.upcoming-returns.export',
+            'workspaces.rental.reports.contracts.export',
+            'workspaces.rental.reports.utilization.export',
+            'workspaces.rental.reports.maintenance.export',
+        ];
+
+        foreach ($reportRoutes as $routeName) {
+            $this->assertContains($routeName, $contribution['reports']);
+            $this->assertContains('throttle:10,1', Route::getRoutes()->getByName($routeName)->middleware());
+        }
+    }
+
+    #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
