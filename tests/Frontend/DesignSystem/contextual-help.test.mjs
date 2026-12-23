@@ -185,7 +185,6 @@ void test('contextual help accessible name begins with its visible button label 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
 });
 
-
 void test('guided steps provide a keyboard-safe spotlight with reduced-motion behavior', () => {
     assert.ok(guide.includes('GUIDE_SPOTLIGHT_TARGETS'));
     assert.ok(guide.includes('data-lenya-tour-target'));

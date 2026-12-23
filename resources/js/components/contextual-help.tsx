@@ -76,8 +76,16 @@ function resolveGuide(url: string): GuideId {
 }
 
 const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
-    dashboard: ['dashboard-profile', 'dashboard-layout', 'dashboard-workspaces'],
-    appearance: ['appearance-mode', 'appearance-palette', 'appearance-language'],
+    dashboard: [
+        'dashboard-profile',
+        'dashboard-layout',
+        'dashboard-workspaces',
+    ],
+    appearance: [
+        'appearance-mode',
+        'appearance-palette',
+        'appearance-language',
+    ],
     assistant: ['assistant-chat', 'assistant-composer', 'assistant-context'],
     finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
     workspace: ['workspace-overview', 'workspace-list', 'workspace-actions'],
@@ -196,7 +204,9 @@ export default function ContextualHelp() {
             const previousTabIndex = target.getAttribute('tabindex');
             const needsTemporaryTabIndex =
                 previousTabIndex === null &&
-                !target.matches('a, button, input, select, textarea, [tabindex]');
+                !target.matches(
+                    'a, button, input, select, textarea, [tabindex]',
+                );
 
             spotlightPreviousTabIndex.current = previousTabIndex;
             spotlightAddedTabIndex.current = needsTemporaryTabIndex;
@@ -215,10 +225,7 @@ export default function ContextualHelp() {
             spotlightElement.current = target;
             toast.success(commonText('spotlightStarted'));
 
-            spotlightTimer.current = window.setTimeout(
-                clearSpotlight,
-                2600,
-            );
+            spotlightTimer.current = window.setTimeout(clearSpotlight, 2600);
         }, 180);
     };
 
