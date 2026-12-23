@@ -319,3 +319,9 @@ This section records work performed after the original isolated-branch implement
 - Cancel is a non-submitting button that sets the controlled state to false. It never calls the account deletion route; the local password draft/errors reset on the dialog's normal close autofocus lifecycle.
 - The browser QA must verify hidden state and zero mutation requests on the new SHA before marking this behavior complete.
 - Exact-head CI is pending; main remains untouched.
+## Account deletion dialog — form and modal controls separated — 2026-12-23
+
+- Settings browser QA on `a88f3cd20979bdbd0ad04ec7dc6157ba79ab888f` still failed 1/12 because Cancel did not close the dialog, despite a direct native button close handler.
+- Cancel and Confirm now live in DialogFooter outside the `<form>`. Cancel is a Radix `DialogClose` button; Confirm submits the isolated form by HTML `form` association. This keeps DELETE reachable only through the confirmation path and avoids form event handling around Cancel.
+- Processing state still disables Cancel and prevents Escape/outside dismissal while an active delete is underway.
+- Exact-head browser/axe and full CI remain required before acceptance.

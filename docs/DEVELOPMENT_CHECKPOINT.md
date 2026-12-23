@@ -7648,3 +7648,12 @@ Six tests were added for:
 - The existing browser test checks that the dialog becomes hidden and that no mutating request is sent. This exact behavior must pass on the new head before acceptance.
 - Frontend contract refresh commit 1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb is present and Oxfmt advanced the branch to f374aa51ce93e7847518c804fe088006479bc36e; its tests are still running/pending at the time of this update.
 - Next: run Settings browser/axe on this exact code, then full frontend, PHP SQLite/MySQL and security validation. No PR, merge, rebase or change to main.
+## Account deletion dialog — form/control separation — 2026-12-23
+
+- Active base HEAD: 146802bfe30d08a0d79ff7f01f54539eb90fdb63; main remains 0339f608ea3055254128e7008210a1311838a14d.
+- Exact-head Settings browser run on `a88f3cd20979bdbd0ad04ec7dc6157ba79ab888f`: 11/12; the cancel click still left the Radix dialog open. This failure is explicitly retained in the checkpoint.
+- The Cancel/Confirm footer is now outside the password form. Cancel uses Radix `DialogClose asChild` with a native `type=button`; confirmation remains a submit button associated with the form through `form=delete-account-form`.
+- The form's `submitDeletion` remains the only code path to `/settings/profile` DELETE. Cancel has no click handler and cannot submit the form.
+- The dialog's `onOpenChange` directly owns `dialogOpen`; Escape and outside-pointer close remain blocked only while a deletion is processing, and Cancel is disabled during processing.
+- Re-run Settings browser/axe, frontend type/build/contracts, SQLite/MySQL and security on the new exact head. No acceptance or green result is claimed yet.
+- `main` untouched; no PR, merge or rebase.
