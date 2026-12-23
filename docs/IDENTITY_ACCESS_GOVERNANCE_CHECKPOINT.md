@@ -465,3 +465,18 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - Latest observed `development`: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`; comparison is diverged, 171 commits ahead / 165 behind at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No write, merge, rebase or cherry-pick was made to `development` or `main`. This branch remains independent and review-only.
 - Next: read exact-HEAD MySQL full-suite outcome and migration rollback/reapply, then exact-HEAD SQLite/quality, static/frontend/build and route-inventory results. Fix reproducible failures and refresh this checkpoint before declaring readiness.
+
+### Correction — preserve supported multiple Tenant Owners (2026-12-23)
+
+- Review of `TenantMembershipLifecycleTest::test_tenant_owner_cannot_suspend_themselves_or_another_tenant_owner` confirmed that the current Tenant model supports multiple Tenant Owner memberships. The first version of migration `120004` incorrectly attempted to restrict a Tenant to one Owner and to the creator/personal owner only.
+- Corrected `2026_12_23_120004_reserve_tenant_owner_identity.php`: it now creates only the MySQL/MariaDB trigger `tenants_preserve_owner_identity`, protecting immutable `tenants.created_by` and `tenants.personal_owner_id`. It no longer creates a Tenant Owner membership-insert trigger or imposes a single-Tenant-Owner rule.
+- Removed the unsupported direct Tenant Owner-insert test. Kept the creator/personal-owner immutability regression test and the existing multi-Owner lifecycle test. The Workspace Owner-insert restriction remains independently enforced by migrations 120001/120002.
+- This correction deliberately leaves Tenant Owner assignment policy unchanged: a dedicated authorized Tenant Owner grant/invitation lifecycle is not implemented here, so no database claim is made that arbitrary Tenant Owner inserts are blocked. Existing Owner role updates/deletes and membership-history protections remain as previously documented.
+- CI on superseded code HEAD `ed90f31041cdd5bf134694f8af50cfd0d2571ecf` is not final validation: security audit succeeded, MySQL migrations succeeded and the full MySQL suite had started, but later code pushes cancelled/superseded the runs before the suite and rollback/reapply concluded.
+- Latest corrected code HEAD: `dbe4c142223511a617ea87240df26fbec9eb278b`.
+  - `security-audit` run `51219428674`: queued.
+  - `tests` / quality run `51219428615`: pending.
+  - `operations-mysql` run `51219428649`: pending.
+  - No exact-HEAD audit, full suite, migration or rollback/reapply result is claimed yet.
+- Latest observed `development`: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`; comparison at this update: `174 ahead / 165 behind` at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- No protected branch writes or integration actions were performed.
