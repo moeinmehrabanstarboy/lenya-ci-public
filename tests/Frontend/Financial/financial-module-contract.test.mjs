@@ -154,3 +154,18 @@ await test('payroll corrections and slips use active-locale date-time formatting
     assert.doesNotMatch(corrections, /new Intl\.DateTimeFormat\('fa-IR/);
     assert.doesNotMatch(slip, /new Intl\.DateTimeFormat\('fa-IR/);
 });
+
+
+await test('legacy FX snapshot controls are read-only without workspace-wide finance management', () => {
+    const page = read('resources/js/pages/workspaces/financial-legacy-fx/index.tsx');
+    const service = read('app/Services/Financial/RecordLegacyLedgerFxSnapshot.php');
+    const listing = read('app/Services/Financial/ListLegacyLedgerFxEntries.php');
+
+    assert.ok(page.includes('canManage: boolean'));
+    assert.ok(page.includes('{canManage ? ('));
+    assert.ok(page.includes('<form onSubmit={submit}'));
+    assert.ok(page.includes('canManage={props.canManage}'));
+    assert.ok(page.includes('role="status"'));
+    assert.ok(service.includes('assertCanManageWorkspaceWide('));
+    assert.ok(listing.includes("'canManage' => $this->authorization->canManage"));
+});
