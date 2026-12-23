@@ -1037,6 +1037,10 @@ final class DataImportService
             [$tenant, $workspace, $actor] = $this->jobContext($import);
         } catch (Throwable $exception) {
             $this->markFailed($importId, $processingToken);
+            if ($exception instanceof AuthorizationException) {
+                return;
+            }
+
             throw $exception;
         }
 
