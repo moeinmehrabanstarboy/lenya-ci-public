@@ -41,7 +41,6 @@ class ManageWorkspaceRoles
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name);
-            $this->assertRoleCapacity($tenant, $lockedWorkspace);
 
             $roleKey = (string) Str::uuid();
             $roleId = DB::table('workspace_roles')->insertGetId([
@@ -150,7 +149,6 @@ class ManageWorkspaceRoles
 
             abort_unless($source, 404);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name);
-            $this->assertRoleCapacity($tenant, $lockedWorkspace);
 
             $permissions = $this->storedPermissions($source->permissions);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
@@ -268,20 +266,6 @@ class ManageWorkspaceRoles
         if ($query->exists()) {
             throw ValidationException::withMessages([
                 'name' => 'نقشی با این نام در این فضای کاری وجود دارد.',
-            ]);
-        }
-    }
-
-    private function assertRoleCapacity(Tenant $tenant, Workspace $workspace): void
-    {
-        $roleCount = DB::table('workspace_roles')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->count();
-
-        if ($roleCount >= 50) {
-            throw ValidationException::withMessages([
-                'name' => 'برای هر فضای کاری حداکثر ۵۰ نقش سفارشی قابل تعریف است.',
             ]);
         }
     }
