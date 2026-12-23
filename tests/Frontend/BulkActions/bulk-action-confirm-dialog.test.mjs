@@ -57,4 +57,3 @@ void test('bulk selection count is announced to assistive technology', () => {
     assert.ok(toolbar.includes('aria-atomic="true"'));
     assert.ok(toolbar.includes('{selectionLabel}'));
 });
-

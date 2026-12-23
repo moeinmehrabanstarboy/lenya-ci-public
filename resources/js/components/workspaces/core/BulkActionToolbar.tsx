@@ -34,10 +34,7 @@ export default function BulkActionToolbar({
     if (totalCount < 1) return null;
 
     return (
-        <section
-            className="bulk-action-toolbar"
-            aria-label={ariaLabel}
-        >
+        <section className="bulk-action-toolbar" aria-label={ariaLabel}>
             <div className="bulk-action-toolbar-selection">
                 <Checkbox
                     checked={
@@ -47,13 +44,16 @@ export default function BulkActionToolbar({
                               ? 'indeterminate'
                               : false
                     }
-                    onCheckedChange={(checked) =>
-                        onToggleAll(checked === true)
-                    }
+                    onCheckedChange={(checked) => onToggleAll(checked === true)}
                     aria-label={selectAllAriaLabel}
                 />
                 <div className="min-w-0">
-                    <p className="text-sm font-semibold tabular-nums" role="status" aria-live="polite" aria-atomic="true">
+                    <p
+                        className="text-sm font-semibold tabular-nums"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
                         {selectionLabel}
                     </p>
                     <p className="text-xs text-muted-foreground">
