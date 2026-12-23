@@ -1222,6 +1222,12 @@ class SharedOperationsService
 
         $supplierPayables = $section === 'purchasing' && $canViewFinancials && $orderIds !== []
             ? DB::table('financial_payables as payables')
+                ->join('operations_purchase_orders as purchase_orders', function ($join): void {
+                    $join->on('purchase_orders.id', '=', 'payables.purchase_order_id')
+                        ->on('purchase_orders.tenant_id', '=', 'payables.tenant_id')
+                        ->on('purchase_orders.workspace_id', '=', 'payables.workspace_id')
+                        ->on('purchase_orders.currency', '=', 'payables.currency');
+                })
                 ->where('payables.tenant_id', $tenant->getKey())
                 ->where('payables.workspace_id', $workspace->getKey())
                 ->whereIn('payables.purchase_order_id', $orderIds)
@@ -1229,6 +1235,8 @@ class SharedOperationsService
                 ->whereNotNull('payables.journal_entry_id')
                 ->whereIn('payables.status', ['open', 'partially_paid'])
                 ->whereRaw('payables.total_amount > payables.paid_amount')
+                ->whereRaw('(SELECT COUNT(*) FROM operations_purchase_receipts AS scoped_receipts WHERE scoped_receipts.tenant_id = payables.tenant_id AND scoped_receipts.workspace_id = payables.workspace_id AND scoped_receipts.purchase_order_id = payables.purchase_order_id) = 1')
+                ->whereRaw('(SELECT COUNT(*) FROM financial_payables AS scoped_payables WHERE scoped_payables.tenant_id = payables.tenant_id AND scoped_payables.workspace_id = payables.workspace_id AND scoped_payables.purchase_order_id = payables.purchase_order_id AND scoped_payables.payroll_slip_id IS NULL AND scoped_payables.journal_entry_id IS NOT NULL) = 1')
                 ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('payables.branch_id', $allowedBranchIds))
                 ->orderBy('payables.purchase_order_id')
                 ->orderByDesc('payables.id')
