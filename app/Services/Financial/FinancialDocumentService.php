@@ -5038,15 +5038,21 @@ class FinancialDocumentService
                     'updated_at' => $timestamp,
                 ]);
 
+            $creditedBalance = $documentType === 'receivable'
+                ? Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'))
+                : '0.0000';
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newDocumentStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
+
             DB::table($documentTable)
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $lockedWorkspaceId)
                 ->where('id', $documentId)
                 ->update([
                     $balanceColumn => $newBalance,
-                    'status' => Decimal::compare($newBalance, '0') === 0
-                        ? 'open'
-                        : 'partially_paid',
+                    'status' => $newDocumentStatus,
                     'updated_at' => $timestamp,
                 ]);
 
