@@ -7,7 +7,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,restau
     ->get('/workspaces/{workspace}/restaurant', [RestaurantController::class, 'workspaceEntry'])
     ->name('workspaces.restaurant.entry');
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,restaurant'])
     ->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')
     ->group(function (): void {
         Route::get('/', [RestaurantController::class, 'show'])
