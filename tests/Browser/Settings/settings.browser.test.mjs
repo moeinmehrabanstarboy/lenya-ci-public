@@ -262,7 +262,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         assert.equal(await cancel.getAttribute('type'), 'button');
         await cancel.evaluate((button) => {
             const dialogElement = button.closest('[role="dialog"]');
-            const eventLog: Array<Record<string, string | boolean | null>> = [];
+            const eventLog = [];
             const observe = (target: EventTarget | null, label: string) => {
                 if (!target) return;
                 for (const type of ['pointerdown', 'pointerup', 'click']) {
@@ -286,7 +286,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             observe(button, 'button');
             observe(dialogElement, 'dialog');
             observe(document, 'document');
-            (window as Window & { __deleteCancelEvents?: typeof eventLog }).__deleteCancelEvents =
+            window.__deleteCancelEvents =
                 eventLog;
         });
         await cancel.click();
@@ -299,11 +299,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
                 '[role="dialog"]',
             );
             return {
-                events: (
-                    window as Window & {
-                        __deleteCancelEvents?: Array<Record<string, string | boolean | null>>;
-                    }
-                ).__deleteCancelEvents ?? [],
+                events: window.__deleteCancelEvents ?? [],
                 buttonDisabled: button?.disabled ?? null,
                 buttonHtml: button?.outerHTML ?? null,
                 dialogState: dialogElement?.getAttribute('data-state') ?? null,
