@@ -116,6 +116,13 @@ final class CloseFinancialAccountingPeriod
                 ]);
             }
 
+            $today = CarbonImmutable::now($timezone)->toDateString();
+            if ($periodEnd >= $today) {
+                throw ValidationException::withMessages([
+                    'period_end' => 'فقط دوره‌هایی قابل بستن هستند که پایان آن‌ها پیش از تاریخ جاری سازمان باشد.',
+                ]);
+            }
+
             $rawKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $rawKey) !== 1) {
                 throw ValidationException::withMessages([
