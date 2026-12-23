@@ -1328,7 +1328,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 $listId,
                 $productId,
                 $owner,
-                '1250.00',
+                '1250',
             );
         }
 
@@ -1342,7 +1342,7 @@ final class VerticalOperationsReadToolTest extends TestCase
         $this->assertTrue($ownerResult['financials_visible']);
         $ownerAllowedList = collect($ownerResult['lists'])->firstWhere('name', 'فهرست شعبه مجاز');
         $this->assertNotNull($ownerAllowedList);
-        $this->assertSame(0, Decimal::compare('1250.00', $ownerAllowedList['items'][0]['unit_price']));
+        $this->assertSame(0, Decimal::compare('1250', $ownerAllowedList['items'][0]['unit_price']));
 
         $reader = User::factory()->create();
         $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
@@ -1400,7 +1400,7 @@ final class VerticalOperationsReadToolTest extends TestCase
             'price_list_id',
             'product_id',
             'unit_price',
-            '1250.00',
+            '1250',
         ] as $privateField) {
             $this->assertStringNotContainsString($privateField, $encoded);
         }
