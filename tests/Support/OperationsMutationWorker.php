@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Projects\ProjectAccountingService;
@@ -89,6 +90,12 @@ try {
             $workspace,
             $actor,
             $payload,
+        ),
+        'payable-payment' => app(FinancialDocumentService::class)->payPayable(
+            (int) $workspaceId,
+            (int) $payload['payable_id'],
+            $actor,
+            $payload['payment'],
         ),
         'sale-post' => app(SharedOperationsService::class)->postSale(
             (int) $workspaceId,
