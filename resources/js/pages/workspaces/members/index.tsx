@@ -6,6 +6,8 @@ import {
     UserPlus,
     UserX,
     Trash2,
+    Copy,
+    Pencil,
 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
@@ -149,6 +151,7 @@ export default function WorkspaceMembers({
         plan?: string;
     };
     const roleForm = useForm({ name: '', permissions: [] as string[] });
+    const [editingRoleKey, setEditingRoleKey] = useState<string | null>(null);
     const invitationValidation = useSmartFormValidation(
         form.data,
         {
@@ -378,14 +381,63 @@ export default function WorkspaceMembers({
             return;
         }
 
+        const finishRoleMutation = (featureKey: string) => {
+            recordPlatformFeatureUse('workspace', featureKey);
+            roleForm.reset();
+            roleValidation.clearErrors();
+            setEditingRoleKey(null);
+        };
+
+        if (editingRoleKey) {
+            roleForm.patch(
+                '/workspaces/' + workspace.id + '/roles/' + editingRoleKey,
+                {
+                    preserveScroll: true,
+                    onSuccess: () => finishRoleMutation('workspace.role.update'),
+                },
+            );
+            return;
+        }
+
         roleForm.post('/workspaces/' + workspace.id + '/roles', {
             preserveScroll: true,
-            onSuccess: () => {
-                recordPlatformFeatureUse('workspace', 'workspace.role.create');
-                roleForm.reset();
-                roleValidation.clearErrors();
-            },
+            onSuccess: () => finishRoleMutation('workspace.role.create'),
         });
+    }
+
+    function editRole(role: CustomRole) {
+        setEditingRoleKey(role.key);
+        roleForm.setData({ name: role.name, permissions: [...role.permissions] });
+        roleForm.clearErrors();
+        roleValidation.clearErrors();
+    }
+
+    function cancelRoleEdit() {
+        setEditingRoleKey(null);
+        roleForm.reset();
+        roleForm.clearErrors();
+        roleValidation.clearErrors();
+    }
+
+    function copyRole(role: CustomRole) {
+        if (pendingMutation !== null) return;
+        const name = window.prompt(
+            'برای نسخه کپی‌شده نام جدید وارد کنید:',
+            role.name + ' - کپی',
+        );
+        if (name === null || name.trim() === '') return;
+
+        runMutation(
+            'role-copy:' + role.key,
+            'یک نسخه مستقل از نقش «' + role.name + '» ساخته شد.',
+            'کپی نقش انجام نشد؛ نام یا مجوزهای نقش را بررسی کنید.',
+            (options) =>
+                router.post(
+                    '/workspaces/' + workspace.id + '/roles/' + role.key + '/copy',
+                    { name },
+                    options,
+                ),
+        );
     }
 
     function togglePermission(permission: string, checked: boolean) {
@@ -869,7 +921,7 @@ export default function WorkspaceMembers({
                             <form onSubmit={submitRole} className="space-y-4">
                                 <div className="max-w-md space-y-2">
                                     <Label htmlFor="custom-role-name">
-                                        نام نقش جدید
+                                        {editingRoleKey ? 'ویرایش نقش سفارشی' : 'نام نقش جدید'}
                                     </Label>
                                     <Input
                                         id="custom-role-name"
@@ -951,17 +1003,31 @@ export default function WorkspaceMembers({
                                         roleForm.errors.permissions
                                     }
                                 />
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        roleForm.processing ||
-                                        roleForm.data.permissions.length === 0
-                                    }
-                                >
-                                    {roleForm.processing
-                                        ? 'در حال ایجاد نقش...'
-                                        : 'ایجاد نقش سفارشی'}
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            roleForm.processing ||
+                                            roleForm.data.permissions.length === 0
+                                        }
+                                    >
+                                        {roleForm.processing
+                                            ? 'در حال ذخیره...'
+                                            : editingRoleKey
+                                              ? 'ذخیره تغییرات نقش'
+                                              : 'ایجاد نقش سفارشی'}
+                                    </Button>
+                                    {editingRoleKey && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={cancelRoleEdit}
+                                            disabled={roleForm.processing}
+                                        >
+                                            انصراف از ویرایش
+                                        </Button>
+                                    )}
+                                </div>
                             </form>
                         )}
                         {customRoles.length > 0 ? (
@@ -982,16 +1048,42 @@ export default function WorkspaceMembers({
                                                 مجوز فعال
                                             </p>
                                         </div>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="destructive"
-                                            disabled={pendingMutation !== null}
-                                            onClick={() => deleteRole(role)}
-                                        >
-                                            <Trash2 className="ml-1 size-4" />
-                                            حذف نقش
-                                        </Button>
+                                        <div className="flex flex-wrap gap-2">
+                                            {canCreateRoles && (
+                                                <>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={pendingMutation !== null || roleForm.processing}
+                                                        onClick={() => editRole(role)}
+                                                    >
+                                                        <Pencil className="ml-1 size-4" />
+                                                        ویرایش
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={pendingMutation !== null || roleForm.processing}
+                                                        onClick={() => copyRole(role)}
+                                                    >
+                                                        <Copy className="ml-1 size-4" />
+                                                        کپی
+                                                    </Button>
+                                                </>
+                                            )}
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="destructive"
+                                                disabled={pendingMutation !== null || roleForm.processing || !canCreateRoles}
+                                                onClick={() => deleteRole(role)}
+                                            >
+                                                <Trash2 className="ml-1 size-4" />
+                                                حذف نقش
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
