@@ -68,6 +68,7 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.distribution-fulfilment.export',
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
+            'workspaces.industry-workflows.auto-service-evidence.export',
         ] as $routeName) {
             $this->assertContains($routeName, $contribution['routes']);
             $route = Route::getRoutes()->getByName($routeName);
@@ -86,6 +87,7 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.distribution-fulfilment.export',
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
+            'workspaces.industry-workflows.auto-service-evidence.export',
         ] as $exportRouteName) {
             $this->assertContains(
                 'throttle:10,1',
@@ -116,6 +118,7 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.industry-workflows.distribution-fulfilment.export',
             'workspaces.industry-workflows.recycling-evidence.export',
             'workspaces.industry-workflows.after-sales-evidence.export',
+            'workspaces.industry-workflows.auto-service-evidence.export',
         ] as $reportRoute) {
             $this->assertContains($reportRoute, $contribution['reports']);
         }
