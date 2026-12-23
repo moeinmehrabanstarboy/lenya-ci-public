@@ -805,7 +805,9 @@ export default function DashboardLayoutBuilder({
                                             }
                                             size="sm"
                                             disabled={saving}
-                                            aria-pressed={currentSpan === 'half'}
+                                            aria-pressed={
+                                                currentSpan === 'half'
+                                            }
                                             aria-label={translate(
                                                 locale,
                                                 'dashboard.layout.setHalfWidth',
@@ -829,7 +831,9 @@ export default function DashboardLayoutBuilder({
                                             }
                                             size="sm"
                                             disabled={saving}
-                                            aria-pressed={currentSpan === 'full'}
+                                            aria-pressed={
+                                                currentSpan === 'full'
+                                            }
                                             aria-label={translate(
                                                 locale,
                                                 'dashboard.layout.setFullWidth',

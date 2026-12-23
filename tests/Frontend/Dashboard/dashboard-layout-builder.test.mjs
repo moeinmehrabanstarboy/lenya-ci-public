@@ -68,10 +68,19 @@ void test('keyboard movement labels are translated in all supported locales', ()
 });
 
 void test('profile and activity calendar widgets share per-profile resizable layout controls', () => {
-    assert.match(dashboard, /id: 'profile-card'[\s\S]*?content:\s*\([\s\S]*?<PersonalProfileCard/);
-    assert.match(dashboard, /id: 'activity-calendar'[\s\S]*?content:\s*\([\s\S]*?<UserActivityCalendar/);
+    assert.match(
+        dashboard,
+        /id: 'profile-card'[\s\S]*?content:\s*\([\s\S]*?<PersonalProfileCard/,
+    );
+    assert.match(
+        dashboard,
+        /id: 'activity-calendar'[\s\S]*?content:\s*\([\s\S]*?<UserActivityCalendar/,
+    );
     assert.match(builder, /type DashboardWidgetSpan = 'half' \| 'full'/);
-    assert.match(builder, /spans: Partial<Record<DashboardWidgetId, DashboardWidgetSpan>>/);
+    assert.match(
+        builder,
+        /spans: Partial<Record<DashboardWidgetId, DashboardWidgetSpan>>/,
+    );
     assert.match(builder, /const proposedSpans/);
     assert.match(builder, /activeProfile\.spans\[id\] \?\? item\.span/);
     assert.match(builder, /const setWidgetSpan/);

@@ -479,7 +479,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.widthFull': 'تمام‌عرض',
         'dashboard.layout.setHalfWidth': 'نیم‌عرض برای {title}',
         'dashboard.layout.setFullWidth': 'تمام‌عرض برای {title}',
-        'dashboard.layout.widgetWidthChanged': 'عرض {title} به {size} تغییر کرد.',
+        'dashboard.layout.widgetWidthChanged':
+            'عرض {title} به {size} تغییر کرد.',
         'dashboard.layout.show': 'نمایش',
         'dashboard.layout.hide': 'پنهان‌کردن',
         'dashboard.layout.hideWidget': 'پنهان‌کردن کارت {title}',
@@ -7006,7 +7007,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.widthFull': 'Pleine largeur',
         'dashboard.layout.setHalfWidth': 'Demi-largeur pour {title}',
         'dashboard.layout.setFullWidth': 'Pleine largeur pour {title}',
-        'dashboard.layout.widgetWidthChanged': 'La largeur de {title} est passée à {size}.',
+        'dashboard.layout.widgetWidthChanged':
+            'La largeur de {title} est passée à {size}.',
         'dashboard.layout.show': 'Afficher',
         'dashboard.layout.hide': 'Masquer',
         'dashboard.layout.hideWidget': 'Masquer la carte {title}',
@@ -9390,7 +9392,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.widthFull': 'Полная ширина',
         'dashboard.layout.setHalfWidth': 'Половина ширины для «{title}»',
         'dashboard.layout.setFullWidth': 'Полная ширина для «{title}»',
-        'dashboard.layout.widgetWidthChanged': 'Ширина «{title}» изменена: {size}.',
+        'dashboard.layout.widgetWidthChanged':
+            'Ширина «{title}» изменена: {size}.',
         'dashboard.layout.show': 'Показать',
         'dashboard.layout.hide': 'Скрыть',
         'dashboard.layout.hideWidget': 'Скрыть карточку «{title}»',
