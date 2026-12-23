@@ -1,5 +1,12 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Bell, CreditCard, ShieldCheck, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import {
+    Bell,
+    CreditCard,
+    ShieldCheck,
+    Sparkles,
+    Users,
+    type LucideIcon,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -26,12 +33,17 @@ const categories: { key: Category; icon: LucideIcon }[] = [
     { key: 'billing', icon: CreditCard },
 ];
 
-export default function NotificationSettings({ notificationPreferences }: Props) {
+export default function NotificationSettings({
+    notificationPreferences,
+}: Props) {
     const locale = normalizeLocale(usePage<Props>().props.locale);
     const direction = localeDirection(locale);
     const form = useForm({ notification_preferences: notificationPreferences });
     const [feedback, setFeedback] = useState<'success' | 'error' | null>(null);
-    const fieldErrors = form.errors as unknown as Record<string, string | undefined>;
+    const fieldErrors = form.errors as unknown as Record<
+        string,
+        string | undefined
+    >;
     const preferenceError = fieldErrors.notification_preferences;
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -49,11 +61,19 @@ export default function NotificationSettings({ notificationPreferences }: Props)
 
     return (
         <>
-            <Head title={translate(locale, 'notificationsSettings.page.title')} />
+            <Head
+                title={translate(locale, 'notificationsSettings.page.title')}
+            />
             <div className="space-y-7" dir={direction}>
                 <Heading
-                    title={translate(locale, 'notificationsSettings.page.title')}
-                    description={translate(locale, 'notificationsSettings.page.description')}
+                    title={translate(
+                        locale,
+                        'notificationsSettings.page.title',
+                    )}
+                    description={translate(
+                        locale,
+                        'notificationsSettings.page.description',
+                    )}
                 />
 
                 <form onSubmit={submit} className="space-y-4">
@@ -66,54 +86,100 @@ export default function NotificationSettings({ notificationPreferences }: Props)
                                 <Bell className="size-5" aria-hidden="true" />
                             </span>
                             <div className="min-w-0 flex-1 space-y-1">
-                                <h2 id="notification-preferences-heading" className="text-base font-bold">
-                                    {translate(locale, 'notificationsSettings.section.title')}
+                                <h2
+                                    id="notification-preferences-heading"
+                                    className="text-base font-bold"
+                                >
+                                    {translate(
+                                        locale,
+                                        'notificationsSettings.section.title',
+                                    )}
                                 </h2>
                                 <p className="text-sm leading-7 text-muted-foreground">
-                                    {translate(locale, 'notificationsSettings.section.description')}
+                                    {translate(
+                                        locale,
+                                        'notificationsSettings.section.description',
+                                    )}
                                 </p>
                             </div>
                         </div>
 
                         {preferenceError ? (
-                            <p role="alert" className="text-sm text-destructive">
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
                                 {preferenceError}
                             </p>
                         ) : null}
 
                         {categories.map(({ key, icon: Icon }) => {
                             const id = 'notification-category-' + key;
-                            const error = fieldErrors['notification_preferences.' + key];
+                            const error =
+                                fieldErrors['notification_preferences.' + key];
 
                             return (
-                                <div key={key} className="flex items-start gap-3 rounded-xl border p-4">
+                                <div
+                                    key={key}
+                                    className="flex items-start gap-3 rounded-xl border p-4"
+                                >
                                     <Checkbox
                                         id={id}
-                                        checked={form.data.notification_preferences[key]}
+                                        checked={
+                                            form.data.notification_preferences[
+                                                key
+                                            ]
+                                        }
                                         disabled={form.processing}
                                         aria-invalid={Boolean(error)}
-                                        aria-describedby={error ? id + '-error' : undefined}
+                                        aria-describedby={
+                                            error ? id + '-error' : undefined
+                                        }
                                         onCheckedChange={(checked) => {
                                             setFeedback(null);
-                                            form.setData('notification_preferences', {
-                                                ...form.data.notification_preferences,
-                                                [key]: checked === true,
-                                            });
+                                            form.setData(
+                                                'notification_preferences',
+                                                {
+                                                    ...form.data
+                                                        .notification_preferences,
+                                                    [key]: checked === true,
+                                                },
+                                            );
                                         }}
                                         className="mt-1"
                                     />
                                     <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted">
-                                        <Icon className="size-4" aria-hidden="true" />
+                                        <Icon
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
                                     </span>
                                     <div className="min-w-0 flex-1 space-y-1">
-                                        <Label htmlFor={id} className="cursor-pointer font-semibold">
-                                            {translate(locale, 'notificationsSettings.category.' + key + '.title')}
+                                        <Label
+                                            htmlFor={id}
+                                            className="cursor-pointer font-semibold"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'notificationsSettings.category.' +
+                                                    key +
+                                                    '.title',
+                                            )}
                                         </Label>
                                         <p className="text-sm leading-6 text-muted-foreground">
-                                            {translate(locale, 'notificationsSettings.category.' + key + '.description')}
+                                            {translate(
+                                                locale,
+                                                'notificationsSettings.category.' +
+                                                    key +
+                                                    '.description',
+                                            )}
                                         </p>
                                         {error ? (
-                                            <p id={id + '-error'} role="alert" className="text-xs text-destructive">
+                                            <p
+                                                id={id + '-error'}
+                                                role="alert"
+                                                className="text-xs text-destructive"
+                                            >
                                                 {error}
                                             </p>
                                         ) : null}
@@ -127,21 +193,39 @@ export default function NotificationSettings({ notificationPreferences }: Props)
                                 id="notification-category-security"
                                 checked
                                 disabled
-                                aria-label={translate(locale, 'notificationsSettings.category.security.title')}
+                                aria-label={translate(
+                                    locale,
+                                    'notificationsSettings.category.security.title',
+                                )}
                                 className="mt-1"
                             />
                             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-background">
-                                <ShieldCheck className="size-4" aria-hidden="true" />
+                                <ShieldCheck
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <div className="min-w-0 flex-1 space-y-1">
-                                <Label htmlFor="notification-category-security" className="font-semibold">
-                                    {translate(locale, 'notificationsSettings.category.security.title')}
+                                <Label
+                                    htmlFor="notification-category-security"
+                                    className="font-semibold"
+                                >
+                                    {translate(
+                                        locale,
+                                        'notificationsSettings.category.security.title',
+                                    )}
                                 </Label>
                                 <p className="text-sm leading-6 text-muted-foreground">
-                                    {translate(locale, 'notificationsSettings.category.security.description')}
+                                    {translate(
+                                        locale,
+                                        'notificationsSettings.category.security.description',
+                                    )}
                                 </p>
                                 <span className="inline-flex rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-primary">
-                                    {translate(locale, 'notificationsSettings.mandatory')}
+                                    {translate(
+                                        locale,
+                                        'notificationsSettings.mandatory',
+                                    )}
                                 </span>
                             </div>
                         </div>
@@ -151,7 +235,11 @@ export default function NotificationSettings({ notificationPreferences }: Props)
                         <p
                             role={feedback === 'error' ? 'alert' : 'status'}
                             aria-live="polite"
-                            className={feedback === 'error' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+                            className={
+                                feedback === 'error'
+                                    ? 'text-sm text-destructive'
+                                    : 'text-sm text-muted-foreground'
+                            }
                         >
                             {translate(
                                 locale,
@@ -165,8 +253,14 @@ export default function NotificationSettings({ notificationPreferences }: Props)
                     <div className="flex justify-end">
                         <Button type="submit" disabled={form.processing}>
                             {form.processing
-                                ? translate(locale, 'notificationsSettings.action.saving')
-                                : translate(locale, 'notificationsSettings.action.save')}
+                                ? translate(
+                                      locale,
+                                      'notificationsSettings.action.saving',
+                                  )
+                                : translate(
+                                      locale,
+                                      'notificationsSettings.action.save',
+                                  )}
                         </Button>
                     </div>
                 </form>

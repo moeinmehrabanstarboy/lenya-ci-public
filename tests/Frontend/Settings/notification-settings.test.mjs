@@ -5,12 +5,29 @@ import test from 'node:test';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-const page = readFileSync(fromRoot('../../../resources/js/pages/settings/notifications.tsx'), 'utf8');
-const layout = readFileSync(fromRoot('../../../resources/js/layouts/settings/layout.tsx'), 'utf8');
-const controller = readFileSync(fromRoot('../../../app/Http/Controllers/Settings/NotificationSettingsController.php'), 'utf8');
-const service = readFileSync(fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'), 'utf8');
+const page = readFileSync(
+    fromRoot('../../../resources/js/pages/settings/notifications.tsx'),
+    'utf8',
+);
+const layout = readFileSync(
+    fromRoot('../../../resources/js/layouts/settings/layout.tsx'),
+    'utf8',
+);
+const controller = readFileSync(
+    fromRoot(
+        '../../../app/Http/Controllers/Settings/NotificationSettingsController.php',
+    ),
+    'utf8',
+);
+const service = readFileSync(
+    fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'),
+    'utf8',
+);
 const routes = readFileSync(fromRoot('../../../routes/settings.php'), 'utf8');
-const locale = readFileSync(fromRoot('../../../resources/js/lib/locale.ts'), 'utf8');
+const locale = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 
 void test('notification preferences offer account-scoped categories and locked security', () => {
     assert.ok(page.includes('notification_preferences'));
@@ -55,7 +72,8 @@ void test('all five locales have complete notification settings and category cop
 
     for (const [index, lang] of langs.entries()) {
         const start = locale.indexOf('    ' + lang + ': {');
-        const nextLocale = langs.slice(index + 1)
+        const nextLocale = langs
+            .slice(index + 1)
             .map((item) => locale.indexOf('    ' + item + ': {', start + 1))
             .find((position) => position > start);
         const part = locale.slice(start, nextLocale ?? locale.length);
@@ -63,14 +81,23 @@ void test('all five locales have complete notification settings and category cop
         assert.notEqual(start, -1, lang);
 
         for (const key of keys) {
-            assert.ok(part.includes("'" + key + "':"), lang + ' missing ' + key);
+            assert.ok(
+                part.includes("'" + key + "':"),
+                lang + ' missing ' + key,
+            );
         }
     }
 });
 
 void test('announcement category is shown in inbox and dropdown', () => {
-    const inbox = readFileSync(fromRoot('../../../resources/js/pages/announcements/index.tsx'), 'utf8');
-    const bell = readFileSync(fromRoot('../../../resources/js/components/notification-center.tsx'), 'utf8');
+    const inbox = readFileSync(
+        fromRoot('../../../resources/js/pages/announcements/index.tsx'),
+        'utf8',
+    );
+    const bell = readFileSync(
+        fromRoot('../../../resources/js/components/notification-center.tsx'),
+        'utf8',
+    );
 
     assert.ok(inbox.includes('AnnouncementCategory'));
     assert.ok(inbox.includes('notifications.category.'));
