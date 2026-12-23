@@ -6846,3 +6846,11 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 - Four public growth endpoints were reviewed and are limited to published media preview, lead intake, experiment assignment and allowlisted pseudonymous tracking; all four are throttled and are not admin controllers.
 - Exact-code security audit succeeded (run `51208621563`). SQLite PHPUnit had started (run `51208621580`); MySQL 8.4 migrations succeeded and the full suite had started (run `51208621631`). No complete suite/rollback/frontend result was available at checkpoint time.
 - The route audit is for application code commit `606cbbe...`; subsequent commits were documentation-only checkpoint refreshes. Object-level authorization still requires service/regression tests.
+
+
+## Latest identity workstream state — 2026-12-23
+- Dedicated branch ref: `57cfdd890a467b47514663a11bb37abe569eca5b`; latest app-code commit `4a0d1dabe3624890a60d5fbf6708498faa2eb9fa`.
+- Latest observed development: `212bdb0343b8ad1115d6cd4039fa17b55c13509c`; feature is diverged, 84 commits ahead / 147 behind merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Main: `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase/cherry-pick or write to development/main.
+- Security audit for app-code SHA 4a0d1da passed (run 51209211563). Tests workflow 51209211564 was pending with no jobs started; MySQL workflow 51209211575 was initializing. No full test or rollback result for that SHA yet.
+- Predecessor MySQL run on 606cbbe was cancelled after migrations passed and the full suite started; do not count it as current validation. Route inventory succeeded on 606cbbe (740 routes, zero unresolved controller methods); regenerate on final application-code HEAD.
+- See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for current details. Keep branches isolated and do not merge without explicit separate permission.

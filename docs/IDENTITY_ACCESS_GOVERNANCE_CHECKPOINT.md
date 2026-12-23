@@ -338,3 +338,14 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - `tests` / `quality`: in progress, run `51208621580`; route inventory upload succeeded and the full SQLite PHPUnit suite had started. Frontend contracts, static checks, OpenAPI lint, TypeScript build and remaining regression/migration steps had not yet reported completion.
 - `operations-mysql`: in progress, run `51208621631`; MySQL 8.4 migrations completed successfully and the full Laravel MySQL suite had started; rollback/reapply remained pending.
 - No full test suite is marked passed until the corresponding exact-commit job reports success. The workflows target code commit `606cbbe...`; later checkpoint-only documentation commits do not change application code.
+
+
+### Latest remote state and verification — 2026-12-23
+
+- Feature branch ref at refresh: `57cfdd890a467b47514663a11bb37abe569eca5b`; latest application-code change before checkpoint-only docs commits: `4a0d1dabe3624890a60d5fbf6708498faa2eb9fa`.
+- Latest observed `origin/development`: `212bdb0343b8ad1115d6cd4039fa17b55c13509c`; compare status remains diverged with 84 commits ahead / 147 behind at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to either protected branch, and no integration operation was performed.
+- Commit `4a0d1da` explicitly threads the resolved Tenant ID through additional WorkspacePermission call sites in the Workspace members controller, public API token middleware and Branch member authorization. This complements the explicit-Tenant checks in WorkspaceAuthorization/WorkspacePermission.
+- CI for application-code SHA `4a0d1da`: security audit success (run `51209211563`); full tests pending with no jobs started at last check (run `51209211564`); MySQL workflow in progress at container initialization (run `51209211575`). No exact-SHA PHPUnit, MySQL migrations, full MySQL suite, rollback/reapply, frontend contracts, static checks or production build result is yet recorded.
+- The previous MySQL run on predecessor SHA `606cbbe` was cancelled after the migration step had succeeded and the full suite had started; that partial predecessor result is not validation of `4a0d1da`.
+- The runtime route inventory was generated successfully for code SHA `606cbbe`; the later `4a0d1da` diff changed permission-resolver call-site arguments only, not routes. Regenerate the inventory at final code HEAD as part of the final validation.
