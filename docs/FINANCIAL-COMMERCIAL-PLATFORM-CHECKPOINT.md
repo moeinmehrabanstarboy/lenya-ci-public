@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `01246815b2e425d2fab70e5f024f46ae0b449bff`
-- Current observed `development` HEAD: `04fdea6535af415259ae90285947a9f98d39acf8`
+- Latest implementation commit before this checkpoint update: `9544222b3ea117d10967480054541cfff98f6c5c`
+- Current observed `development` HEAD: `212bdb0343b8ad1115d6cd4039fa17b55c13509c`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 646 / behind 527; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 676 / behind 541; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,7 +18,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 70% | AP/AR ageing and payments at original document FX, immutable bank reconciliation periods, general Workspace accounting-period closure with canonical SHA-256 snapshots, branch-safe close history, verified snapshot Export, Workspace-first AP/AR payment locks and ledger-period guards, cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Financial platform | 71% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
 | Commercial operations | 41% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 64% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
@@ -1580,3 +1580,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest observed development HEAD: `212bdb0343b8ad1115d6cd4039fa17b55c13509c`; main HEAD: `0339f608ea3055254128e7008210a1311838a14d` (main unchanged by this work).
 - Current comparison against development: ahead `674`, behind `541`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge or PR was performed.
 - Next: continue cross-module financial/commercial reconciliation and complete the remaining integration/platform lifecycle requirements. Run the consolidated test matrix only after implementation is complete.
+
+
+## AP/AR effective payment timestamp normalization and idempotency hardening — 2026-12-22
+
+- `FinancialDocumentService::payPayable` and `receiveReceivable` now normalize optional `paid_at` / `received_at` values in the Workspace timezone, produce canonical UTC instants for idempotency and payment-row persistence, and pass normalized Workspace-local timestamps into journal posting so UTC conversion happens consistently once.
+- The AP/AR request payload hashes now include an explicitly supplied effective UTC timestamp. Different ISO offsets that identify the same instant are treated as the same replay; a different instant under the same idempotency key is rejected before any second Payment or ledger entry is created.
+- When the caller omits the effective date, the server still records a concrete `now` timestamp in the Payment row and journal but hashes the input date as null. This preserves exact retries after time advances. Legacy payment rows whose prior payload hash omitted the date are accepted only for no-date retries; they cannot bypass a replay containing a supplied date.
+- `AdvancedFinancialController` now validates optional `paid_at` and `received_at` with the date rule for AP/AR payment endpoints.
+- Added `test_ap_ar_payment_idempotency_includes_normalized_effective_timestamp` in `tests/Feature/Financial/FinancialAccountTest.php`. It covers equivalent offsets, different timestamp rejection, no-date replay after time advances, simulated legacy payload hashes, and the persisted UTC timestamp for both payable and receivable payments.
+- Files changed: `app/Services/Financial/FinancialDocumentService.php`, `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`, `tests/Feature/Financial/FinancialAccountTest.php`, `docs/architecture/financial-ledger-contract.md`, and this checkpoint.
+- Source-level verification confirmed both payment methods hash and persist canonical UTC dates, the controller accepts the optional date field, the legacy fallback is restricted to no-date retries, and the new regression method is unique. PHPUnit/Pest, PHP lint and database tests were not run; they remain deferred to final consolidated validation.
+- Implementation/test commits: service normalization and persistence `25c0e066c56dd1e6761dd0aba3383647f7104512`, namespace correction `4156135bb59c532ac13f7af44ad70f9529534941`, no-date retry compatibility `b8b75a96a5a8e550638d0f43b4d5b919e380b797`, legacy replay fallback `e7f689c83f9608ae4825514185967e055b7d8e6e`; controller `e21a94e8ddb9c443b499aaac84d28cb1335dca2b`; regression `736bf6eb4ed39e30b8fb84804ac21bf36b7bacc9`, default/legacy replay coverage `282177cbfd6fc9b83e8b322236497aa2efacebd0`, `9544222b3ea117d10967480054541cfff98f6c5c`; documentation `212e49e786154791fcf988920587841de70494c9`.
+- At this checkpoint, feature HEAD before this metadata commit was `9544222b3ea117d10967480054541cfff98f6c5c`; latest observed `development` HEAD was `212bdb0343b8ad1115d6cd4039fa17b55c13509c`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 676 ahead / 541 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue cross-module settlement/refund/reconciliation gaps and remaining external/platform operational work; run consolidated validation only after all implementation domains are complete.
