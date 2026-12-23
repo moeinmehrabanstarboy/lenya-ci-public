@@ -59,7 +59,8 @@ return new class extends Migration
                 FOR EACH ROW
                 BEGIN
                     IF NEW.role = 'owner' AND (
-                        NOT EXISTS (
+                        NEW.status <> 'active'
+                        OR NOT EXISTS (
                             SELECT 1 FROM tenant_user
                             WHERE tenant_id = NEW.tenant_id
                               AND user_id = NEW.user_id
@@ -159,6 +160,8 @@ return new class extends Migration
                         ELSEIF NEW.role = 'owner'
                            AND (
                                 OLD.role <> 'owner'
+                                OR OLD.status <> 'active'
+                                OR NEW.status <> 'active'
                                 OR NEW.tenant_id <> OLD.tenant_id
                                 OR NEW.workspace_id <> OLD.workspace_id
                            )
