@@ -7611,3 +7611,30 @@ Six tests were added for:
 - This removes the Slot/custom-button layer from the close action and leaves Radix responsible for closing the dialog. The next Playwright run must verify the dialog hides; no pass is claimed yet.
 - Exact-head d0 results: frontend format and dependency security audit passed; static TypeScript/Pint and OpenAPI lint passed; full SQLite PHPUnit and SQLite workflow/migration checks passed; frontend contracts failed 13 assertions in older cross-domain contracts; frontend build and downstream loyalty test were skipped due to that contract failure. Full MySQL 8.4 suite on parent `d183e18`: 1,935 passed, 2 skipped, 22,718 assertions.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge.
+
+
+## UX mission audit and contract-test remediation — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`; base HEAD reviewed: `77cf110e23ff3dfb2c98441522b85d0b64083fec`.
+- Main was re-read and remains `0339f608ea3055254128e7008210a1311838a14d`; no change, commit, push or merge was made to main.
+- The historic `feature/lenya-comprehensive-ux-experience` and integration branch were read-only during this work; all new work is on the owner-designated `development` branch.
+- Full UX status is maintained in `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`: foundational design/theme, contextual help/onboarding, dashboard layout, permission-aware navigation, notifications, project bulk export, partial five-locale localization, selected Smart Forms, calendar/timezone and account Feature Adoption exist; broad WCAG/mobile, product-wide forms, cross-module drag/drop and undo, global search/discovery, adaptive UX, inline editing, collaboration, agentic workflows and privacy-safe analytics remain partial or open.
+- CI on exact base HEAD `77cf110e`:
+  - Tests workflow `51364041710`: frontend contracts 611 passed / 13 failed out of 624; frontend build was skipped after contract failure. PHP/SQLite and static-quality stages in the job completed successfully.
+  - MySQL workflow `51364046915`: passed.
+  - Security audit workflow `51364053506`: passed.
+  - The 13 front-end failures were checked against current code. They were stale source-contract expectations, not evidence to remove product behavior: Announcement uses `$ready`; project CSV uses a same-origin temporary download anchor; MoneyInput and Shared Operations resolve locale keys dynamically; Finance Calendar uses `shiftMonth`; date-picker contracts had over-escaped regexes; formatter calls include trailing commas; Security uses explicit `onError` reset/focus callbacks; chart bars use distinct translated aria labels; and the inventory adjustment field has an explicit ID.
+- Test-only commit created for this remediation: `1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb`. It changes only:
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `tests/Frontend/Financial/money-input.test.mjs`
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`
+  - `tests/Frontend/Settings/security-localization.test.mjs`
+  - `tests/Frontend/SharedOperations/contract.test.mjs`
+  - `tests/Frontend/WorkstreamThree/ux-contract.test.mjs`
+- Contract assertions now verify the real current behavior and require the affected validation, processing, cash-confirmation and income/expense aria labels to exist in all five locale dictionaries. No assertion was removed for permissions, tenant isolation, destructive confirmation or accessible semantics.
+- These updated tests have not yet been executed by CI on their new commit. Do not mark the 13 failures fixed until exact-head frontend contracts/build finish green.
+- Browser acceptance of the account-deletion Cancel action remains unverified on current code. The latest known old browser run was 11/12 on an older SHA and must not be counted as acceptance.
+- Next: publish the docs/checkpoint follow-up and verify exact-head CI; investigate only real remaining failures, then rerun the Settings browser scenario. Continue the open UX roadmap without touching main or merging any branch.

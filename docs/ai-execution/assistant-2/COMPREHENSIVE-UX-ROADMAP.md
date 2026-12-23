@@ -35,7 +35,7 @@
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
-| 21 | Unified Notification Center | 🟡 Notification bell and full announcements inbox page are localized in fa/en/zh/fr/ru; recipient-scoped search and per-recipient archive/restore now join unread/read states, counts, dates, mark-one/all actions, pagination and setup/error states | Add categories and urgency, retry actions, deduplication, user notification preferences and safe integration of allowlisted database notifications |
+| 21 | Unified Notification Center | 🟡 Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states and account-scoped category preferences are connected. Security announcements remain mandatory. | Complete urgency/category filtering, retry/live activity, deduplication and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
 | 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation (all 103 shortcut descriptions), dashboard, workspace cards, account/branch controls, branch cards, setup stepper, onboarding, ownership transfer, activity calendar, full announcements inbox, settings/security/privacy/MFA/passkeys, AI form metadata, plus Personal Finance shared shell and overview; 36 overview keys and 29 shell keys exist in all five supported locales (fa/en/zh/fr/ru). BigInt-backed exact locale-aware currency formatting is added while preserving the previous Persian default. Remaining Personal Finance subpages and other product pages/server errors still need coverage | Localize remaining pages and server/API messages; complete RTL/LTR QA and eliminate hard-coded user copy |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
@@ -47,7 +47,7 @@
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 Contract tests now include Personal Finance shell/overview locale coverage and exact BigInt currency formatting tests, in addition to navigation, AI forms, dashboard, onboarding, activity calendar, workspace, announcements, settings/security/privacy/MFA and avatar coverage. Formatter passed; exact-tree SQLite/PHPUnit `50711983072` and MySQL 8.4 `50711985693` are still running; security `50711988165` passed. No final acceptance until the active tests conclude | PHP/frontend/MySQL/security/browser green on final SHA |
+| 33 | Unit / Integration / E2E | 🟡 On exact HEAD `77cf110e`, MySQL workflow `51364046915` and security audit `51364053506` passed. Tests workflow `51364041710` completed its PHP/SQLite and static-quality stages, but frontend contracts had 611/624 pass and 13 stale source-contract failures; the frontend build was skipped. Test-only remediation commit `1a3a05d3` now updates those assertions to actual current behavior and is awaiting exact-head CI. | PHP/frontend build/contracts/MySQL/security/browser all green on final SHA |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
@@ -258,3 +258,57 @@ This section records work performed after the original isolated-branch implement
 - Playwright on `d0dddd2ef9269186debe1166f0b1c61b46e44b14` passed 11/12. The account deletion Cancel dialog remained visible; the notification category preferences test passed.
 - The Cancel control now renders Radix's native `DialogClose` button (no custom Button/Slot child). Non-destructive form-state reset is moved to `DialogContent.onCloseAutoFocus`, and the Dialog root no longer has a custom state callback. Re-validate with Playwright.
 - Cross-domain frontend contract suite on d0 reports 13 failures in legacy source-string checks across announcements, bulk actions, money input, calendars, security settings, shared operations and personal-finance charts. Static TypeScript/Pint/OpenAPI and all SQLite checks before frontend contract tests passed. These contracts are being updated only where assertions no longer describe the current implementation; functional behavior must remain covered.
+
+
+## UX mission audit and continuation — 2026-12-23
+
+### وضعیت کلان مأموریت
+
+این ماتریس، وضعیت واقعی شاخهٔ فعال را نشان می‌دهد؛ زیرساخت موجود به‌تنهایی به معنی تکمیل سراسری نیست.
+
+**پیاده‌سازی‌های پایهٔ موجود و متصل به محصول**
+- Design System پایه، پالت‌های روشن/تاریک و پنج رنگ، ترجیح حساب‌محور ظاهر.
+- Contextual Help و چک‌لیست Onboarding با ذخیرهٔ per-account.
+- Dashboard Layout Builder با reorder، پنهان‌سازی و اندازه‌های قابل ذخیره و history محدود.
+- Smart Navigation مجوزمحور، Command Center، pinned/recent/frequent و ثبت route visit.
+- Notification Center و inbox با خواندن، جست‌وجو، archive/restore و ترجیحات category.
+- Bulk selection / confirmation و خروجی CSV پروژه با کنترل مجوز و tenant در سرور.
+- زیرساخت ترجمهٔ پنج زبان و RTL/LTR در بخش‌های زیادی از Settings، Navigation، Notifications، AI Forms و Personal Finance.
+- اعتبارسنجی مشترک در چند فرم، قالب پولی با پیام locale-aware و نگاشت بخشی از خطاهای سرور.
+- Persian/Gregorian calendar، نگهداری تاریخ استاندارد و قالب‌بندی timezone-aware در صفحات منتخب.
+- گزارش Feature Adoption حساب‌محور در Platform Intelligence و بخش‌هایی از Security/Privacy.
+
+**نیمه‌تمام و نیازمند گسترش**
+- پوشش کامل فرم‌ها/جداول، autosave و draft recovery، ورودی‌های شرطی و چندمرحله‌ای.
+- Drag & Drop در همهٔ سطوح مجاز، جایگزین‌های لمسی/صفحه‌کلید و Undo/Redo فراتر از layout.
+- تکمیل پنج‌زبانه‌سازی تمام صفحات و خطاهای backend/API؛ حذف متن ثابت و مرور RTL/LTR.
+- WCAG 2.2 AA در تمام صفحات و Dialogها، screen reader، contrast، zoom و touch targets.
+- Search/Discovery چنددامنه‌ای با فیلترهای مجوز و preview؛ گسترش bulk actions به فایل‌ها، اسناد و سایر جدول‌ها.
+- تجربهٔ موبایل، عملکرد/offline/cache، پوشش جامع privacy، اعلان‌های زنده و retry.
+- Agentic UX با plan/step/stop/preview/approval و پوشش telemetry با consent و masking.
+
+**بخش‌های عمدتاً باز**
+- Adaptive Experience محصولی و مبتنی بر نقش/دستگاه.
+- Inline Editing / Quick Create به‌صورت سراسری.
+- Live Presence، Change Ownership، Task Assignment و Review/Approval.
+- ممیزی سراسری Cognitive UX و Progressive Complexity.
+- Session Replay/Heatmaps و funnel/time-on-task با طراحی رضایت، retention و کنترل دسترسی.
+- پذیرش انتها‌به‌انتها در تمام routeها، اندازه‌نمایشگرها و زبان‌ها.
+
+### آخرین ممیزی CI و تست قراردادها
+
+- آخرین HEAD بررسی‌شده پیش از این اصلاح: `77cf110e23ff3dfb2c98441522b85d0b64083fec` روی `development`.
+- آزمون workflow شمارهٔ `51364041710`: از ۶۲۴ قرارداد فرانت‌اند، ۶۱۱ موفق و ۱۳ ناموفق؛ مرحلهٔ ساخت frontend به علت شکست قراردادها اجرا نشد.
+- شکست‌ها با کد واقعی تطبیق داده شدند: نام متغیر readiness در Announcement، دانلود CSV با anchor هم‌مبدأ، ترجمهٔ کلیدهای پویا، نام helper تقویم، regexهای over-escaped، comma formatter، callbackهای onError، کلیدهای ترجمهٔ عملیات، aria labels نمودار و شناسهٔ واقعی فیلد مقدار.
+- Commit تستی `1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb` فقط قراردادهای فرانت‌اند را به رفتار واقعی به‌روزرسانی می‌کند؛ منطق محصول یا تست‌های امنیت/مجوز حذف یا تضعیف نشده‌اند.
+- MySQL workflow `51364046915` و Security Audit workflow `51364053506` روی HEAD قبلی موفق بودند. نتیجهٔ آن‌ها جایگزین اجرای مجدد روی SHA جدید نیست.
+- Browser acceptance برای رفتار Cancel در پنجرهٔ حذف حساب روی نسخهٔ فعلی هنوز تأیید نشده است؛ نتیجهٔ قدیمی ۱۱/۱۲ روی SHA قدیمی ملاک پذیرش نیست.
+
+### اقدام بعدی
+
+1. ثبت commitهای این برش روی `development` و اجرای مجدد CI روی SHA دقیق.
+2. رسیدگی به هر failure واقعی تازه؛ سپس اجرای Settings Playwright برای تأیید بسته‌شدن Dialog با Cancel.
+3. ادامه از دامنه‌های ناقص ماتریس، به‌ترتیب: Smart Forms و دسترس‌پذیری، Drag/Undo، Search/Discovery و bulk actions، پنج‌زبانه‌سازی و mobile/performance، سپس Agentic UX و analytics/privacy.
+4. به‌روزرسانی همین ماتریس با شواهد هر SHA؛ هیچ دامنه‌ای پیش از تست واقعی Complete اعلام نشود.
+
+`main` در SHA `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند. هیچ PR، merge یا تغییر مستقیمی روی `main` انجام نشده است.
