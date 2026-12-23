@@ -7512,3 +7512,36 @@ This section supersedes the earlier identity-role update wording in the Assistan
 - Linked account deletion remains manual-review only; no automatic deletion/anonymization is implemented pending product/legal data-retention decisions.
 
 Continue only on feature/lenya-identity-access-governance-v5. No integration without separate explicit Moein approval.
+
+## Assistant 3 — identity/access governance follow-up (2026-12-23)
+
+- Dedicated branch: \`feature/lenya-identity-access-governance-v5\`. Source implementation head reviewed: \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`. Feature branch head before this checkpoint append: \`dbde049cb43d4bff111a08292fa12d3caecb612c\`.
+- Current observed \`origin/development\`: \`5112431da904ebc620f5507902d0964e4d0d4e64\`; current \`origin/main\`: \`0339f608ea3055254128e7008210a1311838a14d\`.
+- Branch comparison: 72 commits ahead / 5 behind, merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`. Five newer development commits touch only \`docs/DEVELOPMENT_CHECKPOINT.md\` among the compared paths; no product/code overlap was found. Do not merge/rebase; no write to \`main\` or \`development\` occurred.
+
+### Additional identity/security work
+
+- API bearer-token Middleware now rejects disabled token-owner accounts and requires the exact Tenant membership row to have \`status=active\`, as well as an active Workspace membership. It continues to enforce token secret hash, revoked/expiry, exact Workspace, Branch scope, API scope and permission checks.
+- Workspace invitation acceptance locks/rechecks the account; disabled accounts are denied and an existing inactive Tenant membership is not reactivated by accepting an invitation. A missing Tenant membership can still be created active.
+- Workspace archive restoration now rechecks under lock that the owner account is enabled and Tenant/Workspace memberships are active before restoring.
+- The generic Workspace branch-membership service was reviewed: it already checks enabled accounts, active Tenant/Workspace memberships, active Branch membership, permission/entitlement, locks and branch history. No rewrite was made.
+- Added 7 focused tests beyond the previous 14: API owner disabled/suspended (2), invitation disabled/suspended (2), Workspace restore disabled/suspended owner (2), disabled platform-admin defense (1). Duplicate test imports and duplicate restore test definitions found during CI review were removed.
+- Runtime inventory exact source head \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`, artifact \`17668343509\`: 746 routes, 0 unresolved controller/method references; 414 browser Workspace routes/42 controllers (all auth, 361 verified); 71 generic \`web;auth;verified\` routes; 27 token API Workspace routes across two controllers. No route file changed after this snapshot.
+
+### Exact-code CI status
+
+For source implementation head \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`:
+- \`security-audit\` run \`51348957909\`: success.
+- \`tests\` run \`51348958000\`: Full SQLite PHPUnit suite in progress at last poll; subsequent static/frontend jobs remain pending.
+- \`operations-mysql\` run \`51348957897\`: MySQL 8.4 migrations succeeded; Full Laravel suite was still in progress at last poll; rollback/reapply not yet reached.
+- Prior exact-head suites stopped on duplicate imports before PHPunit execution. The duplicate imports have since been removed. No full-suite pass is claimed yet; no local PHP/PHPUnit/MySQL/frontend build was run.
+- 21 focused test cases have been added/extended in the mission branch. Do not mark the branch ready until the current exact-head SQLite/MySQL suites, migration rollback/reapply, static checks and frontend build pass.
+
+### Remaining limitations / next action
+
+- Dynamic administrator-defined Permission identifiers per Workspace are not implemented; custom roles assign only keys from the shared central Permission Catalog. The current resolver reads from DB and has no permission cache to invalidate.
+- Linked account deletion remains manual-review only. No automatic anonymization or permanent deletion is implemented pending explicit retention/ownership policy approval.
+- Existing Workspace Archive/Restore remains the data-retaining closure flow; permanent Workspace deletion is not introduced.
+- Poll runs \`51348958000\` and \`51348957897\`; inspect actual failures and fix only confirmed defects on this dedicated branch. Keep \`main\` and \`development\` untouched and never integrate without separate explicit Moein approval.
+- Detailed file/migration list and implementation decisions: \`docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md\`.
+
