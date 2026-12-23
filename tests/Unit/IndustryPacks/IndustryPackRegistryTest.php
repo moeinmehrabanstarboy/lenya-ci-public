@@ -292,6 +292,26 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function bakery_wood_mdf_medical_and_beauty_reports_are_registered_and_throttled(): void
+    {
+        $contribution = IndustryPackContributionCatalog::forModules(['industry_workflows']);
+
+        foreach ([
+            'workspaces.industry-workflows.bakery-evidence.export',
+            'workspaces.industry-workflows.wood-mdf-evidence.export',
+            'workspaces.industry-workflows.medical-administration.export',
+            'workspaces.industry-workflows.beauty-evidence.export',
+        ] as $routeName) {
+            $this->assertContains($routeName, $contribution['routes']);
+            $this->assertContains($routeName, $contribution['reports']);
+            $route = Route::getRoutes()->getByName($routeName);
+            $this->assertNotNull($route, "Industry evidence route [{$routeName}] must exist.");
+            $this->assertContains('workspace.module:industry_workflows', $route->middleware());
+            $this->assertContains('throttle:10,1', $route->middleware());
+        }
+    }
+
+    #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
