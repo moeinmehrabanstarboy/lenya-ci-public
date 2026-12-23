@@ -126,6 +126,87 @@ final class PublicApiTokenAccessTest extends TestCase
         ]);
     }
 
+    public function test_api_token_is_rejected_when_its_owner_account_is_disabled(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Disabled API token owner'],
+            ['name' => 'Disabled API token owner organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Disabled account token',
+            ['parties:read'],
+            null,
+        );
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertDatabaseHas('api_tokens', [
+            'id' => $token['record_id'],
+            'revoked_at' => null,
+        ]);
+    }
+
+    public function test_api_token_is_rejected_when_its_owner_tenant_membership_is_suspended(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Suspended API tenant owner'],
+            ['name' => 'Suspended API tenant owner organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Suspended Tenant token',
+            ['parties:read'],
+            null,
+        );
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('api_tokens', [
+            'id' => $token['record_id'],
+            'revoked_at' => null,
+        ]);
+    }
+
     public function test_read_only_member_cannot_receive_a_stale_one_time_token_secret(): void
     {
         $owner = User::factory()->create();
