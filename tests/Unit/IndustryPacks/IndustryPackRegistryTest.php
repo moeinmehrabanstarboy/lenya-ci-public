@@ -326,6 +326,31 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function restaurant_gaming_and_hospitality_branch_routes_enforce_their_profile_gate(): void
+    {
+        $modules = [
+            'restaurant' => 'workspace.profile:commercial,restaurant',
+            'gaming' => 'workspace.profile:commercial,gaming',
+            'hospitality' => 'workspace.profile:commercial,hospitality',
+        ];
+
+        foreach ($modules as $module => $expectedMiddleware) {
+            $contribution = IndustryPackContributionCatalog::forModules([$module]);
+
+            foreach ($contribution['routes'] as $routeName) {
+                $route = Route::getRoutes()->getByName($routeName);
+
+                $this->assertNotNull($route, "Route [{$routeName}] must exist.");
+                $this->assertContains(
+                    $expectedMiddleware,
+                    $route->middleware(),
+                    "Route [{$routeName}] must enforce the selected Workspace profile.",
+                );
+            }
+        }
+    }
+
+    #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
