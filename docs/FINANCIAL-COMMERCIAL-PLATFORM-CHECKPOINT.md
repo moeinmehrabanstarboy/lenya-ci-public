@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `b47c17d5077ed27fa44aba79d429a1a943f38e00`
-- Latest branch HEAD before this checkpoint update: `b47c17d5077ed27fa44aba79d429a1a943f38e00`
-- Current observed `development` HEAD: `7ecc2cfb79853b5c0275d7ed306f528edf94b765`
+- Latest implementation commit before this checkpoint update: `9d96806d8baab2878edc44ab9f9cc1b5cf33f2d8`
+- Latest branch HEAD before this checkpoint update: `9d96806d8baab2878edc44ab9f9cc1b5cf33f2d8`
+- Current observed `development` HEAD: `bb393d74d81ba1ef04658720fe975d10c7c167a4`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 988 / behind 613; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 993 / behind 615; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,7 +20,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 84% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
-| Commercial operations | 46% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
+| Commercial operations | 47% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
@@ -1936,3 +1936,30 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current observed `development`: `7ecc2cfb79853b5c0275d7ed306f528edf94b765`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. Comparison: ahead **988**, behind **613**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: use the latest-head CI outcome to address confirmed regressions; continue the remaining commercial and financial workflows, then run one final consolidated validation only after implementation scope is complete.
+
+
+## Cash-shift idempotency and latest CI state — 2026-12-23
+
+### Cash movement retry behavior
+- `SharedOperationsService::cashMovement` now allows exact idempotent retry: same Workspace/shift, actor, direction, exact amount, reason and category recorded in the original journal returns without a second ledger, movement or audit record.
+- Reusing a cash-movement key with different values is rejected. A previously committed exact retry can still succeed after the shift is closed; new movements remain blocked on closed shifts and inactive accounts.
+- Concurrency remains serialized by the shift row lock. The unique idempotency constraint remains the final database-level duplicate guard.
+- Extended regressions verify exact replay, no duplicate ledger/movement/audit rows, changed-amount rejection and replay after successful shift close.
+
+### Files changed
+- `app/Services/Operations/SharedOperationsService.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- This checkpoint.
+
+### Latest branch validation state
+- Latest implementation HEAD before this checkpoint update: `9d96806d8baab2878edc44ab9f9cc1b5cf33f2d8`.
+- Tests run `51398480964`: **pending**; jobs `[]`.
+- Operations MySQL run `51398481108`: **in_progress**; jobs `[{"id":158811295530,"name":"mysql","status":"in_progress","conclusion":null,"failedSteps":[]}]`.
+- Security Audit run `51398480924`: **completed / success**.
+- A running or pending suite is not a pass. No local PHP, Pint, PHPUnit, MySQL or SQLite command has been executed through this GitHub-only environment.
+
+### Current branch separation
+- Current observed `development`: `bb393d74d81ba1ef04658720fe975d10c7c167a4`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development: ahead **993**, behind **615**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: address confirmed CI failures, then continue remaining branch-scoped bank/cheque reconciliation, commercial order/inventory workflows, integration verification and platform backup/retention tasks.
