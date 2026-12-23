@@ -690,7 +690,7 @@ class WorkspaceRolesTest extends TestCase
             );
 
             $this->fail('A role key from another Workspace must not be copied.');
-        } catch (\\Illuminate\\Database\\Eloquent\\ModelNotFoundException) {
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
             $this->assertDatabaseMissing('workspace_roles', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $anotherWorkspace->getKey(),
