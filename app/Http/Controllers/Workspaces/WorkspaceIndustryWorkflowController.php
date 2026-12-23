@@ -265,6 +265,61 @@ final class WorkspaceIndustryWorkflowController extends Controller
         ]);
     }
 
+    public function exportAutoServiceOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (
+            ($report['definition']['key'] ?? null) !== 'auto_service'
+            || ! is_array($report['autoServiceAnalytics'] ?? null)
+        ) {
+            abort(404);
+        }
+
+        $analytics = $report['autoServiceAnalytics'];
+
+        return response()->streamDownload(function () use ($analytics): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['بخش', 'شاخص', 'تعداد']);
+            $metrics = [
+                'totalOrders' => 'کل سفارش‌های سرویس',
+                'openOrders' => 'سفارش‌های باز',
+                'inService' => 'در حال خدمت',
+                'qualityCheck' => 'کنترل کیفیت',
+                'readyForDelivery' => 'آماده تحویل',
+                'deliveredOrders' => 'تحویل‌شده',
+                'missingInspectionEvidence' => 'فاقد مدرک بازبینی',
+                'missingEstimateReference' => 'فاقد مرجع برآورد',
+                'missingCustomerApprovalReference' => 'فاقد مرجع تأیید مشتری',
+                'missingTechnicianReference' => 'فاقد مسئول فنی',
+                'missingQualityCheckReference' => 'فاقد مرجع کنترل کیفیت',
+                'missingDeliveryEvidence' => 'فاقد مدرک تحویل',
+                'overduePromisedOrders' => 'موعد تحویل گذشته',
+                'missingPromisedDate' => 'بدون تاریخ وعده تحویل',
+                'invalidPromisedDate' => 'تاریخ وعده تحویل نامعتبر',
+            ];
+
+            foreach ($metrics as $key => $label) {
+                fputcsv($stream, ['خلاصه', $label, (int) ($analytics[$key] ?? 0)]);
+            }
+
+            fclose($stream);
+        }, 'auto-service-operational-evidence.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportAfterSalesOperationalEvidence(
         Request $request,
         Workspace $workspace,
