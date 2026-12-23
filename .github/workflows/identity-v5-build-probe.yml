@@ -1,0 +1,55 @@
+name: identity-v5-build-probe
+
+on:
+  push:
+    branches:
+      - feature/lenya-identity-access-governance-v5
+    paths:
+      - '.github/workflows/identity-v5-build-probe.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-v5-build-probe
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact identity source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d75d6247bafba6bdd5288c9179fdceafd79f1526
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies and prepare Laravel
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Build frontend
+        run: npm run build
