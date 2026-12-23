@@ -274,6 +274,8 @@ final class PriceListImportAdapter implements BatchImportAdapter
             ]);
         }
 
+        $catalog = app(\App\Services\Operations\StoreCatalogExtensionService::class);
+
         $duplicate = DB::table('operations_price_lists')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
@@ -331,7 +333,6 @@ final class PriceListImportAdapter implements BatchImportAdapter
             ];
         }
 
-        $catalog = app(\App\Services\Operations\StoreCatalogExtensionService::class);
         $priceListId = $catalog->createPriceList($workspaceId, $actor, [
                 'name' => $name,
                 'currency' => $currency,
