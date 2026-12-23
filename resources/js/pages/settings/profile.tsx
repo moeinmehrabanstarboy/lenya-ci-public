@@ -85,9 +85,7 @@ export default function Profile() {
                     profileForm.setData('current_password', '');
                     profileValidation.clearFieldError('current_password');
                     window.requestAnimationFrame(() => {
-                        document
-                            .getElementById('current_password')
-                            ?.focus();
+                        document.getElementById('current_password')?.focus();
                     });
                 }
             },
