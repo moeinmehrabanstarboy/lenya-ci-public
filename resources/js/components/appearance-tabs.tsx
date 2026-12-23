@@ -42,6 +42,7 @@ export default function AppearanceToggleTab({
         <div
             role="group"
             aria-label={translate(locale, 'appearance.displayMode')}
+            data-lenya-tour-target="appearance-mode"
             className={cn(
                 'lenya-appearance-tabs inline-flex flex-wrap gap-1 rounded-xl p-1',
                 className,
