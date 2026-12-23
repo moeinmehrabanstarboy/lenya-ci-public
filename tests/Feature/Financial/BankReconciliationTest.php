@@ -202,7 +202,7 @@ class BankReconciliationTest extends TestCase
         try {
             (require database_path('migrations/2026_12_05_290000_create_financial_bank_transaction_allocations.php'))->down();
             $this->fail('A migration rollback must not delete immutable bank allocation evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
         }
 
