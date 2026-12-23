@@ -137,18 +137,17 @@ class ReverseFinancialTransaction
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->first(['timezone']);
 
-            if (! $organization) {
-                throw ValidationException::withMessages([
-                    'entry' => 'تنظیمات سازمان برای برگشت سند یافت نشد.',
-                ]);
-            }
+            // Personal workspaces intentionally have no organization row.
+            // Financial-period checks still run against the same tenant/workspace;
+            // the application timezone is only used for calendar interpretation.
+            $timezone = (string) ($organization->timezone ?? config('app.timezone', 'UTC'));
 
             $occurredAt = $timestamp->toDateTimeString();
             $this->accountingPeriodGuard->assertOpen(
                 (int) $tenant->getKey(),
                 (int) $lockedWorkspace->getKey(),
                 $occurredAt,
-                (string) $organization->timezone,
+                $timezone,
             );
 
             $financialAccountIds = $lines
