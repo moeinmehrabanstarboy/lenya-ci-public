@@ -3500,6 +3500,322 @@ class FinancialDocumentService
         ];
     }
 
+    /**
+     * Apply unused customer credit from a sales-return credit note to another
+     * posted receivable for the same customer and currency.
+     *
+     * @return int The immutable credit-application evidence ID.
+     */
+    public function applyCustomerCreditNote(
+        int $workspaceId,
+        int $creditNoteId,
+        int $receivableId,
+        User $actor,
+        array $data,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $creditNoteId,
+            $receivableId,
+            $actor,
+            $data,
+            $branchScope,
+        ): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote, 404);
+
+            if ((int) $creditNote->receivable_id === $receivableId) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'اعتبار مازاد باید برای فاکتور دیگری از همان مشتری استفاده شود.',
+                ]);
+            }
+
+            // Lock both receivable documents in a stable ID order to keep
+            // concurrent applications from reserving the same credit twice.
+            $receivables = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', [(int) $creditNote->receivable_id, $receivableId])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $sourceReceivable = $receivables->get((int) $creditNote->receivable_id);
+            $targetReceivable = $receivables->get($receivableId);
+
+            abort_unless($sourceReceivable && $targetReceivable, 404);
+
+            $this->assertFinancialBranchAccess(
+                $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id,
+                $branchScope,
+            );
+            $this->assertFinancialBranchAccess(
+                $targetReceivable->branch_id === null ? null : (int) $targetReceivable->branch_id,
+                $branchScope,
+            );
+
+            if ($sourceReceivable->customer_party_id === null
+                || (int) $sourceReceivable->customer_party_id !== (int) $targetReceivable->customer_party_id) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'فاکتور مقصد باید متعلق به همان مشتریِ صاحب اعتبار باشد.',
+                ]);
+            }
+
+            $currency = strtoupper((string) $creditNote->currency);
+            if ($currency !== strtoupper((string) $sourceReceivable->currency)
+                || $currency !== strtoupper((string) $targetReceivable->currency)) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'برای تهاتر اعتبار مشتری، ارز فاکتور مقصد باید با ارز سند اعتبار یکسان باشد.',
+                ]);
+            }
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $currency = $this->currencyPolicy->assertCurrency($currency);
+            $amount = $this->normalizeAmount((string) ($data['amount'] ?? ''), $currency, $organization);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ استفاده از اعتبار باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای استفاده از اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $sourceRate = Decimal::add('0.0000', (string) $creditNote->exchange_rate);
+            $targetRate = Decimal::add('0.0000', (string) $targetReceivable->exchange_rate);
+            if (Decimal::compare($sourceRate, '0') <= 0 || Decimal::compare($targetRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز سند اعتبار یا فاکتور مقصد معتبر نیست.',
+                ]);
+            }
+
+            $reason = mb_substr(trim((string) ($data['reason'] ?? 'تهاتر اعتبار مشتری با فاکتور')), 0, 500, 'UTF-8');
+            $payloadHash = hash('sha256', json_encode([
+                'credit_note_id' => $creditNoteId,
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'source_exchange_rate' => $sourceRate,
+                'receivable_exchange_rate' => $targetRate,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingApplication = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingApplication) {
+                if (! hash_equals((string) $existingApplication->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای استفاده از اعتبار متفاوتی ثبت شده است.',
+                    ]);
+                }
+
+                return (int) $existingApplication->id;
+            }
+
+            if (! in_array((string) $targetReceivable->status, ['open', 'partially_paid'], true)
+                || $targetReceivable->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'فاکتور مقصد مانده قابل تسویه ندارد یا هنوز در دفترکل ثبت نشده است.',
+                ]);
+            }
+
+            $availableAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_amount);
+            $availableBaseAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_base_amount);
+            $priorApplications = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->orderBy('id')
+                ->get(['amount', 'source_base_amount']);
+
+            foreach ($priorApplications as $priorApplication) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $priorApplication->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorApplication->source_base_amount);
+            }
+
+            $receivableRemaining = Decimal::subtract(
+                Decimal::subtract(
+                    (string) $targetReceivable->total_amount,
+                    (string) $targetReceivable->received_amount,
+                ),
+                (string) ($targetReceivable->credited_amount ?? '0.0000'),
+            );
+
+            if (Decimal::compare($availableAmount, '0') <= 0
+                || Decimal::compare($availableBaseAmount, '0') < 0
+                || Decimal::compare($receivableRemaining, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'اعتبار قابل استفاده یا مانده فاکتور مقصد وجود ندارد.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $availableAmount) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ از اعتبار باقی‌مانده مشتری بیشتر است.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $receivableRemaining) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ از مانده فاکتور مقصد بیشتر است.',
+                ]);
+            }
+
+            $sourceBaseAmount = Decimal::compare($amount, $availableAmount) === 0
+                ? $availableBaseAmount
+                : Decimal::multiplyDivide($amount, $availableBaseAmount, $availableAmount);
+            $receivableBaseAmount = $this->baseAmount($amount, $targetRate, $organization);
+            $fxDifference = Decimal::subtract($receivableBaseAmount, $sourceBaseAmount);
+            $this->chart->ensure($workspace, $actor);
+
+            $customerCreditAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '2200',
+            );
+            $receivableAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '1100',
+            );
+
+            $lines = [[
+                'chart_account_id' => $customerCreditAccountId,
+                'side' => 'debit',
+                'amount' => $sourceBaseAmount,
+            ], [
+                'chart_account_id' => $receivableAccountId,
+                'side' => 'credit',
+                'amount' => $receivableBaseAmount,
+            ]];
+
+            if (Decimal::compare($fxDifference, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7100',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $fxDifference,
+                ];
+            } elseif (Decimal::compare($fxDifference, '0') < 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => Decimal::subtract('0.0000', $fxDifference),
+                ];
+            }
+
+            $occurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $journalIdempotencyKey = 'financial.customer-credit.apply:'.substr(hash('sha256', $idempotencyKey), 0, 40);
+            $journalEntryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => $occurredAt,
+                'description' => 'تهاتر اعتبار مشتری '.$creditNote->document_number.' با دریافتنی '.$targetReceivable->document_number,
+                'source_type' => 'customer_credit_application',
+                'source_id' => $creditNoteId,
+                'idempotency_key' => $journalIdempotencyKey,
+                'branch_id' => $targetReceivable->branch_id,
+                'lines' => $lines,
+            ]);
+
+            $newCreditedAmount = Decimal::add(
+                (string) ($targetReceivable->credited_amount ?? '0.0000'),
+                $amount,
+            );
+            $settledAmount = Decimal::add((string) $targetReceivable->received_amount, $newCreditedAmount);
+            $newStatus = Decimal::compare($settledAmount, (string) $targetReceivable->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAmount, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $receivableId)
+                ->update([
+                    'credited_amount' => $newCreditedAmount,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $applicationId = (int) DB::table('financial_receivable_credit_note_applications')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $targetReceivable->branch_id,
+                'credit_note_id' => $creditNoteId,
+                'receivable_id' => $receivableId,
+                'journal_entry_id' => $journalEntryId,
+                'currency' => $currency,
+                'amount' => $amount,
+                'source_base_amount' => $sourceBaseAmount,
+                'receivable_base_amount' => $receivableBaseAmount,
+                'fx_difference' => $fxDifference,
+                'source_exchange_rate' => $sourceRate,
+                'receivable_exchange_rate' => $targetRate,
+                'reason' => $reason,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.applied',
+                'financial_receivable_credit_note_application',
+                $applicationId,
+                [
+                    'credit_note_id' => $creditNoteId,
+                    'receivable_id' => $receivableId,
+                    'journal_entry_id' => $journalEntryId,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'source_base_amount' => $sourceBaseAmount,
+                    'receivable_base_amount' => $receivableBaseAmount,
+                    'fx_difference' => $fxDifference,
+                ],
+            );
+
+            return $applicationId;
+        });
+    }
+
     public function receiveReceivable(int $workspaceId, int $receivableId, User $actor, array $data): int
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
