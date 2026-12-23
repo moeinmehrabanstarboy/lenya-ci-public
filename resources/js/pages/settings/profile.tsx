@@ -41,6 +41,7 @@ export default function Profile() {
     const direction = localeDirection(locale);
     const verificationForm = useForm({});
     const deletionRequestForm = useForm({});
+    const deletionRequestErrors = deletionRequestForm.errors as Record<string, string | undefined>;
     const profileForm = useForm({
         name: auth.user.name,
         email: auth.user.email,
@@ -409,9 +410,9 @@ export default function Profile() {
                             {deletionRequestForm.processing ? 'در حال ثبت درخواست...' : 'ثبت درخواست بررسی'}
                         </Button>
                     ) : null}
-                    {deletionRequestForm.errors.account && (
+                    {deletionRequestErrors.account && (
                         <p role="alert" className="text-sm text-destructive">
-                            {deletionRequestForm.errors.account}
+                            {deletionRequestErrors.account}
                         </p>
                     )}
                 </section>
