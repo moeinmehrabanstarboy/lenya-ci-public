@@ -3089,8 +3089,8 @@ class SharedOperationsServiceTest extends TestCase
         ]);
 
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'صندوق بازپرداخت تأمین‌کننده',
-            'type' => 'cash',
+            'name' => 'بانک بازپرداخت تأمین‌کننده',
+            'type' => 'bank',
             'currency' => 'USD',
         ]);
         $payload = [
@@ -3151,6 +3151,25 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $return->ledger_entry_id)
+            ->count());
+
+        $refundEvidence = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->firstOrFail();
+        $this->assertSame((int) $account->getKey(), (int) $refundEvidence->financial_account_id);
+        $this->assertSame((int) $return->ledger_entry_id, (int) $refundEvidence->journal_entry_id);
+        $this->assertSame('USD', strtoupper((string) $refundEvidence->currency));
+        $this->assertSame('USD', strtoupper((string) $refundEvidence->account_currency));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $refundEvidence->amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $refundEvidence->base_amount));
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $refundEvidence->inventory_cost));
+        $this->assertSame('-1.0000', Decimal::add('0.0000', (string) $refundEvidence->purchase_price_variance));
+        $this->assertSame(1, DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
             ->count());
 
         $journalEntry = DB::table('ledger_entries')
@@ -3228,6 +3247,90 @@ class SharedOperationsServiceTest extends TestCase
             ->where('event_key', 'operations.purchase.returned')
             ->count());
 
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = now($timezone)->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',2.0100,USD,بازپرداخت تأمین‌کننده مبلغ نامنطبق,PURCHASE-RETURN-REFUND-INVALID',
+            $bankDate.',2.0000,USD,بازپرداخت تأمین‌کننده,PURCHASE-RETURN-REFUND-VALID',
+        ]);
+        $bankImport = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('purchase-return-refund.csv', $bankCsv),
+            (int) $account->getKey(),
+        );
+        $bankRows = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->get()
+            ->keyBy('description');
+        $invalidRefundRow = $bankRows->get('بازپرداخت تأمین‌کننده مبلغ نامنطبق');
+        $validRefundRow = $bankRows->get('بازپرداخت تأمین‌کننده');
+        $this->assertNotNull($invalidRefundRow);
+        $this->assertNotNull($validRefundRow);
+
+        try {
+            app(FinancialDocumentService::class)->matchBankTransaction(
+                (int) $workspace->getKey(),
+                (int) $invalidRefundRow->id,
+                (int) $refundEvidence->journal_entry_id,
+                $owner,
+            );
+            $this->fail('A supplier refund must reject a statement deposit with a different amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('journal_entry_id', $exception->errors());
+        }
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $validRefundRow->id,
+            (int) $refundEvidence->journal_entry_id,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $validRefundRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $refundEvidence->journal_entry_id,
+        ]);
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $bankBalance = collect($analytics['bankBalances'])
+            ->firstWhere('accountId', (int) $account->getKey());
+        $this->assertNotNull($bankBalance);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $bankBalance['balance']));
+
+        $reconciliationRunId = app(FinancialDocumentService::class)->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $bankDate,
+                'period_end' => $bankDate,
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '4.0100',
+                'discrepancy_reason' => 'یک واریز نامنطبق عمداً برای بررسی تطبیق باقی مانده است.',
+                'idempotency_key' => 'supplier-return-refund-reconciliation-0001',
+            ],
+        );
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reconciliationRunId,
+            'ledger_balance' => '2.0000',
+            'unmatched_count' => 1,
+            'status' => 'closed_with_discrepancy',
+        ]);
+
         try {
             $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
                 ...$payload,
@@ -3258,6 +3361,60 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'operations.purchase.returned')
             ->count());
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
+                DB::table('financial_purchase_return_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $refundEvidence->id)
+                    ->update(['amount' => '2.5000']);
+                $this->fail('Purchase-return refund evidence must reject updates.');
+            } catch (QueryException) {
+                // Immutable accounting evidence is protected by database triggers.
+            }
+
+            try {
+                DB::table('financial_purchase_return_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $refundEvidence->id)
+                    ->delete();
+                $this->fail('Purchase-return refund evidence must reject deletes.');
+            } catch (QueryException) {
+                // Immutable accounting evidence is protected by database triggers.
+            }
+        }
+
+        try {
+            (require database_path('migrations/2026_12_23_000900_create_financial_purchase_return_refunds.php'))->down();
+            $this->fail('The purchase-return refund migration must retain immutable evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable accounting state', $exception->getMessage());
+        }
+
+        $refundEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $refundEvidence->journal_entry_id)
+            ->firstOrFail();
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $refundEntry,
+                $owner,
+                'تلاش برای برگشت عمومی بازپرداخت مرجوعی خرید',
+            );
+            $this->fail('A purchase-return refund must be reversed only through its specialized workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $refundEvidence->journal_entry_id,
+        ]);
     }
 
     public function test_product_rejects_category_from_another_workspace(): void
