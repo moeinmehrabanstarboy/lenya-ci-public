@@ -201,6 +201,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/financial-receivables/{receivable}/payments', [AdvancedFinancialController::class, 'receiveReceivable'])
             ->whereNumber('receivable')->middleware('throttle:20,1')
             ->name('workspaces.financial-receivables.payments.store');
+        Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/apply', [AdvancedFinancialController::class, 'applyCustomerCreditNote'])
+            ->whereNumber('receivable')->whereNumber('creditNote')->middleware('throttle:10,1')
+            ->name('workspaces.financial-receivables.credit-notes.apply');
         Route::post('/financial-receivables/{receivable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reverseReceivablePayment'])
             ->whereNumber('receivable')->whereNumber('payment')->middleware('throttle:5,1')
             ->name('workspaces.financial-receivables.payments.reverse');
