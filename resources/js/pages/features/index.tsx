@@ -236,7 +236,7 @@ export default function FeatureDiscoveryPage() {
         if (
             !href.startsWith('/') ||
             href.startsWith('//') ||
-            href.includes('\\\\')
+            href.includes('\\')
         ) {
             return null;
         }
