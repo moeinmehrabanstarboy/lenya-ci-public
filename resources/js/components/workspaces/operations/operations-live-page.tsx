@@ -4930,14 +4930,13 @@ export default function OperationsLivePage({
                                                                                     ['cash', 'bank'].includes(
                                                                                         String(account.type).toLowerCase(),
                                                                                     ) &&
-                                                                                    String(
-                                                                                        account.currency,
-                                                                                    ).toUpperCase() ===
-                                                                                    String(
-                                                                                        props
-                                                                                            .workspace
-                                                                                            .currency,
-                                                                                    ).toUpperCase(),
+                                                                                    [
+                                                                                        scalarString(
+                                                                                            row.currency,
+                                                                                            props.workspace.currency,
+                                                                                        ).toUpperCase(),
+                                                                                        String(props.workspace.currency).toUpperCase(),
+                                                                                    ].includes(String(account.currency).toUpperCase()),
                                                                             )
                                                                             .map(
                                                                                 (
@@ -5294,16 +5293,18 @@ export default function OperationsLivePage({
                                                         {canManageFinancials ? (
                                                             <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
                                                                 <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                    بازپرداخت
-                                                                    مالی اختیاری
-                                                                    است؛ مبلغ
-                                                                    باید برابر
-                                                                    ارزش اقلام
-                                                                    برگشتی باشد.
-                                                                    بدون مبلغ،
-                                                                    فقط برگشت
-                                                                    کالا ثبت
-                                                                    می‌شود.
+                                                                    سند بستانکاری
+                                                                    مرجوعی همیشه
+                                                                    ثبت می‌شود و
+                                                                    ابتدا مانده
+                                                                    دریافتنی را
+                                                                    کاهش می‌دهد.
+                                                                    مبلغ نقدی
+                                                                    اختیاری است؛
+                                                                    مازاد بدون
+                                                                    بازپرداخت به
+                                                                    اعتبار مشتری
+                                                                    تبدیل می‌شود.
                                                                 </p>
                                                                 <label className="grid gap-1 text-xs">
                                                                     مبلغ
@@ -5388,49 +5389,7 @@ export default function OperationsLivePage({
                                                                             )}
                                                                     </select>
                                                                 </label>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    دسته هزینه
-                                                                    <select
-                                                                        aria-label={`دسته هزینه برگشت فروش ${display(row.number)}`}
-                                                                        value={val(
-                                                                            `sale_return_category_${row.id}`,
-                                                                        )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            set(
-                                                                                `sale_return_category_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    >
-                                                                        <option value="">
-                                                                            انتخاب
-                                                                            دسته
-                                                                        </option>
-                                                                        {expenseCategories.map(
-                                                                            (
-                                                                                category,
-                                                                            ) => (
-                                                                                <option
-                                                                                    key={
-                                                                                        category.id
-                                                                                    }
-                                                                                    value={String(
-                                                                                        category.id,
-                                                                                    )}
-                                                                                >
-                                                                                    {display(
-                                                                                        category.name,
-                                                                                    )}
-                                                                                </option>
-                                                                            ),
-                                                                        )}
-                                                                    </select>
-                                                                </label>
+
                                                             </div>
                                                         ) : null}
                                                         <Input
@@ -5565,24 +5524,21 @@ export default function OperationsLivePage({
                                                                     val(
                                                                         `sale_return_account_${row.id}`,
                                                                     );
-                                                                const categoryId =
-                                                                    val(
-                                                                        `sale_return_category_${row.id}`,
-                                                                    );
+
                                                                 if (
                                                                     refundAmount &&
+                                                                    compareDecimalAmounts(refundAmount, '0') !== 0 &&
                                                                     (compareDecimalAmounts(
                                                                         refundAmount,
                                                                         '0',
                                                                     ) !== 1 ||
-                                                                        !financialAccountId ||
-                                                                        !categoryId)
+                                                                        !financialAccountId)
                                                                 ) {
                                                                     setFeedbackType(
                                                                         'alert',
                                                                     );
                                                                     setFeedback(
-                                                                        'برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.',
+                                                                        'برای بازپرداخت نقدی، مبلغ مثبت و حساب پرداخت را کامل کنید.',
                                                                     );
                                                                     return;
                                                                 }
@@ -5590,7 +5546,7 @@ export default function OperationsLivePage({
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        'مرجوعی اقلام این فروش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، بازپرداخت مالی نیز ثبت می‌شود؛ در غیر این صورت فقط برگشت کالا ثبت خواهد شد.',
+                                                                        'مرجوعی اقلام ثبت و سند بستانکاری صادر شود؟ ابتدا مانده دریافتنی کاهش می‌یابد؛ بازپرداخت نقدی فقط از اعتبار مازاد انجام می‌شود و باقی‌مانده به اعتبار مشتری تبدیل خواهد شد.',
                                                                         `/sales/${row.id}/returns`,
                                                                         {
                                                                             idempotency_key:
@@ -5599,18 +5555,11 @@ export default function OperationsLivePage({
                                                                                 `sale_return_reason_${row.id}`,
                                                                             ).trim(),
                                                                             items: lines,
-                                                                            ...(refundAmount
+                                                                            ...(refundAmount &&
+                                                                            compareDecimalAmounts(refundAmount, '0') === 1
                                                                                 ? {
-                                                                                      refund_amount:
-                                                                                          refundAmount,
-                                                                                      financial_account_id:
-                                                                                          Number(
-                                                                                              financialAccountId,
-                                                                                          ),
-                                                                                      category_id:
-                                                                                          Number(
-                                                                                              categoryId,
-                                                                                          ),
+                                                                                      refund_amount: refundAmount,
+                                                                                      financial_account_id: Number(financialAccountId),
                                                                                   }
                                                                                 : {}),
                                                                         },
@@ -5626,10 +5575,6 @@ export default function OperationsLivePage({
                                                                             );
                                                                             set(
                                                                                 `sale_return_account_${row.id}`,
-                                                                                '',
-                                                                            );
-                                                                            set(
-                                                                                `sale_return_category_${row.id}`,
                                                                                 '',
                                                                             );
                                                                             orderLines(
