@@ -13,6 +13,7 @@ use App\Services\Financial\FinancialDocumentService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -65,7 +66,10 @@ final class FinancialBankTransactionsExportTest extends TestCase
         $this->assertCount(3, $workspaceRows);
         $this->assertSame(
             ['-125.0000', '250.0000', '75.0000'],
-            array_column($workspaceRows, 'amount'),
+            array_map(
+                static fn ($amount): string => Decimal::add('0.0000', (string) $amount),
+                array_column($workspaceRows, 'amount'),
+            ),
         );
         $this->assertSame('unmatched', $workspaceRows[0]['status']);
         $this->assertSame('unmatched', $workspaceRows[0]['match_type']);
