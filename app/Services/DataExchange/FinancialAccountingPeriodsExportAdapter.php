@@ -70,7 +70,7 @@ final class FinancialAccountingPeriodsExportAdapter implements ExportAdapter
             })
             ->orderBy('periods.period_start')
             ->orderBy('periods.id')
-            ->get([
+            ->cursor([
                 'periods.period_start',
                 'periods.period_end',
                 'periods.currency_totals',
