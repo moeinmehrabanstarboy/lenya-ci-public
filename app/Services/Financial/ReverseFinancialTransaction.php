@@ -99,6 +99,10 @@ class ReverseFinancialTransaction
                 ],
                 'manufacturing_cost_ledger_links' => ['ledger_entry_id'],
                 'operations_inventory_cost_journal_links' => ['ledger_entry_id'],
+                'operations_cash_movements' => ['ledger_entry_id'],
+                'operations_sales_orders' => ['ledger_entry_id'],
+                'operations_sales_returns' => ['ledger_entry_id'],
+                'operations_purchase_returns' => ['ledger_entry_id'],
             ];
 
             foreach ($immutableEvidenceTables as $table => $entryColumns) {
