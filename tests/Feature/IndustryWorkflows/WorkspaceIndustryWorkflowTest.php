@@ -7666,6 +7666,297 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $policy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'پرونده اداری بیمه خصوصی',
+            'idempotency_key' => 'industry-workflow.insurance-report.policy-active.0001',
+            'details' => [
+                'insurer_name' => 'INSURER-REPORT-PRIVATE',
+                'policy_type' => 'بیمه خودرو',
+                'policy_reference' => 'POLICY-REPORT-PRIVATE-001',
+                'insurer_quote_reference' => 'QUOTE-REPORT-PRIVATE-001',
+                'effective_date' => $today->copy()->subDays(10)->toDateString(),
+                'expires_on' => $today->copy()->addDays(15)->toDateString(),
+                'premium_amount' => '2500000',
+                'commission_amount' => '250000',
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $policy->getKey())->update(['status' => 'active']);
+
+        $renewalPolicy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'پرونده تمدید خصوصی',
+            'idempotency_key' => 'industry-workflow.insurance-report.policy-renewal.0001',
+            'details' => [
+                'insurer_name' => 'INSURER-REPORT-PRIVATE',
+                'policy_type' => 'بیمه مسئولیت',
+                'policy_reference' => 'POLICY-REPORT-PRIVATE-002',
+                'effective_date' => $today->copy()->subDays(5)->toDateString(),
+                'expires_on' => $today->copy()->addDays(60)->toDateString(),
+                'premium_amount' => '8800000',
+                'commission_amount' => '500000',
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $renewalPolicy->getKey())->update(['status' => 'renewal_due']);
+
+        $makeClaim = function (string $suffix, string $status, array $extraDetails) use ($service, $workspace, $branch, $owner, $today): IndustryWorkflowItem {
+            $claim = $service->create($workspace, $branch, $owner, [
+                'record_type' => 'claim_case',
+                'title' => 'پرونده خسارت '.$suffix,
+                'idempotency_key' => 'industry-workflow.insurance-report.claim-'.$suffix.'.0001',
+                'details' => array_merge([
+                    'claim_reference' => 'CLAIM-REPORT-PRIVATE-'.$suffix,
+                    'policy_reference' => 'POLICY-REPORT-PRIVATE-001',
+                    'reported_on' => $today->copy()->subDays(2)->toDateString(),
+                    'claim_category' => 'vehicle',
+                ], $extraDetails),
+            ]);
+            DB::table('industry_workflow_items')->where('id', $claim->getKey())->update(['status' => $status]);
+
+            return $claim;
+        };
+
+        $makeClaim('SUBMITTED', 'submitted_to_insurer', []);
+        $makeClaim('REVIEW', 'under_review', [
+            'documentation_reference' => 'CLAIM-DOC-PRIVATE-002',
+        ]);
+        $makeClaim('DECISION', 'decision_recorded', [
+            'documentation_reference' => 'CLAIM-DOC-PRIVATE-003',
+            'insurer_case_reference' => 'INSURER-CASE-PRIVATE-003',
+        ]);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر بیمه',
+            'code' => 'INSURANCEREPORT02',
+        ]);
+        $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'بیمه‌نامه شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.insurance-report.other-branch-policy.0001',
+            'details' => [
+                'insurer_name' => 'INSURER-OTHER-BRANCH',
+                'policy_type' => 'بیمه اموال',
+                'policy_reference' => 'POLICY-OTHER-BRANCH-001',
+                'effective_date' => $today->copy()->subDays(1)->toDateString(),
+                'expires_on' => $today->copy()->addDays(20)->toDateString(),
+            ],
+        ]);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['insuranceAnalytics'];
+
+        $this->assertSame(2, $analytics['totalPolicies']);
+        $this->assertSame(1, $analytics['activePolicies']);
+        $this->assertSame(1, $analytics['renewalDuePolicies']);
+        $this->assertSame(1, $analytics['expiringWithin30Days']);
+        $this->assertSame(1, $analytics['missingInsurerQuoteReference']);
+        $this->assertSame(3, $analytics['totalClaims']);
+        $this->assertSame(3, $analytics['openClaims']);
+        $this->assertSame(1, $analytics['submittedClaims']);
+        $this->assertSame(1, $analytics['underReviewClaims']);
+        $this->assertSame(1, $analytics['decisionRecordedClaims']);
+        $this->assertSame(1, $analytics['missingDocumentationReference']);
+        $this->assertSame(1, $analytics['missingInsurerCaseReference']);
+        $this->assertSame(1, $analytics['missingInsurerDecisionReference']);
+
+        $encoded = json_encode($analytics, JSON_THROW_ON_ERROR);
+        foreach ([
+            'INSURER-REPORT-PRIVATE',
+            'POLICY-REPORT-PRIVATE',
+            'CLAIM-REPORT-PRIVATE',
+            'CLAIM-DOC-PRIVATE',
+            'INSURER-CASE-PRIVATE',
+            '2500000',
+            '8800000',
+            'INSURANCEREPORT02',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
+
+        $csvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.insurance-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $csvResponse->assertOk();
+        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('پایان اعتبار تا ۳۰ روز', $csv);
+        $this->assertStringContainsString('فاقد مرجع مستندات', $csv);
+        foreach ([
+            'INSURER-REPORT-PRIVATE',
+            'POLICY-REPORT-PRIVATE',
+            'CLAIM-REPORT-PRIVATE',
+            'CLAIM-DOC-PRIVATE',
+            'INSURER-CASE-PRIVATE',
+            '2500000',
+            '8800000',
+            'INSURANCEREPORT02',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $csv);
+        }
+    }
+
+    public function test_sports_operational_report_is_branch_scoped_and_excludes_member_and_facility_data(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.sports_facility');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $membership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت گزارش ورزشی',
+            'idempotency_key' => 'industry-workflow.sports-report.membership-active.0001',
+            'details' => [
+                'plan_name' => 'عضویت گزارش خصوصی',
+                'start_date' => $today->copy()->subDay()->toDateString(),
+                'end_date' => $today->copy()->addDays(15)->toDateString(),
+                'member_reference' => 'SPORT-MEMBER-REPORT-PRIVATE-001',
+            ],
+        ]);
+        $activeMembership = $service->transition(
+            $workspace, $branch, $membership, $owner, 'active', 1,
+            'industry-workflow.sports-report.membership-active.0001',
+        );
+
+        $suspendedMembership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت متوقف گزارش',
+            'idempotency_key' => 'industry-workflow.sports-report.membership-suspended.0001',
+            'details' => [
+                'plan_name' => 'عضویت گزارش خصوصی',
+                'start_date' => $today->copy()->subDays(2)->toDateString(),
+                'end_date' => $today->copy()->addDays(60)->toDateString(),
+                'member_reference' => 'SPORT-MEMBER-REPORT-PRIVATE-002',
+            ],
+        ]);
+        $activeSuspended = $service->transition(
+            $workspace, $branch, $suspendedMembership, $owner, 'active', 1,
+            'industry-workflow.sports-report.membership-suspended-active.0001',
+        );
+        $service->transition(
+            $workspace, $branch, $activeSuspended, $owner, 'suspended', 2,
+            'industry-workflow.sports-report.membership-suspended-final.0001',
+        );
+
+        $booking = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو گزارش ورزشی',
+            'idempotency_key' => 'industry-workflow.sports-report.booking-checked-in.0001',
+            'details' => [
+                'facility_name' => 'SPORT-FACILITY-REPORT-PRIVATE',
+                'instructor_name' => 'SPORT-INSTRUCTOR-REPORT-PRIVATE',
+                'capacity' => 4,
+                'scheduled_at' => $today->copy()->addDays(3)->setTime(10, 0)->toDateTimeString(),
+                'duration_minutes' => 60,
+                'booking_reference' => 'SPORT-BOOKING-REPORT-PRIVATE-001',
+                'attendance_reference' => 'SPORT-SESSION-REPORT-PRIVATE-001',
+            ],
+        ]);
+        $confirmed = $service->transition(
+            $workspace, $branch, $booking, $owner, 'confirmed', 1,
+            'industry-workflow.sports-report.booking-confirmed.0001',
+        );
+        $checkedIn = $service->transition(
+            $workspace, $branch, $confirmed, $owner, 'checked_in', 2,
+            'industry-workflow.sports-report.booking-checked-in.0001',
+        );
+        $service->create($workspace, $branch, $owner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry-workflow.sports-report.attendance-entry.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-BOOKING-REPORT-PRIVATE-001',
+                'member_reference' => 'SPORT-MEMBER-REPORT-PRIVATE-001',
+                'attendance_date' => $today->copy()->addDays(3)->toDateString(),
+                'attendance_result' => 'present',
+            ],
+        ]);
+
+        $pastBooking = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو موعد گذشته',
+            'idempotency_key' => 'industry-workflow.sports-report.booking-past.0001',
+            'details' => [
+                'facility_name' => 'SPORT-FACILITY-PAST-PRIVATE',
+                'scheduled_at' => $today->copy()->subDay()->setTime(10, 0)->toDateTimeString(),
+                'duration_minutes' => 60,
+                'booking_reference' => 'SPORT-BOOKING-REPORT-PRIVATE-002',
+            ],
+        ]);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر باشگاه',
+            'code' => 'SPORTREPORTBR02',
+        ]);
+        $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.sports-report.other-branch-membership.0001',
+            'details' => [
+                'plan_name' => 'پلن شعبه دیگر',
+                'start_date' => $today->copy()->subDay()->toDateString(),
+                'end_date' => $today->copy()->addDays(15)->toDateString(),
+                'member_reference' => 'SPORT-OTHER-BRANCH-MEMBER-PRIVATE',
+            ],
+        ]);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['sportsAnalytics'];
+
+        $this->assertSame(2, $analytics['totalMemberships']);
+        $this->assertSame(1, $analytics['activeMemberships']);
+        $this->assertSame(1, $analytics['suspendedMemberships']);
+        $this->assertSame(1, $analytics['expiringWithin30Days']);
+        $this->assertSame(2, $analytics['totalBookings']);
+        $this->assertSame(1, $analytics['checkedInBookings']);
+        $this->assertSame(1, $analytics['overdueBookings']);
+        $this->assertSame(1, $analytics['upcoming7Days']);
+        $this->assertSame(1, $analytics['totalAttendanceEntries']);
+        $this->assertSame(1, $analytics['presentEntries']);
+
+        $encoded = json_encode($analytics, JSON_THROW_ON_ERROR);
+        foreach ([
+            'SPORT-MEMBER-REPORT-PRIVATE',
+            'SPORT-BOOKING-REPORT-PRIVATE',
+            'SPORT-FACILITY-REPORT-PRIVATE',
+            'SPORT-INSTRUCTOR-REPORT-PRIVATE',
+            'SPORT-OTHER-BRANCH-MEMBER-PRIVATE',
+            'SPORTREPORTBR02',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
+
+        $csvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.sports-evidence.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $csvResponse->assertOk();
+        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('حاضر', $csv);
+        foreach ([
+            'SPORT-MEMBER-REPORT-PRIVATE',
+            'SPORT-BOOKING-REPORT-PRIVATE',
+            'SPORT-FACILITY-REPORT-PRIVATE',
+            'SPORT-INSTRUCTOR-REPORT-PRIVATE',
+            'SPORT-OTHER-BRANCH-MEMBER-PRIVATE',
+            'SPORTREPORTBR02',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $csv);
+        }
+    }
+
     public function test_auto_service_operational_report_is_branch_scoped_and_excludes_vehicle_and_customer_details(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
