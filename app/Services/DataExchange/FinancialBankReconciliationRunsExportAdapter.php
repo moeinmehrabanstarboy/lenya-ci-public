@@ -2,6 +2,7 @@
 
 namespace App\Services\DataExchange;
 
+use App\Support\Operations\Decimal;
 use Illuminate\Support\Facades\DB;
 
 final class FinancialBankReconciliationRunsExportAdapter implements ExportAdapter
@@ -137,13 +138,13 @@ final class FinancialBankReconciliationRunsExportAdapter implements ExportAdapte
                 'period_start' => (string) $row->period_start,
                 'period_end' => (string) $row->period_end,
                 'currency' => strtoupper((string) $row->currency),
-                'opening_statement_balance' => (string) $row->opening_statement_balance,
-                'statement_movement' => (string) $row->statement_movement,
-                'calculated_statement_balance' => (string) $row->calculated_statement_balance,
-                'closing_statement_balance' => (string) $row->closing_statement_balance,
-                'statement_difference' => (string) $row->statement_difference,
-                'ledger_balance' => (string) $row->ledger_balance,
-                'ledger_difference' => (string) $row->ledger_difference,
+                'opening_statement_balance' => Decimal::add('0.0000', (string) $row->opening_statement_balance),
+                'statement_movement' => Decimal::add('0.0000', (string) $row->statement_movement),
+                'calculated_statement_balance' => Decimal::add('0.0000', (string) $row->calculated_statement_balance),
+                'closing_statement_balance' => Decimal::add('0.0000', (string) $row->closing_statement_balance),
+                'statement_difference' => Decimal::add('0.0000', (string) $row->statement_difference),
+                'ledger_balance' => Decimal::add('0.0000', (string) $row->ledger_balance),
+                'ledger_difference' => Decimal::add('0.0000', (string) $row->ledger_difference),
                 'transaction_count' => (int) $row->transaction_count,
                 'matched_count' => (int) $row->matched_count,
                 'unmatched_count' => (int) $row->unmatched_count,
