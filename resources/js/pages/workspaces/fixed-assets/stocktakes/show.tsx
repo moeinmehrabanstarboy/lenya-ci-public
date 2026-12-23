@@ -29,6 +29,7 @@ type Item = {
     resolutionRevision: number;
     resolvedAt: string | null;
     resolver: string | null;
+};
 
 type Event = {
     id: number;
