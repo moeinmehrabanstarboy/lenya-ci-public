@@ -8060,6 +8060,163 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_bakery_mdf_medical_and_beauty_reports_are_branch_scoped_and_private(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        [$bakeryOwner, $bakeryTenant, $bakeryWorkspace, $bakeryBranch] = $this->industryWorkspace('industrial.bakery_grains');
+        $batch = $service->create($bakeryWorkspace, $bakeryBranch, $bakeryOwner, [
+            'record_type' => 'production_batch',
+            'title' => 'PRIVATE-BAKERY-TITLE',
+            'idempotency_key' => 'industry-report.bakery.batch.selected.0001',
+            'details' => [
+                'product_name' => 'PRIVATE-BAKERY-PRODUCT',
+                'planned_quantity' => '100',
+                'actual_quantity' => '92',
+                'waste_quantity' => '8',
+                'unit' => 'kg',
+                'quality_check_reference' => 'PRIVATE-BAKERY-QC',
+                'best_before' => now()->addDays(5)->toDateString(),
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $batch->getKey())->update(['status' => 'released']);
+        $bakeryOtherBranch = app(CreateBranch::class)->execute($bakeryWorkspace, $bakeryOwner, [
+            'name' => 'شعبه دیگر نانوایی',
+            'code' => 'BAKERYREPORT02',
+        ]);
+        $service->create($bakeryWorkspace, $bakeryOtherBranch, $bakeryOwner, [
+            'record_type' => 'production_batch',
+            'title' => 'بچ شعبه دیگر',
+            'idempotency_key' => 'industry-report.bakery.batch.other-branch.0001',
+            'details' => [
+                'product_name' => 'محصول شعبه دیگر',
+                'planned_quantity' => '900',
+                'unit' => 'kg',
+            ],
+        ]);
+
+        $bakery = $service->reportData($bakeryWorkspace, $bakeryBranch, $bakeryOwner)['bakeryAnalytics'];
+        $this->assertSame(1, $bakery['totalBatches']);
+        $this->assertSame(1, $bakery['releasedBatches']);
+        $this->assertSame(1, $bakery['expiresWithin7Days']);
+        $this->assertSame('100.0000', $bakery['totalsByUnit'][0]['plannedQuantity']);
+        $this->assertSame('92.0000', $bakery['totalsByUnit'][0]['actualQuantity']);
+        $bakeryCsv = $this->actingAs($bakeryOwner)
+            ->withSession(['current_tenant_id' => $bakeryTenant->getKey()])
+            ->get(route('workspaces.industry-workflows.bakery-evidence.export', [
+                'workspace' => $bakeryWorkspace->getKey(),
+                'branch' => $bakeryBranch->getKey(),
+            ]));
+        $bakeryCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        foreach (['PRIVATE-BAKERY-TITLE', 'PRIVATE-BAKERY-PRODUCT', 'PRIVATE-BAKERY-QC', 'BAKERYREPORT02'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $bakeryCsv->streamedContent());
+        }
+
+        [$woodOwner, $woodTenant, $woodWorkspace, $woodBranch] = $this->industryWorkspace('industrial.wood_mdf');
+        $job = $service->create($woodWorkspace, $woodBranch, $woodOwner, [
+            'record_type' => 'production_job',
+            'title' => 'PRIVATE-MDF-JOB',
+            'idempotency_key' => 'industry-report.wood-mdf.job.delivered.0001',
+            'details' => [
+                'board_material' => 'PRIVATE-MDF-MATERIAL',
+                'thickness_mm' => 18,
+                'length_mm' => 2440,
+                'width_mm' => 1220,
+                'sheet_count' => 12,
+                'waste_percent' => 8,
+                'quotation_reference' => 'PRIVATE-MDF-QUOTE',
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $job->getKey())->update(['status' => 'delivered']);
+        $wood = $service->reportData($woodWorkspace, $woodBranch, $woodOwner)['woodMdfAnalytics'];
+        $this->assertSame(1, $wood['totalJobs']);
+        $this->assertSame(1, $wood['deliveredJobs']);
+        $this->assertSame(12, $wood['totalSheets']);
+        $this->assertSame(1, $wood['missingCustomerApprovalReference']);
+        $this->assertSame(1, $wood['missingMaterialIssueReference']);
+        $this->assertSame(1, $wood['missingQualityCheckReference']);
+        $this->assertSame(1, $wood['missingDeliveryEvidence']);
+        $woodCsv = $this->actingAs($woodOwner)
+            ->withSession(['current_tenant_id' => $woodTenant->getKey()])
+            ->get(route('workspaces.industry-workflows.wood-mdf-evidence.export', [
+                'workspace' => $woodWorkspace->getKey(),
+                'branch' => $woodBranch->getKey(),
+            ]));
+        $woodCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        foreach (['PRIVATE-MDF-JOB', 'PRIVATE-MDF-MATERIAL', 'PRIVATE-MDF-QUOTE'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $woodCsv->streamedContent());
+        }
+
+        [$medicalOwner, $medicalTenant, $medicalWorkspace, $medicalBranch] = $this->industryWorkspace('commercial.medical_practice');
+        $medical = $service->create($medicalWorkspace, $medicalBranch, $medicalOwner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-report.medical.appointment.overdue.0001',
+            'details' => [
+                'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                'practitioner' => 'PRIVATE-MEDICAL-PRACTITIONER',
+                'appointment_type' => 'مشاوره',
+                'scheduled_at' => now()->subDay()->toDateTimeString(),
+                'duration_minutes' => 20,
+                'confirmation_reference' => 'PRIVATE-MEDICAL-CONFIRMATION',
+            ],
+        ]);
+        $medicalAnalytics = $service->reportData($medicalWorkspace, $medicalBranch, $medicalOwner)['medicalAnalytics'];
+        $this->assertSame(1, $medicalAnalytics['totalAppointments']);
+        $this->assertSame(1, $medicalAnalytics['scheduledAppointments']);
+        $this->assertSame(1, $medicalAnalytics['overdueAppointments']);
+        $medicalCsv = $this->actingAs($medicalOwner)
+            ->withSession(['current_tenant_id' => $medicalTenant->getKey()])
+            ->get(route('workspaces.industry-workflows.medical-administration.export', [
+                'workspace' => $medicalWorkspace->getKey(),
+                'branch' => $medicalBranch->getKey(),
+            ]));
+        $medicalCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        foreach (['PRIVATE-MEDICAL-PRACTITIONER', 'PRIVATE-MEDICAL-CONFIRMATION', 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $medicalCsv->streamedContent());
+        }
+
+        [$beautyOwner, $beautyTenant, $beautyWorkspace, $beautyBranch] = $this->industryWorkspace('commercial.beauty_clinic');
+        $service->create($beautyWorkspace, $beautyBranch, $beautyOwner, [
+            'record_type' => 'appointment',
+            'title' => 'PRIVATE-BEAUTY-APPOINTMENT',
+            'idempotency_key' => 'industry-report.beauty.appointment.0001',
+            'details' => [
+                'service_name' => 'PRIVATE-BEAUTY-SERVICE',
+                'specialist_name' => 'PRIVATE-BEAUTY-SPECIALIST',
+                'room_name' => 'PRIVATE-BEAUTY-ROOM',
+                'scheduled_at' => now()->addDays(2)->toDateTimeString(),
+                'duration_minutes' => 45,
+                'consent_reference' => 'PRIVATE-BEAUTY-CONSENT',
+            ],
+        ]);
+        $service->create($beautyWorkspace, $beautyBranch, $beautyOwner, [
+            'record_type' => 'service_package',
+            'title' => 'PRIVATE-BEAUTY-PACKAGE',
+            'idempotency_key' => 'industry-report.beauty.package.0001',
+            'details' => [
+                'package_name' => 'PRIVATE-BEAUTY-PACKAGE-NAME',
+                'sessions_included' => 6,
+                'valid_until' => now()->addDays(15)->toDateString(),
+            ],
+        ]);
+        $beautyAnalytics = $service->reportData($beautyWorkspace, $beautyBranch, $beautyOwner)['beautyAnalytics'];
+        $this->assertSame(1, $beautyAnalytics['totalAppointments']);
+        $this->assertSame(1, $beautyAnalytics['upcoming7Days']);
+        $this->assertSame(1, $beautyAnalytics['totalPackages']);
+        $this->assertSame(1, $beautyAnalytics['activePackages']);
+        $this->assertSame(1, $beautyAnalytics['packagesExpiringWithin30Days']);
+        $beautyCsv = $this->actingAs($beautyOwner)
+            ->withSession(['current_tenant_id' => $beautyTenant->getKey()])
+            ->get(route('workspaces.industry-workflows.beauty-evidence.export', [
+                'workspace' => $beautyWorkspace->getKey(),
+                'branch' => $beautyBranch->getKey(),
+            ]));
+        $beautyCsv->assertOk()->assertHeader('Cache-Control', 'private, no-store')->assertHeader('X-Content-Type-Options', 'nosniff');
+        foreach (['PRIVATE-BEAUTY-APPOINTMENT', 'PRIVATE-BEAUTY-SERVICE', 'PRIVATE-BEAUTY-SPECIALIST', 'PRIVATE-BEAUTY-ROOM', 'PRIVATE-BEAUTY-CONSENT', 'PRIVATE-BEAUTY-PACKAGE-NAME'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $beautyCsv->streamedContent());
+        }
+    }
+
     public function test_after_sales_aggregate_report_is_readable_only_by_active_branch_members(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
