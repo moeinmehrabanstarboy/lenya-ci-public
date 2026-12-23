@@ -530,7 +530,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای کاری بستن دوره'],
-            ['name' => 'سازمان بستن دوره', 'business_type' => 'retail'],
+            ['name' => 'سازمان بستن دوره', 'business_type' => 'retail', 'currency' => 'USD'],
         );
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه بستن دوره',
