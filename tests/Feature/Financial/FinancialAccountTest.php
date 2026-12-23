@@ -18,6 +18,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -990,4 +991,39 @@ class FinancialAccountTest extends TestCase
 
         return [$owner, $tenant, $workspace, $branch];
     }
+
+    public function test_financial_access_rejects_inactive_tenant_membership_even_when_workspace_pivot_is_active(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Tenant suspension financial boundary');
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+
+        try {
+            app(FinancialAccountAuthorization::class)->assertCanView(
+                $workspace,
+                $tenant,
+                $owner,
+            );
+            $this->fail('Financial authorization must require active Tenant membership, not only an active Workspace pivot.');
+        } catch (AuthorizationException $exception) {
+            $this->assertStringContainsString('active Tenant membership', $exception->getMessage());
+        }
+
+        $this->assertFalse(
+            app(FinancialAccountAuthorization::class)->canManage($workspace, $tenant, $owner),
+        );
+    }
+
+
 }
