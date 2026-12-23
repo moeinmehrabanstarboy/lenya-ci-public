@@ -7602,3 +7602,12 @@ Six tests were added for:
 - Restored the missing import. The route-contract assertion and account-scoped preferences test remain part of the current validation set.
 - Re-run Settings Playwright and exact-head front-end/SQLite/MySQL quality checks. No browser acceptance is claimed yet.
 - Active branch remains `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Account deletion dialog close repair — 2026-12-23
+
+- Exact-head browser result on `d0dddd2ef9269186debe1166f0b1c61b46e44b14`: 11/12 passed; Cancel remained open even after the initial Radix `DialogClose asChild` implementation. The notification preference browser scenario passed.
+- Replaced the custom Button child with the Radix `DialogClose` primitive's native button element, styled via shared `buttonVariants`. Removed the unnecessary root `onOpenChange` callback and moved non-destructive local form reset to `DialogContent.onCloseAutoFocus`.
+- This removes the Slot/custom-button layer from the close action and leaves Radix responsible for closing the dialog. The next Playwright run must verify the dialog hides; no pass is claimed yet.
+- Exact-head d0 results: frontend format and dependency security audit passed; static TypeScript/Pint and OpenAPI lint passed; full SQLite PHPUnit and SQLite workflow/migration checks passed; frontend contracts failed 13 assertions in older cross-domain contracts; frontend build and downstream loyalty test were skipped due to that contract failure. Full MySQL 8.4 suite on parent `d183e18`: 1,935 passed, 2 skipped, 22,718 assertions.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge.

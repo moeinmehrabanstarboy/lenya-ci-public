@@ -251,3 +251,10 @@ This section records work performed after the original isolated-branch implement
 
 - Playwright on `d183e18b2d4bfa4eba9c306f711872fcb276584d` exposed a runtime ReferenceError: `DialogClose is not defined`. The DialogClose JSX had been restored with the native uncontrolled Radix pattern, but the named component import was omitted.
 - Restored the `DialogClose` import. The next Settings browser run must exercise the actual close action before this is accepted.
+
+
+## Account deletion dialog follow-up — 2026-12-23
+
+- Playwright on `d0dddd2ef9269186debe1166f0b1c61b46e44b14` passed 11/12. The account deletion Cancel dialog remained visible; the notification category preferences test passed.
+- The Cancel control now renders Radix's native `DialogClose` button (no custom Button/Slot child). Non-destructive form-state reset is moved to `DialogContent.onCloseAutoFocus`, and the Dialog root no longer has a custom state callback. Re-validate with Playwright.
+- Cross-domain frontend contract suite on d0 reports 13 failures in legacy source-string checks across announcements, bulk actions, money input, calendars, security settings, shared operations and personal-finance charts. Static TypeScript/Pint/OpenAPI and all SQLite checks before frontend contract tests passed. These contracts are being updated only where assertions no longer describe the current implementation; functional behavior must remain covered.
