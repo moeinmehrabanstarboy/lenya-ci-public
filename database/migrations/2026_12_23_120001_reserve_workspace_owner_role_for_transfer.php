@@ -87,7 +87,11 @@ return new class extends Migration
                         OR NEW.workspace_id <> OLD.workspace_id
                     ) THEN
                         IF NEW.role = 'owner'
-                           AND OLD.role <> 'owner'
+                           AND (
+                                OLD.role <> 'owner'
+                                OR NEW.tenant_id <> OLD.tenant_id
+                                OR NEW.workspace_id <> OLD.workspace_id
+                           )
                            AND NOT EXISTS (
                                 SELECT 1 FROM workspace_ownership_transfers
                                 WHERE tenant_id = NEW.tenant_id
