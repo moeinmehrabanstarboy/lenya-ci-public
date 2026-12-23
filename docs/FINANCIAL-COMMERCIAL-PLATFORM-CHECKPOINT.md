@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `a1d2afcb4ee7e0a8b17c821d723d99c227808b18`
-- Latest branch HEAD before this checkpoint update: `a1d2afcb4ee7e0a8b17c821d723d99c227808b18`
-- Current observed `development` HEAD: `eb3f679664a184c25d626a4517a130293417ceee`
+- Latest implementation commit before this checkpoint update: `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`
+- Latest branch HEAD before this checkpoint update: `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`
+- Current observed `development` HEAD: `bcb3f0da01fcbb4ab02b60e9060e76a2119c43ef`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 769 / behind 574; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 799 / behind 578; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,9 +19,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 73% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
-| Commercial operations | 43% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
-| External integrations | 68% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
+| Financial platform | 77% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Commercial operations | 46% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
+| External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1719,3 +1719,55 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Comparison against `development`: 769 ahead / 574 behind; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no rebase, merge, cherry-pick or PR was performed.
 - GitHub Actions for latest code commit `a1d2afcb4ee7e0a8b17c821d723d99c227808b18` at last observation: Security Audit `51303682763` pending; Tests `51303682860` pending; Operations MySQL `51303683445` queued. No test pass is claimed.
 - Next: continue verifying financial report conversion semantics and cross-module ledger reconciliation before the one-shot comprehensive test stage.
+
+
+## Customer sales-return credit notes and net receivables — 2026-12-23
+
+### Accounting behavior
+- Replaced the previous customer-refund-as-operating-expense path in `SharedOperationsService::returnSale` with `FinancialDocumentService::recordSaleReturnCreditNote`.
+- A posted sale return now creates an immutable customer credit-note journal when the sale has a receivable document. The return debits sales revenue/contra revenue (chart 4000), credits the outstanding receivable first (1100), posts any remaining customer credit to customer advances/deposits (2200), and credits the selected cash/bank account only for an explicitly requested refund.
+- A cash refund is restricted to the excess returned credit after the receivable has been settled; it cannot bypass an outstanding receivable. Any unrefunded excess remains as a linked customer liability with the source sale, return and receivable retained in the immutable note.
+- The service validates Workspace, branch, currency, customer receivable linkage, original FX snapshot, active cash account, cash-account currency and branch; it locks Workspace/order/return/receivable/account records, uses exact Decimal arithmetic and a deterministic return idempotency key.
+- Foreign-currency returns retain the original invoice exchange-rate snapshot. A cash refund records the rate used at refund time; resulting realized FX differences post to the configured gain/loss accounts (7000/7100). No implicit currency conversion is used in the comparative P&L report.
+- Anonymous sales may settle a return against their outstanding receivable or be fully refunded, but cannot leave an unassigned residual customer-credit liability. Legacy sales without receivable documents can still be returned without automatic financial posting; any attempt to auto-refund them is rejected for manual reconciliation.
+
+### Receivable lifecycle and visibility
+- Added `credited_amount` to `financial_receivables` using migration `2026_12_23_000300_add_credited_amount_to_financial_receivables.php`. Rollback is blocked while any credit balance has been applied.
+- Added immutable `financial_receivable_credit_notes` using migration `2026_12_23_000400_create_financial_receivable_credit_notes.php`, with scoped foreign keys to Workspace, branch, receivable, sale return, journal, optional refund account and creator; uniqueness for return/document/idempotency; original/refund FX snapshots; applied, refund, customer-credit and before/after receivable balances; payload hash and reason; SQLite/MySQL update/delete triggers; rollback blocked while evidence exists.
+- Updated payment allocation and receivable status logic so outstanding balance is `total_amount - received_amount - credited_amount`. Applied credits count toward settlement; additional collection cannot exceed the remaining balance.
+- Updated receivable detail data and UI to show applied credits and an auditable history of credit-note amounts, cash refunds, residual customer credits, reasons and journal references.
+- Updated aging summaries, outstanding receivable aggregation, cashflow forecasts and `FinancialReceivablesExportAdapter` to subtract and export applied credits. The export now includes a dedicated `credited_amount` column and its base-currency remaining amount is derived from the net receivable balance.
+
+### Tests authored (not yet run)
+- `test_sale_return_applies_receivable_before_customer_credit_and_cash_refund`: partial payment, AR-first credit, customer liability, partial cash refund, balanced journal lines, cash account link, DB immutability and migration rollback guards.
+- `test_anonymous_sale_return_cannot_create_an_unassigned_customer_credit`: verifies failed anonymous residual-credit posting rolls the return and stock changes back.
+- `test_sale_return_idempotency_allows_exact_replay_and_rejects_changed_payload`: updated to verify a single immutable credit note, reduced AR balance and collection capped to the remaining balance after credit.
+- `test_pos_sale_and_sale_refund_use_the_existing_financial_ledger`: updated to verify the refund is a sales-return journal / credit note rather than an operating expense.
+- `test_receivables_export_subtracts_applied_customer_credit_notes_from_balance`: verifies export totals, received, credited, remaining and base-currency remaining.
+- Financial analytics comparison regression covers equal-length adjacent periods across the Europe/Berlin daylight-saving transition.
+- Existing purchase-return and SMS regressions, and financial-evidence migration rollback regressions, remain in the suite.
+- No local PHP, Pint, PHPUnit/Pest, SQLite/MySQL migration, TypeScript, browser or performance tests ran in this GitHub-only environment. All listed tests are authored and awaiting CI execution; no passing result is claimed.
+
+### Files changed in this slice
+- `app/Services/Financial/FinancialDocumentService.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`
+- `app/Services/DataExchange/FinancialReceivablesExportAdapter.php`
+- `database/migrations/2026_12_23_000300_add_credited_amount_to_financial_receivables.php`
+- `database/migrations/2026_12_23_000400_create_financial_receivable_credit_notes.php`
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- `resources/js/pages/workspaces/financial-receivables/index.tsx`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Feature/DataExchange/FinancialDocumentExportAdapterTest.php`
+
+### Current verification and remaining issues
+- Latest code commit before this checkpoint update: `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`.
+- At last observation, GitHub Actions for that commit: operations-mysql run `51307734996` queued; security-audit run `51307734856` queued; tests run `51307734982` queued.
+- Current observed refs before this checkpoint commit: feature `19760a4f9b3447c0c56165cfa1b6ae3a81c50e30`; development `bcb3f0da01fcbb4ab02b60e9060e76a2119c43ef`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison against current development: ahead **799**, behind **578**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch has not been rebased or synchronized because the mission prohibits rebasing and changes on other assistant branches must not be overwritten.
+- Residual customer credit is currently represented by the immutable credit note and general customer-advance liability (2200). Applying an existing credit to a future invoice or paying it out as a later standalone credit settlement is not yet a separate workflow; it remains a financial capability gap.
+- Foreign-currency refund posting records original and refund rates and posts the difference, but the platform-wide authoritative/statutory FX source and local compliance policy remain unresolved.
+- Before final readiness, review multi-currency reports, cross-branch cash and cheque reconciliation, customer-credit future application/settlement, real provider sandbox delivery, retention/backup operations, and cross-module security/performance.
+- No live provider credentials have been configured or verified. No integration to OTA/marketplace has been represented as live.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: build customer-credit application/settlement against future receivables, complete remaining financial/report reconciliation, then run the consolidated test and security stage after the implementation scope is complete.
