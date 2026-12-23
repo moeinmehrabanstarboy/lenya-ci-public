@@ -167,10 +167,12 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                             );
                                         }}
                                         onBlur={(event) => {
-                                            const nextFocus = event.relatedTarget;
+                                            const nextFocus =
+                                                event.relatedTarget;
 
                                             if (
-                                                nextFocus instanceof HTMLElement &&
+                                                nextFocus instanceof
+                                                    HTMLElement &&
                                                 nextFocus.closest(
                                                     '[data-test="delete-account-cancel"]',
                                                 )
@@ -178,7 +180,9 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 return;
                                             }
 
-                                            validation.validateField('password');
+                                            validation.validateField(
+                                                'password',
+                                            );
                                         }}
                                         placeholder={translate(
                                             locale,
