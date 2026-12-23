@@ -1226,7 +1226,20 @@ class SharedOperationsService
                     $join->on('purchase_orders.id', '=', 'payables.purchase_order_id')
                         ->on('purchase_orders.tenant_id', '=', 'payables.tenant_id')
                         ->on('purchase_orders.workspace_id', '=', 'payables.workspace_id')
-                        ->on('purchase_orders.currency', '=', 'payables.currency');
+                        ->on('purchase_orders.currency', '=', 'payables.currency')
+                        ->on('purchase_orders.party_id', '=', 'payables.supplier_party_id');
+                })
+                ->join('operations_warehouses as purchase_warehouses', function ($join): void {
+                    $join->on('purchase_warehouses.id', '=', 'purchase_orders.warehouse_id')
+                        ->on('purchase_warehouses.tenant_id', '=', 'purchase_orders.tenant_id')
+                        ->on('purchase_warehouses.workspace_id', '=', 'purchase_orders.workspace_id');
+                })
+                ->where(function ($query): void {
+                    $query->whereColumn('payables.branch_id', 'purchase_warehouses.branch_id')
+                        ->orWhere(function ($query): void {
+                            $query->whereNull('payables.branch_id')
+                                ->whereNull('purchase_warehouses.branch_id');
+                        });
                 })
                 ->where('payables.tenant_id', $tenant->getKey())
                 ->where('payables.workspace_id', $workspace->getKey())
