@@ -126,9 +126,15 @@ void test(
     assert.match(profile, /value=\{profileForm\.data\.name\}/);
     assert.match(profile, /value=\{profileForm\.data\.email\}/);
     assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
-    assert.match(profile, /canRequestDeletionReview=\{canRequestDeletionReview\}/);
+    assert.match(
+        profile,
+        /canRequestDeletionReview=\{canRequestDeletionReview\}/,
+    );
     assert.match(profile, /accountDeletionRequest/);
-    assert.match(profile, /deletionRequestForm\.post\('\/settings\/profile\/deletion-request'/);
+    assert.match(
+        profile,
+        /deletionRequestForm\.post\('\/settings\/profile\/deletion-request'/,
+    );
     assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
     assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
     assert.match(profile, /role="status"/);
@@ -150,7 +156,9 @@ void test(
     assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
 });
 
-void test('feedback remains structured-only and posts the existing payload', () => {
+void test(
+    'feedback remains structured-only and posts the existing payload',
+    () => {
     assert.match(feedback, /form\.post\('\/settings\/feedback'/);
     assert.match(feedback, /rating: 0/);
     assert.match(feedback, /category: ''/);
@@ -164,7 +172,9 @@ void test('feedback remains structured-only and posts the existing payload', () 
     assert.doesNotMatch(feedback, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
 });
 
-void test('appearance controls retain accessible selection and locale wiring', () => {
+void test(
+    'appearance controls retain accessible selection and locale wiring',
+    () => {
     assert.match(appearance, /normalizeLocale\(props\.locale\)/);
     assert.match(appearance, /translate\(locale, 'appearance\.title'\)/);
     assert.match(appearance, /translate\(locale, 'appearance\.description'\)/);
@@ -177,7 +187,9 @@ void test('appearance controls retain accessible selection and locale wiring', (
     );
 });
 
-void test('avatar gallery uses localized figure names, XP requirements, and save status', () => {
+void test(
+    'avatar gallery uses localized figure names, XP requirements, and save status',
+    () => {
     assert.match(avatar, /normalizeLocale\(localePreference\)/);
     assert.match(avatar, /localeDirection\(locale\)/);
     assert.match(avatar, /dir=\{direction\}/);
@@ -251,7 +263,9 @@ void test('avatar labels exist in each supported locale', () => {
     }
 });
 
-void test('shared settings navigation and breadcrumbs follow the selected locale', () => {
+void test(
+    'shared settings navigation and breadcrumbs follow the selected locale',
+    () => {
     assert.match(settingsLayout, /normalizeLocale\(localePreference\)/);
     assert.match(settingsLayout, /localeDirection\(locale\)/);
     assert.match(settingsLayout, /lang=\{locale\} dir=\{direction\}/);
@@ -263,7 +277,9 @@ void test('shared settings navigation and breadcrumbs follow the selected locale
     assert.match(breadcrumbs, /translate\(locale, item\.title\)/);
 });
 
-void test('settings localization keys are present in every supported locale', () => {
+void test(
+    'settings localization keys are present in every supported locale',
+    () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
         const nextLocale =
