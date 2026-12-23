@@ -171,6 +171,44 @@ class AccountDeletionRequestTest extends TestCase
         $this->assertSame('pending', $request->fresh()->status);
     }
 
+    public function test_account_deletion_request_events_are_append_only_through_eloquent(): void
+    {
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('profile.deletion-request.store'))
+            ->assertRedirect(route('profile.edit'));
+
+        $event = \App\Models\AccountDeletionRequestEvent::query()
+            ->whereHas('deletionRequest', fn ($query) => $query->where('user_id', $user->getKey()))
+            ->firstOrFail();
+
+        try {
+            $event->note = 'tampered';
+            $event->save();
+            $this->fail('Deletion request event history must not be modified through Eloquent.');
+        } catch (\LogicException) {
+            $this->assertDatabaseHas('account_deletion_request_events', [
+                'id' => $event->getKey(),
+                'note' => null,
+            ]);
+        }
+
+        $event = \App\Models\AccountDeletionRequestEvent::query()->findOrFail($event->getKey());
+
+        try {
+            $event->delete();
+            $this->fail('Deletion request event history must not be deleted through Eloquent.');
+        } catch (\LogicException) {
+            $this->assertDatabaseHas('account_deletion_request_events', [
+                'id' => $event->getKey(),
+                'event_key' => 'requested',
+            ]);
+        }
+    }
+
     public function test_platform_admin_cannot_review_their_own_account_deletion_request(): void
     {
         $admin = User::factory()->create();
