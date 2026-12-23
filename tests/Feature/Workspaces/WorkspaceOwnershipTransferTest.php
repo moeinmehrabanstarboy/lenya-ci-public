@@ -317,6 +317,54 @@ class WorkspaceOwnershipTransferTest extends TestCase
         }
     }
 
+    public function test_mysql_rejects_direct_mutation_of_transfer_actor_identity(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL ownership-transfer history triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $mutations = [
+            ['from_user_id' => null],
+            ['to_user_id' => null],
+            ['from_user_id' => $recipient->getKey()],
+            ['to_user_id' => $owner->getKey()],
+        ];
+
+        foreach ($mutations as $mutation) {
+            try {
+                DB::table('workspace_ownership_transfers')
+                    ->where('id', $transfer->getKey())
+                    ->update($mutation);
+                $this->fail('Ownership transfer actor identity cannot be nulled or rebound by direct updates.');
+            } catch (QueryException) {
+                $this->assertDatabaseHas('workspace_ownership_transfers', [
+                    'id' => $transfer->getKey(),
+                    'from_user_id' => $owner->getKey(),
+                    'to_user_id' => $recipient->getKey(),
+                    'status' => 'pending',
+                ]);
+            }
+        }
+    }
+
     public function test_workspace_with_ownership_transfer_history_cannot_be_physically_deleted(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
