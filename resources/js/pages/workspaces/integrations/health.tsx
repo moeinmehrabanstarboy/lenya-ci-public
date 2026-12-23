@@ -514,7 +514,12 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                     <StatusRows rows={commerce_operations.by_status} />
                     <QueueWarnings
                         title="صف و بازیابی عملیات"
-                        queue={commerce_operations}
+                        queue={{
+                            queued_due: commerce_operations.queued_due,
+                            retrying_due: commerce_operations.retrying_due,
+                            stale_processing: commerce_operations.stale_processing,
+                            failed_24h: commerce_operations.failed_24h,
+                        }}
                         keys={[
                             { key: 'queued_due', label: 'عملیات آماده ارسال' },
                             { key: 'retrying_due', label: 'تلاش مجدد سررسیدشده' },
