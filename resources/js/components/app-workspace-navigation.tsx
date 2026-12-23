@@ -6,6 +6,7 @@ import {
     CirclePlay,
     BookOpen,
     Check,
+    Clock3,
     Building2,
     TrendingUp,
     ChevronDown,
@@ -38,7 +39,6 @@ import type { Tenancy } from '@/types';
 import { normalizeLocale, translate } from '@/lib/locale';
 import {
     DEFAULT_NAVIGATION_PREFERENCES,
-    recordNavigationShortcutUse,
     type NavigationShortcutPreferences,
 } from '@/lib/navigation-preferences';
 
@@ -193,6 +193,12 @@ export function AppWorkspaceNavigation({
     const pinnedShortcuts = navigationPreferences.pinned
         .map((href) => availableShortcutsByHref.get(href))
         .filter((item): item is ShortcutItem => item !== undefined);
+    const pinnedHrefs = new Set(navigationPreferences.pinned);
+    const recentShortcuts = navigationPreferences.recent
+        .filter((href) => !pinnedHrefs.has(href))
+        .map((href) => availableShortcutsByHref.get(href))
+        .filter((item): item is ShortcutItem => item !== undefined)
+        .filter((item) => !isActive(item.href));
 
     const activeGroupId =
         groups.find((group) => group.items.some((item) => isActive(item.href)))
@@ -230,17 +236,14 @@ export function AppWorkspaceNavigation({
         );
     }
 
-    function handlePinnedShortcutClick(
+    function handleShortcutNavigation(
         event: MouseEvent<Element>,
         item: ShortcutItem,
     ) {
         if (needsBranchSetup(item)) {
             event.preventDefault();
             setBranchGuideOpen(true);
-            return;
         }
-
-        recordNavigationShortcutUse(item.href);
     }
 
     function toggleGroup(groupId: string) {
@@ -549,7 +552,7 @@ export function AppWorkspaceNavigation({
                                             (active ? ' is-active' : '')
                                         }
                                         onClick={(event) =>
-                                            handlePinnedShortcutClick(
+                                            handleShortcutNavigation(
                                                 event,
                                                 item,
                                             )
@@ -570,6 +573,71 @@ export function AppWorkspaceNavigation({
                                                     locale,
                                                     'navigation.currentLocation',
                                                 )}
+                                            </span>
+                                        ) : null}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </section>
+                ) : null}
+
+                {recentShortcuts.length > 0 ? (
+                    <section
+                        className="lenya-workspace-pinned-section lenya-workspace-recent-section"
+                        aria-label={translate(
+                            locale,
+                            'navigation.recentShortcuts',
+                        )}
+                    >
+                        {!collapsed ? (
+                            <div className="lenya-workspace-pinned-heading">
+                                <strong>
+                                    <Clock3 aria-hidden="true" />
+                                    {translate(
+                                        locale,
+                                        'navigation.recentShortcuts',
+                                    )}
+                                </strong>
+                                <span>
+                                    {recentShortcuts.length.toLocaleString(
+                                        locale,
+                                    )}
+                                </span>
+                            </div>
+                        ) : null}
+                        <div className="lenya-workspace-pinned-items">
+                            {recentShortcuts.map((item) => {
+                                const Icon = item.icon;
+                                const active = isActive(item.href);
+
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
+                                        aria-label={item.title}
+                                        title={collapsed ? item.title : undefined}
+                                        className={
+                                            'lenya-workspace-nav-item lenya-workspace-pinned-item lenya-workspace-recent-item' +
+                                            (active ? ' is-active' : '')
+                                        }
+                                        onClick={(event) =>
+                                            handleShortcutNavigation(
+                                                event,
+                                                item,
+                                            )
+                                        }
+                                    >
+                                        <Icon
+                                            aria-hidden="true"
+                                            className="lenya-workspace-nav-item-icon"
+                                        />
+                                        {!collapsed ? (
+                                            <span className="lenya-workspace-nav-item-label">
+                                                {item.title}
                                             </span>
                                         ) : null}
                                     </Link>
@@ -842,11 +910,6 @@ export function AppWorkspaceNavigation({
                                                 className={
                                                     'lenya-workspace-nav-item' +
                                                     (active ? ' is-active' : '')
-                                                }
-                                                onClick={() =>
-                                                    recordNavigationShortcutUse(
-                                                        item.href,
-                                                    )
                                                 }
                                             >
                                                 <Icon

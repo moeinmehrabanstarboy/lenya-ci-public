@@ -266,7 +266,14 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
 
     assert.match(workspaceNav, /availableShortcutsByHref\.get\(href\)/);
     assert.match(workspaceNav, /pinnedShortcuts\.map/);
-    assert.match(workspaceNav, /recordNavigationShortcutUse\(item\.href\)/);
+    assert.match(workspaceNav, /recentShortcuts\.map/);
+    assert.match(workspaceNav, /navigation\.recentShortcuts/);
+    assert.match(workspaceNav, /lenya-workspace-recent-section/);
+    assert.match(workspaceNav, /const pinnedHrefs = new Set\(navigationPreferences\.pinned\)/);
+    assert.match(workspaceNav, /\.filter\(\(href\) => !pinnedHrefs\.has\(href\)\)/);
+    assert.match(workspaceNav, /\.filter\(\(item\) => !isActive\(item\.href\)\)/);
+    assert.match(workspaceNav, /handleShortcutNavigation/);
+    assert.doesNotMatch(workspaceNav, /recordNavigationShortcutUse/);
 
     assert.match(service, /NAVIGATION_MAX_PINNED = 12/);
     assert.match(service, /NAVIGATION_MAX_RECENT = 8/);

@@ -29,7 +29,7 @@
 | 12 | Undo / Redo | 🟡 چیدمان داشبورد از history محدود ۲۰ مرحله‌ای و میانبرهای Ctrl/Cmd+Z و Redo استفاده می‌کند؛ resize هم وارد history می‌شود | گسترش به عملیات reversible واقعی در سایر ماژول‌ها |
 | 13 | Agentic UX / AI-native | 🟡 AI action workflow موجود است؛ UI شفاف پیشرفت و تأیید باز | plan/step/status/stop/preview/approval و fallback دستی |
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
-| 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb و پین/اخیر/پرتکرار حساب‌محور در Command Center موجودند؛ تجربه مدیریت مستقل و pin برای همه نوع آیتم هنوز باز است | مسیر چندسطحی، مدیریت صفحات/ابزارها/فایل‌ها و پذیرش موبایل/کیبورد |
+| 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb و پین/اخیر/پرتکرار حساب‌محور در Command Center موجودند؛ Recent Items در Sidebar نیز از مسیرهای مجاز ساخته و از آیتم‌های pin/صفحه فعال deduplicate می‌شود | مسیر چندسطحی، مدیریت مستقل همه صفحات/ابزارها/فایل‌ها و پذیرش موبایل/کیبورد |
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
 | 17 | Admin Feature Adoption | 🟡 گزارش Customer 360 برای هر حساب وجود دارد: checklist کاتالوگ، تعداد، اولین/آخرین استفاده، کلیدهای ناشناخته، رضایت تحلیل و ثبت audit؛ پوشش telemetry و فیلترهای cohort همچنان ناقص است | تکمیل رویدادهای مجاز، فیلترهای مدیریتی و گزارش تجمیعی؛ «ثبت‌نشدن» هرگز به معنی عدم استفاده قطعی تلقی نشود |
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
@@ -194,3 +194,14 @@ This section records work performed after the original isolated-branch implement
 - Added a frontend contract to ensure usage recording stays out of the click handler and remains attached to route changes.
 - Admin Feature Adoption was verified in `PlatformIntelligenceMetrics::customerProfile` and `resources/js/pages/admin/intelligence/customer.tsx`: the per-account checklist includes catalog features, counts, first/last use, unknown feature keys, consent gating, and audited admin access. Remaining work is wider consented event coverage and cohort/aggregate filters, not creation of the customer report.
 - Exact-head formatting, SQLite/MySQL, static quality, frontend contracts, build, and browser validation must be rechecked after this commit. No unrun test is recorded as passing.
+
+
+## Smart Navigation — Recent Items in Workspace sidebar — 2026-12-23
+
+- The Workspace sidebar now shows the account's latest permitted shortcut destinations from the existing navigation preference store.
+- Recent items are filtered through the active permission-aware shortcut catalogue; stale/unavailable paths are omitted.
+- Pinned destinations and the active page are excluded from the Recent list to avoid duplicates.
+- Recent and pinned links use the same Inertia navigation and branch-setup guard; collapsed sidebar mode retains accessible item titles.
+- Shortcut usage continues to be recorded by the shared route observer only after a successful rendered route, avoiding click-time double counts.
+- The existing Command Center remains the management surface for pin/unpin; its recent and frequent sections remain available.
+- Exact-HEAD tests and browser validation remain pending.

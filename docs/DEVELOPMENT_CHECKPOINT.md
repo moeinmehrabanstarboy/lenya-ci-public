@@ -7287,3 +7287,24 @@ Six tests were added for:
 - Application code is unchanged in this correction.
 - Exact-head formatting, frontend contracts, static quality, SQLite/MySQL and browser workflows remain required.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was created.
+
+
+## UX continuation — Recent Items in Workspace sidebar — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `74d0dcc4e560417cd675934ce1cc9c79193b663f`; protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Connected the existing account-scoped, server-persisted navigation `recent` list to the Workspace sidebar.
+- Recent items are resolved through the current permission-filtered shortcut catalogue; unknown or no-longer-authorized paths are omitted.
+- Pinned items and the active page are excluded from Recent to avoid duplicates and unhelpful current-page repetition.
+- Recent links reuse the existing branch-setup guard, Inertia navigation and collapsed-sidebar accessible titles. Existing pinned shortcuts and Command Center pin/unpin management remain unchanged.
+- Removed pre-navigation usage writes from the Workspace sidebar. The shared route observer records a shortcut only after a successful rendered Inertia route, preventing duplicate/inaccurate usage counts.
+- Added a registered frontend contract for recent rendering, de-duplication, permission-filtered mapping and route-based usage recording.
+- Files changed:
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+- Exact-HEAD formatter, static quality, frontend contracts/build, SQLite/MySQL, security and browser validation must be checked after this commit; no unrun result is claimed as passing.
+- Next: verify current CI, then continue remaining WCAG 2.2 AA page acceptance and safe bulk-action surfaces.
+- No PR, merge, rebase or change to `main` was performed.
