@@ -2,6 +2,7 @@
 
 namespace App\Services\DataExchange;
 
+use App\Support\Operations\Decimal;
 use Illuminate\Support\Facades\DB;
 
 final class FinancialBalanceItemsExportAdapter implements ExportAdapter
@@ -134,7 +135,7 @@ final class FinancialBalanceItemsExportAdapter implements ExportAdapter
                 'account_name' => (string) $row->account_name,
                 'counter_account_code' => (string) $row->counter_account_code,
                 'counter_account_name' => (string) $row->counter_account_name,
-                'amount' => (string) $row->amount,
+                'amount' => Decimal::add('0.0000', (string) $row->amount),
                 'currency' => strtoupper((string) $row->currency),
                 'effective_date' => (string) $row->effective_date,
                 'branch_code' => $row->branch_code,
