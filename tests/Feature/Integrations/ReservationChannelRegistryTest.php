@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature\Integrations;
+
+use App\Contracts\Integrations\ReservationChannelAdapter;
+use App\Data\Integrations\ReservationChannelConnectionHealth;
+use App\Data\Integrations\ReservationChannelOperation;
+use App\Data\Integrations\ReservationChannelOperationResult;
+use App\Exceptions\Integrations\ReservationChannelNotConfigured;
+use App\Services\Integrations\ReservationChannelRegistry;
+use Tests\TestCase;
+
+final class ReservationChannelRegistryTest extends TestCase
+{
+    public function test_empty_provider_configuration_does_not_claim_any_channel_is_connected(): void
+    {
+        config(['reservation_channels.providers' => []]);
+
+        $registry = app(ReservationChannelRegistry::class);
+
+        $this->assertSame([], $registry->all());
+        $this->assertSame([], $registry->connectionOverview());
+        $this->expectException(ReservationChannelNotConfigured::class);
+        $registry->get('unconfigured');
+    }
+
+    public function test_registered_adapter_exposes_only_capabilities_and_safe_health_metadata(): void
+    {
+        $adapter = new class implements ReservationChannelAdapter {
+            public function key(): string
+            {
+                return 'test_channel';
+            }
+
+            public function capabilities(): array
+            {
+                return [ReservationChannelOperation::PULL_RESERVATIONS];
+            }
+
+            public function checkConnection(): ReservationChannelConnectionHealth
+            {
+                return new ReservationChannelConnectionHealth(
+                    ReservationChannelConnectionHealth::UNKNOWN,
+                    '2026-12-22T12:00:00+00:00',
+                    'credentials_not_verified',
+                );
+            }
+
+            public function execute(ReservationChannelOperation $operation): ReservationChannelOperationResult
+            {
+                return new ReservationChannelOperationResult(
+                    ReservationChannelOperationResult::SUCCEEDED,
+                    externalReference: 'external-reservation-1',
+                );
+            }
+        };
+
+        app()->instance($adapter::class, $adapter);
+        config(['reservation_channels.providers' => ['test_channel' => $adapter::class]]);
+
+        $registry = app(ReservationChannelRegistry::class);
+
+        $this->assertSame($adapter, $registry->get('test_channel'));
+        $this->assertSame([[
+            'provider' => 'test_channel',
+            'state' => ReservationChannelConnectionHealth::UNKNOWN,
+            'checked_at' => '2026-12-22T12:00:00+00:00',
+            'reason_code' => 'credentials_not_verified',
+            'capabilities' => [ReservationChannelOperation::PULL_RESERVATIONS],
+        ]], $registry->connectionOverview());
+    }
+
+    public function test_operation_requires_tenant_workspace_branch_and_idempotency_scope(): void
+    {
+        $operation = new ReservationChannelOperation(
+            ReservationChannelOperation::PUSH_AVAILABILITY,
+            tenantId: 7,
+            workspaceId: 18,
+            branchId: 29,
+            idempotencyKey: 'availability-sync-0001',
+            payload: ['date' => '2026-12-22', 'available' => 3],
+        );
+
+        $this->assertSame(7, $operation->tenantId);
+        $this->assertSame(18, $operation->workspaceId);
+        $this->assertSame(29, $operation->branchId);
+        $this->assertSame('availability-sync-0001', $operation->idempotencyKey);
+    }
+}
