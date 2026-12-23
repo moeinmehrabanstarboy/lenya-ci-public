@@ -1030,6 +1030,45 @@ class WorkspaceRolesTest extends TestCase
                 'status' => 'active',
             ]);
         }
+        try {
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $member->getKey())
+                ->update(['role' => 'owner', 'status' => 'inactive']);
+            $this->fail('The database must reject inactive Workspace owner assignment.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
+
+        $inactiveOwnerCandidate = User::factory()->create();
+        $tenant->users()->attach($inactiveOwnerCandidate->getKey(), ['role' => 'owner']);
+
+        try {
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $inactiveOwnerCandidate->getKey(),
+                'role' => 'owner',
+                'status' => 'inactive',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must reject inserting an inactive Workspace owner membership.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $inactiveOwnerCandidate->getKey(),
+            ]);
+        }
+
     }
 
 
