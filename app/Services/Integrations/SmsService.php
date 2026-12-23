@@ -1281,12 +1281,23 @@ final class SmsService
                 return;
             }
 
-            $message = DB::table('sms_messages')
+            // Provider message IDs are stored with Tenant/Workspace scope on
+            // outbound messages. A callback has no trusted Tenant selector, so
+            // never apply it unless the ID resolves to exactly one message.
+            $matchingMessages = DB::table('sms_messages')
                 ->where('provider_message_id', $providerMessageId)
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first();
+                ->limit(2)
+                ->get();
 
-            if (! $message || ! in_array($message->status, ['sent', 'failed', 'delivered', 'unknown'], true)) {
+            if ($matchingMessages->count() !== 1) {
+                return;
+            }
+
+            $message = $matchingMessages->first();
+
+            if (! in_array($message->status, ['sent', 'failed', 'delivered', 'unknown'], true)) {
                 return;
             }
 
