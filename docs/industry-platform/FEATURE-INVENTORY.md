@@ -197,7 +197,7 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Insurance: branch-scoped aggregate policy lifecycle, active/renewal/expired and 30-day expiry-risk counts; claim stage and missing documentation/provider decision evidence counts. No premium, commission, raw policy/claim number, insurer name or decision reference is selected into the report response.
 - Sports: branch-scoped membership active/suspended/expired and 30-day expiry-risk counts; booking lifecycle/upcoming/overdue counts; present/late attendance totals. Member references, booking references, facility/instructor names and contact information are excluded.
 - Both profiles expose throttled, profile-guarded count-only CSV with private/no-store and nosniff headers. No billing, payroll, wager, medical, insurer or ledger side effect is performed.
-- Trusted Industry Pack version advanced to 1.26.25.
+- Trusted Industry Pack version advanced to 1.26.26.
 
 
 ## Insurance and Sports report UI wiring — 2026-12-22
@@ -213,3 +213,12 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Medical Practice: strictly administrative appointment stage, overdue/upcoming window and confirmation/attendance completeness counts; no patient, provider, appointment kind or clinical details.
 - Beauty Clinic: appointment lifecycle/date/evidence counts and active/paused/consumed/expired package validity counts; no visitor/provider/service/package or consent identifiers.
 - All CSVs are throttled, formula-safe and private/no-store with nosniff. No stock, finance, payroll, medical, insurer or provider side effect is created.
+
+
+## Exact feature-branch implementation snapshot — 2026-12-23
+
+- Trusted Industry Pack version: `1.26.26`; platform version: `1.0.0`.
+- Current source inventory: 72 selectable profile mappings; 44 Registry Unit test methods; 19 Industry Workflow Catalog Unit test methods; 84 Industry Workflow Feature test methods; 5 Node frontend report-contract tests.
+- Industry Workflow module has 19 named routes, including 13 report endpoints. All 19 are server-owned module contributions; every route inherits the Industry Workflow module entitlement gate. CSV exports are rate-limited, private/no-store and nosniff.
+- Restaurant, Gaming and Hospitality Branch route groups additionally enforce their exact Workspace profile middleware; Registry Unit tests assert the gate for every contributed route in those modules.
+- Latest exact-head CI is still in progress. Counts above are source inventory, not pass claims.
