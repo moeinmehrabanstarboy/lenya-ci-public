@@ -260,53 +260,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         const cancel = dialog.locator('[data-test="delete-account-cancel"]');
         assert.equal(await cancel.count(), 1);
         assert.equal(await cancel.getAttribute('type'), 'button');
-        await cancel.evaluate((button) => {
-            const dialogElement = button.closest('[role="dialog"]');
-            const eventLog = [];
-            const observe = (target, label) => {
-                if (!target) return;
-                for (const type of ['pointerdown', 'pointerup', 'click']) {
-                    target.addEventListener(
-                        type,
-                        (event) => {
-                            eventLog.push({
-                                label,
-                                type,
-                                target:
-                                    event.target instanceof Element
-                                        ? event.target.tagName
-                                        : null,
-                                defaultPrevented: event.defaultPrevented,
-                            });
-                        },
-                        true,
-                    );
-                }
-            };
-            observe(button, 'button');
-            observe(dialogElement, 'dialog');
-            observe(document, 'document');
-            window.__deleteCancelEvents =
-                eventLog;
-        });
         await cancel.click();
-        await page.waitForTimeout(100);
-        const diagnostic = await page.evaluate(() => {
-            const button = document.querySelector(
-                '[data-test="delete-account-cancel"]',
-            );
-            const dialogElement = document.querySelector(
-                '[role="dialog"]',
-            );
-            return {
-                events: window.__deleteCancelEvents ?? [],
-                buttonDisabled: button?.disabled ?? null,
-                buttonHtml: button?.outerHTML ?? null,
-                dialogState: dialogElement?.getAttribute('data-state') ?? null,
-                dialogOpen: dialogElement !== null,
-            };
-        });
-        console.info('Delete-account Cancel diagnostics:', JSON.stringify(diagnostic));
         await dialog.waitFor({ state: 'hidden' });
     });
 

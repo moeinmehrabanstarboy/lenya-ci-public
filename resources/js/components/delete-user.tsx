@@ -166,8 +166,19 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 'password',
                                             );
                                         }}
-                                        onBlur={() =>
-                                            validation.validateField('password')
+                                        onBlur={(event) => {
+                                            const nextFocus = event.relatedTarget;
+
+                                            if (
+                                                nextFocus instanceof HTMLElement &&
+                                                nextFocus.closest(
+                                                    '[data-test="delete-account-cancel"]',
+                                                )
+                                            ) {
+                                                return;
+                                            }
+
+                                            validation.validateField('password');
                                         }
                                         placeholder={translate(
                                             locale,
