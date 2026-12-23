@@ -2810,6 +2810,7 @@ final class ChequeManagementService
                 $actor,
                 $reason,
                 allowFinancialDocumentPayment: true,
+                allowChequeSettlementReversal: true,
             );
 
             DB::table($paymentTable)
@@ -3063,6 +3064,7 @@ final class ChequeManagementService
                 $actor,
                 $reason,
                 allowFinancialDocumentPayment: true,
+                allowChequeSettlementReversal: true,
             );
 
             DB::table($paymentTable)
