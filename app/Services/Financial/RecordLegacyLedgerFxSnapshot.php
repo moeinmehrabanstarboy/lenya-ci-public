@@ -3,7 +3,6 @@
 namespace App\Services\Financial;
 
 use App\Models\LedgerEntry;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
@@ -92,7 +91,12 @@ final class RecordLegacyLedgerFxSnapshot
                 ->firstOrFail();
 
             $entryCurrency = $this->currencyPolicy->assertCurrency((string) $lockedEntry->currency);
-            if ($entryCurrency === $baseCurrency
+            if (! in_array($lockedEntry->type, ['income', 'expense'], true)
+                || $lockedEntry->created_at === null
+                || CarbonImmutable::parse((string) $lockedEntry->created_at, 'UTC')->greaterThanOrEqualTo(
+                    CarbonImmutable::parse('2026-12-21 14:20:00', 'UTC'),
+                )
+                || $entryCurrency === $baseCurrency
                 || $lockedEntry->base_amount !== null
                 || $lockedEntry->type === 'reversal'
                 || $lockedEntry->reversal_of_id !== null
@@ -107,21 +111,6 @@ final class RecordLegacyLedgerFxSnapshot
             $occurredAt = CarbonImmutable::parse((string) $lockedEntry->occurred_at, 'UTC')
                 ->setTimezone($timezone);
             $effectiveOn = $occurredAt->toDateString();
-
-            // A closed period is immutable history. Its missing FX must be
-            // handled through a current-period adjustment, not restated in place.
-            $isClosed = DB::table('financial_accounting_period_closures')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->whereDate('period_start', '<=', $effectiveOn)
-                ->whereDate('period_end', '>=', $effectiveOn)
-                ->exists();
-
-            if ($isClosed) {
-                throw ValidationException::withMessages([
-                    'entry' => 'این ثبت در دوره حسابداری بسته قرار دارد؛ اصلاح ارز آن باید با سند تعدیلی در یک دوره باز انجام شود.',
-                ]);
-            }
 
             $rate = DB::table('financial_exchange_rates')
                 ->where('tenant_id', $tenant->getKey())
@@ -202,6 +191,21 @@ final class RecordLegacyLedgerFxSnapshot
 
                 throw ValidationException::withMessages([
                     'idempotency_key' => 'این شناسه برای Snapshot دیگری استفاده شده است.',
+                ]);
+            }
+
+            // Exact idempotent replay is safe even if the historical period
+            // was closed after the original snapshot was recorded.
+            $isClosed = DB::table('financial_accounting_period_closures')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereDate('period_start', '<=', $effectiveOn)
+                ->whereDate('period_end', '>=', $effectiveOn)
+                ->exists();
+
+            if ($isClosed) {
+                throw ValidationException::withMessages([
+                    'entry' => 'این ثبت در دوره حسابداری بسته قرار دارد؛ اصلاح ارز آن باید با سند تعدیلی در یک دوره باز انجام شود.',
                 ]);
             }
 
