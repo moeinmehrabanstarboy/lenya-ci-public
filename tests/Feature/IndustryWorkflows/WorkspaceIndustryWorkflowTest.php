@@ -8057,6 +8057,72 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_schedule_window_analytics_ignore_attended_or_started_records(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $pastSchedule = now()->subDay()->toDateTimeString();
+
+        [$sportsOwner, $sportsTenant, $sportsWorkspace, $sportsBranch] = $this->industryWorkspace('commercial.sports_facility');
+        $sportsBooking = $service->create($sportsWorkspace, $sportsBranch, $sportsOwner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو حضور ثبت‌شده',
+            'idempotency_key' => 'industry-report.sports.checked-in.schedule-window.0001',
+            'details' => [
+                'facility_name' => 'سالن اصلی',
+                'scheduled_at' => $pastSchedule,
+                'duration_minutes' => 60,
+                'booking_reference' => 'SPORT-CHECKED-IN-SCHEDULE-001',
+                'attendance_reference' => 'SPORT-ATTENDANCE-SCHEDULE-001',
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $sportsBooking->getKey())->update(['status' => 'checked_in']);
+
+        $sports = $service->reportData($sportsWorkspace, $sportsBranch, $sportsOwner)['sportsAnalytics'];
+        $this->assertSame(1, $sports['checkedInBookings']);
+        $this->assertSame(0, $sports['overdueBookings']);
+        $this->assertSame(0, $sports['upcoming7Days']);
+
+        [$medicalOwner, $medicalTenant, $medicalWorkspace, $medicalBranch] = $this->industryWorkspace('commercial.medical_practice');
+        $medicalAppointment = $service->create($medicalWorkspace, $medicalBranch, $medicalOwner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-report.medical.checked-in.schedule-window.0001',
+            'details' => [
+                'practitioner' => 'ارائه‌دهنده اداری',
+                'appointment_type' => 'اداری',
+                'scheduled_at' => $pastSchedule,
+                'duration_minutes' => 20,
+                'confirmation_reference' => 'MEDICAL-CHECKED-IN-CONFIRMATION-001',
+                'attendance_reference' => 'MEDICAL-CHECKED-IN-ATTENDANCE-001',
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $medicalAppointment->getKey())->update(['status' => 'checked_in']);
+
+        $medical = $service->reportData($medicalWorkspace, $medicalBranch, $medicalOwner)['medicalAnalytics'];
+        $this->assertSame(1, $medical['checkedInAppointments']);
+        $this->assertSame(0, $medical['overdueAppointments']);
+        $this->assertSame(0, $medical['upcoming7Days']);
+
+        [$beautyOwner, $beautyTenant, $beautyWorkspace, $beautyBranch] = $this->industryWorkspace('commercial.beauty_clinic');
+        $beautyAppointment = $service->create($beautyWorkspace, $beautyBranch, $beautyOwner, [
+            'record_type' => 'appointment',
+            'title' => 'مراجعه در حال خدمت',
+            'idempotency_key' => 'industry-report.beauty.in-service.schedule-window.0001',
+            'details' => [
+                'service_name' => 'خدمت اداری',
+                'specialist_name' => 'ارائه‌دهنده خدمت',
+                'scheduled_at' => $pastSchedule,
+                'duration_minutes' => 45,
+                'consent_reference' => 'BEAUTY-SERVICE-CONSENT-001',
+            ],
+        ]);
+        DB::table('industry_workflow_items')->where('id', $beautyAppointment->getKey())->update(['status' => 'in_service']);
+
+        $beauty = $service->reportData($beautyWorkspace, $beautyBranch, $beautyOwner)['beautyAnalytics'];
+        $this->assertSame(1, $beauty['inServiceAppointments']);
+        $this->assertSame(0, $beauty['overdueAppointments']);
+        $this->assertSame(0, $beauty['upcoming7Days']);
+    }
+
     public function test_bakery_mdf_medical_and_beauty_reports_are_branch_scoped_and_private(): void
     {
         $service = app(WorkspaceIndustryWorkflowService::class);
