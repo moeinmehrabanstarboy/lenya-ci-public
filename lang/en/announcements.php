@@ -6,6 +6,7 @@ return [
     'bulk' => [
         'not_found' => "This announcement was not found for your account.",
         'already_read' => "This announcement is already marked as read.",
+        'archived' => "This announcement is archived and cannot be marked as read.",
         'marked_read' => "The announcement was marked as read.",
     ],
 ];

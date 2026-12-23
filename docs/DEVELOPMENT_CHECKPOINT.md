@@ -7344,3 +7344,30 @@ Six tests were added for:
 - No behavior changed; `Decimal::add` still preserves the four-place exact decimal and null values remain blank.
 - Exact-head PHPUnit, Pint/static, MySQL and security validation remain required.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was created.
+
+
+## UX continuation — recipient-scoped announcement search and archive — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this slice: `eb3f679664a184c25d626a4517a130293417ceee`.
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; no change to main, no PR or merge.
+- Added migration `2026_12_23_100000_add_archived_at_to_platform_announcement_user.php`. Archive state belongs to each recipient row, so one account's archive does not alter the same announcement for other recipients.
+- Announcement inbox now accepts a 120-character search query and `all` / `unread` / `archived` views. All queries are constrained to the authenticated recipient before filtering by title/body.
+- Added archive/restore routes and handlers. They update only the current user's delivery row and preserve `read_at`. An unowned announcement ID has no effect; bulk read actions ignore archived deliveries.
+- Updated the shared Inertia notification count/recent list to exclude archived items, with a schema readiness guard for the new migration.
+- Added five-locale UI strings (fa/en/zh/fr/ru), account-scoped feature tests, and frontend contract coverage. The Announcement model recipient relation now includes the archive pivot field.
+- Files changed:
+  - `database/migrations/2026_12_23_100000_add_archived_at_to_platform_announcement_user.php`
+  - `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+  - `app/Models/PlatformAnnouncement.php`
+  - `app/Http/Middleware/HandleInertiaRequests.php`
+  - `routes/web.php`
+  - `resources/js/pages/announcements/index.tsx`
+  - `resources/js/lib/locale.ts`
+  - `lang/fa/announcements.php`, `lang/en/announcements.php`, `lang/zh/announcements.php`, `lang/fr/announcements.php`, `lang/ru/announcements.php`
+  - `tests/Feature/Announcements/AnnouncementInboxTest.php`
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - This checkpoint and `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`.
+- No local PHP, Node or browser runner is available here. The exact branch-base CI was still running when this work was prepared (tests run `51303619781`, MySQL run `51303619755`, security run `51303619878` passed on the base HEAD only). These runs do not validate this new uncommitted slice.
+- Next: verify current branch HEAD, commit these prepared blobs only if it has not moved, then run formatter, frontend contracts, full SQLite, MySQL 8.4 and security on the exact resulting commit. Fix any evidence-backed failures before continuing to notification categories/preferences.

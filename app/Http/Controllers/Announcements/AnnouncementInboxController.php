@@ -15,8 +15,15 @@ final class AnnouncementInboxController extends Controller
 {
     public function index(Request $request): Response
     {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'view' => ['nullable', 'in:all,unread,archived'],
+        ]);
+        $search = trim((string) ($validated['q'] ?? ''));
+        $view = $validated['view'] ?? 'all';
         $tablesReady = Schema::hasTable('platform_announcements')
-            && Schema::hasTable('platform_announcement_user');
+            && Schema::hasTable('platform_announcement_user')
+            && Schema::hasColumn('platform_announcement_user', 'archived_at');
 
         if (! $tablesReady) {
             return Inertia::render('announcements/index', [
@@ -26,6 +33,7 @@ final class AnnouncementInboxController extends Controller
                     'total' => 0,
                 ],
                 'unreadCount' => 0,
+                'filters' => ['q' => $search, 'view' => $view],
                 'setupRequired' => true,
                 'bulkResult' => $request->session()->get('announcements_bulk_result'),
             ]);
@@ -33,13 +41,47 @@ final class AnnouncementInboxController extends Controller
 
         $userId = $request->user()->getKey();
 
+        $inboxQuery = DB::table('platform_announcement_user as recipient')
+            ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
+            ->where('recipient.user_id', $userId);
+
+        if ($view === 'archived') {
+            $inboxQuery->whereNotNull('recipient.archived_at');
+        } else {
+            $inboxQuery->whereNull('recipient.archived_at');
+
+            if ($view === 'unread') {
+                $inboxQuery->whereNull('recipient.read_at');
+            }
+        }
+
+        if ($search !== '') {
+            $pattern = '%'.$search.'%';
+            $inboxQuery->where(function ($query) use ($pattern): void {
+                $query->where('announcement.title', 'like', $pattern)
+                    ->orWhere('announcement.body', 'like', $pattern);
+            });
+        }
+
         return Inertia::render('announcements/index', [
-            'inbox' => DB::table('platform_announcement_user as recipient')
-                ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
-                ->where('recipient.user_id', $userId)
-                ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'recipient.read_at')
-                ->orderByDesc('announcement.created_at')->paginate(20)->withQueryString(),
-            'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $userId)->whereNull('read_at')->count(),
+            'inbox' => $inboxQuery
+                ->select(
+                    'announcement.id',
+                    'announcement.title',
+                    'announcement.body',
+                    'announcement.created_at',
+                    'recipient.read_at',
+                    'recipient.archived_at',
+                )
+                ->orderByDesc('announcement.created_at')
+                ->paginate(20)
+                ->withQueryString(),
+            'unreadCount' => DB::table('platform_announcement_user')
+                ->where('user_id', $userId)
+                ->whereNull('archived_at')
+                ->whereNull('read_at')
+                ->count(),
+            'filters' => ['q' => $search, 'view' => $view],
             'setupRequired' => false,
             'bulkResult' => $request->session()->get('announcements_bulk_result'),
         ]);
@@ -47,16 +89,64 @@ final class AnnouncementInboxController extends Controller
 
     public function markRead(Request $request, PlatformAnnouncement $announcement): RedirectResponse
     {
-        DB::table('platform_announcement_user')->where('announcement_id', $announcement->getKey())
-            ->where('user_id', $request->user()->getKey())->whereNull('read_at')
+        if (! $this->archiveSchemaReady()) {
+            return back()->withErrors([
+                'announcements' => __('announcements.setup_required'),
+            ]);
+        }
+
+        DB::table('platform_announcement_user')
+            ->where('announcement_id', $announcement->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->whereNull('archived_at')
+            ->whereNull('read_at')
             ->update(['read_at' => now(), 'updated_at' => now()]);
 
         return back();
     }
 
+    public function archive(Request $request, int $announcement): RedirectResponse
+    {
+        return $this->setArchived($request, $announcement, true);
+    }
+
+    public function restore(Request $request, int $announcement): RedirectResponse
+    {
+        return $this->setArchived($request, $announcement, false);
+    }
+
+    private function setArchived(
+        Request $request,
+        int $announcementId,
+        bool $archived,
+    ): RedirectResponse {
+        if (! $this->archiveSchemaReady()) {
+            return back()->withErrors([
+                'announcements' => __('announcements.setup_required'),
+            ]);
+        }
+
+        DB::table('platform_announcement_user')
+            ->where('announcement_id', $announcementId)
+            ->where('user_id', $request->user()->getKey())
+            ->update([
+                'archived_at' => $archived ? now() : null,
+                'updated_at' => now(),
+            ]);
+
+        return back();
+    }
+
+    private function archiveSchemaReady(): bool
+    {
+        return Schema::hasTable('platform_announcements')
+            && Schema::hasTable('platform_announcement_user')
+            && Schema::hasColumn('platform_announcement_user', 'archived_at');
+    }
+
     public function markSelectedRead(Request $request): RedirectResponse
     {
-        if (! Schema::hasTable('platform_announcement_user')) {
+        if (! $this->archiveSchemaReady()) {
             return back()->withErrors([
                 'announcements' => __('announcements.setup_required'),
             ]);
@@ -80,6 +170,7 @@ final class AnnouncementInboxController extends Controller
                     ->first([
                         'recipient.announcement_id',
                         'recipient.read_at',
+                        'recipient.archived_at',
                         'announcement.title',
                     ]);
 
@@ -89,6 +180,15 @@ final class AnnouncementInboxController extends Controller
                         'title' => 'اعلان نامشخص',
                         'outcome' => 'failed',
                         'message' => __('announcements.bulk.not_found'),
+                    ];
+                }
+
+                if ($recipient->archived_at !== null) {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'title' => $recipient->title,
+                        'outcome' => 'failed',
+                        'message' => __('announcements.bulk.archived'),
                     ];
                 }
 
@@ -104,6 +204,7 @@ final class AnnouncementInboxController extends Controller
                 DB::table('platform_announcement_user')
                     ->where('announcement_id', (int) $announcementId)
                     ->where('user_id', $userId)
+                    ->whereNull('archived_at')
                     ->whereNull('read_at')
                     ->update([
                         'read_at' => now(),
@@ -143,12 +244,15 @@ final class AnnouncementInboxController extends Controller
 
     public function markAllRead(Request $request): RedirectResponse
     {
-        if (! Schema::hasTable('platform_announcement_user')) {
+        if (! $this->archiveSchemaReady()) {
             return back();
         }
 
-        DB::table('platform_announcement_user')->where('user_id', $request->user()->getKey())
-            ->whereNull('read_at')->update(['read_at' => now(), 'updated_at' => now()]);
+        DB::table('platform_announcement_user')
+            ->where('user_id', $request->user()->getKey())
+            ->whereNull('archived_at')
+            ->whereNull('read_at')
+            ->update(['read_at' => now(), 'updated_at' => now()]);
 
         return back()->with('success', __('announcements.mark_all_read'));
     }

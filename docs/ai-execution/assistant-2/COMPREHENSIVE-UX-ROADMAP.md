@@ -35,7 +35,7 @@
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
-| 21 | Unified Notification Center | 🟡 Notification bell and full announcements inbox page are localized in fa/en/zh/fr/ru; unread/read states, counts, dates, mark-one/all actions, pagination, empty/setup states and server flash copy are covered; existing per-user read filtering remains unchanged | Add categories, search, archive, retry, deduplication and user notification preferences |
+| 21 | Unified Notification Center | 🟡 Notification bell and full announcements inbox page are localized in fa/en/zh/fr/ru; recipient-scoped search and per-recipient archive/restore now join unread/read states, counts, dates, mark-one/all actions, pagination and setup/error states | Add categories and urgency, retry actions, deduplication, user notification preferences and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
 | 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation (all 103 shortcut descriptions), dashboard, workspace cards, account/branch controls, branch cards, setup stepper, onboarding, ownership transfer, activity calendar, full announcements inbox, settings/security/privacy/MFA/passkeys, AI form metadata, plus Personal Finance shared shell and overview; 36 overview keys and 29 shell keys exist in all five supported locales (fa/en/zh/fr/ru). BigInt-backed exact locale-aware currency formatting is added while preserving the previous Persian default. Remaining Personal Finance subpages and other product pages/server errors still need coverage | Localize remaining pages and server/API messages; complete RTL/LTR QA and eliminate hard-coded user copy |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
@@ -205,3 +205,14 @@ This section records work performed after the original isolated-branch implement
 - Shortcut usage continues to be recorded by the shared route observer only after a successful rendered route, avoiding click-time double counts.
 - The existing Command Center remains the management surface for pin/unpin; its recent and frequent sections remain available.
 - Exact-HEAD tests and browser validation remain pending.
+
+
+## Notification Center — recipient-scoped search and archive — 2026-12-23
+
+- Added `archived_at` to the per-user `platform_announcement_user` delivery record; the announcement itself remains shared and unchanged.
+- The inbox supports search over title/body and All, Unread and Archived views. Search is applied only after filtering by the authenticated recipient; archived deliveries are excluded from active inbox views.
+- Archive and restore endpoints update only the current user's delivery row. They do not change `read_at`, and an account cannot archive an announcement delivered only to another account.
+- Bulk mark-read and mark-all-read skip archived announcements. The shared unread count and header dropdown now exclude archived deliveries.
+- Search, filters, empty states and archive/restore feedback are translated across fa/en/zh/fr/ru.
+- Regression tests cover recipient-only search, per-recipient archive/restore, read-state preservation and attempts to archive another account's announcement.
+- Exact-HEAD frontend/PHP/MySQL/security/browser validation remains pending; no result is claimed as passing until the new commit completes CI.

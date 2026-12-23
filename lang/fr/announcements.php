@@ -6,6 +6,7 @@ return [
     'bulk' => [
         'not_found' => "Cette annonce est introuvable pour votre compte.",
         'already_read' => "Cette annonce est déjà marquée comme lue.",
+        'archived' => "Cette annonce est archivée et ne peut pas être marquée comme lue.",
         'marked_read' => "L’annonce a été marquée comme lue.",
     ],
 ];

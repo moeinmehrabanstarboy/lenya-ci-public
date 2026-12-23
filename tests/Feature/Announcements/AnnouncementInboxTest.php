@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature\Announcements;
+
+use App\Models\PlatformAnnouncement;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class AnnouncementInboxTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_search_returns_only_announcements_delivered_to_the_authenticated_user(): void
+    {
+        $recipient = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $matching = $this->deliver(
+            $recipient,
+            $recipient,
+            'اطلاعیه تمدید اشتراک',
+            'جزئیات تمدید اشتراک در این پیام آمده است.',
+        );
+        $this->deliver(
+            $otherUser,
+            $otherUser,
+            'اطلاعیه تمدید اشتراک دیگر',
+            'این اعلان متعلق به حساب دیگری است.',
+        );
+        $this->deliver(
+            $recipient,
+            $recipient,
+            'به‌روزرسانی عمومی',
+            'این پیام با عبارت جست‌وجوشده تطبیق ندارد.',
+        );
+
+        $this->actingAs($recipient)
+            ->get('/announcements?q=تمدید')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('announcements/index')
+                ->where('filters.q', 'تمدید')
+                ->where('filters.view', 'all')
+                ->has('inbox.data', 1)
+                ->where('inbox.data.0.id', $matching->getKey())
+                ->where('unreadCount', 2));
+    }
+
+    public function test_archive_and_restore_are_scoped_to_each_recipient_and_preserve_read_state(): void
+    {
+        $recipient = User::factory()->create();
+        $otherRecipient = User::factory()->create();
+        $readAt = now()->subDay()->format('Y-m-d H:i:s');
+
+        $announcement = $this->deliver(
+            $recipient,
+            $recipient,
+            'اطلاعیه بایگانی',
+            'متن اعلان برای آزمایش آرشیو.',
+            $readAt,
+        );
+        $this->deliver(
+            $otherRecipient,
+            $recipient,
+            'اطلاعیه بایگانی',
+            'همان اعلان برای حساب دیگر.',
+            $readAt,
+        );
+
+        $this->actingAs($recipient)
+            ->from('/announcements')
+            ->patch(route('announcements.archive', $announcement))
+            ->assertRedirect('/announcements');
+
+        $recipientDelivery = DB::table('platform_announcement_user')
+            ->where('announcement_id', $announcement->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->first();
+
+        $otherDelivery = DB::table('platform_announcement_user')
+            ->where('announcement_id', $announcement->getKey())
+            ->where('user_id', $otherRecipient->getKey())
+            ->first();
+
+        $this->assertNotNull($recipientDelivery->archived_at);
+        $this->assertSame($readAt, $recipientDelivery->read_at);
+        $this->assertNull($otherDelivery->archived_at);
+        $this->assertSame($readAt, $otherDelivery->read_at);
+
+        $this->actingAs($recipient)
+            ->get('/announcements?view=archived')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.view', 'archived')
+                ->has('inbox.data', 1)
+                ->where('inbox.data.0.id', $announcement->getKey()));
+
+        $this->actingAs($recipient)
+            ->from('/announcements?view=archived')
+            ->patch(route('announcements.restore', $announcement))
+            ->assertRedirect('/announcements?view=archived');
+
+        $restoredDelivery = DB::table('platform_announcement_user')
+            ->where('announcement_id', $announcement->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->first();
+
+        $this->assertNull($restoredDelivery->archived_at);
+        $this->assertSame($readAt, $restoredDelivery->read_at);
+        $this->assertNull($otherDelivery->archived_at);
+    }
+
+    public function test_user_cannot_archive_an_announcement_not_delivered_to_their_account(): void
+    {
+        $recipient = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $announcement = $this->deliver(
+            $otherUser,
+            $otherUser,
+            'اطلاعیه خصوصی',
+            'این اعلان برای حساب دیگر ارسال شده است.',
+        );
+
+        $this->actingAs($recipient)
+            ->from('/announcements')
+            ->patch(route('announcements.archive', $announcement))
+            ->assertRedirect('/announcements');
+
+        $this->assertDatabaseHas('platform_announcement_user', [
+            'announcement_id' => $announcement->getKey(),
+            'user_id' => $otherUser->getKey(),
+            'archived_at' => null,
+        ]);
+        $this->assertDatabaseMissing('platform_announcement_user', [
+            'announcement_id' => $announcement->getKey(),
+            'user_id' => $recipient->getKey(),
+        ]);
+    }
+
+    private function deliver(
+        User $recipient,
+        User $creator,
+        string $title,
+        string $body,
+        ?string $readAt = null,
+    ): PlatformAnnouncement {
+        $announcement = PlatformAnnouncement::query()->create([
+            'title' => $title,
+            'body' => $body,
+            'created_by' => $creator->getKey(),
+        ]);
+        $now = now();
+
+        DB::table('platform_announcement_user')->insert([
+            'announcement_id' => $announcement->getKey(),
+            'user_id' => $recipient->getKey(),
+            'read_at' => $readAt,
+            'archived_at' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $announcement;
+    }
+}

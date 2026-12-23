@@ -1,15 +1,19 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
     AlertTriangle,
+    Archive,
     Bell,
     CheckCheck,
     CircleCheck,
     Inbox,
+    RotateCcw,
+    Search,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
 import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
@@ -21,15 +25,22 @@ import {
     translate,
 } from '@/lib/locale';
 
+type AnnouncementView = 'all' | 'unread' | 'archived';
+
 type Announcement = {
     id: number;
     title: string;
     body: string;
     created_at: string;
     read_at: string | null;
+    archived_at: string | null;
 };
 
 type Props = {
+    filters: {
+        q: string;
+        view: AnnouncementView;
+    };
     inbox: {
         data: Announcement[];
         links: { url: string | null; label: string; active: boolean }[];
@@ -52,6 +63,7 @@ type Props = {
 };
 
 export default function AnnouncementsIndex({
+    filters,
     inbox,
     unreadCount,
     setupRequired = false,
@@ -80,11 +92,28 @@ export default function AnnouncementsIndex({
     const [markingAnnouncementId, setMarkingAnnouncementId] = useState<
         number | null
     >(null);
-    const [readActionStatus, setReadActionStatus] = useState<
-        'single-success' | 'single-error' | 'all-success' | 'all-error' | null
+    const [searchQuery, setSearchQuery] = useState(filters.q);
+    const [archiveProcessingId, setArchiveProcessingId] = useState<
+        number | null
     >(null);
+    const [readActionStatus, setReadActionStatus] = useState<
+        | 'single-success'
+        | 'single-error'
+        | 'all-success'
+        | 'all-error'
+        | 'archive-success'
+        | 'archive-error'
+        | 'restore-success'
+        | 'restore-error'
+        | null
+    >(null);
+    useEffect(() => {
+        setSearchQuery(filters.q);
+    }, [filters.q]);
     const unreadAnnouncementIds = inbox.data
-        .filter((item) => item.read_at === null)
+        .filter(
+            (item) => item.read_at === null && item.archived_at === null,
+        )
         .map((item) => item.id);
     const {
         selectedIds,
@@ -97,15 +126,78 @@ export default function AnnouncementsIndex({
         toggleAll,
         clear,
     } = useBulkSelection(
-        setupRequired ? [] : unreadAnnouncementIds,
+        setupRequired || filters.view === 'archived'
+            ? []
+            : unreadAnnouncementIds,
         'announcements-inbox',
     );
+
+    function visitFilters(view: AnnouncementView = filters.view): void {
+        const query = searchQuery.trim();
+        const data: { q?: string; view: AnnouncementView } = { view };
+        if (query !== '') data.q = query;
+
+        clear();
+        setBulkPreview(null);
+        router.get('/announcements', data, {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        });
+    }
+
+    function submitSearch(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        visitFilters(filters.view);
+    }
+
+    function updateView(view: AnnouncementView): void {
+        visitFilters(view);
+    }
+
+    function updateAnnouncementArchive(
+        item: Announcement,
+        archived: boolean,
+    ): void {
+        if (
+            archiveProcessingId !== null ||
+            markingAllRead ||
+            markingAnnouncementId !== null ||
+            bulkProcessing
+        ) {
+            return;
+        }
+
+        setReadActionStatus(null);
+        setArchiveProcessingId(item.id);
+        router.patch(
+            '/announcements/' +
+                item.id +
+                (archived ? '/archive' : '/restore'),
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    clear();
+                    setReadActionStatus(
+                        archived ? 'archive-success' : 'restore-success',
+                    );
+                },
+                onError: () =>
+                    setReadActionStatus(
+                        archived ? 'archive-error' : 'restore-error',
+                    ),
+                onFinish: () => setArchiveProcessingId(null),
+            },
+        );
+    }
 
     function markAllRead(): void {
         if (
             unreadCount === 0 ||
             markingAllRead ||
             markingAnnouncementId !== null ||
+            archiveProcessingId !== null ||
             bulkProcessing
         ) {
             return;
@@ -134,8 +226,10 @@ export default function AnnouncementsIndex({
     function markAnnouncementRead(item: Announcement): void {
         if (
             item.read_at !== null ||
+            item.archived_at !== null ||
             markingAllRead ||
             markingAnnouncementId !== null ||
+            archiveProcessingId !== null ||
             bulkProcessing
         ) {
             return;
@@ -166,7 +260,8 @@ export default function AnnouncementsIndex({
             validSelectedIds.length === 0 ||
             bulkProcessing ||
             markingAllRead ||
-            markingAnnouncementId !== null
+            markingAnnouncementId !== null ||
+            archiveProcessingId !== null
         ) {
             return;
         }
@@ -178,7 +273,8 @@ export default function AnnouncementsIndex({
             !bulkPreview ||
             bulkProcessing ||
             markingAllRead ||
-            markingAnnouncementId !== null
+            markingAnnouncementId !== null ||
+            archiveProcessingId !== null
         ) {
             return;
         }
@@ -279,7 +375,15 @@ export default function AnnouncementsIndex({
                                       ? 'notifications.markRead.error'
                                       : readActionStatus === 'all-success'
                                         ? 'notifications.markAllRead.success'
-                                        : 'notifications.markAllRead.error',
+                                        : readActionStatus === 'all-error'
+                                          ? 'notifications.markAllRead.error'
+                                          : readActionStatus === 'archive-success'
+                                            ? 'announcements.page.archive.success'
+                                            : readActionStatus === 'archive-error'
+                                              ? 'announcements.page.archive.error'
+                                              : readActionStatus === 'restore-success'
+                                                ? 'announcements.page.restore.success'
+                                                : 'announcements.page.restore.error',
                             )}
                         </p>
                     ) : null}
@@ -302,6 +406,82 @@ export default function AnnouncementsIndex({
                                 },
                             )}
                         </span>
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-4 shadow-sm">
+                    <form
+                        role="search"
+                        aria-label={translate(
+                            locale,
+                            'announcements.page.search.label',
+                        )}
+                        onSubmit={submitSearch}
+                        className="flex flex-col gap-3 sm:flex-row"
+                    >
+                        <div className="relative min-w-0 flex-1">
+                            <Search
+                                aria-hidden="true"
+                                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <label
+                                htmlFor="announcement-search"
+                                className="sr-only"
+                            >
+                                {translate(
+                                    locale,
+                                    'announcements.page.search.label',
+                                )}
+                            </label>
+                            <Input
+                                id="announcement-search"
+                                value={searchQuery}
+                                onChange={(event) =>
+                                    setSearchQuery(event.target.value)
+                                }
+                                maxLength={120}
+                                placeholder={translate(
+                                    locale,
+                                    'announcements.page.search.placeholder',
+                                )}
+                                className="h-11 ps-10"
+                            />
+                        </div>
+                        <Button type="submit" className="gap-2">
+                            <Search className="size-4" aria-hidden="true" />
+                            {translate(
+                                locale,
+                                'announcements.page.search.submit',
+                            )}
+                        </Button>
+                    </form>
+                    <div
+                        className="mt-3 flex flex-wrap gap-2"
+                        role="group"
+                        aria-label={translate(
+                            locale,
+                            'announcements.page.view.aria',
+                        )}
+                    >
+                        {(['all', 'unread', 'archived'] as const).map((view) => (
+                            <Button
+                                key={view}
+                                type="button"
+                                size="sm"
+                                variant={
+                                    filters.view === view
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                aria-pressed={filters.view === view}
+                                onClick={() => updateView(view)}
+                            >
+                                {translate(
+                                    locale,
+                                    'announcements.page.view.' + view,
+                                )}
+                            </Button>
+                        ))}
                     </div>
                 </section>
 
@@ -474,13 +654,15 @@ export default function AnnouncementsIndex({
                     <div className="space-y-3">
                         {inbox.data.map((item) => {
                             const unread = !item.read_at;
+                            const archived = item.archived_at !== null;
 
                             return (
                                 <article
                                     key={item.id}
                                     className={
                                         'lenya-announcement-card' +
-                                        (unread ? ' is-unread' : ' is-read')
+                                        (unread ? ' is-unread' : ' is-read') +
+                                        (archived ? ' is-archived' : '')
                                     }
                                 >
                                     <div className="flex items-start gap-3">
@@ -490,6 +672,8 @@ export default function AnnouncementsIndex({
                                             )}
                                             disabled={
                                                 !unread ||
+                                                archived ||
+                                                archiveProcessingId !== null ||
                                                 (selectionLimitReached &&
                                                     !selectedIds.includes(
                                                         item.id,
@@ -550,7 +734,7 @@ export default function AnnouncementsIndex({
                                                 )}
                                             </time>
                                         </div>
-                                        {unread && (
+                                        {unread && !archived && (
                                             <Button
                                                 type="button"
                                                 variant="ghost"
@@ -559,6 +743,8 @@ export default function AnnouncementsIndex({
                                                 disabled={
                                                     markingAllRead ||
                                                     markingAnnouncementId !==
+                                                        null ||
+                                                    archiveProcessingId !==
                                                         null ||
                                                     bulkProcessing
                                                 }
@@ -579,7 +765,41 @@ export default function AnnouncementsIndex({
                                                 </span>
                                             </Button>
                                         )}
-                                    </div>
+                                    
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="shrink-0 gap-1.5"
+                                            disabled={
+                                                markingAllRead ||
+                                                markingAnnouncementId !== null ||
+                                                archiveProcessingId !== null ||
+                                                bulkProcessing
+                                            }
+                                            aria-busy={archiveProcessingId === item.id}
+                                            onClick={() =>
+                                                updateAnnouncementArchive(
+                                                    item,
+                                                    !archived,
+                                                )
+                                            }
+                                        >
+                                            {archived ? (
+                                                <RotateCcw className="size-4" aria-hidden="true" />
+                                            ) : (
+                                                <Archive className="size-4" aria-hidden="true" />
+                                            )}
+                                            <span className="hidden sm:inline">
+                                                {translate(
+                                                    locale,
+                                                    archived
+                                                        ? 'announcements.page.action.restore'
+                                                        : 'announcements.page.action.archive',
+                                                )}
+                                            </span>
+                                        </Button>
+</div>
                                 </article>
                             );
                         })}
@@ -590,13 +810,21 @@ export default function AnnouncementsIndex({
                         <h2 className="mt-4 font-extrabold">
                             {translate(
                                 locale,
-                                'announcements.page.empty.title',
+                                filters.q !== ''
+                                    ? 'announcements.page.empty.search.title'
+                                    : filters.view === 'archived'
+                                      ? 'announcements.page.empty.archive.title'
+                                      : 'announcements.page.empty.title',
                             )}
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {translate(
                                 locale,
-                                'announcements.page.empty.description',
+                                filters.q !== ''
+                                    ? 'announcements.page.empty.search.description'
+                                    : filters.view === 'archived'
+                                      ? 'announcements.page.empty.archive.description'
+                                      : 'announcements.page.empty.description',
                             )}
                         </p>
                     </div>

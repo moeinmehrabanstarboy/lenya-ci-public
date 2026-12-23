@@ -724,7 +724,8 @@ class HandleInertiaRequests extends Middleware
             : collect();
 
         $announcementTablesReady = Schema::hasTable('platform_announcements')
-            && Schema::hasTable('platform_announcement_user');
+            && Schema::hasTable('platform_announcement_user')
+            && Schema::hasColumn('platform_announcement_user', 'archived_at');
 
         return [
             ...parent::share($request),
@@ -745,10 +746,11 @@ class HandleInertiaRequests extends Middleware
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],
             'announcements' => fn () => $user && $announcementTablesReady ? [
-                'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $user->getKey())->whereNull('read_at')->count(),
+                'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $user->getKey())->whereNull('archived_at')->whereNull('read_at')->count(),
                 'recent' => DB::table('platform_announcement_user as recipient')
                     ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
                     ->where('recipient.user_id', $user->getKey())
+                    ->whereNull('recipient.archived_at')
                     ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'recipient.read_at')
                     ->orderByDesc('announcement.created_at')->limit(5)->get(),
             ] : ['unreadCount' => 0, 'recent' => []],

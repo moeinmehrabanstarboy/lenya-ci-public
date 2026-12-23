@@ -18,6 +18,6 @@ final class PlatformAnnouncement extends Model
     public function recipients(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'platform_announcement_user', 'announcement_id', 'user_id')
-            ->withPivot(['id', 'read_at'])->withTimestamps();
+            ->withPivot(['id', 'read_at', 'archived_at'])->withTimestamps();
     }
 }

@@ -152,3 +152,73 @@ void test('individual and bulk announcement reads are guarded and tracked after 
     );
     assert.match(catalog, /'key' => 'workspace\.announcement\.mark_read'/);
 });
+
+
+void test('announcement inbox search and archive remain recipient-scoped and localized', async () => {
+    const [inbox, controller, routes, migration, locale] = await Promise.all([
+        read('../../../resources/js/pages/announcements/index.tsx'),
+        read('../../../app/Http/Controllers/Announcements/AnnouncementInboxController.php'),
+        read('../../../routes/web.php'),
+        read('../../../database/migrations/2026_12_23_100000_add_archived_at_to_platform_announcement_user.php'),
+        read('../../../resources/js/lib/locale.ts'),
+    ]);
+
+    assert.match(controller, /'q' => \['nullable', 'string', 'max:120'\]/);
+    assert.match(controller, /where\('recipient\.user_id', \$userId\)/);
+    assert.match(controller, /whereNotNull\('recipient\.archived_at'\)/);
+    assert.match(controller, /whereNull\('recipient\.archived_at'\)/);
+    assert.match(controller, /public function archive\(/);
+    assert.match(controller, /public function restore\(/);
+    assert.match(controller, /where\('user_id', \$request->user\(\)->getKey\(\)\)/);
+    assert.match(routes, /announcements\/\{announcement\}\/archive/);
+    assert.match(routes, /announcements\/\{announcement\}\/restore/);
+    assert.match(migration, /archived_at/);
+
+    assert.match(inbox, /function submitSearch\(/);
+    assert.match(inbox, /router\.get\('\/announcements', data/);
+    assert.match(inbox, /announcements\.page\.view\.archived/);
+    assert.match(inbox, /updateAnnouncementArchive/);
+    assert.match(inbox, /announcements\.page\.action\.restore/);
+    assert.match(inbox, /announcements\.page\.action\.archive/);
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const keys = [
+        'announcements.page.search.label',
+        'announcements.page.search.placeholder',
+        'announcements.page.search.submit',
+        'announcements.page.view.aria',
+        'announcements.page.view.all',
+        'announcements.page.view.unread',
+        'announcements.page.view.archived',
+        'announcements.page.action.archive',
+        'announcements.page.action.restore',
+        'announcements.page.archive.success',
+        'announcements.page.archive.error',
+        'announcements.page.restore.success',
+        'announcements.page.restore.error',
+        'announcements.page.empty.search.title',
+        'announcements.page.empty.search.description',
+        'announcements.page.empty.archive.title',
+        'announcements.page.empty.archive.description',
+    ];
+
+    for (let index = 0; index < languages.length; index += 1) {
+        const language = languages[index];
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((position) => position > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.notEqual(start, -1, language + ' locale must exist');
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
+});
