@@ -6865,7 +6865,7 @@ class SharedOperationsService
                 'return_amount' => $returnTotal,
                 'currency' => (string) $order->currency,
                 'item_count' => count($data['items']),
-                'has_financial_entry' => isset($data['refund_amount']),
+                'has_financial_entry' => $returnLedgerEntryId !== null,
                 'financial_entry_id' => $returnLedgerEntryId,
             ]);
         });
