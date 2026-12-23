@@ -217,7 +217,8 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                 ? data.serial_numbers_text.split(/[\\n,;]+/).map((value) => value.trim()).filter(Boolean)
                 : [],
             expires_on: data.expires_on || null,
-        })).post('/workspaces/' + workspaceId + '/operations/inventory/stocktakes/staged/' + sessionId + '/items/' + item.id + '/approval', {
+        }));
+        form.post('/workspaces/' + workspaceId + '/operations/inventory/stocktakes/staged/' + sessionId + '/items/' + item.id + '/approval', {
             preserveScroll: true,
             onSuccess: () => {
                 form.setData('idempotency_key', keyFor('stocktake.approval.' + item.id));
@@ -303,7 +304,7 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                                 onChange={(event) => form.setData('serial_numbers_text', event.target.value)}
                                 placeholder="هر شماره در یک خط یا با کاما جدا شود" dir="ltr" />
                             <p className="text-xs text-muted-foreground">تعداد شماره‌ها باید دقیقاً برابر قدرمطلق اختلاف مقدار نهایی با مانده آغاز جلسه باشد.</p>
-                            <InputError message={form.errors.serial_numbers} />
+                            <InputError message={(form.errors as Record<string, string | undefined>).serial_numbers} />
                         </div>
                     )}
                     {item.requiresExpiryDate && Number(form.data.final_quantity || 0) > Number(item.systemQuantity || 0) && (
