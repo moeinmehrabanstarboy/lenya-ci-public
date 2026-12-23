@@ -269,6 +269,53 @@ class WorkspaceMembersController extends Controller
         return back()->with('status', 'workspace-role-deleted');
     }
 
+    public function updateRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'permissions' => ['required', 'array', 'min:1', 'max:40'],
+            'permissions.*' => ['required', 'string', 'distinct'],
+        ]);
+
+        $roles->update(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+            $validated['name'],
+            $validated['permissions'],
+        );
+
+        return back()->with('status', 'workspace-role-updated');
+    }
+
+    public function copyRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+        ]);
+
+        $roles->copy(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+            $validated['name'],
+        );
+
+        return back()->with('status', 'workspace-role-copied');
+    }
+
     public function bulkRevokeInvitations(
         Request $request,
         Workspace $workspace,
