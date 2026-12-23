@@ -256,7 +256,7 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $row = [
             'name' => 'بودجه نگهداری سالانه',
             'category_name' => 'هزینه نگهداری واردشده',
-            'branch_code' => 'BUDGET-IMPORT-01',
+            'branch_code' => (string) $branch->code,
             'currency' => 'EUR',
             'target_amount' => '1800.0000',
             'starts_on' => '2026-01-01',
