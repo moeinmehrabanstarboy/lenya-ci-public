@@ -222,6 +222,23 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ]);
         }
 
+        try {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->delete();
+            $this->fail('A Workspace with ownership transfer history must not be physically deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspaces', [
+                'tenant_id' => $tenant->getKey(),
+                'id' => $workspace->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+            ]);
+        }
+
         app(RespondToWorkspaceOwnershipTransfer::class)->execute(
             $transfer,
             $tenant,
