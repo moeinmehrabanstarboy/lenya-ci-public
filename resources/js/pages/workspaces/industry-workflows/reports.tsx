@@ -250,6 +250,16 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         <a href={branchBase + '/reports.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             خروجی گزارش (CSV)
                         </a>
+                        {insuranceAnalytics && (
+                            <a href={branchBase + '/reports/insurance-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی شاخص‌های بیمه (CSV)
+                            </a>
+                        )}
+                        {sportsAnalytics && (
+                            <a href={branchBase + '/reports/sports-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی شاخص‌های مجموعه ورزشی (CSV)
+                            </a>
+                        )}
                         {autoServiceAnalytics && (
                             <a href={branchBase + '/reports/auto-service-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی شاخص‌های مرکز خدمات خودرو (CSV)
