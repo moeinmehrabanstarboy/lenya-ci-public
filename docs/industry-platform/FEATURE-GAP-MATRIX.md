@@ -182,3 +182,6 @@ Still open are customer-facing/public booking and legally binding electronic sig
 
 
 | Rental, Manufacturing and Project module contributions | Current Lenya routes | All current module endpoints are now included in the server-owned Industry Pack route catalogue (Rental 26, Manufacturing 24, Projects/Project Accounting 28). | Contribution metadata now aligns with route definitions; no new financial behavior or endpoint was introduced. | Exact-head CI and role-by-route review remain required. |
+
+
+| Core business modules | Existing route files | Current named route contributions now cover Operations, Store, Restaurant, Gaming, Hospitality, Finance and Payroll in addition to the specialist pack domains. | Route-to-module registry is aligned to the current source route files; this metadata does not weaken route/service permissions. | Exact-head CI and systematic role-by-route review are required before promotion. |
