@@ -82,8 +82,6 @@ class ManageWorkspaceRoles
         array $permissions,
     ): void {
         $name = trim($name);
-        $permissions = $this->catalog->normalize($permissions);
-        sort($permissions, SORT_STRING);
         $this->assertValidName($name);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey, $name, $permissions): void {
