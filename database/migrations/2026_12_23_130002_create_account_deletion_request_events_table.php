@@ -10,8 +10,10 @@ return new class extends Migration
     {
         Schema::create('account_deletion_request_events', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('account_deletion_request_id')
-                ->constrained('account_deletion_requests')
+            $table->unsignedBigInteger('account_deletion_request_id');
+            $table->foreign('account_deletion_request_id', 'acct_del_req_event_request_fk')
+                ->references('id')
+                ->on('account_deletion_requests')
                 ->restrictOnDelete();
             $table->foreignId('actor_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('event_key', 48);
