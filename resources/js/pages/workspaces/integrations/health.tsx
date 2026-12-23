@@ -251,7 +251,7 @@ function dateLabel(value: string | null): string {
         : parsed.toLocaleString('fa-IR');
 }
 
-export default function IntegrationHealth({ workspace, webhooks, sms, email, data_exchange, reservation_channels, commerce_channels, recovery }: Props) {
+export default function IntegrationHealth({ workspace, webhooks, sms, email, data_exchange, reservation_channels, commerce_channels, commerce_operations, recovery }: Props) {
     const webhookWarnings =
         Number(webhooks.queue.retry_due ?? 0) +
         Number(webhooks.queue.stale_queued ?? 0) +
