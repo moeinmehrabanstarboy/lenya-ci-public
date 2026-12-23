@@ -2971,9 +2971,10 @@ class FinancialDocumentService
 
                 $baseCurrency = strtoupper((string) $organization->currency);
                 if (! $cashAccount
+                    || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)
                     || ! in_array(strtoupper((string) $cashAccount->currency), [$currency, $baseCurrency], true)) {
                     throw ValidationException::withMessages([
-                        'financial_account_id' => 'حساب پرداخت باید فعال و به ارز فاکتور یا ارز مبنای سازمان باشد.',
+                        'financial_account_id' => 'حساب پرداخت باید فعال، از نوع صندوق یا بانک و به ارز فاکتور یا ارز مبنای سازمان باشد.',
                     ]);
                 }
 
