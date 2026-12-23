@@ -179,3 +179,6 @@ Still open are customer-facing/public booking and legally binding electronic sig
 
 
 | Rental Goods route and report contribution | Official Rental Goods product listing | The pack contribution catalogue now declares every existing Rental route, including calendar, maintenance, contract print, asset/booking/contract mutations and five branch-scoped CSV exports. | Route/report capability inventory aligned with actual routes; public booking, legal signature and vendor parity remain open. | Exact-head Unit/Feature tests and browser/WAMP acceptance; preserve current identity/legal/payment gates. |
+
+
+| Rental, Manufacturing and Project module contributions | Current Lenya routes | All current module endpoints are now included in the server-owned Industry Pack route catalogue (Rental 26, Manufacturing 24, Projects/Project Accounting 28). | Contribution metadata now aligns with route definitions; no new financial behavior or endpoint was introduced. | Exact-head CI and role-by-route review remain required. |
