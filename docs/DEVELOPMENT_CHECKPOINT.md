@@ -3627,3 +3627,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added profile middleware across branch-level Restaurant, Gaming and Hospitality routes. Registry regression checks each contributed route.
 - Current pack manifest version is `1.26.26`. Current dependency security audit passed; MySQL 8.4 migrations succeeded and full suite is in progress. Exact-head Industry SQLite/MySQL and Static/frontend/build checks remain queued or in progress.
 - Latest protected refs were observed unchanged; no merge performed. PR #174 remains Draft/open.
+
+
+## Industry Pack progress — aggregate-only report identity privacy — 2026-12-23
+
+- Current feature branch HEAD at this checkpoint: `26fe39cfab44f7d6eb982956ae7436ae4a371f8e`.
+- Specialist count-only reports now suppress generic overdue/upcoming record title/reference lists at the service layer for 13 aggregate-only domains; the report UI also hides the detail-list section. Aggregate stage/date/evidence counts and count-only CSV outputs remain available.
+- Added Feature privacy assertions for Insurance, Sports, Bakery/Grains, MDF, Medical Practice and Beauty Clinic, plus a frontend contract test for the suppression rule.
+- Source counts: Registry Unit 44, Workflow Catalog Unit 19, Industry Workflow Feature 84, frontend report contract 6. Source counts do not represent successful execution.
+- Exact-head dependency security audit succeeded; full test, focused Industry, Static/OpenAPI/frontend/build CI is pending or in progress. No unobserved pass is claimed.
+- Protected refs at the latest observation: development `c9286f219024fb06edfe1bd2c8dc8b598916d59f`, main `0339f608ea3055254128e7008210a1311838a14d`. No protected branch changes or merge.
