@@ -7335,3 +7335,12 @@ Six tests were added for:
   - Existing regression assertion for `1500.0000` remains in place and now expresses a stable CSV contract across supported databases.
 - No local PHP runner is available in this GitHub-only environment. The exact-head PHPUnit, frontend/static, MySQL and security workflows must be re-run and verified after this commit.
 - No PR, merge, rebase or change to `main` was performed.
+
+
+## CSV decimal formatting style follow-up — 2026-12-23
+
+- Base HEAD: `4f83beb5acf3f3eefc5648d2090624cc6ae30dcc` on `development`.
+- Aligned the multiline exact-decimal ternary in `ProjectAccountingController::exportSelected` with repository Pint indentation before the CI static-quality gate.
+- No behavior changed; `Decimal::add` still preserves the four-place exact decimal and null values remain blank.
+- Exact-head PHPUnit, Pint/static, MySQL and security validation remain required.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was created.

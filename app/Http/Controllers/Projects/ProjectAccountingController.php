@@ -73,8 +73,8 @@ final class ProjectAccountingController extends Controller
                 fputcsv($output, $headers, ',', '"', '');
                 foreach ($projects as $project) {
                     $budgetAmount = $project->budget_amount === null
-                    ? null
-                    : Decimal::add((string) $project->budget_amount, '0');
+                        ? null
+                        : Decimal::add((string) $project->budget_amount, '0');
 
                     fputcsv($output, array_map($safeCell, [
                         $project->code,
