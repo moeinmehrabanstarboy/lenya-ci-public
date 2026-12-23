@@ -2038,6 +2038,15 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
+        $supplierCreditNotes = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('payable_id', $payables->pluck('id'))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('payable_id');
+
         $visiblePayablePaymentIds = $payments->flatten(1)->pluck('id')->map(static fn ($id): int => (int) $id);
         $chequeLinkedPayablePaymentIds = $visiblePayablePaymentIds->isEmpty()
             ? collect()
@@ -2102,6 +2111,24 @@ class FinancialDocumentService
                 'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
                 'status' => $payable->status,
                 'journalEntryId' => $payable->journal_entry_id === null ? null : (int) $payable->journal_entry_id,
+                'creditNotes' => $supplierCreditNotes->get($payable->id, collect())->map(fn ($creditNote): array => [
+                    'id' => (int) $creditNote->id,
+                    'number' => (string) $creditNote->document_number,
+                    'purchaseReturnId' => (int) $creditNote->purchase_return_id,
+                    'amount' => (string) $creditNote->amount,
+                    'baseAmount' => (string) $creditNote->base_amount,
+                    'inventoryCost' => (string) $creditNote->inventory_cost,
+                    'purchasePriceVariance' => (string) $creditNote->purchase_price_variance,
+                    'currency' => strtoupper((string) $creditNote->currency),
+                    'exchangeRate' => (string) $creditNote->exchange_rate,
+                    'payableBalanceBefore' => (string) $creditNote->payable_balance_before,
+                    'payableBalanceAfter' => (string) $creditNote->payable_balance_after,
+                    'reason' => (string) $creditNote->reason,
+                    'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
+                        ->setTimezone($organization->timezone)
+                        ->format('Y-m-d H:i'),
+                    'journalEntryId' => (int) $creditNote->journal_entry_id,
+                ])->values(),
                 'payments' => $payments->get($payable->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
                     'chequeLinked' => $chequeLinkedPayablePaymentIds->contains((int) $payment->id),
