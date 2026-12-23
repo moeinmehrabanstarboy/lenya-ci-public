@@ -64,6 +64,13 @@ type Props = {
     };
     reservation_channels: ChannelHealth[];
     commerce_channels: ChannelHealth[];
+    commerce_operations: {
+        by_status: StatusCount[];
+        queued_due: number;
+        retrying_due: number;
+        stale_processing: number;
+        failed_24h: number;
+    };
     data_exchange: {
         imports: {
             by_status: StatusCount[];
@@ -105,6 +112,8 @@ const statusLabels: Record<string, string> = {
     failed: 'ناموفق',
     unknown: 'نتیجه ارسال نامشخص؛ نیازمند بررسی Provider',
     other: 'سایر',
+    succeeded: 'موفق',
+    unsupported: 'پشتیبانی‌نشده',
 };
 
 const smsIssueLabels: Record<string, string> = {
@@ -492,10 +501,28 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                     <ChannelRows title="کانال‌های فروش و Marketplace" rows={commerce_channels} />
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-2">
-                    <ChannelRows title="کانال‌های رزرو و هتل (OTA)" rows={reservation_channels} />
-                    <ChannelRows title="کانال‌های فروش و Marketplace" rows={commerce_channels} />
-                </div>
+                <section className="space-y-3 rounded-xl border p-4">
+                    <div>
+                        <h2 className="font-semibold">عملیات کانال‌های فروش</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            آمار صف و تلاش‌های ثبت‌شده در Workspace؛ بدون نمایش Payload، اطلاعات سفارش یا شناسه‌های خصوصی Provider.
+                        </p>
+                    </div>
+                    <StatusRows rows={commerce_operations.by_status} />
+                    <QueueWarnings
+                        title="صف و بازیابی عملیات"
+                        queue={commerce_operations}
+                        keys={[
+                            { key: 'queued_due', label: 'عملیات آماده ارسال' },
+                            { key: 'retrying_due', label: 'تلاش مجدد سررسیدشده' },
+                            { key: 'stale_processing', label: 'پردازش متوقف‌شده بیش از ۱۵ دقیقه' },
+                            { key: 'failed_24h', label: 'شکست قطعی در ۲۴ ساعت اخیر' },
+                        ]}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        ثبت عملیات و Worker داخلی آماده است؛ تا زمانی که Adapter و اعتبارنامهٔ معتبر Provider پیکربندی و آزمایش نشوند، هیچ اتصال زنده‌ای فرض نمی‌شود.
+                    </p>
+                </section>
 
                 <section className="rounded-xl border p-4">
                     <div className="flex items-center gap-2 font-semibold">
