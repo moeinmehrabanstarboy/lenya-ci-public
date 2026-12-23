@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، سه گام، auto-open محدود، dismissal per-account و action برای Spotlight مرحله‌ای پیاده‌سازی شده؛ targetهای دقیق صفحات در برش بعدی اضافه می‌شوند و fallback heading/main فعال است | پوشش markerهای دقیق در تمام صفحه‌ها و operationها، spotlight step-specific و Learning Center نسخه‌دار |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، سه گام، auto-open محدود، dismissal per-account و Spotlight مرحله‌ای پیاده‌سازی شده؛ markerهای واقعی برای dashboard/appearance/AI/workspace/admin/Feature Discovery افزوده شده و finance در نبود marker از heading/main fallback استفاده می‌کند | تکمیل markerهای Finance و سایر صفحات پرتردد، operation-level guidance و Learning Center نسخه‌دار؛ browser QA جامع |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -366,3 +366,12 @@ This section records work performed after the original isolated-branch implement
 - Scroll respects prefers-reduced-motion and the visible action/feedback is translated across fa/en/zh/fr/ru.
 - Frontend contract checks cover the action wiring, allow-list, focus handoff, cleanup and reduced-motion style.
 - Exact-head browser acceptance remains pending; this is not full completion of contextual help across all routes.
+
+
+## CI verification follow-up — 2026-12-23
+
+- Contextual-help step spotlight is wired to real targets across dashboard, appearance, AI, workspace index, admin and Feature Discovery; finance currently uses the safe page-heading/main fallback until finance-specific target IDs are added.
+- The Personal Finance contract test now asserts the relative translation keys consumed by the page's `t(...)` helper rather than searching for fully-qualified keys that are resolved centrally by that helper.
+- Assistant 4 browser form-draft coverage now accepts the accessible manual-save or autosave status message, and still asserts a server PATCH occurred and that saving/previewing a draft does not execute another operation.
+- Earlier exact-head checks: MySQL and frontend formatting passed; Security Audit failed on the medium transitive `spomky-labs/pki-framework 1.6.4` advisory; SQLite/frontend contract and Assistant 4 browser had the two test-contract failures described above. A stable patched upstream release must be verified before dependency remediation.
+- Contextual help remains 🟡 because finance and remaining route inventory need target IDs, operation-level guidance and full browser coverage.
