@@ -651,3 +651,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Report counters include open/in-service/quality-check/ready/delivered orders, missing inspection/estimate/customer approval/technician/QC/delivery evidence and promised-date completeness/overdue state.
 - Endpoint is profile-gated, throttled and returns `private, no-store` + `nosniff`; it creates no stock, finance, customer or vendor side effects.
 - Regression method count has increased to 80 Industry Workflow Feature methods. Tests remain deferred until implementation closure.
+
+
+## Insurance and Sports count-only operational reports — 2026-12-22
+
+- Insurance adds branch-scoped policy/claim stage, 30-day expiry-risk and evidence-completeness metrics, excluding all monetary values and raw provider/policy/claim references.
+- Sports adds branch-scoped membership status/expiry, booking state/date and attendance-result counters, excluding member and facility/instructor identifiers.
+- Both surfaces include Persian dashboard panels and throttled, profile-gated aggregate CSV downloads with privacy/security headers.
+- Feature regressions cover branch isolation and private-value exclusion. Industry Pack version is now 1.26.25; Registry Unit source count 42; Industry Workflow Feature source count 82. Tests remain pending.
