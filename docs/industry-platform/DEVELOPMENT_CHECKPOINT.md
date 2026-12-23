@@ -2673,3 +2673,17 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Current changed scopes across this tranche: Industry workflow analytics/controllers/routes and report page; route contribution catalog and Registry Unit; Feature/Unit/frontend regression suites; Operations/Payroll migration and shared operations/stocktake typing; isolated Industry CI workflow; coverage/roadmap/checkpoint docs.
 - Next: refresh Git refs, let current-head SQLite/Full SQLite/MySQL/Static/OpenAPI/frontend/build runs complete, fix only reproducible failures, rerun exact head, then update Checkpoint and request explicit merge approval. WAMP/browser RTL/mobile/accessibility and vendor manual/kit verification are owner-side gates.
 - No merge, rebase, cherry-pick or force update; `main` and `development` remain untouched by this work.
+
+
+## Checkpoint refresh — aggregate-only identity suppression and final validation — 2026-12-23
+
+- Parent feature HEAD: `26fe39cfab44f7d6eb982956ae7436ae4a371f8e`.
+- Privacy review found that the generic overdue/upcoming list could still serialize user-entered titles and raw references alongside count-only specialist panels. The report service now bypasses those row queries for `auto_service`, `after_sales`, `insurance_agency`, `sports_facility`, `bakery_grains`, `wood_mdf`, `medical_practice`, `beauty_clinic`, `food_retail`, `recycling`, `print_service`, `hvac_service` and `catering_service`. It returns empty detail lists for these aggregate-only domains, while retaining branch-scoped aggregate counts and count-only CSV exports. The React report page also hides the individual overdue/upcoming lists for this domain allowlist.
+- Added Feature assertions that Insurance, Sports, Bakery/Grains, MDF, Medical Practice and Beauty Clinic return empty individual detail lists, plus a frontend contract test for the aggregate-only allowlist and hidden detail-list panel.
+- Current authored test inventories: Industry Pack Registry Unit 44; Industry Workflow Catalog Unit 19; Industry Workflow Feature 84; specialist report frontend contract 6. These are source counts, not pass claims.
+- Industry Workflow currently declares 19 routes / 13 report endpoints. Trusted Industry Pack version is `1.26.26`.
+- Exact-head CI for this commit: dependency security audit succeeded. Standard MySQL and the focused Industry validation workflow are pending/in progress; no full test/build success is claimed yet. Earlier candidate runs proved Wayfinder succeeds after removal of duplicate methods, while the subsequent quality job was fixed for duplicate report types, stocktake syntax and TypeScript warnings; exact-head Static/OpenAPI/frontend/build still needs confirmation.
+- Latest observed protected refs: `development=c9286f219024fb06edfe1bd2c8dc8b598916d59f`; `main=0339f608ea3055254128e7008210a1311838a14d`. This work did not write either branch. Feature branch remains intentionally separate and is not rebased onto the newer development ref.
+- Draft PR #174 remains open and unmerged.
+- Next: refresh Git refs; finish exact-head focused SQLite Unit tests, MySQL 8.4 Feature + migration lifecycle, Static/TypeScript, OpenAPI, frontend contracts, production build and dependency audits; fix reproducible failures only. Owner WAMP/browser RTL/mobile/accessibility and official manual/edition/kit validation remain handoff gates.
+- No merge, rebase, cherry-pick or force update.
