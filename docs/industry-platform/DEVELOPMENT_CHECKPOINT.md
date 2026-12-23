@@ -2657,3 +2657,19 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No stock/ledger/production booking/clinical/insurance/commission/third-party side effects were introduced.
 - Exact-head tests/static/frontend/build/audits remain pending. Owner WAMP/browser RTL/accessibility review remains a handoff gate.
 - No changes to development or main; no merge, rebase or cherry-pick.
+
+
+## Checkpoint refresh — current branch, profile-route gates and CI — 2026-12-23
+
+- Exact feature HEAD: `30d9adadee232b366f0a29ee8dffff38d27d6d2e` (`test(industry): allow branch-scoped runtime warehouse options`). Branch: `feature/lenya-industry-pack-platform`.
+- Latest observed protected refs: `development=a2ada9fc2431cdf8542e6252a129ae9e50ba09e1`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed. Comparison remains intentionally diverged (1,717 ahead / 2,867 behind; common base `5025b7206f11cd52b054680de421aea2e1bd0200`). PR #174 remains Draft/open/unmerged.
+- Pack version `1.26.26`, platform `1.0.0`. Current source counts: 44 Industry Pack Registry Unit methods, 19 Industry Workflow Catalog Unit methods, 84 Industry Workflow Feature methods, 5 frontend specialist-report contract tests.
+- Industry Workflow: 19 server-owned named routes / 13 report endpoints. Report families include Distribution, Recycling, Print, Catering, HVAC, Auto Service, After-sales, Insurance, Sports, Bakery/Grains, Wood/MDF, Medical Practice administrative appointments and Beauty Clinic administrative appointments/packages.
+- All report payloads/exports are selected-branch scoped. Aggregate reports project only required state/date/evidence fields; privacy tests exclude customer/member/provider/product/job identifiers, raw references, free text and monetary data as appropriate. Medical remains strictly administrative.
+- Security fix: branch-level Restaurant, Gaming and Hospitality route groups now explicitly apply their profile gate; Registry Unit regression verifies every contributed route in each module.
+- Payroll `add_payroll_slip_payables` rollback order fixed: drop composite payroll-slip FK before the dependent unique index in both SQLite and MySQL branches.
+- Current exact-head CI: dependency audit success; MySQL 8.4 migrations succeeded and full Laravel suite remains in progress; focused Industry SQLite/MySQL and quality (Static/frontend/OpenAPI/build) jobs are queued/starting. No unobserved test result is claimed.
+- Static warning from the older head was caused by redundant TypeScript union types and object-to-string conversion in Operations traceability. The current branch types traceability summary as `string|null` and tracking mode as `string`, so the prior diagnostics should no longer apply; current-head quality remains to be verified.
+- Current changed scopes across this tranche: Industry workflow analytics/controllers/routes and report page; route contribution catalog and Registry Unit; Feature/Unit/frontend regression suites; Operations/Payroll migration and shared operations/stocktake typing; isolated Industry CI workflow; coverage/roadmap/checkpoint docs.
+- Next: refresh Git refs, let current-head SQLite/Full SQLite/MySQL/Static/OpenAPI/frontend/build runs complete, fix only reproducible failures, rerun exact head, then update Checkpoint and request explicit merge approval. WAMP/browser RTL/mobile/accessibility and vendor manual/kit verification are owner-side gates.
+- No merge, rebase, cherry-pick or force update; `main` and `development` remain untouched by this work.
