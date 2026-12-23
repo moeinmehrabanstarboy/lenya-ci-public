@@ -5,6 +5,7 @@ namespace App\Services\Tenancy;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -116,6 +117,19 @@ final class ManageTenantMembers
                 ->pluck('id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
+
+            // Lock pending transfers after Workspace rows and before account /
+            // membership rows, matching the ownership-response lock order.
+            $pendingOwnershipTransfers = $status === 'inactive'
+                ? WorkspaceOwnershipTransfer::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)
+                    ->where('to_user_id', $member->getKey())
+                    ->where('status', 'pending')
+                    ->orderBy('workspace_id')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                : collect();
 
             $tenant = Tenant::query()
                 ->whereKey($tenantId)
@@ -260,6 +274,40 @@ final class ManageTenantMembers
                     'status' => $status,
                     'updated_at' => now(),
                 ]);
+
+            if ($status === 'inactive' && $pendingOwnershipTransfers->isNotEmpty()) {
+                $transferWorkspaceIds = $pendingOwnershipTransfers
+                    ->pluck('workspace_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $transferWorkspaces = Workspace::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->whereIn('id', $transferWorkspaceIds)
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($pendingOwnershipTransfers as $transfer) {
+                    $transfer->forceFill([
+                        'status' => 'cancelled',
+                        'cancelled_at' => now(),
+                    ])->save();
+
+                    $transferWorkspace = $transferWorkspaces->get((int) $transfer->workspace_id);
+
+                    if ($transferWorkspace) {
+                        $this->auditEvents->execute(
+                            $tenant,
+                            $transferWorkspace,
+                            $lockedActor,
+                            'workspace.ownership_transfer.cancelled',
+                            (int) $transfer->getKey(),
+                        );
+                    }
+                }
+            }
 
             $auditWorkspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
