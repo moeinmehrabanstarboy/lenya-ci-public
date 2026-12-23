@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Data\\Integrations;
+namespace App\Data\Integrations;
 
 use InvalidArgumentException;
 
