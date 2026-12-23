@@ -556,6 +556,353 @@ class FinancialDocumentService
      * draft payable only; receiving stock never silently posts a financial
      * liability on behalf of an operator who may not have finance.manage.
      */
+    /**
+     * Record an actual cash/bank refund received from a supplier for a
+     * stock-tracked purchase return. Inventory is credited at the immutable
+     * weighted-average cost recorded by the return stock movements; the
+     * difference from the supplier's refund is posted to purchase-price
+     * variance, never to sales revenue.
+     *
+     * Non-stock lines are rejected until their original expense/AP receipt
+     * allocation can be identified without guessing across multiple receipts.
+     */
+    public function postPurchaseReturnCashRefund(
+        int $workspaceId,
+        int $purchaseOrderId,
+        int $purchaseReturnId,
+        int $financialAccountId,
+        string $refundAmountInput,
+        User $actor,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseOrderId,
+            $purchaseReturnId,
+            $financialAccountId,
+            $refundAmountInput,
+            $actor,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            $tenantId = (int) $tenant->getKey();
+            $lockedWorkspaceId = (int) $lockedWorkspace->getKey();
+            $branchScope = $this->financialBranchScope($tenantId, $lockedWorkspaceId, $actor);
+            $organization = $this->organization($tenantId, $lockedWorkspaceId);
+            $baseCurrency = $this->currencyPolicy->assertCurrency((string) $organization->currency);
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order, 404);
+
+            $return = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($return, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $order->warehouse_id)
+                ->lockForUpdate()
+                ->first(['branch_id']);
+
+            abort_unless($warehouse, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            if (strtoupper((string) $order->currency) !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'currency' => 'برگشت نقدی خرید فقط زمانی قابل ثبت است که ارز سفارش با ارز مبنای سازمان یکسان باشد.',
+                ]);
+            }
+
+            $cashAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $financialAccountId)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['id', 'type', 'currency', 'branch_id']);
+
+            if (! $cashAccount || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای دریافت بازپرداخت، حساب فعال نقدی یا بانکی انتخاب کنید.',
+                ]);
+            }
+
+            if (strtoupper((string) $cashAccount->currency) !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'ارز حساب دریافت‌کننده باید با ارز مبنای سازمان یکسان باشد.',
+                ]);
+            }
+
+            $cashAccountBranchId = $cashAccount->branch_id === null ? null : (int) $cashAccount->branch_id;
+            $this->assertFinancialBranchAccess($cashAccountBranchId, $branchScope);
+            if ($cashAccountBranchId !== null && $cashAccountBranchId !== $branchId) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب دریافت‌کننده باید به همان شعبه انبار مرجوعی متصل باشد.',
+                ]);
+            }
+
+            $this->chart->ensure($lockedWorkspace, $actor);
+            $cashChartAccountId = $this->chart->idForFinancialAccount(
+                $tenantId,
+                $lockedWorkspaceId,
+                $financialAccountId,
+            );
+            if ($cashChartAccountId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب دریافت‌کننده در کدینگ دفترکل فعال نیست.',
+                ]);
+            }
+
+            $returnItems = DB::table('operations_purchase_return_items as return_items')
+                ->join('operations_purchase_order_items as order_items', function ($join): void {
+                    $join->on('order_items.id', '=', 'return_items.purchase_order_item_id')
+                        ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'order_items.product_id')
+                        ->on('products.tenant_id', '=', 'order_items.tenant_id')
+                        ->on('products.workspace_id', '=', 'order_items.workspace_id');
+                })
+                ->where('return_items.tenant_id', $tenantId)
+                ->where('return_items.workspace_id', $lockedWorkspaceId)
+                ->where('return_items.purchase_return_id', $purchaseReturnId)
+                ->orderBy('return_items.id')
+                ->lockForUpdate()
+                ->get([
+                    'return_items.purchase_order_item_id',
+                    'return_items.quantity',
+                    'order_items.product_id',
+                    'order_items.unit_price',
+                    'products.track_inventory',
+                ]);
+
+            if ($returnItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'برای این مرجوعی قلم قابل ثبت مالی وجود ندارد.',
+                ]);
+            }
+
+            if ($returnItems->contains(static fn (object $item): bool => ! (bool) $item->track_inventory)) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'بازپرداخت نقدی اقلام غیرانبارگردانی تا زمان اتصال به سند هزینه و رسید پرداختنی پشتیبانی نمی‌شود؛ برای این اقلام از مسیر اعتبار تأمین‌کننده و تطبیق پرداختنی استفاده کنید.',
+                ]);
+            }
+
+            $returnTotal = '0.0000';
+            $expectedMovementKeys = [];
+            foreach ($returnItems as $item) {
+                $lineAmount = $this->normalizeAmount(
+                    Decimal::multiply((string) $item->quantity, (string) $item->unit_price),
+                    $baseCurrency,
+                    $organization,
+                );
+                $returnTotal = Decimal::add($returnTotal, $lineAmount);
+                $expectedMovementKeys[] = hash(
+                    'sha256',
+                    (string) $return->idempotency_key.':'.(int) $item->purchase_order_item_id,
+                );
+            }
+
+            $refundAmount = $this->currencyPolicy->normalize(
+                $refundAmountInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare($refundAmount, '0') <= 0
+                || Decimal::compare($refundAmount, $returnTotal) !== 0
+                || Decimal::compare($refundAmountInput, $refundAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'مبلغ بازپرداخت باید مثبت، دقیق و برابر ارزش تاریخی اقلام مرجوعی باشد.',
+                ]);
+            }
+
+            $journalIdempotencyKey = 'purchase-return-cash-refund:'.$purchaseReturnId;
+            $storedJournalKey = hash('sha256', $journalIdempotencyKey);
+
+            if ($return->ledger_entry_id !== null) {
+                $existingEntry = DB::table('ledger_entries')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('id', $return->ledger_entry_id)
+                    ->where('idempotency_key', $storedJournalKey)
+                    ->first(['id']);
+
+                if ($existingEntry) {
+                    return (int) $existingEntry->id;
+                }
+
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'برای این مرجوعی سند مالی دیگری ثبت شده است؛ تغییر یا جایگزینی خودکار آن مجاز نیست.',
+                ]);
+            }
+
+            $movements = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('type', 'purchase_return')
+                ->where('reference_type', 'purchase_return')
+                ->where('reference_id', $purchaseReturnId)
+                ->whereIn('idempotency_key', $expectedMovementKeys)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get([
+                    'idempotency_key',
+                    'quantity',
+                    'total_cost',
+                    'unit_cost',
+                    'valuation_currency',
+                ])
+                ->keyBy('idempotency_key');
+
+            if ($movements->count() !== count($expectedMovementKeys)) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'Snapshot بهای میانگین موزون برای تمام اقلام مرجوعی موجود نیست؛ ثبت بازپرداخت متوقف شد.',
+                ]);
+            }
+
+            $inventoryCost = '0.0000';
+            foreach ($returnItems as $item) {
+                $movementKey = hash(
+                    'sha256',
+                    (string) $return->idempotency_key.':'.(int) $item->purchase_order_item_id,
+                );
+                $movement = $movements->get($movementKey);
+
+                if ($movement === null
+                    || Decimal::compare((string) $movement->quantity, '-'.(string) $item->quantity) !== 0
+                    || $movement->total_cost === null
+                    || $movement->unit_cost === null
+                    || strtoupper((string) $movement->valuation_currency) !== $baseCurrency
+                    || Decimal::compare((string) $movement->total_cost, '0') <= 0
+                    || Decimal::compare((string) $movement->unit_cost, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'inventory_cost' => 'Snapshot بهای خروج مرجوعی ناقص یا با مقدار برگشتی ناسازگار است.',
+                    ]);
+                }
+
+                $normalizedMovementCost = $this->normalizeAmount(
+                    (string) $movement->total_cost,
+                    $baseCurrency,
+                    $organization,
+                );
+
+                if (Decimal::compare($normalizedMovementCost, (string) $movement->total_cost) !== 0) {
+                    throw ValidationException::withMessages([
+                        'inventory_cost' => 'بهای میانگین موزون مرجوعی با دقت ارز مبنا قابل ثبت دقیق نیست.',
+                    ]);
+                }
+
+                $inventoryCost = Decimal::add($inventoryCost, $normalizedMovementCost);
+            }
+
+            if (Decimal::compare($inventoryCost, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'بهای میانگین موزون مرجوعی باید مثبت باشد.',
+                ]);
+            }
+
+            $inventoryChartAccountId = $this->inventoryChartAccountId($tenantId, $lockedWorkspaceId);
+            $purchasePriceVarianceAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '5200');
+            $priceVariance = Decimal::subtract($refundAmount, $inventoryCost);
+
+            $journalLines = [
+                [
+                    'chart_account_id' => $cashChartAccountId,
+                    'side' => 'debit',
+                    'amount' => $refundAmount,
+                ],
+                [
+                    'chart_account_id' => $inventoryChartAccountId,
+                    'side' => 'credit',
+                    'amount' => $inventoryCost,
+                ],
+            ];
+
+            if (Decimal::compare($priceVariance, '0') > 0) {
+                $journalLines[] = [
+                    'chart_account_id' => $purchasePriceVarianceAccountId,
+                    'side' => 'credit',
+                    'amount' => $priceVariance,
+                ];
+            } elseif (Decimal::compare($priceVariance, '0') < 0) {
+                $journalLines[] = [
+                    'chart_account_id' => $purchasePriceVarianceAccountId,
+                    'side' => 'debit',
+                    'amount' => Decimal::subtract('0.0000', $priceVariance),
+                ];
+            }
+
+            $occurredAt = CarbonImmutable::parse((string) $return->created_at, 'UTC')
+                ->setTimezone((string) $organization->timezone)
+                ->toDateTimeString();
+
+            $journalEntryId = $this->journals->execute($lockedWorkspace, $actor, [
+                'currency' => $baseCurrency,
+                'occurred_at' => $occurredAt,
+                'description' => 'بازپرداخت نقدی مرجوعی خرید '.$order->document_number,
+                'source_type' => 'purchase_return_cash_refund',
+                'source_id' => $purchaseReturnId,
+                'idempotency_key' => $journalIdempotencyKey,
+                'branch_id' => $branchId,
+                'lines' => $journalLines,
+            ]);
+
+            DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $purchaseReturnId)
+                ->update([
+                    'ledger_entry_id' => $journalEntryId,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenantId,
+                $lockedWorkspaceId,
+                (int) $actor->getKey(),
+                'financial.purchase_return.cash_refunded',
+                'operations_purchase_return',
+                $purchaseReturnId,
+                [
+                    'purchase_order_id' => $purchaseOrderId,
+                    'cash_account_id' => $financialAccountId,
+                    'refund_amount' => $refundAmount,
+                    'inventory_cost' => $inventoryCost,
+                    'purchase_price_variance' => $priceVariance,
+                    'currency' => $baseCurrency,
+                    'movement_count' => $movements->count(),
+                    'journal_entry_id' => $journalEntryId,
+                ],
+            );
+
+            return $journalEntryId;
+        });
+    }
+
     public function createDraftPayableForReceipt(
         int $workspaceId,
         User $actor,
