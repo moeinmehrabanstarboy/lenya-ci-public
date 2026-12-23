@@ -4260,6 +4260,37 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $payableId)
             ->value('total_amount')));
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
+                DB::table('financial_payable_credit_notes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $creditNote->id)
+                    ->update(['reason' => 'تغییر غیرمجاز سند اعتبار']);
+                $this->fail('A supplier credit note must reject direct database updates.');
+            } catch (QueryException) {
+                // Database-level immutability is the expected result.
+            }
+
+            try {
+                DB::table('financial_payable_credit_notes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $creditNote->id)
+                    ->delete();
+                $this->fail('A supplier credit note must reject direct database deletes.');
+            } catch (QueryException) {
+                // Database-level immutability is the expected result.
+            }
+        }
+
+        $this->assertDatabaseHas('financial_payable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $creditNote->id,
+            'reason' => $payload['reason'],
+        ]);
     }
 
 }
