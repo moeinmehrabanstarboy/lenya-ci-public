@@ -13,6 +13,8 @@ type BulkActionToolbarProps = {
     selectionLabel: string;
     totalLabel: string;
     clearLabel: string;
+    limitReached?: boolean;
+    limitReachedLabel?: string;
     ariaLabel?: string;
     selectAllAriaLabel?: string;
     children: ReactNode;
@@ -27,6 +29,8 @@ export default function BulkActionToolbar({
     selectionLabel,
     totalLabel,
     clearLabel,
+    limitReached = false,
+    limitReachedLabel,
     ariaLabel = 'Bulk actions',
     selectAllAriaLabel = 'Select all eligible items',
     children,
@@ -48,14 +52,20 @@ export default function BulkActionToolbar({
                     aria-label={selectAllAriaLabel}
                 />
                 <div className="min-w-0">
-                    <p
-                        className="text-sm font-semibold tabular-nums"
+                    <div
                         role="status"
                         aria-live="polite"
                         aria-atomic="true"
                     >
-                        {selectionLabel}
-                    </p>
+                        <p className="text-sm font-semibold tabular-nums">
+                            {selectionLabel}
+                        </p>
+                        {limitReached && limitReachedLabel ? (
+                            <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                                {limitReachedLabel}
+                            </p>
+                        ) : null}
+                    </div>
                     <p className="text-xs text-muted-foreground">
                         {totalLabel}
                     </p>

@@ -90,6 +90,7 @@ export default function AnnouncementsIndex({
         selectedIds,
         validSelectedIds,
         selectedCount,
+        maxSelection,
         selectionLimitReached,
         allSelected,
         toggle,
@@ -311,6 +312,15 @@ export default function AnnouncementsIndex({
                         allSelected={allSelected}
                         onToggleAll={toggleAll}
                         onClear={clear}
+                        limitReached={
+                            selectionLimitReached &&
+                            unreadAnnouncementIds.length > selectedCount
+                        }
+                        limitReachedLabel={translate(
+                            locale,
+                            'bulkAction.selection.limitReached',
+                            { count: numberFormatter.format(maxSelection) },
+                        )}
                         selectionLabel={translate(
                             locale,
                             'announcements.page.bulk.selected',

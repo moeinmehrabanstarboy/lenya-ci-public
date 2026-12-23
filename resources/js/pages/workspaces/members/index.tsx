@@ -141,6 +141,9 @@ export default function WorkspaceMembers({
     isReadOnly,
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const form = useForm({ email: '', role: 'member' });
     const invitationErrors = form.errors as typeof form.errors & {
         plan?: string;
@@ -212,6 +215,7 @@ export default function WorkspaceMembers({
         selectedIds: selectedInvitationIds,
         validSelectedIds: validSelectedInvitationIds,
         selectedCount: selectedInvitationCount,
+        maxSelection: invitationMaxSelection,
         selectionLimitReached: invitationSelectionLimitReached,
         allSelected: allInvitationsSelected,
         toggle: toggleInvitationSelection,
@@ -222,6 +226,7 @@ export default function WorkspaceMembers({
         selectedIds: selectedMemberIds,
         validSelectedIds,
         selectedCount,
+        maxSelection: memberMaxSelection,
         selectionLimitReached: memberSelectionLimitReached,
         allSelected: allSelectableSelected,
         toggle: toggleMemberSelection,
@@ -1009,6 +1014,16 @@ export default function WorkspaceMembers({
                             allSelected={allInvitationsSelected}
                             onToggleAll={toggleAllInvitations}
                             onClear={clearSelectedInvitations}
+                            limitReached={
+                                invitationSelectionLimitReached &&
+                                selectableInvitationIds.length >
+                                    selectedInvitationCount
+                            }
+                            limitReachedLabel={translate(
+                                locale,
+                                'bulkAction.selection.limitReached',
+                                { count: numberFormatter.format(invitationMaxSelection) },
+                            )}
                             selectionLabel={
                                 selectedInvitationCount.toLocaleString(
                                     'fa-IR',
@@ -1241,6 +1256,15 @@ export default function WorkspaceMembers({
                             allSelected={allSelectableSelected}
                             onToggleAll={toggleAllSelectableMembers}
                             onClear={clearSelectedMembers}
+                            limitReached={
+                                memberSelectionLimitReached &&
+                                selectableMemberIds.length > selectedCount
+                            }
+                            limitReachedLabel={translate(
+                                locale,
+                                'bulkAction.selection.limitReached',
+                                { count: numberFormatter.format(memberMaxSelection) },
+                            )}
                             selectionLabel={
                                 selectedCount.toLocaleString('fa-IR') +
                                 ' عضو انتخاب شده'

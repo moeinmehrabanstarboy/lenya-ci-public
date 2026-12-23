@@ -107,6 +107,9 @@ export default function BranchMembersPage({
         userIds: number[];
     } | null>(null);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const addValidation = useSmartFormValidation(
         addForm.data,
@@ -147,6 +150,7 @@ export default function BranchMembersPage({
         selectedIds: selectedMemberIds,
         validSelectedIds,
         selectedCount,
+        maxSelection: branchMaxSelection,
         selectionLimitReached: branchSelectionLimitReached,
         allSelected: allSelectableSelected,
         toggle: toggleMemberSelection,
@@ -609,6 +613,15 @@ export default function BranchMembersPage({
                             allSelected={allSelectableSelected}
                             onToggleAll={toggleAllMembers}
                             onClear={clearSelectedMembers}
+                            limitReached={
+                                branchSelectionLimitReached &&
+                                selectableMemberIds.length > selectedCount
+                            }
+                            limitReachedLabel={translate(
+                                locale,
+                                'bulkAction.selection.limitReached',
+                                { count: numberFormatter.format(branchMaxSelection) },
+                            )}
                             selectionLabel={
                                 selectedCount.toLocaleString('fa-IR') +
                                 ' عضو انتخاب شده'

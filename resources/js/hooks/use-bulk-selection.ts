@@ -4,6 +4,7 @@ export type BulkSelection<T extends string | number> = {
     selectedIds: T[];
     validSelectedIds: T[];
     selectedCount: number;
+    maxSelection: number;
     selectionLimitReached: boolean;
     allSelected: boolean;
     toggle: (id: T, selected: boolean) => void;
@@ -88,6 +89,7 @@ export function useBulkSelection<T extends string | number>(
         selectedIds,
         validSelectedIds,
         selectedCount: validSelectedIds.length,
+        maxSelection,
         selectionLimitReached: validSelectedIds.length >= maxSelection,
         allSelected:
             eligibleIds.length > 0 &&

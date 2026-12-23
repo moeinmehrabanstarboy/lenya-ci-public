@@ -7154,3 +7154,37 @@ Six tests were added for:
   - `docs/DEVELOPMENT_CHECKPOINT.md`
 - The MySQL suite for base HEAD `0d61d5adfa570b6da6c2e71971682c235788d6bd` was still running when this test-only correction was prepared and will be re-run against the resulting commit.
 - Next: verify exact-HEAD SQLite, MySQL, TypeScript/static checks, frontend contracts, format and security. `main` remains untouched; no merge or PR was performed.
+
+
+---
+
+## Bulk selection cap feedback and PHP style correction — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`.
+- `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; no main changes, merge, PR or rebase.
+- Bulk Actions:
+  - Shared `useBulkSelection` exposes the configured `maxSelection` to consumers.
+  - Shared `BulkActionToolbar` can display a polite live warning when the cap has actually blocked additional eligible items.
+  - Warning is rendered only when more eligible items remain beyond the selected count; it stays hidden when the page contains exactly the selected maximum.
+  - Added fa/en/zh/fr/ru text and wired the warning into Announcements, Branch Members, Workspace Invitations and Workspace Members.
+  - Existing permission filtering, selection cap, confirmation previews and per-item backend outcomes are unchanged.
+  - Extended the registered Bulk Actions frontend contract for hook, toolbar, consumers and all five locale dictionaries.
+- Pint correction:
+  - SQLite run `51218409988`: full PHPUnit suite, receipt integrity tests, workflow regressions and migration rollback/reapply all succeeded.
+  - Static quality then stopped on exactly one Pint `class_attributes_separation` issue in `tests/Feature/Settings/UserPreferenceTest.php`: an extra blank line between methods. Corrected in this slice; no program behavior changed.
+  - Since Pint failed first, TypeScript `npm run types:check`, frontend contracts and frontend build were not reached in that run.
+  - Security audit for base HEAD `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372` passed (run `51218410008`).
+  - MySQL 8.4 full Laravel suite (run `51218409998`) completed successfully.
+- Files changed:
+  - `resources/js/hooks/use-bulk-selection.ts`
+  - `resources/js/components/workspaces/core/BulkActionToolbar.tsx`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/announcements/index.tsx`
+  - `resources/js/pages/workspaces/branches/members/index.tsx`
+  - `resources/js/pages/workspaces/members/index.tsx`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `tests/Feature/Settings/UserPreferenceTest.php`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Next: run exact-HEAD formatter, Pint/static/type-check, frontend contracts/build, SQLite and MySQL. Keep working only on `development`; leave `main` untouched and do not merge.

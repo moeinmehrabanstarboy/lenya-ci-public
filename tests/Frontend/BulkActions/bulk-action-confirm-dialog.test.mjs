@@ -8,6 +8,18 @@ const component = read(
     'resources/js/components/workspaces/core/BulkActionConfirmDialog.tsx',
 );
 const locale = read('resources/js/lib/locale.ts');
+const toolbarSource = read(
+    'resources/js/components/workspaces/core/BulkActionToolbar.tsx',
+);
+const selectionHook = read('resources/js/hooks/use-bulk-selection.ts');
+const announcementsPage = read('resources/js/pages/announcements/index.tsx');
+const branchMembersPage = read(
+    'resources/js/pages/workspaces/branches/members/index.tsx',
+);
+const workspaceMembersPage = read(
+    'resources/js/pages/workspaces/members/index.tsx',
+);
+
 
 void test('bulk confirmation summaries are localized and announce pending state', () => {
     assert.match(component, /usePage<\{ locale\?: string \}>\(\)/);
@@ -56,4 +68,54 @@ void test('bulk selection count is announced to assistive technology', () => {
     assert.ok(toolbar.includes('aria-live="polite"'));
     assert.ok(toolbar.includes('aria-atomic="true"'));
     assert.ok(toolbar.includes('{selectionLabel}'));
+});
+
+void test('bulk selection limit is exposed and announced only when eligible items remain', () => {
+    assert.ok(selectionHook.includes('maxSelection: number;'));
+    assert.ok(selectionHook.includes('maxSelection,'));
+    assert.ok(toolbarSource.includes('limitReached?: boolean;'));
+    assert.ok(toolbarSource.includes('limitReachedLabel?: string;'));
+    assert.ok(toolbarSource.includes('{limitReached && limitReachedLabel ? ('));
+    assert.ok(toolbarSource.includes('role="status"'));
+    assert.ok(toolbarSource.includes('aria-live="polite"'));
+    assert.ok(toolbarSource.includes('aria-atomic="true"'));
+
+    assert.ok(
+        announcementsPage.includes(
+            'unreadAnnouncementIds.length > selectedCount',
+        ),
+    );
+    assert.ok(
+        branchMembersPage.includes(
+            'selectableMemberIds.length > selectedCount',
+        ),
+    );
+    assert.ok(
+        workspaceMembersPage.includes(
+            'selectableInvitationIds.length >',
+        ),
+    );
+    assert.ok(
+        workspaceMembersPage.includes(
+            'selectableMemberIds.length > selectedCount',
+        ),
+    );
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.ok(
+            dictionary.includes("'bulkAction.selection.limitReached':"),
+            language + ' must explain the bulk selection cap',
+        );
+    }
 });

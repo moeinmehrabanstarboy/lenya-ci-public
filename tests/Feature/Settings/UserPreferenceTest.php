@@ -93,7 +93,6 @@ class UserPreferenceTest extends TestCase
         $this->assertDatabaseCount('user_preferences', 0);
     }
 
-
     public function test_dashboard_layout_profiles_are_saved_and_scoped_to_their_account(): void
     {
         $firstUser = User::factory()->create();
