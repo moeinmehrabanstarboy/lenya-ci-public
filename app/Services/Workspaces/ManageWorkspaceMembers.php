@@ -6,6 +6,7 @@ use App\Models\BranchMembership;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -225,6 +226,10 @@ class ManageWorkspaceMembers
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             }
 
+            if ($status === 'inactive' && $membership->status === 'active') {
+                $this->cancelPendingOwnershipTransfers($lockedWorkspace, $tenant, $actor, $member);
+            }
+
             if ($status === 'active' && $membership->status !== 'active') {
                 $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
             }
@@ -285,6 +290,7 @@ class ManageWorkspaceMembers
                 ]);
             }
 
+            $this->cancelPendingOwnershipTransfers($lockedWorkspace, $tenant, $actor, $member);
             $this->deactivateBranchMemberships($lockedWorkspace, $tenant, $actor, $member);
 
             DB::table('workspace_user')
@@ -406,4 +412,36 @@ class ManageWorkspaceMembers
             ]);
         }
     }
+
+    private function cancelPendingOwnershipTransfers(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $actor,
+        User $member,
+    ): void {
+        $pendingTransfers = WorkspaceOwnershipTransfer::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('to_user_id', $member->getKey())
+            ->where('status', 'pending')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($pendingTransfers as $transfer) {
+            $transfer->forceFill([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+            ])->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.ownership_transfer.cancelled',
+                (int) $transfer->getKey(),
+                ['reason' => 'recipient_membership_deactivated'],
+            );
+        }
+    }
+
 }
