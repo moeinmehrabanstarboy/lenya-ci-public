@@ -252,6 +252,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinSaved': 'قابلیت سنجاق شد.',
         'featureDiscovery.unpinSaved': 'سنجاق قابلیت برداشته شد.',
         'featureDiscovery.pinFailed': 'ذخیره سنجاق انجام نشد. دوباره تلاش کن.',
+        'featureDiscovery.copyLink': 'کپی پیوند داخلی',
+        'featureDiscovery.linkCopied': 'پیوند داخلی کپی شد.',
+        'featureDiscovery.copyFailed': 'امکان کپی پیوند وجود ندارد. دوباره تلاش کن.',
         'featureDiscovery.emptyTitle': 'قابلیتی پیدا نشد',
         'featureDiscovery.emptyDescription':
             'عبارت جست‌وجو یا گروه انتخابی را تغییر بده.',
@@ -2509,6 +2512,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinSaved': 'Feature pinned.',
         'featureDiscovery.unpinSaved': 'Feature unpinned.',
         'featureDiscovery.pinFailed': 'Could not save this pin. Try again.',
+        'featureDiscovery.copyLink': 'Copy internal link',
+        'featureDiscovery.linkCopied': 'Internal link copied.',
+        'featureDiscovery.copyFailed': 'Could not copy the internal link. Try again.'
         'featureDiscovery.emptyTitle': 'No features found',
         'featureDiscovery.emptyDescription':
             'Change the search text or selected section.',
@@ -4859,6 +4865,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinSaved': '功能已固定。',
         'featureDiscovery.unpinSaved': '已取消固定。',
         'featureDiscovery.pinFailed': '无法保存固定设置，请重试。',
+        'featureDiscovery.copyLink': '复制内部链接',
+        'featureDiscovery.linkCopied': '内部链接已复制。',
+        'featureDiscovery.copyFailed': '无法复制内部链接，请重试。'
         'featureDiscovery.emptyTitle': '未找到功能',
         'featureDiscovery.emptyDescription': '请更改搜索内容或所选模块。',
         'featureDiscovery.noWorkspace':
@@ -6942,6 +6951,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.unpinSaved': 'Épingle retirée.',
         'featureDiscovery.pinFailed':
             'Impossible d’enregistrer cette épingle. Réessayez.',
+        'featureDiscovery.copyLink': 'Copier le lien interne',
+        'featureDiscovery.linkCopied': 'Lien interne copié.',
+        'featureDiscovery.copyFailed': 'Impossible de copier le lien interne. Réessayez.'
         'featureDiscovery.emptyTitle': 'Aucune fonctionnalité trouvée',
         'featureDiscovery.emptyDescription':
             'Modifiez la recherche ou la section sélectionnée.',
@@ -9392,6 +9404,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.unpinSaved': 'Закрепление снято.',
         'featureDiscovery.pinFailed':
             'Не удалось сохранить закрепление. Повторите попытку.',
+        'featureDiscovery.copyLink': 'Скопировать внутреннюю ссылку',
+        'featureDiscovery.linkCopied': 'Внутренняя ссылка скопирована.',
+        'featureDiscovery.copyFailed': 'Не удалось скопировать внутреннюю ссылку. Повторите попытку.'
         'featureDiscovery.emptyTitle': 'Функции не найдены',
         'featureDiscovery.emptyDescription':
             'Измените поисковый запрос или выбранный раздел.',

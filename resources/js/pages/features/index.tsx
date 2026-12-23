@@ -1,7 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Clock3,
+    Check,
     Compass,
+    Copy,
     Grid3X3,
     Pin,
     PinOff,
@@ -27,6 +29,7 @@ import {
     type ShortcutGroup,
     type ShortcutItem,
 } from '@/components/app-top-navigation';
+import { useClipboard } from '@/hooks/use-clipboard';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
@@ -59,6 +62,9 @@ export default function FeatureDiscoveryPage() {
     const [selectedGroup, setSelectedGroup] = useState('all');
     const [pendingPinHref, setPendingPinHref] = useState<string | null>(null);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
+    const [copyingHref, setCopyingHref] = useState<string | null>(null);
+    const [copiedHref, setCopiedHref] = useState<string | null>(null);
+    const [, copyText] = useClipboard();
     const [branchGuideItem, setBranchGuideItem] = useState<ShortcutItem | null>(
         null,
     );
@@ -225,6 +231,56 @@ export default function FeatureDiscoveryPage() {
         }
     }
 
+
+    function resolveInternalShareUrl(href: string): string | null {
+        if (
+            !href.startsWith('/') ||
+            href.startsWith('//') ||
+            href.includes('\\\\')
+        ) {
+            return null;
+        }
+
+        try {
+            const origin = window.location.origin;
+            const url = new URL(href, origin);
+
+            return url.origin === origin ? url.toString() : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function copyShortcutLink(item: ShortcutItem): Promise<void> {
+        if (copyingHref !== null) return;
+
+        const shareUrl = resolveInternalShareUrl(item.href);
+
+        if (!shareUrl) {
+            toast.error(translate(locale, 'featureDiscovery.copyFailed'));
+
+            return;
+        }
+
+        setCopyingHref(item.href);
+
+        try {
+            const copied = await copyText(shareUrl);
+
+            if (!copied) {
+                setCopiedHref(null);
+                toast.error(translate(locale, 'featureDiscovery.copyFailed'));
+
+                return;
+            }
+
+            setCopiedHref(item.href);
+            toast.success(translate(locale, 'featureDiscovery.linkCopied'));
+        } finally {
+            setCopyingHref(null);
+        }
+    }
+
     function renderShortcutCard(item: ShortcutItem) {
         const Icon = item.icon;
         const pinned = navigationPreferences.pinned.includes(item.href);
@@ -268,32 +324,52 @@ export default function FeatureDiscoveryPage() {
                         </p>
                     ) : null}
                 </div>
-                <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-9 shrink-0"
-                    disabled={pendingPinHref !== null}
-                    aria-pressed={pinned}
-                    aria-label={translate(
-                        locale,
-                        pinned
-                            ? 'featureDiscovery.unpin'
-                            : 'featureDiscovery.pin',
-                    )}
-                    onClick={() => void togglePin(item)}
-                >
-                    {pinPending ? (
-                        <span
-                            className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-                            aria-hidden="true"
-                        />
-                    ) : pinned ? (
-                        <PinOff className="size-4" aria-hidden="true" />
-                    ) : (
-                        <Pin className="size-4" aria-hidden="true" />
-                    )}
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-9"
+                        disabled={copyingHref !== null}
+                        aria-label={translate(
+                            locale,
+                            'featureDiscovery.copyLink',
+                        )}
+                        onClick={() => void copyShortcutLink(item)}
+                    >
+                        {copiedHref === item.href ? (
+                            <Check className="size-4" aria-hidden="true" />
+                        ) : (
+                            <Copy className="size-4" aria-hidden="true" />
+                        )}
+                    </Button>
+                    <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-9 shrink-0"
+                        disabled={pendingPinHref !== null}
+                        aria-pressed={pinned}
+                        aria-label={translate(
+                            locale,
+                            pinned
+                                ? 'featureDiscovery.unpin'
+                                : 'featureDiscovery.pin',
+                        )}
+                        onClick={() => void togglePin(item)}
+                    >
+                        {pinPending ? (
+                            <span
+                                className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                                aria-hidden="true"
+                            />
+                        ) : pinned ? (
+                            <PinOff className="size-4" aria-hidden="true" />
+                        ) : (
+                            <Pin className="size-4" aria-hidden="true" />
+                        )}
+                    </Button>
+                </div>
             </article>
         );
     }
