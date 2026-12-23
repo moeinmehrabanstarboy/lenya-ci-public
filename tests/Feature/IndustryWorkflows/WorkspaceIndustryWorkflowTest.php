@@ -7666,6 +7666,80 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_after_sales_report_aggregates_branch_cases_without_exposing_customer_or_case_details(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $makeCase = function (string $suffix, array $details, string $status = 'opened') use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            $item = $service->create($workspace, $branch, $owner, [
+                'record_type' => 'support_case',
+                'title' => 'پرونده آزمایشی '.$suffix,
+                'idempotency_key' => 'industry-workflow.after-sales-report-'.$suffix.'.0001',
+                'details' => array_merge([
+                    'product_name' => 'کالای آزمایشی',
+                    'issue_summary' => 'شرح داخلی نباید وارد گزارش تجمیعی شود.',
+                ], $details),
+            ]);
+
+            if ($status === 'opened') {
+                return $item;
+            }
+
+            $triaged = $service->transition(
+                $workspace, $branch, $item, $owner, 'triaged', 1,
+                'industry-workflow.after-sales-report-'.$suffix.'-triaged.0001',
+            );
+
+            return $status === 'awaiting_parts'
+                ? $service->transition(
+                    $workspace, $branch, $triaged, $owner, 'awaiting_parts', 2,
+                    'industry-workflow.after-sales-report-'.$suffix.'-parts.0001',
+                )
+                : $triaged;
+        };
+
+        $makeCase('OPEN-MISSING', []);
+        $makeCase('PARTS-REPLACEMENT', [
+            'warranty_reference' => 'WARRANTY-REPORT-PRIVATE',
+            'purchase_reference' => 'PURCHASE-REPORT-PRIVATE',
+            'resolution_type' => 'replacement',
+        ], 'awaiting_parts');
+        $makeCase('OPEN-WARRANTY', [
+            'warranty_reference' => 'WARRANTY-REPORT-PRIVATE-2',
+        ]);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر گزارش خدمات',
+            'code' => 'AFTERSALESRPT02',
+        ]);
+        $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'support_case',
+            'title' => 'پرونده خارج از شعبه',
+            'idempotency_key' => 'industry-workflow.after-sales-report-other-branch.0001',
+            'details' => [
+                'product_name' => 'کالای دیگر',
+                'issue_summary' => 'نباید شمارش شود.',
+            ],
+        ]);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['afterSalesAnalytics'];
+
+        $this->assertSame(3, $analytics['totalCases']);
+        $this->assertSame(3, $analytics['openCases']);
+        $this->assertSame(1, $analytics['awaitingParts']);
+        $this->assertSame(2, $analytics['missingWarrantyReference']);
+        $this->assertSame(2, $analytics['missingPurchaseReference']);
+        $this->assertSame(1, $analytics['replacementCases']);
+        $this->assertSame(1, $analytics['replacementMissingRmaReference']);
+
+        $encoded = json_encode($analytics, JSON_THROW_ON_ERROR);
+        foreach (['WARRANTY-REPORT-PRIVATE', 'PURCHASE-REPORT-PRIVATE', 'شرح داخلی', 'AFTERSALESRPT02'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
+    }
+
     public function test_after_sales_store_product_reference_is_read_only_permission_gated_and_not_warranty_evidence(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
