@@ -47,11 +47,7 @@ final class RecoverStuckCustomerIntegrations extends Command
         $providerMessageIds = DB::table('sms_delivery_reports as reports')
             ->whereNull('reports.applied_at')
             ->where('reports.received_at', '<=', now()->subSeconds(15))
-            ->whereExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('sms_messages')
-                    ->whereColumn('sms_messages.provider_message_id', 'reports.provider_message_id');
-            })
+            ->whereRaw('(SELECT COUNT(*) FROM sms_messages AS matching_messages WHERE matching_messages.provider_message_id = reports.provider_message_id) = 1')
             ->orderBy('reports.id')
             ->limit($limit)
             ->pluck('reports.provider_message_id');
