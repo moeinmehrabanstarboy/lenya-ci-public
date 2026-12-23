@@ -45,7 +45,7 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای کاری محدوده شعب حساب'],
-            ['name' => 'سازمان محدوده شعب حساب', 'business_type' => 'retail'],
+            ['name' => 'سازمان محدوده شعب حساب', 'business_type' => 'retail', 'currency' => 'USD'],
         );
         app(CurrentWorkspace::class)->set($workspace);
 
