@@ -1893,7 +1893,7 @@ class SharedOperationsServiceTest extends TestCase
         $bankDate = now($timezone)->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',-1.0001,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
+            $bankDate.',-1.0100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
             $bankDate.',-1.0000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
         ]);
         $bankImport = $documents->importBankCsv(
@@ -1943,6 +1943,28 @@ class SharedOperationsServiceTest extends TestCase
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankBalance);
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $bankBalance['balance']));
+
+        $reconciliationRunId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $cashAccount->id,
+                'period_start' => $bankDate,
+                'period_end' => $bankDate,
+                'opening_statement_balance' => '2.0000',
+                'closing_statement_balance' => '-0.0100',
+                'discrepancy_reason' => 'ردیف نامنطبق آزمایشی برای بررسی تطبیق بازپرداخت اعتبار.',
+                'idempotency_key' => 'customer-credit-refund-bank-close-0001',
+            ],
+        );
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reconciliationRunId,
+            'ledger_balance' => '1.0000',
+            'unmatched_count' => 1,
+            'status' => 'closed_with_discrepancy',
+        ]);
 
         $sourcePage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $sourceCard = collect($sourcePage['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
