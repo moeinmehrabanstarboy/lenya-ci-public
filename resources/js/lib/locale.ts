@@ -284,6 +284,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'قابلیت‌های فعال فضای کاری را جست‌وجو کن و مستقیم وارد همان بخش شو. فقط مسیرهای مجاز فضای انتخاب‌شده نمایش داده می‌شوند.',
         'navigation.shortcutsActive': '{count} میانبر فعال',
         'navigation.searchPlaceholder': 'جست‌وجوی قابلیت، بخش یا عملیات...',
+        'navigation.searchResultCount': '{count} نتیجه در میانبرها',
         'navigation.searchShortcuts': 'جست‌وجو در میانبرهای لنیا',
         'navigation.emptySearchTitle': 'نتیجه‌ای پیدا نشد',
         'navigation.emptySearchDescription':
@@ -2463,6 +2464,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Search active workspace features and open an authorized destination directly. Only routes available in the selected workspace are shown.',
         'navigation.shortcutsActive': '{count} active shortcuts',
         'navigation.searchPlaceholder': 'Search features, sections or actions…',
+        'navigation.searchResultCount': '{count} shortcut results',
         'navigation.searchShortcuts': 'Search Lenya shortcuts',
         'navigation.emptySearchTitle': 'No results found',
         'navigation.emptySearchDescription':
@@ -4730,6 +4732,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '搜索工作区中已启用的功能并直接打开。仅显示当前工作区允许访问的路径。',
         'navigation.shortcutsActive': '{count} 个快捷入口',
         'navigation.searchPlaceholder': '搜索功能、栏目或操作…',
+        'navigation.searchResultCount': '找到 {count} 个快捷入口',
         'navigation.searchShortcuts': '搜索 Lenya 快捷入口',
         'navigation.emptySearchTitle': '没有找到结果',
         'navigation.emptySearchDescription': '请尝试其他关键词或缩短栏目名称。',
@@ -6743,6 +6746,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.shortcutsActive': '{count} raccourcis actifs',
         'navigation.searchPlaceholder':
             'Rechercher une fonction, une section ou une action…',
+        'navigation.searchResultCount': '{count} raccourcis trouvés',
         'navigation.searchShortcuts': 'Rechercher dans les raccourcis Lenya',
         'navigation.emptySearchTitle': 'Aucun résultat',
         'navigation.emptySearchDescription':
@@ -9106,6 +9110,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Ищите доступные функции рабочего пространства и открывайте разрешённые разделы напрямую. Показаны только доступные маршруты.',
         'navigation.shortcutsActive': 'Активных ярлыков: {count}',
         'navigation.searchPlaceholder': 'Поиск функций, разделов или действий…',
+        'navigation.searchResultCount': 'Найдено ярлыков: {count}',
         'navigation.searchShortcuts': 'Поиск ярлыков Lenya',
         'navigation.emptySearchTitle': 'Ничего не найдено',
         'navigation.emptySearchDescription':

@@ -200,3 +200,50 @@ void test('platform administrator navigation is translated in all supported loca
         assert.ok(!workspaceNavigation.includes(`title: '${legacyLabel}'`));
     }
 });
+
+void test('command center announces filtered shortcut result counts to assistive technology', () => {
+    assert.ok(
+        topNavigation.includes('const visibleShortcutCount = visibleGroups.reduce('),
+    );
+    assert.ok(
+        topNavigation.includes('total + group.items.length'),
+    );
+    assert.ok(
+        topNavigation.includes('formattedVisibleShortcutCount'),
+    );
+    assert.ok(
+        topNavigation.includes("'navigation.searchResultCount'"),
+    );
+    assert.ok(topNavigation.includes('role="status"'));
+    assert.ok(topNavigation.includes('aria-live="polite"'));
+    assert.ok(topNavigation.includes('aria-atomic="true"'));
+
+    const messages = {
+        fa: '{count} نتیجه در میانبرها',
+        en: '{count} shortcut results',
+        zh: '找到 {count} 个快捷入口',
+        fr: '{count} raccourcis trouvés',
+        ru: 'Найдено ярлыков: {count}',
+    };
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.ok(
+            dictionary.includes("'navigation.searchResultCount':"),
+            language + ' must define the shortcut search result count',
+        );
+        assert.ok(
+            dictionary.includes(messages[language]),
+            language + ' must provide the localized result count message',
+        );
+    }
+});

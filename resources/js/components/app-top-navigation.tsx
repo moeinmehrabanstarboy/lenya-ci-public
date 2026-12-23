@@ -1598,6 +1598,13 @@ export function AppTopNavigation({
         (total, group) => total + group.items.length,
         0,
     );
+    const visibleShortcutCount = visibleGroups.reduce(
+        (total, group) => total + group.items.length,
+        0,
+    );
+    const formattedVisibleShortcutCount = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    ).format(visibleShortcutCount);
 
     useEffect(() => {
         const handleShortcut = (event: KeyboardEvent) => {
@@ -1931,6 +1938,21 @@ export function AppTopNavigation({
                             />
                             <kbd className="lenya-command-kbd">ESC</kbd>
                         </div>
+
+                        {search.trim() ? (
+                            <p
+                                className="sr-only"
+                                role="status"
+                                aria-live="polite"
+                                aria-atomic="true"
+                            >
+                                {translate(
+                                    locale,
+                                    'navigation.searchResultCount',
+                                    { count: formattedVisibleShortcutCount },
+                                )}
+                            </p>
+                        ) : null}
 
                         {!search.trim() ? (
                             <div className="space-y-5">
