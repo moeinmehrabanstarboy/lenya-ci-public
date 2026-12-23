@@ -12,7 +12,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Dialog,
     DialogContent,
@@ -31,7 +30,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { formatLocaleDateTime, normalizeLocale, translate } from '@/lib/locale';
 
 type Member = {
     id: number;
@@ -1261,9 +1260,7 @@ export default function WorkspaceMembers({
                                     </p>
                                     <p className="text-xs text-muted-foreground">
                                         {roleLabel(invitation.role)} · انقضا:{' '}
-                                        {formatPersianDateTime(
-                                            invitation.expiresAt,
-                                        )}
+                                        {formatLocaleDateTime(invitation.expiresAt, locale)}
                                     </p>
                                 </div>
                             </div>
@@ -1328,9 +1325,7 @@ export default function WorkspaceMembers({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مهلت پذیرش:{' '}
-                                            {formatPersianDateTime(
-                                                transfer.expiresAt,
-                                            )}
+                                            {formatLocaleDateTime(transfer.expiresAt, locale)}
                                         </p>
                                     </div>
                                     <Button
@@ -1692,9 +1687,7 @@ export default function WorkspaceMembers({
                                             className="text-xs text-muted-foreground"
                                             dateTime={event.occurredAt}
                                         >
-                                            {formatPersianDateTime(
-                                                event.occurredAt,
-                                            )}
+                                            {formatLocaleDateTime(event.occurredAt, locale)}
                                         </time>
                                     </div>
                                     {event.details && (
@@ -1737,7 +1730,7 @@ export default function WorkspaceMembers({
                                                 className="text-xs text-muted-foreground"
                                                 dateTime={entry.createdAt}
                                             >
-                                                {formatPersianDateTime(entry.createdAt)}
+                                                {formatLocaleDateTime(entry.createdAt, locale)}
                                             </time>
                                         </summary>
                                         <div className="mt-3 grid gap-3 md:grid-cols-2">
