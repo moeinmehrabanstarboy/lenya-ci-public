@@ -643,3 +643,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Server-owned route contribution sets are now aligned with all currently named routes in Operations (62), Store (15), Restaurant (37), Gaming (31), Hospitality (24), Finance (83), Rental (26), Manufacturing (24), Projects/Project Accounting (28) and Industry Workflows (12).
 - Business-wide route contributions include all 33 Payroll endpoints plus Loyalty entry. Store purchase-payment endpoints are associated with Store profile middleware. Procurement evidence CSVs are report contributions under Operations; advanced finance exports are report contributions under Finance.
 - Registry Unit source count is 41. The existing all-manifest named-route invariant will validate the expanded lists. No passing result is claimed until the final exact-head run.
+
+
+## Auto Service operational report — 2026-12-22
+
+- Added branch-scoped stage/evidence analytics and count-only CSV for Auto Service orders. The server selects only status, approved evidence-reference fields and promised date; vehicle/customer/technician identifiers and service narrative are excluded.
+- Report counters include open/in-service/quality-check/ready/delivered orders, missing inspection/estimate/customer approval/technician/QC/delivery evidence and promised-date completeness/overdue state.
+- Endpoint is profile-gated, throttled and returns `private, no-store` + `nosniff`; it creates no stock, finance, customer or vendor side effects.
+- Regression method count has increased to 80 Industry Workflow Feature methods. Tests remain deferred until implementation closure.
