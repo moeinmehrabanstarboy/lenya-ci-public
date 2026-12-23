@@ -52,6 +52,67 @@ class WorkspaceOwnershipTransferTest extends TestCase
         }
     }
 
+    public function test_mysql_rejects_direct_recipient_membership_deactivation_or_deletion_while_transfer_is_pending(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL ownership-recipient triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        try {
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $recipient->getKey())
+                ->update(['status' => 'inactive']);
+            $this->fail('A pending ownership recipient cannot be deactivated before the transfer is cancelled.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $recipient->getKey(),
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $recipient->getKey())
+                ->delete();
+            $this->fail('A pending ownership recipient cannot be deleted before the transfer is cancelled.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $recipient->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+            ]);
+        }
+    }
+
     public function test_owner_requests_transfer_and_new_owner_must_accept_before_roles_change(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
