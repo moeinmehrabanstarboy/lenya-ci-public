@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\CreateFinancialCategory;
@@ -537,6 +538,130 @@ class OperationsConcurrencyTest extends TestCase
                 ->where('shift_id', $shiftId)
                 ->sum('amount'),
         );
+    }
+
+    public function test_payable_payment_serializes_with_cash_shift_close_without_deadlock(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $accountId, , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent payable supplier',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'payable-shift-race-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'payable-shift-race-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+
+        app(FinancialDocumentService::class)->postPayable(
+            (int) $workspace->getKey(),
+            $payableId,
+            $owner,
+            [],
+        );
+
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $accountId,
+            'branch_id' => $branch->getKey(),
+            'opening_amount' => '2.0000',
+        ]);
+
+        $logs = $this->runWorkers(
+            'mixed',
+            (int) $tenant->getKey(),
+            (int) $owner->getKey(),
+            (int) $workspace->getKey(),
+            [
+                [
+                    '_scenario' => 'payable-payment',
+                    'payable_id' => $payableId,
+                    'payment' => [
+                        'amount' => '2.0000',
+                        'financial_account_id' => $accountId,
+                        'idempotency_key' => 'payable-shift-race-payment-0001',
+                    ],
+                ],
+                [
+                    '_scenario' => 'cash-close',
+                    'shift_id' => $shiftId,
+                    'closing' => [
+                        'closing_amount' => '0.0000',
+                        'discrepancy_reason' => 'رقابت پرداخت بدهی با بستن شیفت صندوق',
+                    ],
+                ],
+            ],
+        );
+
+        $this->assertCount(2, $logs);
+        foreach ($logs as $log) {
+            $this->assertStringContainsString(
+                'SUCCESS',
+                $log,
+                'Payable payment and cash-shift close must finish without deadlock: '.implode('---', $logs),
+            );
+        }
+
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->first();
+        $this->assertNotNull($payment);
+
+        $shift = DB::table('operations_cash_shifts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $shiftId)
+            ->first();
+        $this->assertNotNull($shift);
+        $this->assertSame('closed', $shift->status);
+
+        $paymentEntry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payment->journal_entry_id)
+            ->first();
+        $this->assertNotNull($paymentEntry);
+
+        // closeShift includes entries created at or before its closed_at.
+        // Timestamps use the same database precision as the close query, so
+        // equality is deliberately treated as included.
+        $paymentWasInsideShiftSnapshot = (string) $paymentEntry->created_at <= (string) $shift->closed_at;
+        $expectedClosingAmount = $paymentWasInsideShiftSnapshot ? '0.0000' : '2.0000';
+        $this->assertSame($expectedClosingAmount, (string) $shift->expected_closing_amount);
+        $this->assertSame(1, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'payable-shift-race-payment-0001')
+            ->count());
     }
 
     public function test_concurrent_cash_movements_with_the_same_key_create_one_financial_entry(): void
