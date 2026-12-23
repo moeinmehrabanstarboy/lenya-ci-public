@@ -1958,14 +1958,14 @@ class SharedOperationsServiceTest extends TestCase
         try {
             (require database_path('migrations/2026_12_23_000400_create_financial_receivable_credit_notes.php'))->down();
             $this->fail('A migration rollback must not delete customer credit-note evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable', $exception->getMessage());
         }
 
         try {
             (require database_path('migrations/2026_12_23_000300_add_credited_amount_to_financial_receivables.php'))->down();
             $this->fail('A migration rollback must not remove applied receivable-credit balances.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('accounting state', $exception->getMessage());
         }
 
@@ -2009,6 +2009,39 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame((int) $creditNote->id, $targetCard['availableCredits'][0]['id']);
         $this->assertSame('1.0000', $targetCard['availableCredits'][0]['availableAmount']);
         $this->assertSame('1.0000', $targetCard['availableCredits'][0]['maxApplyAmount']);
+
+        $otherCustomerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری دیگر برای کنترل تهاتر',
+            'type' => 'customer',
+        ]);
+        DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $targetReceivable->id)
+            ->update(['customer_party_id' => $otherCustomerId]);
+
+        try {
+            app(FinancialDocumentService::class)->applyCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $creditNote->id,
+                (int) $targetReceivable->id,
+                $owner,
+                [
+                    'amount' => '1.0000',
+                    'reason' => 'نباید بین دو مشتری منتقل شود',
+                    'idempotency_key' => 'customer-credit-application-cross-party',
+                ],
+            );
+            $this->fail('Customer credit must never be applied to another customer.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('receivable_id', $exception->errors());
+        }
+
+        DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $targetReceivable->id)
+            ->update(['customer_party_id' => $customerId]);
 
         $documents = app(FinancialDocumentService::class);
         $applicationPayload = [
@@ -2112,6 +2145,14 @@ class SharedOperationsServiceTest extends TestCase
         $afterApplicationPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $targetAfterCard = collect($afterApplicationPage['receivables'])->firstWhere('id', (int) $targetReceivable->id);
         $this->assertCount(0, $targetAfterCard['availableCredits']);
+        $sourceAfterCard = collect($afterApplicationPage['receivables'])->firstWhere('id', (int) $receivable->id);
+        $this->assertCount(1, $sourceAfterCard['creditNotes']);
+        $this->assertSame('0.0000', $sourceAfterCard['creditNotes'][0]['availableCustomerCreditAmount']);
+        $this->assertCount(1, $sourceAfterCard['creditNotes'][0]['applications']);
+        $this->assertSame(
+            (string) $targetReceivable->document_number,
+            $sourceAfterCard['creditNotes'][0]['applications'][0]['targetReceivableNumber'],
+        );
 
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             try {
@@ -2140,7 +2181,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             (require database_path('migrations/2026_12_23_000500_create_financial_receivable_credit_note_applications.php'))->down();
             $this->fail('A migration rollback must not delete customer credit application evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable accounting evidence', $exception->getMessage());
         }
 
