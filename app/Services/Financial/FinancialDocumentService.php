@@ -3387,6 +3387,7 @@ class FinancialDocumentService
                 'receivables.id',
                 'receivables.document_number',
                 'receivables.sale_order_id',
+                'receivables.customer_party_id',
                 'receivables.issue_date',
                 'receivables.due_date',
                 'receivables.currency',
@@ -3415,6 +3416,71 @@ class FinancialDocumentService
             ->orderByDesc('created_at')
             ->get()
             ->groupBy('receivable_id');
+
+        $sourceCreditNotes = DB::table('financial_receivable_credit_notes as notes')
+            ->join('financial_receivables as source_receivables', function ($join): void {
+                $join->on('source_receivables.id', '=', 'notes.receivable_id')
+                    ->on('source_receivables.tenant_id', '=', 'notes.tenant_id')
+                    ->on('source_receivables.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->where('notes.tenant_id', $tenant->getKey())
+            ->where('notes.workspace_id', $workspace->getKey())
+            ->whereNotNull('source_receivables.customer_party_id')
+            ->where('notes.customer_credit_amount', '>', '0')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('notes.branch_id', $branchScope))
+            ->orderByDesc('notes.id')
+            ->limit(500)
+            ->get([
+                'notes.id',
+                'notes.receivable_id',
+                'notes.document_number',
+                'notes.currency',
+                'notes.customer_credit_amount',
+                'notes.customer_credit_base_amount',
+                'notes.reason',
+                'notes.created_at',
+                'notes.branch_id',
+                'source_receivables.customer_party_id',
+                'source_receivables.document_number as source_receivable_number',
+            ]);
+
+        $creditNoteApplications = $sourceCreditNotes->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('credit_note_id', $sourceCreditNotes->pluck('id'))
+                ->orderBy('id')
+                ->get(['credit_note_id', 'amount', 'source_base_amount'])
+                ->groupBy('credit_note_id');
+
+        $availableCredits = $sourceCreditNotes->map(function ($note) use ($creditNoteApplications, $organization): array {
+            $appliedAmount = '0.0000';
+            $appliedBaseAmount = '0.0000';
+
+            foreach ($creditNoteApplications->get($note->id, collect()) as $application) {
+                $appliedAmount = Decimal::add($appliedAmount, (string) $application->amount);
+                $appliedBaseAmount = Decimal::add($appliedBaseAmount, (string) $application->source_base_amount);
+            }
+
+            return [
+                'id' => (int) $note->id,
+                'sourceReceivableId' => (int) $note->receivable_id,
+                'sourceReceivableNumber' => (string) $note->source_receivable_number,
+                'number' => (string) $note->document_number,
+                'customerPartyId' => (int) $note->customer_party_id,
+                'currency' => strtoupper((string) $note->currency),
+                'availableAmount' => Decimal::subtract((string) $note->customer_credit_amount, $appliedAmount),
+                'availableBaseAmount' => Decimal::subtract((string) $note->customer_credit_base_amount, $appliedBaseAmount),
+                'reason' => (string) $note->reason,
+                'createdAt' => CarbonImmutable::parse($note->created_at, 'UTC')
+                    ->setTimezone($organization->timezone)
+                    ->format('Y-m-d H:i'),
+                'branchId' => $note->branch_id === null ? null : (int) $note->branch_id,
+            ];
+        })->filter(fn (array $credit): bool => Decimal::compare($credit['availableAmount'], '0') > 0
+            && Decimal::compare($credit['availableBaseAmount'], '0') > 0)
+            ->values();
 
         $agingSummary = $this->outstandingDocumentAgingSummary(
             (int) $tenant->getKey(),
@@ -3457,6 +3523,27 @@ class FinancialDocumentService
                 ),
                 'status' => $invoice->status,
                 'journalEntryId' => $invoice->journal_entry_id === null ? null : (int) $invoice->journal_entry_id,
+                'availableCredits' => in_array((string) $invoice->status, ['open', 'partially_paid'], true)
+                    && $invoice->journal_entry_id !== null
+                    && $invoice->customer_party_id !== null
+                    ? $availableCredits
+                        ->filter(fn (array $credit): bool => $credit['customerPartyId'] === (int) $invoice->customer_party_id
+                            && $credit['sourceReceivableId'] !== (int) $invoice->id
+                            && $credit['currency'] === strtoupper((string) $invoice->currency))
+                        ->map(function (array $credit) use ($invoice): array {
+                            $remaining = Decimal::subtract(
+                                Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                                (string) $invoice->credited_amount,
+                            );
+                            $credit['maxApplyAmount'] = Decimal::compare($credit['availableAmount'], $remaining) <= 0
+                                ? $credit['availableAmount']
+                                : $remaining;
+
+                            return $credit;
+                        })
+                        ->filter(fn (array $credit): bool => Decimal::compare($credit['maxApplyAmount'], '0') > 0)
+                        ->values()
+                    : collect(),
                 'payments' => $payments->get($invoice->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
