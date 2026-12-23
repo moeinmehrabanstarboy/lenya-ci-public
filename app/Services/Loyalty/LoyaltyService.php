@@ -1970,10 +1970,10 @@ final class LoyaltyService
                 return;
             }
 
-            $grossTotal = Decimal::add(
-                (string) $order->total_amount,
-                (string) ($order->loyalty_discount_amount ?? '0.0000'),
-            );
+            // SharedOperationsService passes the net returned amount after
+            // allocating order-level loyalty discount. The denominator must
+            // therefore be the posted net sale total, not the pre-discount gross.
+            $grossTotal = (string) $order->total_amount;
             $priorReturnedAmount = (string) DB::table('loyalty_return_adjustments')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
