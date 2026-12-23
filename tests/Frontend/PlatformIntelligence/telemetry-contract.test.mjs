@@ -48,11 +48,8 @@ void test('platform administration and unauthenticated pages are excluded from c
     assert.match(client, /page\.props\.auth\?\.user/);
 });
 
-
 void test('Customer 360 feature adoption table exposes first and last use with accessible column headers', () => {
-    const customer = read(
-        'resources/js/pages/admin/intelligence/customer.tsx',
-    );
+    const customer = read('resources/js/pages/admin/intelligence/customer.tsx');
 
     assert.match(customer, /<caption className="sr-only">/);
     assert.ok(customer.includes('<th scope="col">اولین استفاده</th>'));
@@ -62,9 +59,7 @@ void test('Customer 360 feature adoption table exposes first and last use with a
 });
 
 void test('Customer 360 feature adoption is consent-gated and exposes only structured usage metadata', () => {
-    const customer = read(
-        'resources/js/pages/admin/intelligence/customer.tsx',
-    );
+    const customer = read('resources/js/pages/admin/intelligence/customer.tsx');
     const metrics = read(
         'app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php',
     );
@@ -78,7 +73,11 @@ void test('Customer 360 feature adoption is consent-gated and exposes only struc
     assert.ok(customer.includes('data.unknown_features'));
     assert.ok(customer.includes('ثبت نشدن» به معنی اثبات'));
     assert.ok(metrics.includes("->where('event_name', 'feature.used')"));
-    assert.ok(metrics.includes("'feature_usage_status' => $analyticsConsentEnabled ? 'partial' : 'consent_required'"));
+    assert.ok(
+        metrics.includes(
+            "'feature_usage_status' => $analyticsConsentEnabled ? 'partial' : 'consent_required'",
+        ),
+    );
     assert.ok(metrics.includes('PlatformFeatureCatalog::keys()'));
     assert.ok(catalog.includes("'workspace.branch.create'"));
     assert.ok(catalog.includes("'financial.transaction.record'"));
