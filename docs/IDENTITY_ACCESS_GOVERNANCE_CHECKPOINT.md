@@ -406,3 +406,10 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - Latest observed `development`: `0d61d5adfa570b6da6c2e71971682c235788d6bd` is the compare base ref, branch is `161 ahead / 164 behind` at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No commit, merge, rebase or cherry-pick was made to `development` or `main`; this branch remains independent and review-only.
 - Next: inspect exact-HEAD CI results, resolve reproducible failures, confirm the new migration's up/down/reapply path on MySQL 8.4, then confirm SQLite/quality, frontend/static/build and runtime route inventory results before declaring the branch ready.
+
+#### CI status refresh — exact code HEAD `ce95381eab58f4b9eda31999eebc01606c9da687`
+
+- `security-audit` run `51217946130`: completed / success; Composer and npm dependency audits both succeeded.
+- `operations-mysql` run `51217946173`: in progress; container, checkout and PHP setup completed; Composer/application installation was in progress at the last poll. MySQL migration, full Laravel suite and rollback/reapply remain unreported.
+- `tests` / quality run `51217946133`: pending; no job result was available.
+- These results are for code HEAD `ce95381`. The branch's current tip may advance with documentation-only checkpoint commits; no app-code validation is inferred beyond the exact SHA above.
