@@ -224,6 +224,27 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         ]);
     }
 
+    public function test_current_and_future_accounting_periods_cannot_be_closed(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        $service = app(CloseFinancialAccountingPeriod::class);
+
+        foreach ([now()->toDateString(), now()->addDay()->toDateString()] as $index => $periodEnd) {
+            try {
+                $service->execute($workspace, $owner, [
+                    'period_start' => now()->subDay()->toDateString(),
+                    'period_end' => $periodEnd,
+                    'idempotency_key' => 'accounting-close-future-000'.$index,
+                ]);
+                $this->fail('Current and future periods must not be closed.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('period_end', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('financial_accounting_period_closures', 0);
+    }
+
     public function test_overlapping_accounting_periods_and_unbalanced_legacy_entries_cannot_be_closed(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
