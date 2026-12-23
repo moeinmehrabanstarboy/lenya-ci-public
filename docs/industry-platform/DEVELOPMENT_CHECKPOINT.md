@@ -2623,3 +2623,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Added Feature regression source with three selected-branch service orders, one other-branch order, exact counts, private-value exclusion and CSV security headers.
 - Added the route to Industry Pack route/report contributions and the Registry Unit route invariant. Industry Workflow Feature source count is now 80; Registry Unit source count is 41; Workflow Catalog Unit remains 19.
 - Tests are still deferred pending implementation closure; no pass is claimed.
+
+
+## Checkpoint refresh — duplicate service method and Insurance/Sports reports — 2026-12-22
+
+- Parent feature HEAD: `56bce64b004b4071dd8e048e7cd52d1abfd115c8`; duplicate methods were identified in `SharedOperationsService.php` after the isolated quality job ran Wayfinder.
+- GitHub CI on earlier candidate `bccf326fb990aaee21dd98410847e9a34cbfad1b` found `Cannot redeclare SharedOperationsService::stagedStocktakeTemplateData()` at line 7300. The class also defined `importStagedStocktakeCounts()` twice. The second, legacy duplicate pair was removed, preserving the first, more capable version (explicit round validation, payload-bound idempotency and optional preview-only response). No destructive service behavior was removed.
+- Added Insurance policy/claim aggregate analytics and CSV, plus Sports membership/booking/attendance analytics and CSV. Both projections are branch-scoped and count-only; raw policy/claim/provider/member/booking/facility references and monetary values are not returned.
+- Tests added: `test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references`, `test_sports_operational_report_is_branch_scoped_and_excludes_member_and_facility_data`, and Registry route/throttle coverage. Current source inventories: Registry Unit 42, Workflow Catalog Unit 19, Workflow Feature 82.
+- Industry Pack version advanced to `1.26.25`.
+- The new dedicated workflow's first run had an evidence-backed quality failure from the duplicate PHP method before Wayfinder completed. SQLite test and MySQL jobs were still in progress at the last observation on that earlier run. A new exact-head run is required after these edits; no tests are yet claimed green.
+- Next: rerun the focused SQLite/MySQL suite, Wayfinder/static/OpenAPI/frontend/build and dependency audits on the new exact head; fix only confirmed failures. Preserve the full-suite AI provider crash as a separate pre-existing CI issue unless independent evidence changes that diagnosis.
