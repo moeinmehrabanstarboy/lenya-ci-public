@@ -511,3 +511,10 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Insurance report branch isolation and evidence counters are covered by `test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references`. Assertions include absence of premium/commission figures, insurer identity, policy/claim identifiers and raw evidence references from JSON and CSV.
 - Sports report branch isolation and operational counts are covered by `test_sports_operational_report_is_branch_scoped_and_excludes_member_and_facility_data`. Assertions exclude member, booking, facility/instructor and other-branch identifiers from JSON and CSV.
 - Both CSV endpoints must be rate-limited and return `private, no-store` and `nosniff`. Exact-head execution remains pending.
+
+
+## Insurance and Sports report UI contracts — 2026-12-22
+
+- The React report page now declares the Insurance and Sports report prop types, receives the two aggregate payloads and renders a dedicated Persian metric panel for each. Existing CSV links remain branch-relative to the selected Workspace and branch.
+- Added `tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs` to validate the page props/panels, metric fields, export routes, and privacy messaging. The test is registered in `npm run test:frontend:contracts`.
+- Frontend contract execution, TypeScript/static checks and production build must pass on the same final commit; authored source assertions are not a pass claim.
