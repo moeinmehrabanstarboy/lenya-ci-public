@@ -10,6 +10,7 @@ use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\DeclineWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
@@ -451,6 +452,79 @@ class WorkspaceInvitationTest extends TestCase
                 'id' => $created['invitation']->getKey(),
                 'accepted_at' => null,
                 'revoked_at' => null,
+            ]);
+        }
+    }
+
+    public function test_acceptance_rechecks_the_locked_accounts_current_email(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'current.invitee@example.com',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $staleInvitee = User::factory()->create([
+            'email' => 'current.invitee@example.com',
+        ]);
+        DB::table('users')
+            ->where('id', $staleInvitee->getKey())
+            ->update(['email' => 'changed.after.invitation@example.com']);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $staleInvitee);
+            $this->fail('Acceptance must compare the invitation to the locked account email.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $created['invitation']->getKey(),
+                'accepted_at' => null,
+            ]);
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $staleInvitee->getKey(),
+            ]);
+            $this->assertDatabaseMissing('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $staleInvitee->getKey(),
+            ]);
+        }
+    }
+
+    public function test_decline_rechecks_the_locked_accounts_current_email(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'decline.invitee@example.com',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $staleInvitee = User::factory()->create([
+            'email' => 'decline.invitee@example.com',
+        ]);
+        DB::table('users')
+            ->where('id', $staleInvitee->getKey())
+            ->update(['email' => 'new.address@example.com']);
+
+        try {
+            app(DeclineWorkspaceInvitation::class)->execute($token, $staleInvitee);
+            $this->fail('Decline must compare the invitation to the locked account email.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $created['invitation']->getKey(),
+                'declined_at' => null,
             ]);
         }
     }
