@@ -1966,6 +1966,147 @@ class ChequeManagementTest extends TestCase
     }
 
 
+
+
+    public function test_multi_document_cheque_allocation_uses_receivable_balance_after_customer_credits(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تخصیص چک پس از بستانکاری');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری تخصیص پس از بستانکاری',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-credit-allocation-product-0001',
+            'sku' => 'CHQ-CREDIT-ALLOC-01',
+            'name' => 'کالای تخصیص چک',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-CREDIT-ALLOC-WH',
+            'name' => 'انبار تخصیص چک',
+            'branch_id' => $branch->id,
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-credit-allocation-stock-0001',
+        ]);
+
+        $receivableIds = [];
+        foreach ([1, 2] as $index) {
+            $saleId = $operations->createSale($workspace->getKey(), $owner, [
+                'party_id' => $partyId,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'cheque-credit-allocation-sale-000'.$index,
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => '4.0000',
+                ]],
+            ]);
+            $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+            $receivableIds[] = (int) DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleId)
+                ->value('id');
+
+            if ($index === 1) {
+                $itemId = (int) DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $saleId)
+                    ->value('id');
+                $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+                    'idempotency_key' => 'cheque-credit-allocation-return-0001',
+                    'reason' => 'مرجوعی جزئی پیش از تخصیص چندسندی چک',
+                    'items' => [['order_item_id' => $itemId, 'quantity' => '0.2500']],
+                ]);
+            }
+        }
+
+        $this->assertCount(2, $receivableIds);
+        $creditedReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivableIds[0])
+            ->firstOrFail();
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $creditedReceivable->received_amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $creditedReceivable->credited_amount));
+        $this->assertSame('3.0000', Decimal::subtract(
+            Decimal::subtract((string) $creditedReceivable->total_amount, (string) $creditedReceivable->received_amount),
+            (string) $creditedReceivable->credited_amount,
+        ));
+
+        $cheques = app(ChequeManagementService::class);
+        $chequeId = $cheques->register(
+            $workspace->getKey(),
+            $owner,
+            [
+                'direction' => 'incoming',
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'cheque_number' => 'IN-CREDIT-ALLOC-0001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'مشتری تخصیص پس از بستانکاری',
+                'amount' => '4.0000',
+                'currency' => 'USD',
+                'due_date' => now()->addDays(3)->toDateString(),
+                'receivable_id' => $receivableIds[0],
+                'idempotency_key' => 'cheque-credit-allocation-0001',
+            ],
+        );
+        $cheques->transition($workspace->getKey(), $chequeId, $owner, 'deposited');
+
+        try {
+            $cheques->settleWithAllocations(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                [
+                    ['document_id' => $receivableIds[0], 'amount' => '3.5000'],
+                    ['document_id' => $receivableIds[1], 'amount' => '0.5000'],
+                ],
+                app(FinancialDocumentService::class),
+            );
+            $this->fail('A multi-document cheque allocation cannot exceed a receivable balance after customer credits.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('allocations.0.amount', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_cheques', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $chequeId,
+            'status' => 'deposited',
+            'settlement_revision' => 0,
+        ]);
+        $this->assertDatabaseCount('financial_cheque_settlement_allocations', 0);
+        $this->assertSame(0, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('receivable_id', $receivableIds)
+            ->count());
+    }
+
+
     public function test_adjusted_maturity_uses_following_working_day_and_workspace_holiday_override(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-03-20 12:00:00', 'UTC'));
