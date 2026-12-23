@@ -100,8 +100,32 @@ return new class extends Migration
                     ELSEIF (
                         NEW.role <> OLD.role
                         OR (OLD.role = 'owner' AND NEW.role = 'owner' AND NEW.status <> 'active')
+                        OR (
+                            OLD.status = 'active'
+                            AND NEW.status <> 'active'
+                            AND EXISTS (
+                                SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
+                                WHERE pending_recipient.tenant_id = OLD.tenant_id
+                                  AND pending_recipient.workspace_id = OLD.workspace_id
+                                  AND pending_recipient.to_user_id = OLD.user_id
+                                  AND pending_recipient.status = 'pending'
+                                  AND pending_recipient.expires_at > CURRENT_TIMESTAMP
+                            )
+                        )
                     ) THEN
-                        IF OLD.role = 'owner'
+                        IF OLD.status = 'active'
+                           AND NEW.status <> 'active'
+                           AND EXISTS (
+                                SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
+                                WHERE pending_recipient.tenant_id = OLD.tenant_id
+                                  AND pending_recipient.workspace_id = OLD.workspace_id
+                                  AND pending_recipient.to_user_id = OLD.user_id
+                                  AND pending_recipient.status = 'pending'
+                                  AND pending_recipient.expires_at > CURRENT_TIMESTAMP
+                           ) THEN
+                            SIGNAL SQLSTATE '45000'
+                                SET MESSAGE_TEXT = 'Cancel a pending ownership transfer before deactivating its recipient';
+                        ELSEIF OLD.role = 'owner'
                            AND (
                                 NEW.role <> 'owner'
                                 OR NEW.status <> 'active'
@@ -177,9 +201,17 @@ return new class extends Migration
                 BEFORE DELETE ON workspace_user
                 FOR EACH ROW
                 BEGIN
-                    IF OLD.role = 'owner' AND OLD.status = 'active' THEN
+                    IF (OLD.role = 'owner' AND OLD.status = 'active')
+                       OR EXISTS (
+                            SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
+                            WHERE pending_recipient.tenant_id = OLD.tenant_id
+                              AND pending_recipient.workspace_id = OLD.workspace_id
+                              AND pending_recipient.to_user_id = OLD.user_id
+                              AND pending_recipient.status = 'pending'
+                              AND pending_recipient.expires_at > CURRENT_TIMESTAMP
+                       ) THEN
                         SIGNAL SQLSTATE '45000'
-                            SET MESSAGE_TEXT = 'An active Workspace owner must transfer ownership before membership removal';
+                            SET MESSAGE_TEXT = 'Active owners and pending ownership recipients must use the authorized membership lifecycle';
                     END IF;
                 END
             SQL);
