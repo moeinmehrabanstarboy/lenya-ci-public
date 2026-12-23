@@ -76,6 +76,16 @@ class BuildFinancialReport
                     ->on('original.workspace_id', '=', 'entries.workspace_id')
                     ->on('original.id', '=', 'entries.reversal_of_id');
             })
+            ->leftJoin('financial_legacy_ledger_fx_snapshots as entry_fx', function ($join): void {
+                $join->on('entry_fx.tenant_id', '=', 'entries.tenant_id')
+                    ->on('entry_fx.workspace_id', '=', 'entries.workspace_id')
+                    ->on('entry_fx.ledger_entry_id', '=', 'entries.id');
+            })
+            ->leftJoin('financial_legacy_ledger_fx_snapshots as original_fx', function ($join): void {
+                $join->on('original_fx.tenant_id', '=', 'original.tenant_id')
+                    ->on('original_fx.workspace_id', '=', 'original.workspace_id')
+                    ->on('original_fx.ledger_entry_id', '=', 'original.id');
+            })
             ->where('entries.tenant_id', $tenant->getKey())
             ->whereIn('entries.workspace_id', $workspaceIds);
 
@@ -204,9 +214,12 @@ class BuildFinancialReport
         // base-currency snapshot exists. Pre-migration base-currency entries
         // can be safely valued at face amount; foreign entries without a
         // historical rate are excluded and counted instead of revalued today.
-        $baseCurrencyExpression = "UPPER(COALESCE(NULLIF(entries.base_currency, ''), organizations.currency))";
+        $baseCurrencyExpression = "UPPER(COALESCE(NULLIF(entries.base_currency, ''), entry_fx.base_currency, NULLIF(original.base_currency, ''), original_fx.base_currency, organizations.currency))";
         $baseAmountExpression = "CASE
             WHEN entries.base_amount IS NOT NULL THEN entries.base_amount
+            WHEN entry_fx.base_amount IS NOT NULL THEN entry_fx.base_amount
+            WHEN entries.type = 'reversal' AND original.base_amount IS NOT NULL THEN original.base_amount
+            WHEN entries.type = 'reversal' AND original_fx.base_amount IS NOT NULL THEN original_fx.base_amount
             WHEN entries.currency = {$baseCurrencyExpression} THEN entries.amount
             ELSE 0
         END";
@@ -257,7 +270,12 @@ class BuildFinancialReport
                 SUM(
                     CASE
                         WHEN entries.currency <> {$baseCurrencyExpression}
-                            AND entries.base_amount IS NULL THEN 1
+                            AND entries.base_amount IS NULL
+                            AND entry_fx.id IS NULL
+                            AND (
+                                entries.type <> 'reversal'
+                                OR (original.base_amount IS NULL AND original_fx.id IS NULL)
+                            ) THEN 1
                         ELSE 0
                     END
                 ) AS missing_conversion_count
@@ -266,6 +284,7 @@ class BuildFinancialReport
                 SUM(
                     CASE
                         WHEN entries.base_currency IS NULL
+                            AND entry_fx.id IS NULL
                             AND UPPER(entries.currency) = UPPER(organizations.currency) THEN 1
                         ELSE 0
                     END
