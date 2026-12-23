@@ -168,12 +168,20 @@ void test('personal finance monthly chart includes year and accessible bar label
     );
     const locale = read('resources/js/lib/locale.ts');
     assert.equal(
-        (locale.match(/'personalFinance\.reports\.chart\.incomeAria'\s*:/g) ?? []).length,
+        (
+            locale.match(
+                /'personalFinance\.reports\.chart\.incomeAria'\s*:/g,
+            ) ?? []
+        ).length,
         5,
         'Income chart labels must exist in all five locales.',
     );
     assert.equal(
-        (locale.match(/'personalFinance\.reports\.chart\.expenseAria'\s*:/g) ?? []).length,
+        (
+            locale.match(
+                /'personalFinance\.reports\.chart\.expenseAria'\s*:/g,
+            ) ?? []
+        ).length,
         5,
         'Expense chart labels must exist in all five locales.',
     );

@@ -51,10 +51,7 @@ void test('security settings use the selected locale and preserve LTR credential
         security.page,
         /dir="ltr"[\s\S]{0,100}autoComplete="new-password"/,
     );
-    assert.match(
-        security.page,
-        /onError:\s*\(\)\s*=>\s*\{\s*form\.reset\(\)/,
-    );
+    assert.match(security.page, /onError:\s*\(\)\s*=>\s*\{\s*form\.reset\(\)/);
     assert.match(
         security.page,
         /onError:\s*\(errors\)\s*=>\s*\{\s*passwordForm\.reset\(\)/,

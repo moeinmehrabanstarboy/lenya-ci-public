@@ -191,10 +191,13 @@ void test('shared operations confirms high-impact inventory, sales and cash muta
     assert.ok(content.includes('گردش موجودی ثبت شود'));
     assert.ok(content.includes('انتقال موجودی ثبت شود'));
     assert.ok(
-        content.includes("translate(locale, 'operations.cash.confirm.closeShift'"),
+        content.includes(
+            "translate(locale, 'operations.cash.confirm.closeShift'",
+        ),
     );
     assert.equal(
-        (locale.match(/'operations\.cash\.confirm\.closeShift'\s*:/g) ?? []).length,
+        (locale.match(/'operations\.cash\.confirm\.closeShift'\s*:/g) ?? [])
+            .length,
         5,
         'Cash-shift closure confirmation must be translated in all five locales.',
     );
