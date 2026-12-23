@@ -9,6 +9,7 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ArchiveBusinessWorkspace;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\RestoreBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -98,6 +99,53 @@ class WorkspaceArchiveLifecycleTest extends TestCase
                         && $archived['canRestore'] === true;
                 }),
             );
+    }
+
+    public function test_disabled_workspace_owner_cannot_archive_workspace_through_the_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ArchiveBusinessWorkspace::class)->execute($workspace, $owner);
+            $this->fail('A disabled owner must not archive a Workspace.');
+        } catch (AuthorizationException) {
+            $this->assertNull($workspace->fresh()->archived_at);
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'workspace.archived',
+            ]);
+        }
+    }
+
+    public function test_inactive_tenant_owner_cannot_archive_workspace_through_the_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ArchiveBusinessWorkspace::class)->execute($workspace, $owner);
+            $this->fail('An inactive Tenant owner must not archive a Workspace.');
+        } catch (AuthorizationException) {
+            $this->assertNull($workspace->fresh()->archived_at);
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'workspace.archived',
+            ]);
+        }
     }
 
     public function test_only_workspace_owner_can_archive_or_restore_workspace(): void
