@@ -88,7 +88,8 @@ export default function AssistantChat({
     ) => void;
 }) {
     const chat = useAiChat();
-    const { tenancy } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { tenancy } = page.props;
     const currentWorkspace = lockPrivateScope
         ? null
         : (tenancy?.currentWorkspace ?? null);
@@ -105,11 +106,12 @@ export default function AssistantChat({
         }
 
         const conversationId =
-            new URLSearchParams(window.location.search).get('conversation')?.trim() ??
-            '';
+            new URL(page.url, window.location.origin).searchParams
+                .get('conversation')
+                ?.trim() ?? '';
 
         if (
-            !/^[1-9][0-9]*$/.test(conversationId) ||
+            !/^[1-9][0-9]{0,14}$/.test(conversationId) ||
             handledInitialConversationRef.current === conversationId
         ) {
             return;
@@ -121,6 +123,7 @@ export default function AssistantChat({
         chat.selectConversation,
         lockPrivateScope,
         navigationSection,
+        page.url,
         variant,
     ]);
 

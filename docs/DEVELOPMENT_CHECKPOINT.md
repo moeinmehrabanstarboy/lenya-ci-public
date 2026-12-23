@@ -6950,5 +6950,46 @@ Six tests were added for:
   - Complete Unified Search beyond shortcut navigation (users, projects, files, conversations, settings and permitted content) with permission filtering.
   - Expand consent-gated feature event coverage and admin account/report filters without exposing private data.
   - Continue WCAG 2.2 AA, universal drag/drop/layout, generic Undo/Redo, inline editing, full five-locale audit, responsive/offline recovery, Privacy Dashboard and final page regression acceptance.
-- Next action: inspect current exact-HEAD CI and then map existing search services/routes before designing any broader Unified Search integration. Stay exclusively on `development`; leave `main` unchanged and do not merge.
+
+
+---
+
+## UX continuation checkpoint — Unified Search integration and conversation deep links — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Backend Unified Search commit: `89eb143db39309c5f02db250ef6b23fbab70e505`.
+- Command Center integration commit: `ad7214751971b2daa375f205e2b7d9ad01578f11`.
+- `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; no files, commits, refs, PRs or workflows on `main` were changed.
+- Unified Search now combines:
+  - Published public documentation from `DocsCatalog`.
+  - Projects and private project file metadata through the existing project/branch authorization service.
+  - Workspace members only when the actor has `members.view`.
+  - Conversation titles only through the existing `ConversationAccess` actor-scoped query.
+  - The endpoint is authenticated and rate-limited; file paths, storage disks and hashes are not returned.
+- Command Center integration:
+  - Search input requests `GET /search?q=...` after a debounce.
+  - Requests are cancelled on query change or close; rendered result links are restricted to safe internal paths.
+  - Results include translated type labels, loading/error/empty states, and a live result-count announcement in fa/en/zh/fr/ru.
+  - Existing local navigation shortcut search remains available.
+- AI conversation navigation:
+  - Search results navigate to `/ai?conversation={id}`.
+  - The AI page uses its existing protected `selectConversation` method to fetch the conversation; the selector remains the authorization boundary.
+  - This follow-up updates the deep-link effect to observe the current Inertia page URL, so selecting a different conversation while already on the AI page is handled too.
+- Backend verification added in `tests/Feature/UnifiedSearchTest.php`:
+  - Requires authentication.
+  - Confirms actor-visible private conversation titles do not expose another user's private conversation.
+  - Covers authorized project, file and workspace member result metadata, and checks that private storage paths/disk/hash fields are absent.
+- Frontend contract added in `tests/Frontend/DesignSystem/unified-search.test.mjs`, registered in `npm run test:frontend:contracts`.
+- CI at initial integration HEAD:
+  - Security audit succeeded for `ad7214751971b2daa375f205e2b7d9ad01578f11` (run `51211727498`).
+  - Formatter failed before formatting because the new frontend contract had a malformed quote escape on its same-origin assertion (run `51211727792`). This assertion is corrected in the current follow-up.
+  - Full tests were pending (run `51211727829`); MySQL was in progress (run `51211727509`) at the last inspection.
+  - No local PHP, Node, browser, accessibility scan or production build was run from this GitHub-only environment.
+- Remaining:
+  - Re-run formatter and validate the full current SHA across tests, MySQL and security.
+  - Extend search only where there is an existing authorization contract; do not index private file contents, AI message bodies or import/export payloads.
+  - Continue remaining WCAG 2.2 AA, universal layout/drag-drop, generic Undo/Redo, inline editing, offline recovery, privacy dashboard and responsive/five-locale page acceptance.
+- Next action: validate the corrected Unified Search commit and continue the final accessibility and responsive acceptance work. Stay exclusively on `development`; leave `main` unchanged and do not merge.
+
 

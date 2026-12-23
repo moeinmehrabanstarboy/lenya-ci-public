@@ -14,7 +14,7 @@ void test('command center fetches debounced same-origin unified results and canc
     assert.ok(navigation.includes('window.setTimeout(async () =>'));
     assert.ok(navigation.includes('window.clearTimeout(timeout)'));
     assert.ok(navigation.includes('controller.abort()'));
-    assert.ok(navigation.includes('credentials: \\'same-origin\\''));
+    assert.ok(navigation.includes("credentials: 'same-origin'"));
     assert.ok(navigation.includes('fetch('));
     assert.ok(navigation.includes('/search?q='));
     assert.ok(navigation.includes('controller.signal'));
