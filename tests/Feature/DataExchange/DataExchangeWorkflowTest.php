@@ -369,7 +369,7 @@ final class DataExchangeWorkflowTest extends TestCase
             ->where('sale_order_id', $order->id)
             ->count());
 
-        $this->assertSame(2, DB::table('operations_sales_orders')
+        $this->assertSame(1, DB::table('operations_sales_orders')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
             ->where('source_reference', 'ERP-GROUPED-SALE-001')
