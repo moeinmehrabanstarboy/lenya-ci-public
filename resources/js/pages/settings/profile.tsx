@@ -403,7 +403,7 @@ export default function Profile() {
                                 preserveScroll: true,
                             })}
                         >
-                            {deletionRequestForm.processing ? '{translate(locale, 'accountDeletion.review.submitting')}' : '{translate(locale, 'accountDeletion.review.submit')}'}
+                            {deletionRequestForm.processing ? translate(locale, 'accountDeletion.review.submitting') : translate(locale, 'accountDeletion.review.submit')}
                         </Button>
                     ) : null}
                     {deletionRequestErrors.account && (
