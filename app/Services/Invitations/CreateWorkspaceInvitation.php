@@ -60,8 +60,9 @@ class CreateWorkspaceInvitation
             $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
 
             if (
-                ! in_array($role, ['member', 'manager', 'admin'], true)
-                && ! $this->workspacePermissions->isAssignableRole($lockedWorkspace, $tenant, $role)
+                $role === 'owner'
+                || (! in_array($role, ['member', 'manager', 'admin'], true)
+                    && ! $this->workspacePermissions->isAssignableRole($lockedWorkspace, $tenant, $role))
             ) {
                 throw ValidationException::withMessages([
                     'role' => 'نقش انتخاب‌شده برای دعوت معتبر نیست.',
