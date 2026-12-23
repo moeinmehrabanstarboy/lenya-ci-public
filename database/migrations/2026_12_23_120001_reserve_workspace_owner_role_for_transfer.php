@@ -108,21 +108,21 @@ return new class extends Migration
                                 OR NEW.workspace_id <> OLD.workspace_id
                            )
                            AND NOT EXISTS (
-                                SELECT 1 FROM workspace_ownership_transfers transfer
-                                WHERE transfer.tenant_id = OLD.tenant_id
-                                  AND transfer.workspace_id = OLD.workspace_id
-                                  AND transfer.from_user_id = OLD.user_id
-                                  AND transfer.status = 'pending'
-                                  AND transfer.expires_at > CURRENT_TIMESTAMP
+                                SELECT 1 FROM workspace_ownership_transfers AS ownership_request
+                                WHERE ownership_request.tenant_id = OLD.tenant_id
+                                  AND ownership_request.workspace_id = OLD.workspace_id
+                                  AND ownership_request.from_user_id = OLD.user_id
+                                  AND ownership_request.status = 'pending'
+                                  AND ownership_request.expires_at > CURRENT_TIMESTAMP
                                   AND EXISTS (
                                       SELECT 1 FROM tenant_user
-                                      WHERE tenant_id = transfer.tenant_id
-                                        AND user_id = transfer.to_user_id
+                                      WHERE tenant_id = ownership_request.tenant_id
+                                        AND user_id = ownership_request.to_user_id
                                         AND status = 'active'
                                   )
                                   AND EXISTS (
                                       SELECT 1 FROM users
-                                      WHERE id = transfer.to_user_id
+                                      WHERE id = ownership_request.to_user_id
                                         AND disabled_at IS NULL
                                   )
                            ) THEN
