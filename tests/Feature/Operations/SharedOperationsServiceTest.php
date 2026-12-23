@@ -5807,6 +5807,20 @@ class SharedOperationsServiceTest extends TestCase
             ->where('id', $payableId)
             ->firstOrFail();
 
+        $payablesPage = $documents->payablePageData($workspace->getKey(), $owner);
+        $payableCard = collect($payablesPage['payables'])->firstWhere('id', $payableId);
+        $this->assertNotNull($payableCard);
+        $this->assertCount(1, $payableCard['creditNotes']);
+        $this->assertSame((int) $creditNote->id, $payableCard['creditNotes'][0]['id']);
+        $this->assertSame((int) $return->id, $payableCard['creditNotes'][0]['purchaseReturnId']);
+        $this->assertSame('4.0000', $payableCard['creditNotes'][0]['amount']);
+        $this->assertSame('5.0000', $payableCard['creditNotes'][0]['inventoryCost']);
+        $this->assertSame('-1.0000', $payableCard['creditNotes'][0]['purchasePriceVariance']);
+        $this->assertSame('8.0000', $payableCard['creditNotes'][0]['payableBalanceBefore']);
+        $this->assertSame('4.0000', $payableCard['creditNotes'][0]['payableBalanceAfter']);
+        $this->assertSame($payload['reason'], $payableCard['creditNotes'][0]['reason']);
+        $this->assertSame((int) $creditNote->journal_entry_id, $payableCard['creditNotes'][0]['journalEntryId']);
+
         $this->assertSame($payableJournalId, (int) $payable->journal_entry_id);
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->amount));
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->base_amount));
