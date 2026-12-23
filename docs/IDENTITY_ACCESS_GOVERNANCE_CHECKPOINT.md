@@ -441,3 +441,27 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - Latest observed `development`: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`; comparison is diverged, 166 commits ahead / 165 behind at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No write, merge, rebase or cherry-pick was made to `development` or `main`. The branch remains independent and review-only.
 - Next: confirm migration 120003 applies on MySQL 8.4; complete the full MySQL suite and migration rollback/reapply; obtain SQLite/quality, static/frontend/build and route-inventory results for the current code; inspect any failing logs and update this checkpoint before declaring readiness.
+
+### Tenant Owner identity boundary — 2026-12-23 (code HEAD `ed90f31041cdd5bf134694f8af50cfd0d2571ecf`)
+
+- A final privilege-boundary review found that Tenant Owner role updates/deletes were guarded, but a direct insert into `tenant_user` with `role='owner'` was not independently constrained.
+- Added migration `2026_12_23_120004_reserve_tenant_owner_identity.php` (MySQL/MariaDB):
+  - Only one Tenant Owner membership row may be initialized for a Tenant.
+  - The initial Owner row must be active, belong to the Tenant creator or configured personal owner, and reference an enabled account.
+  - Other Tenant membership inserts accept only the supported `owner` / `member` role values.
+  - Tenant `created_by` and `personal_owner_id` cannot be directly changed after creation; the personal-owner column is already backfilled by earlier migrations before this trigger is installed.
+  - The migration's `down()` removes only its two new triggers.
+- Provisioning compatibility was verified by code inspection: `ProvisionPersonalTenant` creates the Tenant with `created_by` and `personal_owner_id` set to the same enabled account before attaching that account as the active Owner. Existing legacy business Tenant backfill fixtures likewise use the creator as Owner. No existing application service supports reassignment of Tenant creator/personal-owner identity.
+- Added MySQL/MariaDB regression tests in `tests/Feature/Tenancy/TenantMembershipLifecycleTest.php` for direct Tenant Owner insertion and direct mutation of `created_by` / `personal_owner_id`. Adjusted the Workspace Owner insert test to use an ordinary Tenant member, respecting the newly enforced Tenant Owner boundary.
+- Files in this slice:
+  - `database/migrations/2026_12_23_120004_reserve_tenant_owner_identity.php` (new)
+  - `tests/Feature/Tenancy/TenantMembershipLifecycleTest.php`
+  - `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
+- Exact code HEAD CI as of the latest poll:
+  - `security-audit` run `51218978892`: completed / success.
+  - `operations-mysql` run `51218978906`: MySQL 8.4 migrations completed successfully with all migrations through `120004`; the full Laravel MySQL suite is in progress; rollback/reapply remains pending.
+  - `tests` / quality run `51218979116`: pending; no job result is available yet.
+  - No exact-HEAD full test or rollback/reapply success is claimed. No local PHP/PHPUnit run was performed.
+- Latest observed `development`: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`; comparison is diverged, 171 commits ahead / 165 behind at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- No write, merge, rebase or cherry-pick was made to `development` or `main`. This branch remains independent and review-only.
+- Next: read exact-HEAD MySQL full-suite outcome and migration rollback/reapply, then exact-HEAD SQLite/quality, static/frontend/build and route-inventory results. Fix reproducible failures and refresh this checkpoint before declaring readiness.
