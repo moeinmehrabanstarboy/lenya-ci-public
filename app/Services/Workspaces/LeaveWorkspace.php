@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,14 +33,35 @@ class LeaveWorkspace
                 ]);
             }
 
-            $membership = DB::table('workspace_user')
+            $lockedUser = User::query()
+                ->whereKey($lockedUser->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot leave a Workspace.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            abort_unless($membership, 404);
+            if (! $tenantMembership || $tenantMembership->status !== 'active') {
+                throw new AuthorizationException('An active Tenant membership is required to leave a Workspace.');
+            }
+
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $lockedUser->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $membership || $membership->status !== 'active') {
+                throw new AuthorizationException('An active Workspace membership is required to leave a Workspace.');
+            }
 
             if ($membership->role === 'owner') {
                 throw ValidationException::withMessages([
@@ -50,7 +72,7 @@ class LeaveWorkspace
             $branchMemberships = BranchMembership::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->get();
@@ -65,9 +87,9 @@ class LeaveWorkspace
                 $this->auditEvents->execute(
                     $tenant,
                     $lockedWorkspace,
-                    $user,
+                    $lockedUser,
                     'workspace.branch.member.workspace_access_revoked',
-                    (int) $user->getKey(),
+                    (int) $lockedUser->getKey(),
                     [
                         'branch_id' => (int) $branchMembership->branch_id,
                         'role' => $branchMembership->role,
@@ -81,7 +103,7 @@ class LeaveWorkspace
                 $lockedWorkspace,
                 $user,
                 'workspace.member.removed',
-                (int) $user->getKey(),
+                (int) $lockedUser->getKey(),
                 [
                     'role' => $membership->role,
                     'status' => $membership->status,
@@ -92,7 +114,7 @@ class LeaveWorkspace
                 ->where('id', $membership->id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->update([
                     'status' => 'inactive',
                     'updated_at' => now(),
