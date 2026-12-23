@@ -307,11 +307,14 @@ class LocalBusinessCohortCommandTest extends TestCase
         $this->assertNotNull($retiredOwner->disabled_at);
         $this->assertFalse(Hash::check($firstPassword, $retiredOwner->password));
         $this->assertNotNull(Workspace::withoutGlobalScopes()->findOrFail($oldWorkspace->getKey())->archived_at);
+        // Owner membership remains as durable identity history; the account
+        // is disabled and the Workspace is archived to revoke all access.
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $oldTenant->getKey(),
             'workspace_id' => $oldWorkspace->getKey(),
             'user_id' => $oldOwnerId,
-            'status' => 'inactive',
+            'role' => 'owner',
+            'status' => 'active',
         ]);
         $this->assertSame('inactive', DB::table('branch_memberships')
             ->where('tenant_id', $oldTenant->getKey())
@@ -321,11 +324,12 @@ class LocalBusinessCohortCommandTest extends TestCase
         $this->assertDatabaseHas('tenant_user', [
             'tenant_id' => $oldTenant->getKey(),
             'user_id' => $oldOwnerId,
-            'status' => 'inactive',
+            'role' => 'owner',
+            'status' => 'active',
         ]);
-        $this->assertSame(0, $retiredOwner->tenants()->count());
-        $this->assertSame(0, $retiredOwner->workspaces()->count());
-        $this->assertFalse($oldTenant->users()->whereKey($oldOwnerId)->exists());
+        $this->assertSame(1, $retiredOwner->tenants()->count());
+        $this->assertSame(1, $retiredOwner->workspaces()->count());
+        $this->assertTrue($oldTenant->users()->whereKey($oldOwnerId)->exists());
 
         $this->actingAs($retiredOwner)
             ->withSession([

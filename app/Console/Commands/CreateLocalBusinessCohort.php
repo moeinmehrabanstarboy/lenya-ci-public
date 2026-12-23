@@ -10,9 +10,12 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tenancy\ManageTenantMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CancelWorkspaceOwnershipTransfer;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
@@ -57,6 +60,8 @@ class CreateLocalBusinessCohort extends Command
         CreateBusinessWorkspace $businessWorkspaces,
         CreateBranch $branches,
         ManageWorkspaceMembers $workspaceMembers,
+        ManageTenantMembers $tenantMembers,
+        CancelWorkspaceOwnershipTransfer $ownershipTransfers,
         ManageBranchMembers $branchMembers,
         CurrentTenant $currentTenant,
         EntitlementService $entitlements,
@@ -120,13 +125,20 @@ class CreateLocalBusinessCohort extends Command
                 $branches,
                 $workspaceMembers,
                 $branchMembers,
+                $tenantMembers,
+                $ownershipTransfers,
                 $currentTenant,
                 $entitlements,
             ): array {
                 $retiredUserIds = [];
 
                 if ($reset) {
-                    $retiredUserIds = $this->resetExistingReviewCohort();
+                    $retiredUserIds = $this->resetExistingReviewCohort(
+                        $workspaceMembers,
+                        $tenantMembers,
+                        $ownershipTransfers,
+                        $currentTenant,
+                    );
                 }
 
                 $admin = $this->upsertUser(
@@ -287,7 +299,12 @@ class CreateLocalBusinessCohort extends Command
      *
      * @return list<int> Retired user IDs, excluded from the new platform-admin allowlist.
      */
-    private function resetExistingReviewCohort(): array
+    private function resetExistingReviewCohort(
+        ManageWorkspaceMembers $workspaceMembers,
+        ManageTenantMembers $tenantMembers,
+        CancelWorkspaceOwnershipTransfer $ownershipTransfers,
+        CurrentTenant $currentTenant,
+    ): array
     {
         $emails = [
             'review.business@lenya.test',
@@ -365,29 +382,115 @@ class CreateLocalBusinessCohort extends Command
                 );
             }
 
+        }
+
+        // End pending transfers first, while their source owners and
+        // Workspace authorization contexts are still available.
+        $pendingTransfers = WorkspaceOwnershipTransfer::withoutGlobalScopes()
+            ->where(function ($query) use ($userIds): void {
+                $query->whereIn('from_user_id', $userIds)
+                    ->orWhereIn('to_user_id', $userIds);
+            })
+            ->where('status', 'pending')
+            ->orderBy('tenant_id')
+            ->orderBy('workspace_id')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($pendingTransfers as $transfer) {
+            $tenant = Tenant::withoutGlobalScopes()->find($transfer->tenant_id);
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $transfer->tenant_id)
+                ->find($transfer->workspace_id);
+            $sender = User::query()->find($transfer->from_user_id);
+
+            if (! $tenant || ! $workspace || ! $sender) {
+                throw new RuntimeException('A pending ownership transfer for a review account is missing its source identity or scope.');
+            }
+
+            $currentTenant->set($tenant);
+            $ownershipTransfers->execute($workspace, $transfer, $tenant, $sender);
+        }
+
+        // Revoke non-owner Workspace memberships through the audited
+        // lifecycle service. Owner rows remain as durable identity history;
+        // the account itself is disabled below and its owned Workspace is
+        // archived after the lifecycle operations complete.
+        $workspaceMemberships = DB::table('workspace_user')
+            ->whereIn('user_id', $userIds)
+            ->where('status', 'active')
+            ->where('role', '<>', 'owner')
+            ->orderBy('tenant_id')
+            ->orderBy('workspace_id')
+            ->orderBy('user_id')
+            ->get();
+
+        foreach ($workspaceMemberships as $membership) {
+            $tenant = Tenant::withoutGlobalScopes()->find($membership->tenant_id);
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $membership->tenant_id)
+                ->find($membership->workspace_id);
+            $member = User::query()->find($membership->user_id);
+            $ownerId = DB::table('workspace_user')
+                ->where('tenant_id', $membership->tenant_id)
+                ->where('workspace_id', $membership->workspace_id)
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->value('user_id');
+            $actor = $ownerId ? User::query()->find($ownerId) : null;
+
+            if (! $tenant || ! $workspace || ! $member || ! $actor || (int) $actor->getKey() === (int) $member->getKey()) {
+                throw new RuntimeException('A review Workspace membership cannot be safely revoked through its active Workspace owner.');
+            }
+
+            $currentTenant->set($tenant);
+            $workspaceMembers->update(
+                $workspace,
+                $tenant,
+                $actor,
+                $member,
+                (string) $membership->role,
+                'inactive',
+            );
+        }
+
+        // Tenant Owners are immutable governance identities. Suspend only
+        // ordinary Tenant members through the authorized Tenant lifecycle.
+        $tenantMemberships = DB::table('tenant_user')
+            ->whereIn('user_id', $userIds)
+            ->where('status', 'active')
+            ->where('role', '<>', 'owner')
+            ->orderBy('tenant_id')
+            ->orderBy('user_id')
+            ->get();
+
+        foreach ($tenantMemberships as $membership) {
+            $tenant = Tenant::withoutGlobalScopes()->find($membership->tenant_id);
+            $member = User::query()->find($membership->user_id);
+            $ownerId = DB::table('tenant_user')
+                ->where('tenant_id', $membership->tenant_id)
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->orderBy('user_id')
+                ->value('user_id');
+            $actor = $ownerId ? User::query()->find($ownerId) : null;
+
+            if (! $tenant || ! $member || ! $actor || (int) $actor->getKey() === (int) $member->getKey()) {
+                throw new RuntimeException('A review Tenant membership cannot be safely suspended through an active Tenant owner.');
+            }
+
+            $currentTenant->set($tenant);
+            $tenantMembers->updateStatus($actor, $member, 'inactive');
+        }
+
+        // Archive only Tenants owned by the deterministic review identities,
+        // after their ordinary memberships have been retired.
+        if ($tenantIds !== []) {
             DB::table('workspaces')
                 ->whereIn('tenant_id', $tenantIds)
                 ->whereNull('archived_at')
                 ->update(['archived_at' => now()]);
         }
-
-        // Revoke authorization edges for only the deterministic review
-        // identities everywhere they appear. Other users' memberships and
-        // every unrelated Tenant/Workspace remain untouched.
-        DB::table('branch_memberships')
-            ->whereIn('user_id', $userIds)
-            ->update([
-                'status' => 'inactive',
-                'is_default' => false,
-            ]);
-
-        DB::table('workspace_user')
-            ->whereIn('user_id', $userIds)
-            ->update(['status' => 'inactive']);
-
-        DB::table('tenant_user')
-            ->whereIn('user_id', $userIds)
-            ->update(['status' => 'inactive']);
 
         foreach ($legacyUsers as $user) {
             $userId = (int) $user->getKey();
