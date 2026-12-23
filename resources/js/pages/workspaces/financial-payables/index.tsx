@@ -719,10 +719,10 @@ export default function FinancialPayablesPage() {
                                                             مانده پس از اعتبار: {money(creditNote.payableBalanceAfter, creditNote.currency)}
                                                         </p>
                                                         <p>
-                                                            بهای موجودی برگشتی: {money(creditNote.inventoryCost, creditNote.currency)}
+                                                            بهای موجودی برگشتی: {money(creditNote.inventoryCost, props.policy.currency)}
                                                         </p>
                                                         <p>
-                                                            انحراف قیمت خرید: {money(creditNote.purchasePriceVariance, creditNote.currency)}
+                                                            انحراف قیمت خرید: {money(creditNote.purchasePriceVariance, props.policy.currency)}
                                                         </p>
                                                         <p>
                                                             نرخ ثبت‌شده: {creditNote.exchangeRate}
