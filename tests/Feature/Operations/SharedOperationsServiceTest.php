@@ -3462,6 +3462,35 @@ class SharedOperationsServiceTest extends TestCase
         $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
         $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
 
+        $cashMovement = DB::table('operations_cash_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('shift_id', $shiftId)
+            ->firstOrFail();
+        $cashMovementEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $cashMovement->ledger_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $cashMovementEntry,
+                $owner,
+                'تلاش برای برگشت عمومی گردش صندوق',
+            );
+            $this->fail('A cash-shift movement journal must not be reversed without its cash subledger workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $cashMovementEntry->getKey(),
+        ]);
+
         try {
             $service->cashMovement($workspace->id, $shiftId, $owner, [
                 ...$movement,
