@@ -3993,6 +3993,327 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Pay out unused customer credit created by a sales-return credit note.
+     * The credit liability is reduced only by the original booked base value;
+     * settlement FX is recorded separately in the journal and immutable log.
+     */
+    public function refundCustomerCreditNote(
+        int $workspaceId,
+        int $creditNoteId,
+        User $actor,
+        array $data,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $creditNoteId,
+            $actor,
+            $data,
+            $branchScope,
+        ): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote, 404);
+
+            $sourceReceivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNote->receivable_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($sourceReceivable, 404);
+
+            $creditBranchId = $creditNote->branch_id === null ? null : (int) $creditNote->branch_id;
+            $sourceBranchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if ($creditBranchId !== $sourceBranchId
+                || $sourceReceivable->journal_entry_id === null
+                || $sourceReceivable->customer_party_id === null) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'سند اعتبار به فاکتور معتبر مشتری و شعبه منطبق متصل نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($sourceBranchId, $branchScope);
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $currency = $this->currencyPolicy->assertCurrency((string) $creditNote->currency);
+            if ($currency !== strtoupper((string) $sourceReceivable->currency)) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'ارز سند اعتبار با فاکتور مبدأ یکسان نیست.',
+                ]);
+            }
+
+            $amount = $this->normalizeAmount((string) ($data['amount'] ?? ''), $currency, $organization);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت اعتبار باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
+            if ($financialAccountId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب صندوق یا بانک برای بازپرداخت لازم است.',
+                ]);
+            }
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای بازپرداخت اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $reasonInput = trim((string) ($data['reason'] ?? ''));
+            $reason = mb_substr(
+                $reasonInput !== '' ? $reasonInput : 'بازپرداخت اعتبار مشتری',
+                0,
+                500,
+                'UTF-8',
+            );
+            $payloadHash = hash('sha256', json_encode([
+                'credit_note_id' => $creditNoteId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $amount,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingRefund = DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingRefund) {
+                if (! hash_equals((string) $existingRefund->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای بازپرداخت اعتبار متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingRefund->id;
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $financialAccountId)
+                ->where('is_active', true)
+                ->whereIn('type', ['cash', 'bank'])
+                ->lockForUpdate()
+                ->first();
+
+            $baseCurrency = strtoupper((string) $organization->currency);
+            if (! $account
+                || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بازپرداخت باید فعال، صندوق یا بانک و به ارز سند یا ارز مبنای سازمان باشد.',
+                ]);
+            }
+
+            $accountBranchId = $account->branch_id === null ? null : (int) $account->branch_id;
+            $this->assertFinancialBranchAccess($accountBranchId, $branchScope);
+            if ($accountBranchId !== null && $accountBranchId !== $sourceBranchId) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بازپرداخت به شعبه دیگری تعلق دارد.',
+                ]);
+            }
+
+            $sourceRate = Decimal::add('0.0000', (string) $creditNote->exchange_rate);
+            if (Decimal::compare($sourceRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز سند اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $availableAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_amount);
+            $availableBaseAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_base_amount);
+
+            $priorApplications = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->orderBy('id')
+                ->get(['amount', 'source_base_amount']);
+
+            foreach ($priorApplications as $application) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $application->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $application->source_base_amount);
+            }
+
+            $priorRefunds = DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->orderBy('id')
+                ->get(['amount', 'source_base_amount']);
+
+            foreach ($priorRefunds as $priorRefund) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $priorRefund->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorRefund->source_base_amount);
+            }
+
+            if (Decimal::compare($availableAmount, '0') <= 0
+                || Decimal::compare($availableBaseAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'اعتبار قابل بازپرداخت باقی نمانده است.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $availableAmount) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت از اعتبار نقدنشده و تهاتر‌نشده بیشتر است.',
+                ]);
+            }
+
+            $sourceBaseAmount = Decimal::compare($amount, $availableAmount) === 0
+                ? $availableBaseAmount
+                : Decimal::multiplyDivide($amount, $availableBaseAmount, $availableAmount);
+
+            $refundRate = $this->fxRate($organization, $currency, null);
+            if (Decimal::compare($refundRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ ارز بازپرداخت معتبر نیست.',
+                ]);
+            }
+
+            $refundBaseAmount = $this->baseAmount($amount, $refundRate, $organization);
+            if (Decimal::compare($sourceBaseAmount, '0') <= 0 || Decimal::compare($refundBaseAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'ارزش دفتری بازپرداخت پس از تبدیل کمتر از حداقل دقت حسابداری است.',
+                ]);
+            }
+
+            $fxDifference = Decimal::subtract($refundBaseAmount, $sourceBaseAmount);
+            $this->chart->ensure($workspace, $actor);
+
+            $cashChartId = $this->chart->idForFinancialAccount(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $financialAccountId,
+            );
+            if ($cashChartId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب صندوق یا بانک در کدینگ دفترکل آماده نشده است.',
+                ]);
+            }
+
+            $customerCreditAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '2200',
+            );
+
+            $lines = [[
+                'chart_account_id' => $customerCreditAccountId,
+                'side' => 'debit',
+                'amount' => $sourceBaseAmount,
+            ], [
+                'chart_account_id' => $cashChartId,
+                'side' => 'credit',
+                'amount' => $refundBaseAmount,
+            ]];
+
+            if (Decimal::compare($fxDifference, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7100',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $fxDifference,
+                ];
+            } elseif (Decimal::compare($fxDifference, '0') < 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => Decimal::subtract('0.0000', $fxDifference),
+                ];
+            }
+
+            $occurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $journalIdempotencyKey = 'financial.customer-credit.refund:'.substr(hash('sha256', $idempotencyKey), 0, 40);
+            $journalEntryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => $occurredAt,
+                'description' => 'بازپرداخت اعتبار مشتری '.$creditNote->document_number,
+                'source_type' => 'customer_credit_refund',
+                'source_id' => $creditNoteId,
+                'idempotency_key' => $journalIdempotencyKey,
+                'branch_id' => $sourceBranchId,
+                'lines' => $lines,
+            ]);
+
+            $refundId = (int) DB::table('financial_receivable_credit_note_refunds')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $sourceBranchId,
+                'credit_note_id' => $creditNoteId,
+                'financial_account_id' => $financialAccountId,
+                'journal_entry_id' => $journalEntryId,
+                'currency' => $currency,
+                'amount' => $amount,
+                'source_base_amount' => $sourceBaseAmount,
+                'refund_base_amount' => $refundBaseAmount,
+                'fx_difference' => $fxDifference,
+                'source_exchange_rate' => $sourceRate,
+                'refund_exchange_rate' => $refundRate,
+                'reason' => $reason,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.refunded',
+                'financial_receivable_credit_note_refund',
+                $refundId,
+                [
+                    'credit_note_id' => $creditNoteId,
+                    'financial_account_id' => $financialAccountId,
+                    'journal_entry_id' => $journalEntryId,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'source_base_amount' => $sourceBaseAmount,
+                    'refund_base_amount' => $refundBaseAmount,
+                    'fx_difference' => $fxDifference,
+                ],
+            );
+
+            return $refundId;
+        });
+    }
+
     public function receiveReceivable(int $workspaceId, int $receivableId, User $actor, array $data): int
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
