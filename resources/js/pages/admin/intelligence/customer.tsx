@@ -464,13 +464,17 @@ export default function IntelligenceCustomerProfile({
 
                             <div className="intelligence-table-wrap mt-3">
                                 <table className="intelligence-table">
+                                    <caption className="sr-only">
+                                        گزارش زمان و تعداد استفاده از قابلیت‌های این حساب
+                                    </caption>
                                     <thead>
                                         <tr>
-                                            <th>قابلیت</th>
-                                            <th>بخش</th>
-                                            <th>تعداد استفاده</th>
-                                            <th>آخرین استفاده</th>
-                                            <th>وضعیت داده</th>
+                                            <th scope="col">قابلیت</th>
+                                            <th scope="col">بخش</th>
+                                            <th scope="col">تعداد استفاده</th>
+                                            <th scope="col">اولین استفاده</th>
+                                            <th scope="col">آخرین استفاده</th>
+                                            <th scope="col">وضعیت داده</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -487,6 +491,13 @@ export default function IntelligenceCustomerProfile({
                                                         feature.module}
                                                 </td>
                                                 <td>{number(feature.uses)}</td>
+                                                <td>
+                                                    {feature.first_used_at
+                                                        ? formatPersianDateTime(
+                                                              feature.first_used_at,
+                                                          )
+                                                        : '—'}
+                                                </td>
                                                 <td>
                                                     {feature.last_used_at
                                                         ? formatPersianDateTime(

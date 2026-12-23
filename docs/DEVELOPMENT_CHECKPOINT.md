@@ -6790,3 +6790,32 @@ Six tests were added for:
   - Complete the financial workflow audit and final tests.
   - Continue WCAG 2.2 AA, responsive/performance/offline UX, universal drag-and-drop/layout builder coverage, feature discovery and adoption analytics coverage, notification/collaboration, complete five-language UI audit, date/timezone handling and Privacy Dashboard.
 - Next action: inspect current-HEAD CI results, then continue accessibility and feature discovery work. Keep all work on `development`; do not merge.
+
+
+---
+
+## UX continuation checkpoint — Accessible feature adoption dates — 2026-12-22
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this slice: `04fdea6535af415259ae90285947a9f98d39acf8`.
+- Implementation/checkpoint commit: recorded by the GitHub ref after this entry is committed.
+- `main` was re-read at `0339f608ea3055254128e7008210a1311838a14d`; no files, refs, commits, or pull requests on `main` were changed.
+- Feature adoption improvements:
+  - Customer 360 now displays both first and last observed use timestamps for each catalog feature; the backend already supplied these fields, so no database or telemetry schema change was needed.
+  - Added an accessible table caption and explicit column scopes to the feature usage table.
+  - Existing consent gate and warning that an unobserved event is not proof of non-use remain unchanged.
+- Files changed:
+  - `resources/js/pages/admin/intelligence/customer.tsx`
+  - `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Tests:
+  - Added a frontend contract verifying both dates and accessible table structure.
+  - No local PHP, Node, browser, or build execution is available through this GitHub-only operation.
+  - Exact-head GitHub Actions results must be checked before declaring this slice validated.
+- Remaining:
+  - Broaden event coverage to all product features using explicit catalog entries and consent-gated tracking.
+  - Add appropriate account/report filters and export coverage without exposing private data.
+  - Continue WCAG 2.2 AA, five-locale coverage, adaptive UX, universal drag/drop/layout, inline editing, offline recovery, privacy dashboard and final page acceptance.
+- Next action: inspect exact-head CI and continue with keyboard/screen-reader review of the feature adoption experience. Stay on `development`; no merge, rebase or cherry-pick.
+

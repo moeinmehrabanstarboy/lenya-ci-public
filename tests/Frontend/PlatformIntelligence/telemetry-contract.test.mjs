@@ -49,6 +49,18 @@ void test('platform administration and unauthenticated pages are excluded from c
 });
 
 
+void test('Customer 360 feature adoption table exposes first and last use with accessible column headers', () => {
+    const customer = read(
+        'resources/js/pages/admin/intelligence/customer.tsx',
+    );
+
+    assert.match(customer, /<caption className="sr-only">/);
+    assert.match(customer, /<th scope="col">اولین استفاده<\\/th>/);
+    assert.match(customer, /<th scope="col">آخرین استفاده<\\/th>/);
+    assert.ok(customer.includes('feature.first_used_at'));
+    assert.ok(customer.includes('feature.last_used_at'));
+});
+
 void test('Customer 360 feature adoption is consent-gated and exposes only structured usage metadata', () => {
     const customer = read(
         'resources/js/pages/admin/intelligence/customer.tsx',
