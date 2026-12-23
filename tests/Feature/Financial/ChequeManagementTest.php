@@ -439,6 +439,35 @@ class ChequeManagementTest extends TestCase
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $lines
             ->first(fn (object $line): bool => $line->code === '7000' && $line->side === 'credit')?->amount));
 
+        // A cheque-linked payment cannot be reversed through the generic
+        // receivable endpoint; the instrument and bank period must move together.
+        try {
+            app(FinancialDocumentService::class)->reverseReceivablePayment(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                $paymentId,
+                $owner,
+                'برگشت مستقیم پرداخت چک نباید مجاز باشد',
+                'cheque-direct-payment-reversal-0001',
+            );
+            $this->fail('A cheque-linked payment must only be reversed through its cheque settlement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_cheques', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $chequeId,
+            'status' => 'cleared',
+        ]);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $paymentId,
+            'reversed_at' => null,
+        ]);
+
         // Reversal must use the recorded settlement, not a newly resolved rate.
         $reversalId = $cheques->reverseSettlement(
             $workspace->getKey(),
