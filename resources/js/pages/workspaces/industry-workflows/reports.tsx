@@ -110,6 +110,23 @@ type CateringAnalytics = {
     invalidGuestCount: number;
 };
 
+type AutoServiceAnalytics = {
+    totalOrders: number;
+    openOrders: number;
+    inService: number;
+    qualityCheck: number;
+    readyForDelivery: number;
+    deliveredOrders: number;
+    missingInspectionEvidence: number;
+    missingEstimateReference: number;
+    missingCustomerApprovalReference: number;
+    missingTechnicianReference: number;
+    missingQualityCheckReference: number;
+    missingDeliveryEvidence: number;
+    overduePromisedOrders: number;
+    missingPromisedDate: number;
+    invalidPromisedDate: number;
+};
 type AfterSalesAnalytics = {
     totalCases: number;
     openCases: number;
@@ -159,6 +176,7 @@ type Props = {
     cateringAnalytics: CateringAnalytics | null;
     hvacAnalytics: HvacAnalytics | null;
     afterSalesAnalytics: AfterSalesAnalytics | null;
+    autoServiceAnalytics: AutoServiceAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -215,7 +233,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -232,6 +250,11 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         <a href={branchBase + '/reports.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             خروجی گزارش (CSV)
                         </a>
+                        {autoServiceAnalytics && (
+                            <a href={branchBase + '/reports/auto-service-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی شاخص‌های مرکز خدمات خودرو (CSV)
+                            </a>
+                        )}
                         {recyclingAnalytics && (
                             <a href={branchBase + '/reports/recycling-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی وزن و مدارک بازیافت (CSV)
@@ -412,6 +435,38 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         {hvacAnalytics.invalidScheduledAt > 0 && (
                             <p className="text-xs text-destructive" role="status">
                                 {hvacAnalytics.invalidScheduledAt.toLocaleString('fa-IR')} تاریخ زمان‌بندی نامعتبر در سوابق قدیمی شناسایی شد.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {autoServiceAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت عملیاتی مرکز خدمات خودرو</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش به‌صورت تجمیعی و فقط برای همین شعبه است؛ پلاک، مدل خودرو، شرح درخواست، نام مسئول، مرجع‌های خام و اطلاعات مالی در این خروجی خوانده یا نمایش داده نمی‌شوند.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سفارش‌های سرویس" value={autoServiceAnalytics.totalOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="سفارش‌های باز" value={autoServiceAnalytics.openOrders} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="در حال خدمت" value={autoServiceAnalytics.inService} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="کنترل کیفیت" value={autoServiceAnalytics.qualityCheck} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="آماده تحویل" value={autoServiceAnalytics.readyForDelivery} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تحویل‌شده" value={autoServiceAnalytics.deliveredOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فاقد مدرک بازبینی" value={autoServiceAnalytics.missingInspectionEvidence} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع برآورد" value={autoServiceAnalytics.missingEstimateReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع تأیید مشتری" value={autoServiceAnalytics.missingCustomerApprovalReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مسئول فنی" value={autoServiceAnalytics.missingTechnicianReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع کنترل کیفیت" value={autoServiceAnalytics.missingQualityCheckReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مدرک تحویل" value={autoServiceAnalytics.missingDeliveryEvidence} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="موعد تحویل گذشته" value={autoServiceAnalytics.overduePromisedOrders} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بدون تاریخ وعده تحویل" value={autoServiceAnalytics.missingPromisedDate} icon={<CalendarClock className="size-4" />} />
+                        </div>
+                        {autoServiceAnalytics.invalidPromisedDate > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {autoServiceAnalytics.invalidPromisedDate.toLocaleString('fa-IR')} تاریخ وعده تحویل نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
                     </section>
