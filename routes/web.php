@@ -298,12 +298,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.destroy');
-    Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
+    Route::patch('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'updateRole'])
         ->middleware('throttle:10,1')
-        ->name('workspaces.roles.store');
-    Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
+        ->name('workspaces.roles.update');
+    Route::post('/workspaces/{workspace}/roles/{roleKey}/copy', [WorkspaceMembersController::class, 'copyRole'])
         ->middleware('throttle:10,1')
-        ->name('workspaces.roles.destroy');
+        ->name('workspaces.roles.copy');
     Route::post('/workspaces/{workspace}/invitations/bulk-revoke', [WorkspaceMembersController::class, 'bulkRevokeInvitations'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.bulk-revoke');
