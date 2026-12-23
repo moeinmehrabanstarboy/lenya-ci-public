@@ -190,3 +190,11 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - The report query selects status and only the evidence/date fields required for counts. It does not select vehicle plate/model, odometer, customer name/contact, technician name, service narrative, raw references or financial data.
 - Added throttled `reports/auto-service-evidence.csv`, available only for the Auto Service profile. CSV contains aggregate labels/counts only and has UTF-8 BOM, private/no-store and nosniff headers.
 - Feature regression source covers branch isolation, evidence counters, private-value exclusion and CSV security headers. Tests remain authored pending final validation.
+
+
+## Insurance and Sports operational report inventory — 2026-12-22
+
+- Insurance: branch-scoped aggregate policy lifecycle, active/renewal/expired and 30-day expiry-risk counts; claim stage and missing documentation/provider decision evidence counts. No premium, commission, raw policy/claim number, insurer name or decision reference is selected into the report response.
+- Sports: branch-scoped membership active/suspended/expired and 30-day expiry-risk counts; booking lifecycle/upcoming/overdue counts; present/late attendance totals. Member references, booking references, facility/instructor names and contact information are excluded.
+- Both profiles expose throttled, profile-guarded count-only CSV with private/no-store and nosniff headers. No billing, payroll, wager, medical, insurer or ledger side effect is performed.
+- Trusted Industry Pack version advanced to 1.26.25.
