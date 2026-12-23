@@ -1669,9 +1669,29 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope, $payrollBranchScope): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای ثبت چک معتبر نیست.',
+                ]);
+            }
+
+            $existing = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
             $direction = (string) $data['direction'];
             $dates = $this->validateChequeDates(
-                $data['issue_date'] ?? null,
+                $data['issue_date'] ?? ($existing->issue_date ?? null),
                 $data['due_date'] ?? null,
             );
             $currency = $this->currencyPolicy->assertCurrency((string) $data['currency']);
@@ -1692,16 +1712,55 @@ final class ChequeManagementService
             abort_unless($organization, 404);
 
             $baseCurrency = strtoupper((string) $organization->currency);
-            $dates['issue_date'] ??= CarbonImmutable::now((string) $organization->timezone)->toDateString();
-            $effectiveOn = (string) $dates['issue_date'];
-            $exchangeRate = $this->normalizeChequeExchangeRate(
-                (int) $tenant->getKey(),
-                (int) $workspace->getKey(),
-                $currency,
-                $baseCurrency,
-                $data['exchange_rate'] ?? null,
-                $effectiveOn,
-            );
+            if ($existing) {
+                // A retry must reuse the originally booked cheque snapshot even
+                // if a newer Workspace revision for the same effective date
+                // has since been registered.
+                $exchangeRate = (string) $existing->exchange_rate;
+                $this->assertStoredChequeExchangeRate(
+                    (string) $existing->currency,
+                    $baseCurrency,
+                    $exchangeRate,
+                );
+
+                if (isset($data['exchange_rate']) && $data['exchange_rate'] !== '') {
+                    if (! is_string($data['exchange_rate']) && ! is_int($data['exchange_rate'])) {
+                        throw ValidationException::withMessages([
+                            'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
+                        ]);
+                    }
+
+                    try {
+                        $requestedRate = $this->currencyPolicy->normalize((string) $data['exchange_rate'], 4, 'half_up');
+                    } catch (\\Throwable) {
+                        throw ValidationException::withMessages([
+                            'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
+                        ]);
+                    }
+
+                    if (Decimal::compare($requestedRate, '0') <= 0
+                        || Decimal::compare($requestedRate, (string) $data['exchange_rate']) !== 0) {
+                        throw ValidationException::withMessages([
+                            'exchange_rate' => 'نرخ ارسالی باید مثبت و بدون گردکردن پنهان باشد.',
+                        ]);
+                    }
+
+                    // A different explicit rate changes the payload hash and
+                    // is rejected as a non-identical replay below.
+                    $exchangeRate = $requestedRate;
+                }
+            } else {
+                $dates['issue_date'] ??= CarbonImmutable::now((string) $organization->timezone)->toDateString();
+                $effectiveOn = (string) $dates['issue_date'];
+                $exchangeRate = $this->normalizeChequeExchangeRate(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $currency,
+                    $baseCurrency,
+                    $data['exchange_rate'] ?? null,
+                    $effectiveOn,
+                );
+            }
             if (! $account || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
                 throw ValidationException::withMessages([
                     'financial_account_id' => 'ارز حساب باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
@@ -1759,7 +1818,6 @@ final class ChequeManagementService
                     'amount' => 'مبلغ چک با دقت مجاز ارز سازگار نیست؛ مبلغ را بدون گردکردن و با رقم اعشار مجاز وارد کنید.',
                 ]);
             }
-            $idempotencyKey = trim((string) $data['idempotency_key']);
             $payloadHash = hash('sha256', json_encode([
                 'direction' => $direction,
                 'number' => $number,
@@ -1778,12 +1836,13 @@ final class ChequeManagementService
                 'receivable_id' => $data['receivable_id'] ?? null,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
-            $existing = DB::table('financial_cheques')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
             if ($existing) {
+                if ($direction === 'outgoing'
+                    && (int) ($existing->cheque_book_id ?? 0) !== (int) ($data['cheque_book_id'] ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'شناسه یکتای ثبت چک برای دسته‌چک دیگری استفاده شده است.',
+                    ]);
+                }
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای چک دیگری استفاده شده است.']);
                 }
