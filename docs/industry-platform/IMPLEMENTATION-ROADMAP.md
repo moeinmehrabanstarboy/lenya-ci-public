@@ -667,3 +667,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Added a Node frontend contract test and registered it in the package script used by CI. It checks the report/service/route/controller contract and privacy copy.
 - Registry Unit source count 42; Industry Workflow Feature source count 82; Industry Workflow Catalog Unit count 19. These source counts do not represent successful execution.
 - Remaining validation gates are exact-head SQLite/MySQL suites, Wayfinder/static/OpenAPI/frontend/build/dependency audits, plus owner WAMP browser and accessibility acceptance.
+
+
+## Bakery, MDF, Medical and Beauty aggregate-report coverage — 2026-12-22
+
+- Added four branch-scoped specialist report payloads and CSV routes. Bakery reports exact decimal quantities by unit and best-before risk; MDF reports job stages, sheet counts and evidence completeness; Medical reports administrative appointments only; Beauty reports appointment/package status and reference completeness.
+- Added one Feature regression for the four profiles, including branch isolation, expected metrics, CSV headers and private-value exclusion.
+- Added a React report panel and download link for every profile, and a frontend contract suite covering the page props/panels/routes.
+- Industry Workflow contribution inventory now contains 19 routes/13 report endpoints. Registry Unit source count 43; Industry Workflow Feature source count 83.
+- Final CI remains required; no passing status is claimed until exact-head results finish.
