@@ -160,3 +160,17 @@ Check Actions runs `51355819878`, `51355819335` and `51355819209` for source hea
 - The frontend build was skipped because frontend contract tests failed on the previous source SHA. Rerun after these two corrections and retain the result for the exact final SHA.
 - Privacy export uses an explicit download link and confirmation; no Inertia route navigation or destructive endpoint semantics were substituted.
 - Next: run the scoped Oxfmt formatter on only the two Settings contract files; verify the two mission assertions; rerun exact-SHA CI; remove the temporary formatter workflow; update this checkpoint with final results. Never merge without separate explicit Moein approval.
+
+## Continuation refresh — 2026-12-23 (source head d75d624)
+
+- Source code head: `d75d6247bafba6bdd5288c9179fdceafd79f1526`. The current branch may receive a documentation-only checkpoint commit after this source state.
+- Latest observed `development`: `ae9efc0f9e1941ec007174716386ec6ba2d5a620`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: **124 ahead / 45 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No rebase, merge or cherry-pick is authorized; no writes to protected branches.
+- The Settings security-date assertion matches the actual JSX `date: formatLocaleDateTime(session.lastActiveAt, locale,)` argument shape. Appearance contract now verifies the click handler's idempotence guard, update action and onboarding completion.
+- Auth password-visibility contract now verifies locale-aware `security.password.show` / `security.password.hide` keys and `aria-label`/`aria-pressed` behavior; the component remains localized and no longer relies on fixed Persian labels.
+- Oxfmt passed for the two Settings contract files (run `51403052970`). The temporary formatter workflow was removed. The Auth assertion change uses the repository's existing four-space test style.
+- Latest CI: security audit run `51404411174` on `d75d624`: **success**. Tests run `51404411300`: **pending** at last poll. MySQL run `51404411144`: **in progress**, MySQL 8.4 migration step underway at last poll.
+- Earlier exact source `372a856` completed full SQLite PHPUnit and supplementary SQLite checks, Static Quality, OpenAPI lint, MySQL 8.4 migrations + full Laravel suite + rollback/reapply. Its frontend contract stage had 584/624 passing; 40 failures included two stale Settings assertions and the legacy hard-coded-Persian password visibility assertion. All three mission-owned assertions have since been corrected, but the new exact `d75d624` test outcome is not yet known.
+- The latest test build will distinguish the remaining non-identity parallel-workstream contract failures; do not broaden this identity branch into unrelated dashboard/finance/calendar/operations/announcements/design-system UX fixes.
+- Current known limitations remain: dynamic Workspace permission keys need an explicit server-side check in each consuming business service; no automatic linked-account erasure/anonymization; no permanent Workspace deletion; the route matrix does not prove every service-level policy branch.
+- Next: finish tests `51404411300` and MySQL `51404411144` on the exact source SHA. Record the final frontend-contract counts and frontend build result, then update this file again. No merge without explicit Moein approval.

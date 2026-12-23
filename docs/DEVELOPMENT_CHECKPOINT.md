@@ -7621,3 +7621,11 @@ Keep working only on this feature branch. Do not integrate without separate expl
 - Runtime inventory: 748 routes, zero unresolved Controller/method references; 416 browser Workspace routes and 27 token API Workspace routes, total 443; route snapshot artifact `17688540535`.
 - Privacy export uses download semantics. A temporary, branch-scoped Oxfmt workflow is normalizing the two Settings tests; remove it after formatter and validation complete.
 - Next: validate the new exact head, document final CI results and keep `main` and `development` untouched. No merge without explicit Moein authorization.
+
+## Assistant 3 — latest source and CI refresh (2026-12-23)
+
+- Feature branch `feature/lenya-identity-access-governance-v5`; source head `d75d6247bafba6bdd5288c9179fdceafd79f1526`.
+- Development `ae9efc0f9e1941ec007174716386ec6ba2d5a620`; main `0339f608ea3055254128e7008210a1311838a14d`; comparison 124 ahead / 45 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches untouched; no merge/rebase.
+- Security audit `51404411174` on d75d624 succeeded. Tests `51404411300` pending and MySQL `51404411144` in progress at last poll.
+- All three mission-owned Frontend contract issues (Settings session date, appearance click behavior, Auth password visibility localization) have been corrected to match actual behavior. Oxfmt succeeded on the Settings files; temporary formatter workflow removed.
+- Prior exact backend validation at `372a856` passed full SQLite and MySQL 8.4 suites plus rollback/reapply; final exact `d75d624` validation still pending.

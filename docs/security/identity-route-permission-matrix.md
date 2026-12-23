@@ -187,3 +187,9 @@ This section supersedes earlier route inventory counts in this document.
 - Laravel 13's two storage routes derive from the `local` disk configured at `storage/app/private` with `serve=true`; private GET requires a valid signature and upload PUT requires `upload=true` plus a valid relative signature. These are not arbitrary anonymous file endpoints.
 - The inventory confirms runtime route resolution and middleware attachment, not every service-level Permission/Policy decision.
 - Dynamic Permission definitions are now available per exact Tenant + Workspace. They can be assigned to scoped custom roles and audited, but each actual business action must explicitly enforce its intended custom key on the server.
+
+## Continuation refresh — 2026-12-23
+
+- Current inventory snapshot remains artifact `17688540535` at route source `71adb14080b0c23f8b48ffb8dc4fb1e461476f27`: 748 routes, zero unresolved Controller/method references, 416 browser Workspace routes and 27 token API Workspace routes (443 total). No route definitions changed after that snapshot.
+- Current dynamic Permission implementation remains scoped by exact Tenant + Workspace composite identity; definitions are audited, role assignment is scoped, referenced deletion is denied, malformed stored grants fail closed.
+- Every concrete business consumer must explicitly enforce its dynamic key on the server. A definition by itself does not grant application-level access to an arbitrary feature.
