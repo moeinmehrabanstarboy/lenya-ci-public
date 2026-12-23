@@ -3555,3 +3555,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - After-sales aggregate operational report added in this tranche; implementation and regression source are committed before consolidated testing. See `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` for scope and changed-file detail.
 - `development`/`main` were not modified; no merge, rebase or cherry-pick performed. PR #174 remains Draft and unmerged.
 - Tests remain deferred until implementation closure. Parent exact-head `security-audit` passed, but `tests` and `operations-mysql` failed before Industry feature coverage was reached due to the unrelated integrated AI extension registry process termination. No green result is claimed.
+
+
+## Industry Pack progress update — 2026-12-22
+
+- Feature branch implementation HEAD: `41412b4a25247beaa0af16b8f2f773ce8f481389`.
+- Added branch-scoped, aggregate-only after-sales workflow analytics and its Persian report section; regression source covers branch isolation and private-data exclusion. Tests remain deferred until implementation closure.
+- Checkpoint and detailed gap inventory are maintained in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` and `docs/industry-platform/FEATURE-GAP-MATRIX.md`.
+- No changes to `development` or `main`; no merge, rebase, cherry-pick or PR merge. PR #174 remains Draft.
+- Exact-head tests and MySQL validation are not yet run for this increment. Parent CI had unrelated AI extension registry process termination before Industry tests, so no passing claim is made.
