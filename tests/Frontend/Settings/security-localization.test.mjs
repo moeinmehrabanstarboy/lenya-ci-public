@@ -48,9 +48,9 @@ void test('session revocation and global sign-out keep password-protected DELETE
     assert.match(security.page, /props\.activeSessions\.length/);
 });
 
-void test('account deletion remains permission-gated, password-confirmed, and destructive', () => {
+void test('account deletion remains permission-gated and password-confirmed for eligible accounts', () => {
     assert.match(security.deleteUser, /canDeleteAccount \?/);
-    assert.match(security.deleteUser, /ProfileController\.destroy\.form\(\)/);
+    assert.match(security.deleteUser, /deleteForm\.delete\('\\/settings\\/profile'/);
     assert.match(security.deleteUser, /PasswordInput/);
     assert.match(security.deleteUser, /errors\.password/);
     assert.match(security.deleteUser, /errors\.account/);
