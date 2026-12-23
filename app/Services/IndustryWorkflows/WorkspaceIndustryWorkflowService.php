@@ -1579,6 +1579,7 @@ final class WorkspaceIndustryWorkflowService
         $printAnalytics = null;
         $cateringAnalytics = null;
         $hvacAnalytics = null;
+        $afterSalesAnalytics = null;
 
         if ($definition['key'] === 'food_retail') {
             $expiryToday = $today->toDateString();
@@ -1970,6 +1971,65 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($definition['key'] === 'after_sales') {
+            $afterSalesAnalytics = [
+                'totalCases' => 0,
+                'openCases' => 0,
+                'awaitingParts' => 0,
+                'inService' => 0,
+                'readyForDelivery' => 0,
+                'missingWarrantyReference' => 0,
+                'missingPurchaseReference' => 0,
+                'replacementCases' => 0,
+                'replacementMissingRmaReference' => 0,
+            ];
+
+            $afterSalesRows = (clone $baseQuery)
+                ->where('record_type', 'support_case')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->warranty_reference as warranty_reference',
+                    'details->purchase_reference as purchase_reference',
+                    'details->resolution_type as resolution_type',
+                    'details->rma_reference as rma_reference',
+                ]);
+
+            foreach ($afterSalesRows as $afterSalesRow) {
+                $afterSalesAnalytics['totalCases']++;
+                $status = (string) $afterSalesRow->status;
+                $isTerminal = in_array($status, ['closed', 'rejected'], true);
+
+                if (! $isTerminal) {
+                    $afterSalesAnalytics['openCases']++;
+                    if (trim((string) ($afterSalesRow->warranty_reference ?? '')) === '') {
+                        $afterSalesAnalytics['missingWarrantyReference']++;
+                    }
+                    if (trim((string) ($afterSalesRow->purchase_reference ?? '')) === '') {
+                        $afterSalesAnalytics['missingPurchaseReference']++;
+                    }
+                }
+
+                if ($status === 'awaiting_parts') {
+                    $afterSalesAnalytics['awaitingParts']++;
+                } elseif ($status === 'in_service') {
+                    $afterSalesAnalytics['inService']++;
+                } elseif ($status === 'ready') {
+                    $afterSalesAnalytics['readyForDelivery']++;
+                }
+
+                if (
+                    ! $isTerminal
+                    && (string) ($afterSalesRow->resolution_type ?? '') === 'replacement'
+                ) {
+                    $afterSalesAnalytics['replacementCases']++;
+                    if (trim((string) ($afterSalesRow->rma_reference ?? '')) === '') {
+                        $afterSalesAnalytics['replacementMissingRmaReference']++;
+                    }
+                }
+            }
+        }
+
         if ($definition['key'] === 'hvac_service') {
             $hvacAnalytics = [
                 'totalOrders' => 0,
@@ -2286,6 +2346,7 @@ final class WorkspaceIndustryWorkflowService
             'printAnalytics' => $printAnalytics,
             'cateringAnalytics' => $cateringAnalytics,
             'hvacAnalytics' => $hvacAnalytics,
+            'afterSalesAnalytics' => $afterSalesAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
