@@ -225,6 +225,8 @@ final class CommerceChannelOperationServiceTest extends TestCase
         DB::table('tenant_user')->insert([
             'tenant_id' => $tenant->getKey(),
             'user_id' => $member->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
         DB::table('workspace_user')->insert([
             'tenant_id' => $tenant->getKey(),
