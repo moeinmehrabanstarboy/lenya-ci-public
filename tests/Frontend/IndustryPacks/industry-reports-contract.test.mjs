@@ -45,3 +45,40 @@ await test('Insurance and Sports analytics do not surface sensitive operational 
     assert.match(reportController, /Cache-Control' => 'private, no-store'/);
     assert.match(reportController, /X-Content-Type-Options' => 'nosniff'/);
 });
+
+
+await test('Bakery and MDF reports render aggregate production and evidence metrics', () => {
+    assert.match(reportPage, /type BakeryAnalytics = \\{/);
+    assert.match(reportPage, /bakeryAnalytics: BakeryAnalytics \\| null/);
+    assert.match(reportPage, /گزارش تولید نانوایی و غلات/);
+    assert.match(reportPage, /bakeryAnalytics\\.totalsByUnit/);
+    assert.match(reportPage, /reports\\/bakery-evidence\\.csv/);
+    assert.match(reportPage, /type WoodMdfAnalytics = \\{/);
+    assert.match(reportPage, /woodMdfAnalytics: WoodMdfAnalytics \\| null/);
+    assert.match(reportPage, /وضعیت سفارش‌های ساخت MDF/);
+    assert.match(reportPage, /woodMdfAnalytics\\.totalSheets/);
+    assert.match(reportPage, /reports\\/wood-mdf-evidence\\.csv/);
+    assert.match(reportService, /'bakeryAnalytics' => \\$bakeryAnalytics/);
+    assert.match(reportService, /'woodMdfAnalytics' => \\$woodMdfAnalytics/);
+    assert.match(reportController, /exportBakeryOperationalEvidence/);
+    assert.match(reportController, /exportWoodMdfOperationalEvidence/);
+});
+
+await test('Medical and beauty reports remain administrative-only and aggregate-only', () => {
+    assert.match(reportPage, /type MedicalAnalytics = \\{/);
+    assert.match(reportPage, /medicalAnalytics: MedicalAnalytics \\| null/);
+    assert.match(reportPage, /گزارش نوبت‌های اداری مطب/);
+    assert.match(reportPage, /medicalAnalytics\\.totalAppointments/);
+    assert.match(reportPage, /reports\\/medical-administration\\.csv/);
+    assert.match(reportPage, /type BeautyAnalytics = \\{/);
+    assert.match(reportPage, /beautyAnalytics: BeautyAnalytics \\| null/);
+    assert.match(reportPage, /گزارش رزرو و بسته خدمات کلینیک/);
+    assert.match(reportPage, /beautyAnalytics\\.totalPackages/);
+    assert.match(reportPage, /reports\\/beauty-evidence\\.csv/);
+    assert.match(reportPage, /هیچ شناسه بیمار/);
+    assert.match(reportPage, /نام مراجعه‌کننده/);
+    assert.match(reportService, /'medicalAnalytics' => \\$medicalAnalytics/);
+    assert.match(reportService, /'beautyAnalytics' => \\$beautyAnalytics/);
+    assert.match(reportController, /exportMedicalAdministrativeEvidence/);
+    assert.match(reportController, /exportBeautyOperationalEvidence/);
+});
