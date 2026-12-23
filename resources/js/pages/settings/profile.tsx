@@ -22,7 +22,6 @@ type PageProps = {
         id: number;
         status: string;
         requestedAt: string | null;
-        reviewNote: string | null;
     } | null;
     locale?: string;
 };
@@ -381,9 +380,6 @@ export default function Profile() {
                                 <p className="text-xs text-muted-foreground">
                                     {translate(locale, 'accountDeletion.review.requestedAt')}: {new Date(accountDeletionRequest.requestedAt).toLocaleString('fa-IR')}
                                 </p>
-                            )}
-                            {accountDeletionRequest.reviewNote && (
-                                <p className="text-sm">{accountDeletionRequest.reviewNote}</p>
                             )}
                             {accountDeletionRequest.status === 'pending' && (
                                 <Button
