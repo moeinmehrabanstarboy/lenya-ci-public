@@ -130,10 +130,10 @@ class ResolveActivePayrollRulesTest extends TestCase
     private function createIndependentReviewer(Tenant $tenant, Workspace $workspace): User
     {
         $reviewer = User::factory()->create();
-        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'owner']);
         $workspace->users()->attach($reviewer->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'owner',
+            'role' => 'admin',
             'status' => 'active',
         ]);
 

@@ -57,17 +57,21 @@ final class ActivatePayrollRuleSet
                 ]);
             }
 
-            $isWorkspaceOwner = DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->where('role', 'owner')
+            // Statutory rules require approval by a separate Tenant owner.
+            // Their Workspace role may be admin; Workspace ownership itself is
+            // reserved for the single, explicit ownership-transfer lifecycle.
+            $isTenantOwner = DB::table('tenant_user as membership')
+                ->join('users', 'users.id', '=', 'membership.user_id')
+                ->where('membership.tenant_id', $tenant->getKey())
+                ->where('membership.user_id', $actor->getKey())
+                ->where('membership.status', 'active')
+                ->where('membership.role', 'owner')
+                ->whereNull('users.disabled_at')
                 ->exists();
 
-            if (! $isWorkspaceOwner) {
+            if (! $isTenantOwner) {
                 throw ValidationException::withMessages([
-                    'reviewed_by' => 'فعال‌سازی قواعد قانونی فقط پس از تأیید مستقل مالک فضای کاری مجاز است.',
+                    'reviewed_by' => 'فعال‌سازی قواعد قانونی فقط با تأیید مستقل یک مالک فعال Tenant مجاز است.',
                 ]);
             }
 

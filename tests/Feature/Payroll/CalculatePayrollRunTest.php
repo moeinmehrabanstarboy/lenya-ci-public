@@ -1552,10 +1552,10 @@ class CalculatePayrollRunTest extends TestCase
         );
 
         $reviewer = User::factory()->create();
-        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'owner']);
         $workspace->users()->attach($reviewer->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'owner',
+            'role' => 'admin',
             'status' => 'active',
         ]);
         $this->ruleReviewer = $reviewer;

@@ -10,6 +10,8 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -134,9 +136,22 @@ final class WorkspaceSubscriptionReadToolTest extends TestCase
         $tenant->users()->attach($workspaceOnlyOwner->getKey(), ['role' => 'member']);
         $workspace->users()->attach($workspaceOnlyOwner->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'owner',
+            'role' => 'manager',
             'status' => 'active',
         ]);
+
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $workspaceOnlyOwner,
+        );
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+            $transfer,
+            $tenant,
+            $workspaceOnlyOwner,
+            true,
+        );
         $context = $this->trustedContext($workspaceOnlyOwner, $tenant, $workspace);
 
         $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');

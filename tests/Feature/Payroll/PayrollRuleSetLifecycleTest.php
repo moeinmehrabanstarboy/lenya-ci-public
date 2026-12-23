@@ -428,7 +428,7 @@ class PayrollRuleSetLifecycleTest extends TestCase
             ],
         ]);
 
-        $admin = $this->createIndependentReviewer($tenant, $workspace, 'admin');
+        $admin = $this->createIndependentReviewer($tenant, $workspace, 'member', 'admin');
 
         try {
             app(ActivatePayrollRuleSet::class)->execute($workspace, $admin, (int) $ruleSet->getKey());
@@ -479,13 +479,17 @@ class PayrollRuleSetLifecycleTest extends TestCase
         ]);
     }
 
-    private function createIndependentReviewer(Tenant $tenant, Workspace $workspace, string $role = 'owner'): User
-    {
+    private function createIndependentReviewer(
+        Tenant $tenant,
+        Workspace $workspace,
+        string $tenantRole = 'owner',
+        string $workspaceRole = 'admin',
+    ): User {
         $reviewer = User::factory()->create();
-        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $tenant->users()->attach($reviewer->getKey(), ['role' => $tenantRole]);
         $workspace->users()->attach($reviewer->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => $role,
+            'role' => $workspaceRole,
             'status' => 'active',
         ]);
 
