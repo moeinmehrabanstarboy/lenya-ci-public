@@ -781,12 +781,25 @@ class FinancialDocumentService
                     ->where('idempotency_key', $storedJournalKey)
                     ->first(['id']);
 
-                if ($existingEntry) {
+                $existingRefund = DB::table('financial_purchase_return_refunds')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('purchase_return_id', $purchaseReturnId)
+                    ->where('journal_entry_id', $return->ledger_entry_id)
+                    ->first();
+
+                if ($existingEntry
+                    && $existingRefund
+                    && (int) $existingRefund->financial_account_id === $financialAccountId
+                    && Decimal::compare((string) $existingRefund->amount, $refundAmount) === 0
+                    && strtoupper((string) $existingRefund->currency) === $baseCurrency
+                    && strtoupper((string) $existingRefund->account_currency) === strtoupper((string) $cashAccount->currency)
+                    && hash_equals((string) $existingRefund->reason, (string) ($return->reason ?? ''))) {
                     return (int) $existingEntry->id;
                 }
 
                 throw ValidationException::withMessages([
-                    'refund_amount' => 'برای این مرجوعی سند مالی دیگری ثبت شده است؛ تغییر یا جایگزینی خودکار آن مجاز نیست.',
+                    'refund_amount' => 'برای این مرجوعی سند مالی دیگری ثبت شده یا سابقه بازپرداخت کامل نیست؛ تطبیق دستی لازم است.',
                 ]);
             }
 
@@ -897,6 +910,37 @@ class FinancialDocumentService
                 'idempotency_key' => $journalIdempotencyKey,
                 'branch_id' => $branchId,
                 'lines' => $journalLines,
+            ]);
+
+            $refundPayloadHash = hash('sha256', json_encode([
+                'purchase_return_id' => $purchaseReturnId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $refundAmount,
+                'currency' => $baseCurrency,
+                'inventory_cost' => $inventoryCost,
+                'purchase_price_variance' => $priceVariance,
+                'reason' => (string) ($return->reason ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            DB::table('financial_purchase_return_refunds')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $lockedWorkspaceId,
+                'branch_id' => $branchId,
+                'purchase_return_id' => $purchaseReturnId,
+                'financial_account_id' => $financialAccountId,
+                'journal_entry_id' => $journalEntryId,
+                'currency' => $baseCurrency,
+                'account_currency' => strtoupper((string) $cashAccount->currency),
+                'amount' => $refundAmount,
+                'base_amount' => $refundAmount,
+                'inventory_cost' => $inventoryCost,
+                'purchase_price_variance' => $priceVariance,
+                'reason' => mb_substr((string) ($return->reason ?? ''), 0, 180, 'UTF-8'),
+                'idempotency_key' => $journalIdempotencyKey,
+                'payload_hash' => $refundPayloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
             DB::table('operations_purchase_returns')
@@ -5792,7 +5836,19 @@ class FinancialDocumentService
             ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, immediate_credit_note_refund_account_movements.account_amount, lines.amount)';
+        $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('amount AS account_amount');
+
+        $purchaseReturnRefundAccountMovements = DB::query()
+            ->fromSub($purchaseReturnRefundRows, 'purchase_return_refund_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, immediate_credit_note_refund_account_movements.account_amount, purchase_return_refund_account_movements.account_amount, lines.amount)';
         $query = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.id', '=', 'lines.ledger_entry_id')
@@ -5822,6 +5878,12 @@ class FinancialDocumentService
                     ->on('immediate_credit_note_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
                     ->on('immediate_credit_note_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('immediate_credit_note_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($purchaseReturnRefundAccountMovements, 'purchase_return_refund_account_movements', function ($join): void {
+                $join->on('purchase_return_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('purchase_return_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
             ->where('lines.tenant_id', $tenantId)
             ->where('lines.workspace_id', $workspaceId)
@@ -6649,11 +6711,25 @@ class FinancialDocumentService
                         'created_at as paid_at',
                     ])
                 : null;
+            $purchaseReturnRefund = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_purchase_return_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'base_amount',
+                        'created_at as paid_at',
+                    ])
+                : null;
 
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
             // decimal affinity on SQLite and reject numerically equal amounts.
             $paymentMatches = false;
-            foreach ([$payablePayment, $receivablePayment, $customerCreditRefund, $immediateCreditNoteRefund] as $payment) {
+            foreach ([$payablePayment, $receivablePayment, $customerCreditRefund, $immediateCreditNoteRefund, $purchaseReturnRefund] as $payment) {
                 if (! $payment) {
                     continue;
                 }
