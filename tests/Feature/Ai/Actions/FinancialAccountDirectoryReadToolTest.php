@@ -185,6 +185,10 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
                 'business_type' => 'retail',
             ],
         );
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         app(CurrentWorkspace::class)->set($workspace);
 
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
