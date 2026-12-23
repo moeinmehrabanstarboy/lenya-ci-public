@@ -129,3 +129,16 @@
 - Personal finance aggregation includes the personal workspace and active business workspaces where the current user has an active owner membership. A user's employee/member access to someone else's business does not expose that business in their personal dashboard.
 - Existing legacy accounts are linked automatically only when institution name, reference hint, account type and currency identify exactly one personal account. Ambiguous or incomplete records remain separate until explicitly reconciled.
 - All totals and balances remain grouped by currency. No implicit foreign-exchange conversion is performed.
+
+
+## بستن دوره حسابداری Workspace
+
+- بستن دوره فقط برای مدیر مالی با دسترسی Workspace-wide مجاز است؛ کاربر محدود به شعبه نمی‌تواند یک Snapshot سراسری ایجاد کند.
+- تاریخ شروع/پایان بر اساس منطقه زمانی Organization تفسیر و به بازه UTC نیمه‌باز برای خواندن دفترکل تبدیل می‌شود.
+- Workspace در تراکنش بستن دوره قفل می‌شود. تمام مسیرهای اصلی ثبت مالی و بستن دوره همین قفل را رعایت می‌کنند تا ثبت جدید در حین Snapshot از قلم نیفتد.
+- هر ثبت دوره باید حداقل دو خط داشته باشد، فقط سمت بدهکار/بستانکار معتبر داشته باشد و جمع دو سمت دقیقاً برابر باشد. توازن به تفکیک ارز بررسی می‌شود؛ نرخ‌های ارز مختلف با هم جمع نمی‌شوند.
+- Snapshot شامل بازه، شمار ثبت‌ها/خطوط، جمع بدهکار/بستانکار به تفکیک ارز و هش SHA-256 از داده canonical است.
+- دوره‌های بسته‌شده تغییر یا حذف نمی‌شوند و بازه‌های هم‌پوشان مجاز نیستند. تکرار همان idempotency key/payload همان Snapshot را برمی‌گرداند؛ استفاده از همان key برای بازه دیگر رد می‌شود.
+- پس از بستن، ثبت و ژورنال جدید با تاریخ داخل دوره بسته و نیز برگشت‌هایی که تاریخ ثبتشان داخل دوره بسته باشد رد می‌شوند. برگشت سند قدیمی در یک دوره باز مجاز است و اثر مالی آن در همان دوره جدید ثبت می‌شود.
+- قفل بانک و دوره حسابداری مستقل‌اند و هر دو باید برای ثبت/برگشت مرتبط رعایت شوند؛ بستن دوره حسابداری، Snapshot تطبیق بانکی را جایگزین نمی‌کند.
+- هنوز هیچ سیاست قانونی/مالیاتی کشور خاص، اظهارنامه رسمی یا تصمیم درباره نگهداری اسناد قانونی از طریق این Snapshot استنتاج نمی‌شود.
