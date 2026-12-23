@@ -28,12 +28,13 @@ void test('bulk confirmation summaries are localized and announce pending state'
 
     for (const language of languages) {
         const start = locale.indexOf('    ' + language + ': {');
-        const nextLocale = languages
-            .map((candidate) =>
-                locale.indexOf('    ' + candidate + ': {', start + 1),
-            )
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         assert.notEqual(start, -1, language + ' dictionary must exist');
