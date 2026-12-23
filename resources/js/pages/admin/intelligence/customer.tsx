@@ -526,7 +526,11 @@ export default function IntelligenceCustomerProfile({
                                             <li key={feature.feature_key}>
                                                 <code>{feature.feature_key}</code>
                                                 <span>
-                                                    {number(feature.uses)} بار · آخرین بار:{' '}
+                                                    {number(feature.uses)} بار · اولین بار:{' '}
+                                                    {formatPersianDateTime(
+                                                        feature.first_used_at,
+                                                    )}{' '}
+                                                    · آخرین بار:{' '}
                                                     {formatPersianDateTime(
                                                         feature.last_used_at,
                                                     )}

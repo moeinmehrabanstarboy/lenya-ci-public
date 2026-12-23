@@ -367,6 +367,25 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ));
         }
 
+        $branchEventIds = DB::table('platform_intelligence_events')
+            ->where('user_id', $customer->getKey())
+            ->where('feature_key', 'workspace.branch.create')
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        $this->assertCount(2, $branchEventIds);
+
+        $firstUsedAt = now()->subDays(9)->startOfSecond();
+        $lastUsedAt = now()->subDay()->startOfSecond();
+
+        DB::table('platform_intelligence_events')
+            ->where('id', $branchEventIds[0])
+            ->update(['occurred_at' => $firstUsedAt]);
+        DB::table('platform_intelligence_events')
+            ->where('id', $branchEventIds[1])
+            ->update(['occurred_at' => $lastUsedAt]);
+
         $this->assertTrue($recorder->record(
             eventName: 'feature.used',
             userId: (int) $customer->getKey(),
@@ -417,7 +436,23 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.feature_usage_summary.unregistered_features', 1)
                 ->where('data.feature_usage.2.feature_key', 'workspace.branch.create')
                 ->where('data.feature_usage.2.uses', 2)
-                ->where('data.feature_usage', function ($featureUsage): bool {
+                ->where('data.feature_usage', function ($featureUsage) use ($firstUsedAt, $lastUsedAt): bool {
+                    $branchUsage = collect($featureUsage)->firstWhere(
+                        'feature_key',
+                        'workspace.branch.create',
+                    );
+
+                    $this->assertNotNull($branchUsage);
+                    $this->assertSame(2, $branchUsage['uses']);
+                    $this->assertSame(
+                        $firstUsedAt->toDateTimeString(),
+                        $branchUsage['first_used_at'],
+                    );
+                    $this->assertSame(
+                        $lastUsedAt->toDateTimeString(),
+                        $branchUsage['last_used_at'],
+                    );
+
                     $financialUsage = collect($featureUsage)->firstWhere(
                         'feature_key',
                         'financial.transaction.record',
