@@ -9,6 +9,10 @@ const page = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/members/index.tsx'),
     'utf8',
 );
+const controller = readFileSync(
+    fromRoot('../../../app/Http/Controllers/Workspaces/WorkspaceMembersController.php'),
+    'utf8',
+);
 const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
@@ -20,8 +24,8 @@ const catalog = readFileSync(
 
 void test('Workspace role history is visible only to role administrators', () => {
     assert.match(page, /canManageRoles && roleHistory\.length > 0/);
-    assert.match(page, /'roleHistory' => \$canManageRoles/);
-    assert.match(page, /: collect\(\)/);
+    assert.match(controller, /'roleHistory' => \$canManageRoles/);
+    assert.match(controller, /: collect\(\)/);
     assert.match(page, /function permissionLabel\(permission: string\)/);
 });
 
