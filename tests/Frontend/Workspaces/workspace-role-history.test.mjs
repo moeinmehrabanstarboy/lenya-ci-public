@@ -67,11 +67,9 @@ void test('role history translations exist for every supported language', () => 
     ];
 
     for (const key of keys) {
-        const occurrences = locale.match(
-            new RegExp(`'${key.replaceAll('.', '\\\\.')}'\\s*:`, 'gu'),
-        ) ?? [];
+        const occurrences = locale.split(`'${key}'`).length - 1;
         assert.equal(
-            occurrences.length,
+            occurrences,
             5,
             `Expected ${key} to be translated in fa/en/zh/fr/ru.`,
         );
