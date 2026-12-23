@@ -54,7 +54,8 @@ await test('Data Exchange date range uses the Persian date input for both bounds
         /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/,
     );
     assert.equal(
-        (page.match(/<PersianDateInput\b(?=[^>]*\btype="date")[^>]*>/gs) ?? []).length,
+        (page.match(/<PersianDateInput\b(?=[^>]*\btype="date")[^>]*>/gs) ?? [])
+            .length,
         2,
     );
     assert.match(page, /placeholder="۱۴۰۵\/۰۱\/۰۱"/);

@@ -1700,10 +1700,7 @@ void test('POS finalization requires finance management permission in the client
         page,
         /!isPos\s*\|\|\s*operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/,
     );
-    assert.match(
-        page,
-        /section ===\s*'pos'\s*&&\s*canManageFinancials/,
-    );
+    assert.match(page, /section ===\s*'pos'\s*&&\s*canManageFinancials/);
     assert.ok(controller.includes('public function postPosSale('));
     assert.ok(
         controller.includes(
@@ -1947,7 +1944,10 @@ void test('POS finalization requires an available and selected receiving account
             'حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست.',
         ),
     );
-    assert.match(page, /operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/);
+    assert.match(
+        page,
+        /operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/,
+    );
     assert.match(page, /options=\{optionRows\(accounts\)\}/);
 });
 

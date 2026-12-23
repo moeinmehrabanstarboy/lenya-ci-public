@@ -221,7 +221,7 @@ void test('inventory transfer UX restricts destinations to a different authorize
     );
     assert.match(
         source,
-        /if\s*\(v === val\('to_warehouse_id'\)\)\s*\{\s*set\('to_warehouse_id', ''\);/
+        /if\s*\(v === val\('to_warehouse_id'\)\)\s*\{\s*set\('to_warehouse_id', ''\);/,
     );
     assert.match(
         source,

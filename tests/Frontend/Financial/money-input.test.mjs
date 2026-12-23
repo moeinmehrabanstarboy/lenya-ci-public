@@ -46,7 +46,10 @@ void test('money input component exposes translated live toman preview and reduc
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
     const component = await readFile(
-        path.resolve(process.cwd(), 'resources/js/components/ui/money-input.tsx'),
+        path.resolve(
+            process.cwd(),
+            'resources/js/components/ui/money-input.tsx',
+        ),
         'utf8',
     );
     const styles = await readFile(
@@ -179,7 +182,6 @@ void test('hospitality reservation deposit is deduplicated and can resume after 
     assert.ok(controller.includes('reservationReturnUrl'));
     assert.ok(controller.includes('branchIsActiveInWorkspace'));
 });
-
 
 void test('formats the money field with the active locale while preserving a canonical decimal payload', () => {
     assert.equal(normalizeMoneyInput('1,234.50', 4, 'en'), '1234.50');

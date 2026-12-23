@@ -219,17 +219,13 @@ void test('cash register movements retain retry keys and localize financial conf
     }
 });
 
-
 void test('store purchase payment confirmation and feedback use all supported locales', () => {
     const source = read(
         'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
     );
     const locale = read('resources/js/lib/locale.ts');
 
-    assert.match(
-        source,
-        /financialPayment\.purchase\.confirm/,
-    );
+    assert.match(source, /financialPayment\.purchase\.confirm/);
     assert.match(source, /financialPayment\.purchase\.result\.saved/);
     assert.match(source, /financialPayment\.purchase\.result\.failed/);
     assert.match(source, /window\.confirm\(/);

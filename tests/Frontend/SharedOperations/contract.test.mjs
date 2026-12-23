@@ -428,7 +428,7 @@ void test('operations result feedback is localized in all supported locales', ()
 
     for (const key of keys) {
         const translationPattern = new RegExp(
-            "translate\\(\\s*locale,\\s*['\"]" + key + "['\"]",
+            'translate\\(\\s*locale,\\s*[\'"]' + key + '[\'"]',
         );
         assert.match(
             component,

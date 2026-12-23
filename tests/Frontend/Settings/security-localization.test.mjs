@@ -10,18 +10,26 @@ const security = {
     page: read('../../../resources/js/pages/settings/security.tsx'),
     deleteUser: read('../../../resources/js/components/delete-user.tsx'),
     twoFactor: read('../../../resources/js/components/manage-two-factor.tsx'),
-    recovery: read('../../../resources/js/components/two-factor-recovery-codes.tsx'),
+    recovery: read(
+        '../../../resources/js/components/two-factor-recovery-codes.tsx',
+    ),
     setup: read('../../../resources/js/components/two-factor-setup-modal.tsx'),
     passkeys: read('../../../resources/js/components/manage-passkeys.tsx'),
     passkeyItem: read('../../../resources/js/components/passkey-item.tsx'),
-    passkeyRegister: read('../../../resources/js/components/passkey-register.tsx'),
+    passkeyRegister: read(
+        '../../../resources/js/components/passkey-register.tsx',
+    ),
     alert: read('../../../resources/js/components/alert-error.tsx'),
 };
 const locale = read('../../../resources/js/lib/locale.ts');
 const allSecuritySource = Object.values(security).join('\n');
 const securityKeys = [
     ...new Set(
-        [...allSecuritySource.matchAll(/['"](security\.[A-Za-z0-9_.]+)['"]/g)].map((match) => match[1]),
+        [
+            ...allSecuritySource.matchAll(
+                /['"](security\.[A-Za-z0-9_.]+)['"]/g,
+            ),
+        ].map((match) => match[1]),
     ),
     'common.error.title',
 ];
@@ -30,10 +38,19 @@ void test('security settings use the selected locale and preserve LTR credential
     assert.match(security.page, /normalizeLocale\(usePage/);
     assert.match(security.page, /localeDirection\(locale\)/);
     assert.match(security.page, /dir=\{direction\}/);
-    assert.match(security.page, /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale,?\s*\)/);
+    assert.match(
+        security.page,
+        /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale,?\s*\)/,
+    );
     assert.match(security.page, /passwordForm\.put\('\/settings\/password'/);
-    assert.match(security.page, /dir="ltr"[\s\S]{0,100}autoComplete="current-password"/);
-    assert.match(security.page, /dir="ltr"[\s\S]{0,100}autoComplete="new-password"/);
+    assert.match(
+        security.page,
+        /dir="ltr"[\s\S]{0,100}autoComplete="current-password"/,
+    );
+    assert.match(
+        security.page,
+        /dir="ltr"[\s\S]{0,100}autoComplete="new-password"/,
+    );
     assert.match(security.page, /resetOnError=\{/);
     assert.match(security.page, /title: 'security\.page\.title'/);
 });
@@ -52,7 +69,10 @@ void test('session revocation and global sign-out keep password-protected DELETE
 
 void test('account deletion remains permission-gated, password-confirmed, and destructive', () => {
     assert.match(security.deleteUser, /canDeleteAccount \?/);
-    assert.match(security.deleteUser, /deleteForm\.delete\('\/settings\/profile'/);
+    assert.match(
+        security.deleteUser,
+        /deleteForm\.delete\('\/settings\/profile'/,
+    );
     assert.match(security.deleteUser, /PasswordInput/);
     assert.match(security.deleteUser, /errors\.password/);
     assert.match(security.deleteUser, /accountError/);
@@ -84,26 +104,39 @@ void test('passkey UI keeps server-backed registration and deletion actions inta
     assert.match(security.passkeyItem, /passkey\.name/);
     assert.match(security.passkeyRegister, /usePasskeyRegister\(/);
     assert.match(security.passkeyRegister, /await register\(name\)/);
-    assert.match(security.passkeyRegister, /translate\(locale, 'security\.passkeys/);
+    assert.match(
+        security.passkeyRegister,
+        /translate\(locale, 'security\.passkeys/,
+    );
     assert.match(security.alert, /translate\(locale, 'common\.error\.title'\)/);
 });
 
 void test('security components contain no hard-coded Persian interface copy', () => {
     for (const [name, source] of Object.entries(security)) {
-        assert.doesNotMatch(source, /[\u0600-\u06FF]/, name + ' has hard-coded Persian copy');
+        assert.doesNotMatch(
+            source,
+            /[\u0600-\u06FF]/,
+            name + ' has hard-coded Persian copy',
+        );
     }
 });
 
 void test('security interface keys exist in every supported locale', () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
         for (const key of securityKeys) {
-            assert.ok(dictionary.includes("'" + key + "':"), language + ' is missing ' + key);
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
         }
     }
 });
