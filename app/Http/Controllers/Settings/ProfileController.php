@@ -143,7 +143,7 @@ class ProfileController extends Controller
 
         // Serialize physical deletion with identity and membership changes. The
         // restricted pivots/history must be checked while the account row is locked.
-        DB::transaction(function () use ($userId): void {
+        DB::transaction(function () use ($userId, $eligibility): void {
             $user = User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
@@ -189,5 +189,4 @@ class ProfileController extends Controller
 
         return to_route('profile.edit')->with('status', 'account-deletion-request-cancelled');
     }
-}
 }
