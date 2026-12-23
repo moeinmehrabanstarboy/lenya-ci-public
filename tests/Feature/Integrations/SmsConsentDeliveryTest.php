@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\SmsProvider;
@@ -12,6 +13,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
@@ -489,4 +491,63 @@ final class SmsConsentDeliveryTest extends TestCase
             ->where('subject_id', $messageId)
             ->count());
     }
+
+    public function test_ambiguous_sms_provider_message_ids_never_update_another_workspace(): void
+    {
+        [, $tenantA, $workspaceA, , $messageA] = $this->queuedMessage();
+        [, $tenantB, $workspaceB, , $messageB] = $this->queuedMessage();
+        $providerMessageId = 'sms-shared-provider-id-ambiguous-001';
+
+        DB::table('sms_messages')
+            ->where('tenant_id', $tenantA->getKey())
+            ->where('workspace_id', $workspaceA->getKey())
+            ->where('id', $messageA)
+            ->update([
+                'status' => 'unknown',
+                'provider_message_id' => $providerMessageId,
+                'sent_at' => now(),
+                'updated_at' => now(),
+            ]);
+        DB::table('sms_messages')
+            ->where('tenant_id', $tenantB->getKey())
+            ->where('workspace_id', $workspaceB->getKey())
+            ->where('id', $messageB)
+            ->update([
+                'status' => 'unknown',
+                'provider_message_id' => $providerMessageId,
+                'sent_at' => now(),
+                'updated_at' => now(),
+            ]);
+        DB::table('sms_delivery_reports')->insert([
+            'provider_message_id' => $providerMessageId,
+            'status' => 'delivered',
+            'provider_status_code' => 200,
+            'received_at' => now()->subMinute(),
+            'applied_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(SmsService::class)->applyDeliveryReport($providerMessageId);
+
+        $this->assertSame('unknown', DB::table('sms_messages')
+            ->where('tenant_id', $tenantA->getKey())
+            ->where('workspace_id', $workspaceA->getKey())
+            ->where('id', $messageA)
+            ->value('status'));
+        $this->assertSame('unknown', DB::table('sms_messages')
+            ->where('tenant_id', $tenantB->getKey())
+            ->where('workspace_id', $workspaceB->getKey())
+            ->where('id', $messageB)
+            ->value('status'));
+        $this->assertDatabaseHas('sms_delivery_reports', [
+            'provider_message_id' => $providerMessageId,
+            'applied_at' => null,
+        ]);
+
+        Bus::fake();
+        Artisan::call('integrations:recover-stuck-deliveries', ['--limit' => 100]);
+        Bus::assertNotDispatched(ApplySmsDeliveryReportJob::class);
+    }
+
 }
