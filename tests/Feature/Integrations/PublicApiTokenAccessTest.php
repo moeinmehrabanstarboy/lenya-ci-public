@@ -4,6 +4,7 @@ namespace Tests\Feature\Integrations;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Http\Middleware\RequireApiScope;
 use App\Services\Integrations\ApiTokenService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -593,6 +594,36 @@ final class PublicApiTokenAccessTest extends TestCase
             'user_id' => $owner->getKey(),
             'status' => 'active',
         ]);
+    }
+
+
+
+    public function test_api_scope_permission_assertion_rejects_a_mismatched_tenant_context(): void
+    {
+        $currentTenant = app(CurrentTenant::class);
+        $tenantA = app(ProvisionPersonalTenant::class)->execute(User::factory()->create());
+        $tenantB = app(ProvisionPersonalTenant::class)->execute(User::factory()->create());
+
+        // The API token identifies Tenant A, but a stale ambient context points
+        // at Tenant B. Permission resolution must not silently use that context.
+        $currentTenant->set($tenantB);
+        $request = request();
+        $request->attributes->set('api_scopes', ['parties:write']);
+        $request->attributes->set('api_workspace_role', 'manager');
+        $request->attributes->set('api_workspace_id', 123);
+        $request->attributes->set('api_tenant_id', (int) $tenantA->getKey());
+
+        $response = app(RequireApiScope::class)->handle(
+            $request,
+            static fn () => response('unexpectedly authorized'),
+            'parties:write',
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'workspace_permission_denied',
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR)['error']['code'],
+        );
     }
 
 
