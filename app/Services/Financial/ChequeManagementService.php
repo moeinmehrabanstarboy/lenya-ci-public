@@ -336,6 +336,17 @@ final class ChequeManagementService
         return $registeredRate;
     }
 
+    private function chequeFxEffectiveOn(object $cheque, string $timezone): string
+    {
+        if (is_string($cheque->issue_date ?? null) && trim((string) $cheque->issue_date) !== '') {
+            return (string) $cheque->issue_date;
+        }
+
+        return CarbonImmutable::parse((string) $cheque->created_at, 'UTC')
+            ->setTimezone($timezone)
+            ->toDateString();
+    }
+
     private function assertStoredChequeExchangeRate(string $currency, string $baseCurrency, mixed $rawRate): void
     {
         if (strtoupper($currency) === strtoupper($baseCurrency)) {
@@ -1681,8 +1692,8 @@ final class ChequeManagementService
             abort_unless($organization, 404);
 
             $baseCurrency = strtoupper((string) $organization->currency);
-            $effectiveOn = $dates['issue_date']
-                ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            $dates['issue_date'] ??= CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            $effectiveOn = (string) $dates['issue_date'];
             $exchangeRate = $this->normalizeChequeExchangeRate(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -2156,7 +2167,7 @@ final class ChequeManagementService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency', 'currency_precision', 'rounding_mode']);
+                ->first(['currency', 'currency_precision', 'rounding_mode', 'timezone']);
 
             abort_unless($organization, 404);
 
@@ -2283,12 +2294,14 @@ final class ChequeManagementService
                         (int) $allocation['document_id'],
                         $actor,
                         $paymentData,
+                        $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                     )
                     : $documents->receiveReceivable(
                         (int) $workspace->getKey(),
                         (int) $allocation['document_id'],
                         $actor,
                         $paymentData,
+                        $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                     );
 
                 $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
@@ -2413,7 +2426,7 @@ final class ChequeManagementService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency']);
+                ->first(['currency', 'timezone']);
 
             abort_unless($organization, 404);
 
@@ -2470,6 +2483,7 @@ final class ChequeManagementService
                     (int) $cheque->payable_id,
                     $actor,
                     $paymentData,
+                    $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                 );
             } else {
                 if (! $cheque->receivable_id) {
@@ -2480,6 +2494,7 @@ final class ChequeManagementService
                     (int) $cheque->receivable_id,
                     $actor,
                     $paymentData,
+                    $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                 );
             }
 
