@@ -17,6 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('sale_return_id');
             $table->unsignedBigInteger('journal_entry_id');
             $table->unsignedBigInteger('financial_account_id')->nullable();
+            $table->char('refund_account_currency', 3)->nullable();
             $table->string('document_number', 80);
             $table->char('currency', 3);
             $table->decimal('amount', 20, 4);
