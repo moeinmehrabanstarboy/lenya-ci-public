@@ -2176,6 +2176,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'برای این روز رویدادی ثبت نشده است',
         'personalFinance.calendar.empty.description':
             'رویدادهای ماه را با جابه‌جایی بین ماه‌ها مرور کنید.',
+        'bulkAction.preview.selectedCount': 'موارد انتخاب‌شده',
+        'bulkAction.preview.moreItems': 'و {count} مورد دیگر',
+        'bulkAction.preview.processing': 'در حال اجرا...',
     },
     en: {
         'language.title': 'Interface language',
@@ -4450,6 +4453,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'No events scheduled for this day',
         'personalFinance.calendar.empty.description':
             'Browse the month by moving between calendar months.',
+        'bulkAction.preview.selectedCount': 'Selected items',
+        'bulkAction.preview.moreItems': 'and {count} more',
+        'bulkAction.preview.processing': 'Processing...',
     },
     zh: {
         'language.title': '界面语言',
@@ -6440,6 +6446,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.title': '这一天没有安排事件',
         'personalFinance.calendar.empty.description':
             '切换月份以浏览该月事件。',
+        'bulkAction.preview.selectedCount': '已选项目',
+        'bulkAction.preview.moreItems': '以及另外 {count} 项',
+        'bulkAction.preview.processing': '正在执行…',
     },
     fr: {
         'language.title': 'Langue de l’interface',
@@ -8806,6 +8815,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Aucun événement prévu ce jour-là',
         'personalFinance.calendar.empty.description':
             'Parcourez le mois en naviguant entre les mois du calendrier.',
+        'bulkAction.preview.selectedCount': 'Éléments sélectionnés',
+        'bulkAction.preview.moreItems': 'et {count} autres',
+        'bulkAction.preview.processing': 'Traitement en cours…',
     },
     ru: {
         'language.title': 'Язык интерфейса',
@@ -11111,6 +11123,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.calendar.empty.title': 'На этот день событий нет',
         'personalFinance.calendar.empty.description':
             'Переключайте месяцы, чтобы просматривать события.',
+        'bulkAction.preview.selectedCount': 'Выбрано элементов',
+        'bulkAction.preview.moreItems': 'и ещё {count}',
+        'bulkAction.preview.processing': 'Выполняется…',
     },
 };
 
