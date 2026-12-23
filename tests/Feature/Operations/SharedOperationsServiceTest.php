@@ -3104,7 +3104,11 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_cash_movement_idempotency_prevents_duplicate_ledger_entries(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق یکتا', 'type' => 'cash', 'currency' => 'USD',
         ]);
