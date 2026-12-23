@@ -2,6 +2,7 @@
 
 namespace App\Services\Integrations;
 
+use App\Data\Integrations\IntegrationConnectionScope;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,8 @@ final class WorkspaceIntegrationHealthService
         private readonly CurrentTenant $currentTenant,
         private readonly WebhookService $webhooks,
         private readonly SmsService $sms,
+        private readonly ReservationChannelRegistry $reservationChannels,
+        private readonly CommerceChannelRegistry $commerceChannels,
     ) {}
 
     /**
@@ -28,6 +31,7 @@ final class WorkspaceIntegrationHealthService
         $webhookSummary = $this->webhooks->assistantDeliveryStatusSummary($workspaceId, $actor);
         $smsSummary = $this->sms->assistantDeliveryStatusSummary($workspaceId, $actor);
         $tenant = $this->currentTenant->require();
+        $integrationScope = new IntegrationConnectionScope((int) $tenant->getKey(), $workspaceId);
         $now = now();
         $staleBefore = $now->copy()->subMinutes(15);
         $smsRetryStaleBefore = $now->copy()->subMinutes(80);
@@ -176,6 +180,8 @@ final class WorkspaceIntegrationHealthService
                     && $endpointStats->last_success_at !== null,
             ],
             'data_exchange' => $dataExchange,
+            'reservation_channels' => $this->reservationChannels->connectionOverview($integrationScope),
+            'commerce_channels' => $this->commerceChannels->connectionOverview($integrationScope),
             'sms' => [
                 'environment_enabled' => (bool) config('services.sms.enabled'),
                 'provider' => (string) config('services.sms.provider', 'generic_http'),
