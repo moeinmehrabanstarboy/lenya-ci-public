@@ -3594,3 +3594,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added branch-scoped aggregate Auto Service stage/evidence analytics and a throttled, profile-gated count-only CSV export.
 - Regression source covers expected counts, branch isolation, vehicle/customer/service-data exclusion and export headers. Feature test source count: 80; exact-head execution remains pending.
 - No changes to `development` or `main`; no merge, rebase or cherry-pick.
+
+
+## Industry Pack progress — Insurance/Sports reports and CI duplicate-method repair — 2026-12-22
+
+- Removed duplicate legacy method declarations for staged stocktake template export/import from `SharedOperationsService`, preserving the enhanced implementation with preview and idempotency semantics.
+- Added branch-scoped count-only operational reports and CSV exports for Insurance policies/claims and Sports memberships/bookings/attendance; raw identity/reference and financial values remain excluded.
+- Test source counts: Registry Unit 42; Workflow Catalog Unit 19; Industry Workflow Feature 82. Tests are authored, not yet validated on the latest head.
+- Dedicated focused CI found the duplicate-method issue through Wayfinder. Full exact-head validation must be rerun after these changes.
+- No changes to `development` or `main`; no merge, rebase or cherry-pick.
