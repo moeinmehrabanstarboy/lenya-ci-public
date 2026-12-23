@@ -919,7 +919,7 @@ class FinancialAccountTest extends TestCase
 
         $paidAt = '2026-04-04T10:00:00-04:00';
         $payablePayload = [
-            'amount' => '4.0000',
+            'amount' => '2.0000',
             'financial_account_id' => $cashAccount->getKey(),
             'paid_at' => $paidAt,
             'idempotency_key' => 'payment-date-payable-0001',
@@ -977,6 +977,29 @@ class FinancialAccountTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->count());
 
+        // Omitted timestamps use a server default but must still replay
+        // exactly; the generated "now" must not enter the idempotency hash.
+        $defaultPayablePayload = [
+            'amount' => '2.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'payment-date-payable-default-0001',
+        ];
+        $defaultPayablePaymentId = $documents->payPayable(
+            $workspace->getKey(),
+            $payableId,
+            $owner,
+            $defaultPayablePayload,
+        );
+        $this->assertSame(
+            $defaultPayablePaymentId,
+            $documents->payPayable($workspace->getKey(), $payableId, $owner, $defaultPayablePayload),
+        );
+        $this->assertSame(2, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->count());
+
         $customerId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری تاریخ دریافت',
             'type' => 'customer',
@@ -1003,7 +1026,7 @@ class FinancialAccountTest extends TestCase
 
         $receivedAt = '2026-04-05T10:00:00-04:00';
         $receivablePayload = [
-            'amount' => '6.0000',
+            'amount' => '3.0000',
             'financial_account_id' => $cashAccount->getKey(),
             'received_at' => $receivedAt,
             'idempotency_key' => 'payment-date-receivable-0001',
@@ -1059,6 +1082,27 @@ class FinancialAccountTest extends TestCase
         $this->assertSame($receivableEntryCountBeforeConflict, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $defaultReceivablePayload = [
+            'amount' => '3.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'payment-date-receivable-default-0001',
+        ];
+        $defaultReceivablePaymentId = $documents->receiveReceivable(
+            $workspace->getKey(),
+            $receivableId,
+            $owner,
+            $defaultReceivablePayload,
+        );
+        $this->assertSame(
+            $defaultReceivablePaymentId,
+            $documents->receiveReceivable($workspace->getKey(), $receivableId, $owner, $defaultReceivablePayload),
+        );
+        $this->assertSame(2, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
             ->count());
 
         $this->assertDatabaseHas('financial_payable_payments', [
