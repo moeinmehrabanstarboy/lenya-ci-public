@@ -216,6 +216,48 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
+    public function test_worker_rechecks_membership_before_calling_the_provider(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $service = app(CommerceChannelOperationService::class);
+        $operationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_CATALOG,
+            'catalog-revoked-member-0001',
+            ['sku' => 'SKU-REVOKED'],
+        );
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $service->process($operationId);
+
+        $this->assertNull($adapter->receivedOperation, 'The provider must not be called after requester membership is revoked.');
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'failed',
+            'error_code' => 'operation_scope_unavailable',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_failed',
+            'subject_id' => $operationId,
+        ]);
+    }
+
     public function test_member_without_the_selected_branch_cannot_queue_a_commerce_operation(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
