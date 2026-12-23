@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { normalizeLocale, translate } from '@/lib/locale';
+import { usePage } from '@inertiajs/react';
 import {
     Dialog,
     DialogContent,
@@ -44,11 +46,14 @@ export default function BulkActionConfirmDialog({
     cancelLabel,
     items,
     direction = 'rtl',
-    numberLocale = 'fa-IR',
+    numberLocale,
     pending = false,
     warning,
     onConfirm,
 }: BulkActionConfirmDialogProps) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const resolvedNumberLocale =
+        numberLocale ?? (locale === 'fa' ? 'fa-IR' : locale);
     const previewItems = items.slice(0, 8);
     const remaining = Math.max(0, items.length - previewItems.length);
 
@@ -77,10 +82,10 @@ export default function BulkActionConfirmDialog({
                 <div className="bulk-action-preview-summary">
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">
-                            موارد انتخاب‌شده
+                            {translate(locale, 'bulkAction.preview.selectedCount')}
                         </span>
                         <strong className="tabular-nums">
-                            {items.length.toLocaleString(numberLocale)}
+                            {items.length.toLocaleString(resolvedNumberLocale)}
                         </strong>
                     </div>
 
@@ -105,7 +110,9 @@ export default function BulkActionConfirmDialog({
 
                     {remaining > 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            و {remaining.toLocaleString(numberLocale)} مورد دیگر
+                            {translate(locale, 'bulkAction.preview.moreItems', {
+                                count: remaining.toLocaleString(resolvedNumberLocale),
+                            })}
                         </p>
                     ) : null}
                 </div>
@@ -130,9 +137,12 @@ export default function BulkActionConfirmDialog({
                     <Button
                         type="button"
                         disabled={pending || items.length === 0}
+                        aria-busy={pending}
                         onClick={onConfirm}
                     >
-                        {pending ? 'در حال اجرا...' : confirmLabel}
+                        {pending
+                            ? translate(locale, 'bulkAction.preview.processing')
+                            : confirmLabel}
                     </Button>
                 </DialogFooter>
             </DialogContent>
