@@ -59,7 +59,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         );
 
         $periodStart = now()->subDays(2)->toDateString();
-        $periodEnd = now()->toDateString();
+        $periodEnd = now()->subDay()->toDateString();
         $data = [
             'period_start' => $periodStart,
             'period_end' => $periodEnd,
@@ -148,7 +148,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         );
 
         $periodStart = now()->subDays(2)->toDateString();
-        $periodEnd = now()->toDateString();
+        $periodEnd = now()->subDay()->toDateString();
         app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
             'period_start' => $periodStart,
             'period_end' => $periodEnd,
@@ -240,7 +240,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         );
 
         $start = now()->subDays(2)->toDateString();
-        $end = now()->toDateString();
+        $end = now()->subDay()->toDateString();
         $service = app(CloseFinancialAccountingPeriod::class);
         $service->execute($workspace, $owner, [
             'period_start' => $start,
@@ -251,7 +251,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         try {
             $service->execute($workspace, $owner, [
                 'period_start' => now()->subDay()->toDateString(),
-                'period_end' => now()->addDay()->toDateString(),
+                'period_end' => now()->subDay()->toDateString(),
                 'idempotency_key' => 'accounting-close-test-0004',
             ]);
             $this->fail('Overlapping accounting closures must be rejected.');
@@ -259,11 +259,12 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             $this->assertArrayHasKey('period_start', $exception->errors());
         }
 
-        $outsidePeriod = now()->addDays(3)->utc()->toDateTimeString();
+        [$secondOwner, $secondTenant, $secondWorkspace, $secondBranch, $secondAccount] = $this->createFinancialWorkspace();
+        $outsidePeriod = now()->subDay()->toDateTimeString();
         $badEntryId = (int) DB::table('ledger_entries')->insertGetId([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'branch_id' => $branch->getKey(),
+            'tenant_id' => $secondTenant->getKey(),
+            'workspace_id' => $secondWorkspace->getKey(),
+            'branch_id' => $secondBranch->getKey(),
             'type' => 'journal',
             'amount' => '15.0000',
             'currency' => 'USD',
@@ -272,7 +273,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'base_amount' => '15.0000',
             'description' => 'legacy unbalanced journal test',
             'occurred_at' => $outsidePeriod,
-            'created_by' => $owner->getKey(),
+            'created_by' => $secondOwner->getKey(),
             'reversal_of_id' => null,
             'idempotency_key' => hash('sha256', 'unbalanced-period-journal'),
             'idempotency_hash' => hash('sha256', 'unbalanced-period-journal-payload'),
@@ -280,10 +281,10 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'updated_at' => now(),
         ]);
         DB::table('ledger_lines')->insert([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
+            'tenant_id' => $secondTenant->getKey(),
+            'workspace_id' => $secondWorkspace->getKey(),
             'ledger_entry_id' => $badEntryId,
-            'financial_account_id' => $account->getKey(),
+            'financial_account_id' => $secondAccount->getKey(),
             'category_id' => null,
             'cost_center_id' => null,
             'chart_account_id' => null,
@@ -295,9 +296,9 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         ]);
 
         try {
-            $service->execute($workspace, $owner, [
-                'period_start' => now()->addDays(2)->toDateString(),
-                'period_end' => now()->addDays(4)->toDateString(),
+            app(CloseFinancialAccountingPeriod::class)->execute($secondWorkspace, $secondOwner, [
+                'period_start' => now()->subDay()->toDateString(),
+                'period_end' => now()->subDay()->toDateString(),
                 'idempotency_key' => 'accounting-close-test-0005',
             ]);
             $this->fail('Unbalanced legacy ledger entries must prevent period closure.');
@@ -305,68 +306,14 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             $this->assertArrayHasKey('period_end', $exception->errors());
         }
 
+        $this->assertDatabaseMissing('financial_accounting_period_closures', [
+            'tenant_id' => $secondTenant->getKey(),
+            'workspace_id' => $secondWorkspace->getKey(),
+            'period_start' => now()->subDay()->toDateString(),
+        ]);
         $this->assertDatabaseHas('ledger_entries', [
-            'id' => $entry->getKey(),
-            'tenant_id' => $tenant->getKey(),
+            'id' => $badEntryId,
+            'tenant_id' => $secondTenant->getKey(),
         ]);
-    }
-
-    /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
-     */
-    private function createFinancialWorkspace(): array
-    {
-        $owner = User::factory()->create();
-        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
-        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
-        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
-
-        $workspace = app(CreateBusinessWorkspace::class)->execute(
-            $owner,
-            ['name' => 'فضای کاری بستن دوره'],
-            ['name' => 'سازمان بستن دوره', 'business_type' => 'retail'],
-        );
-        DB::table('organizations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->update(['currency' => 'USD', 'timezone' => 'UTC']);
-
-        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
-            'name' => 'شعبه دوره حسابداری',
-            'code' => 'PERIOD',
-            'is_main' => true,
-        ]);
-        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'صندوق دوره حسابداری',
-            'type' => 'cash',
-            'currency' => 'USD',
-            'branch_id' => $branch->getKey(),
-        ]);
-
-        app(CurrentTenant::class)->set($tenant);
-
-        return [$owner, $tenant, $workspace, $branch, $account];
-    }
-
-    private function transactionData(
-        string $type,
-        FinancialAccount $account,
-        FinancialCategory $category,
-        Branch $branch,
-        string $amount,
-    ): array {
-        return [
-            'type' => $type,
-            'amount' => $amount,
-            'currency' => $account->currency,
-            'financial_account_id' => $account->getKey(),
-            'destination_account_id' => null,
-            'category_id' => $category->getKey(),
-            'cost_center_id' => null,
-            'branch_id' => $branch->getKey(),
-            'description' => 'داده آزمایشی دوره حسابداری',
-            'idempotency_key' => bin2hex(random_bytes(16)),
-            'occurred_at' => now()->subDay()->toDateTimeString(),
-        ];
     }
 }
