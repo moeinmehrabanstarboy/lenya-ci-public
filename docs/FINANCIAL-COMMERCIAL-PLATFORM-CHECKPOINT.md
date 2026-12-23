@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `3569269d4bb0ca1a5c4f8f69c329132283e2b284`
-- Latest branch HEAD before this checkpoint update: `4388f790b79fdb4a33d4275113eac6bf5fb62355`
-- Current observed `development` HEAD: `ab1f4349d812991fb8d63ea90ae448574d273c74`
+- Latest implementation commit before this checkpoint update: `a1d2afcb4ee7e0a8b17c821d723d99c227808b18`
+- Latest branch HEAD before this checkpoint update: `a1d2afcb4ee7e0a8b17c821d723d99c227808b18`
+- Current observed `development` HEAD: `eb3f679664a184c25d626a4517a130293417ceee`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 763 / behind 572; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 769 / behind 574; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1702,3 +1702,20 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current observed refs before this checkpoint commit: feature branch `4388f790b79fdb4a33d4275113eac6bf5fb62355`; development `ab1f4349d812991fb8d63ea90ae448574d273c74`; main `0339f608ea3055254128e7008210a1311838a14d`. Compare against development: ahead **763**, behind **572**, status **diverged**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
 - Next action: continue the platform-management audit (capacity/quota reporting, Workspace/plan lifecycle and retention execution signals), then continue remaining financial and commercial gaps. Run the consolidated mission-wide validation only after all implementation domains are complete.
+
+
+## Financial evidence rollback protection — 2026-12-23
+
+- Audited financial bank reconciliation and cheque settlement history migrations. Three migrations had immutable-record UPDATE/DELETE triggers but their `down()` methods still dropped tables containing accounting evidence.
+- Added fail-closed rollback guards to:
+  - `database/migrations/2026_12_05_290000_create_financial_bank_transaction_allocations.php`
+  - `database/migrations/2026_12_05_282000_create_financial_bank_cheque_reconciliations.php`
+  - `database/migrations/2026_12_05_280000_create_financial_cheque_settlement_allocations.php`
+- The migration rollback now checks whether immutable allocation/reconciliation rows exist and throws `RuntimeException` before dropping triggers, altering indexes or dropping tables. Empty tables can still be rolled back in dependency order.
+- Added regression assertions in `tests/Feature/Financial/BankReconciliationTest.php` and `tests/Feature/Financial/ChequeManagementTest.php` to invoke each migration's `down()` while evidence rows exist and verify the evidence remains.
+- Implementation commits: bank allocation guard `bc0a04c0ff1e4d00bc11737c0f6b3de4b56e63ad`; cheque reconciliation guard `0906441558865e55580eb61613ff9b72bf47f4cb`; cheque settlement guard `b3e04ea8861594044fd011b40946441fc95dad7a`; bank rollback regression `b1f7b67ca042f16709304be02a3c83d40afffa46`; cheque rollback regressions `a1d2afcb4ee7e0a8b17c821d723d99c227808b18`.
+- Tests are authored, not executed in this runtime. No migration rollback, PHPUnit/Pest, SQLite, MySQL, PHP lint or Pint test has run. The direct migration invocation assertions will be verified in the final consolidated suite.
+- Latest branch HEAD before this checkpoint update: `a1d2afcb4ee7e0a8b17c821d723d99c227808b18`. Latest observed `development`: `eb3f679664a184c25d626a4517a130293417ceee`. Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison against `development`: 769 ahead / 574 behind; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no rebase, merge, cherry-pick or PR was performed.
+- GitHub Actions for latest code commit `a1d2afcb4ee7e0a8b17c821d723d99c227808b18` at last observation: Security Audit `51303682763` pending; Tests `51303682860` pending; Operations MySQL `51303683445` queued. No test pass is claimed.
+- Next: continue verifying financial report conversion semantics and cross-module ledger reconciliation before the one-shot comprehensive test stage.
