@@ -52,6 +52,8 @@ type Payment = {
     journalEntryId: number;
     reversedAt: string | null;
     reversalJournalEntryId: number | null;
+    reversedBy: number | null;
+    reversalReason: string | null;
 };
 type Payable = {
     id: number;
@@ -115,6 +117,8 @@ export default function FinancialPayablesPage() {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
+    const reversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
+    const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
 
@@ -271,6 +275,38 @@ export default function FinancialPayablesPage() {
                     setNotice(
                         'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
                     ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function reversePayment(item: Payable, payment: Payment) {
+        const reason = (reversalReasons[payment.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
+            setNotice('برای برگشت پرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            return;
+        }
+        if (busy !== null) return;
+
+        const previous = reversalAttempts.current[payment.id];
+        const idempotencyKey =
+            previous?.reason === reason ? previous.idempotencyKey : requestKey();
+        reversalAttempts.current[payment.id] = { reason, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-payables/' + item.id +
+                '/payments/' + payment.id + '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete reversalAttempts.current[payment.id];
+                    setReversalReasons((current) => ({ ...current, [payment.id]: '' }));
+                    setNotice('برگشت پرداخت ' + item.number + ' در دفترکل ثبت شد.');
+                },
+                onError: () => setNotice('برگشت پرداخت انجام نشد؛ وضعیت سند و مجوز مالی را بررسی کنید.'),
                 onFinish: () => setBusy(null),
             },
         );
@@ -684,6 +720,31 @@ export default function FinancialPayablesPage() {
                                                               payment.reversalJournalEntryId
                                                             : ''}
                                                     </span>
+                                                    {props.canManage && item.sourceType !== 'payroll' && payment.reversedAt === null && (
+                                                        <div className="flex w-full flex-wrap items-center gap-2">
+                                                            <input
+                                                                type="text"
+                                                                maxLength={500}
+                                                                value={reversalReasons[payment.id] ?? ''}
+                                                                onChange={(event) => setReversalReasons((current) => ({
+                                                                    ...current,
+                                                                    [payment.id]: event.target.value,
+                                                                }))}
+                                                                placeholder="دلیل برگشت پرداخت"
+                                                                aria-label={'دلیل برگشت پرداخت ' + payment.id}
+                                                                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={busy !== null}
+                                                                onClick={() => reversePayment(item, payment)}
+                                                            >
+                                                                برگشت پرداخت
+                                                            </Button>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             ))}
                                         </section>

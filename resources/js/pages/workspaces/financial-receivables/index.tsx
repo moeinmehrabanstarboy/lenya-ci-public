@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -39,6 +39,10 @@ type Payment = {
     receivedAt: string;
     note: string | null;
     journalEntryId: number;
+    reversedAt: string | null;
+    reversalJournalEntryId: number | null;
+    reversedBy: number | null;
+    reversalReason: string | null;
 };
 type Receivable = {
     id: number;
@@ -88,6 +92,8 @@ export default function FinancialReceivablesPage() {
     const [rates, setRates] = useState<Record<number, string>>({});
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
+    const reversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
+    const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
 
@@ -121,6 +127,38 @@ export default function FinancialReceivablesPage() {
                     setNotice(
                         'ثبت دریافت انجام نشد؛ مبلغ، ارز و حساب را بررسی کنید.',
                     ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function reversePayment(item: Receivable, payment: Payment) {
+        const reason = (reversalReasons[payment.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
+            setNotice('برای برگشت دریافت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            return;
+        }
+        if (busy !== null) return;
+
+        const previous = reversalAttempts.current[payment.id];
+        const idempotencyKey =
+            previous?.reason === reason ? previous.idempotencyKey : key();
+        reversalAttempts.current[payment.id] = { reason, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-receivables/' + item.id +
+                '/payments/' + payment.id + '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete reversalAttempts.current[payment.id];
+                    setReversalReasons((current) => ({ ...current, [payment.id]: '' }));
+                    setNotice('برگشت دریافت ' + item.number + ' در دفترکل ثبت شد.');
+                },
+                onError: () => setNotice('برگشت دریافت انجام نشد؛ وضعیت سند و مجوز مالی را بررسی کنید.'),
                 onFinish: () => setBusy(null),
             },
         );
@@ -463,7 +501,40 @@ export default function FinancialReceivablesPage() {
                                                 <span className="tabular-nums">
                                                     {payment.amount}{' '}
                                                     {payment.currency}
+                                                    {payment.reversedAt
+                                                        ? ' · برگشت: ' + formatPersianDateTime(payment.reversedAt, props.policy.timezone)
+                                                        : ''}
+                                                    {payment.reversalJournalEntryId
+                                                        ? ' · سند برگشت #' + payment.reversalJournalEntryId
+                                                        : ''}
+                                                    {payment.reversalReason
+                                                        ? ' · دلیل: ' + payment.reversalReason
+                                                        : ''}
                                                 </span>
+                                                {props.canManage && payment.reversedAt === null && (
+                                                    <div className="flex w-full flex-wrap items-center gap-2">
+                                                        <input
+                                                            type="text"
+                                                            maxLength={500}
+                                                            value={reversalReasons[payment.id] ?? ''}
+                                                            onChange={(event) => setReversalReasons((current) => ({
+                                                                ...current,
+                                                                [payment.id]: event.target.value,
+                                                            }))}
+                                                            placeholder="دلیل برگشت دریافت"
+                                                            aria-label={'دلیل برگشت دریافت ' + payment.id}
+                                                            className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            disabled={busy !== null}
+                                                            onClick={() => reversePayment(item, payment)}
+                                                            className="rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
+                                                        >
+                                                            برگشت دریافت
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>

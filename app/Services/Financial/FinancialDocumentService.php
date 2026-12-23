@@ -1194,6 +1194,8 @@ class FinancialDocumentService
                     'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
                         ? null
                         : (int) $payment->reversal_journal_entry_id,
+                    'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
+                    'reversalReason' => $payment->reversal_reason,
                 ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
@@ -2178,6 +2180,16 @@ class FinancialDocumentService
                     'receivedAt' => CarbonImmutable::parse($payment->received_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
+                    'reversedAt' => $payment->reversed_at === null
+                        ? null
+                        : CarbonImmutable::parse($payment->reversed_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                    'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
+                        ? null
+                        : (int) $payment->reversal_journal_entry_id,
+                    'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
+                    'reversalReason' => $payment->reversal_reason,
                 ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
