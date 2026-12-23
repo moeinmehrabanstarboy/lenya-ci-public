@@ -2807,11 +2807,20 @@ class FinancialDocumentService
                 ]);
             }
 
-            $alreadyCreditedTotal = (string) DB::table('financial_receivable_credit_notes')
+            $alreadyCreditedTotal = '0.0000';
+            $priorCreditAmounts = DB::table('financial_receivable_credit_notes')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('receivable_id', $invoice->id)
-                ->sum('amount');
+                ->orderBy('id')
+                ->get(['amount']);
+
+            foreach ($priorCreditAmounts as $priorCreditAmount) {
+                $alreadyCreditedTotal = Decimal::add(
+                    $alreadyCreditedTotal,
+                    (string) $priorCreditAmount->amount,
+                );
+            }
             $uncreditedDocumentTotal = Decimal::subtract(
                 (string) $invoice->total_amount,
                 $alreadyCreditedTotal,
@@ -3070,6 +3079,7 @@ class FinancialDocumentService
                 'receivable_id' => $invoice->id,
                 'sale_return_id' => $saleReturnId,
                 'journal_entry_id' => $entryId,
+                'financial_account_id' => $cashAccountId,
                 'document_number' => 'CR-AR-'.$saleReturnId,
                 'currency' => $currency,
                 'amount' => $amount,
