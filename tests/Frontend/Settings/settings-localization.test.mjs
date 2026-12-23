@@ -116,13 +116,13 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.match(profile, /normalizeLocale\(localePreference\)/);
     assert.match(profile, /localeDirection\(locale\)/);
     assert.match(profile, /dir=\{direction\}/);
-    assert.match(profile, /ProfileController\.update\.form\(\)/);
+    assert.match(profile, /profileForm\.patch\('\/settings\/profile'/);
     assert.match(
         profile,
         /verificationForm\.post\('\/email\/verification-notification'\)/,
     );
-    assert.match(profile, /defaultValue=\{auth\.user\.name\}/);
-    assert.match(profile, /defaultValue=\{auth\.user\.email\}/);
+    assert.match(profile, /value=\{profileForm\.data\.name\}/);
+    assert.match(profile, /value=\{profileForm\.data\.email\}/);
     assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
     assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
     assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
@@ -166,7 +166,7 @@ void test('appearance controls retain accessible selection and locale wiring', (
     assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
     assert.match(
         appearanceTabs,
-        /onClick=\{\(\) => updateAppearance\(value\)\}/,
+        /onClick=\{\(\) => \{\s*if \(appearance === value\) return;\s*updateAppearance\(value\);\s*void markOnboardingStepCompleted\('appearance'\);?\s*\}\}/,
     );
 });
 

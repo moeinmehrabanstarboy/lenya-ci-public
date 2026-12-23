@@ -57,7 +57,8 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
 
     assert.notEqual(methodStart, -1);
     assert.ok(source.includes('async function paymentPayloadFingerprint('));
-    assert.ok(source.includes('globalThis.crypto?.subtle.digest('));
+    assert.ok(source.includes('if (!globalThis.crypto?.subtle)'));
+    assert.ok(source.includes('globalThis.crypto.subtle.digest('));
     assert.ok(source.includes("'SHA-256'"));
     assert.ok(source.includes('lenya:financial-receivable-payment:'));
     assert.ok(source.includes('sessionStorage.getItem(sessionKey)'));

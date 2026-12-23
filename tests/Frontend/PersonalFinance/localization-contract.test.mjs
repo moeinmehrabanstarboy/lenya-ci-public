@@ -307,7 +307,7 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
         '../../../resources/js/pages/verticals/personal-finance/calendar/index.tsx',
     );
     const controller = read(
-        '../../../../app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
+        '../../../app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
     );
 
     assert.match(calendar, /normalizeLocale\(usePage/);

@@ -219,7 +219,7 @@ void test('Store party directories preserve server-side kind filters and support
     assert.ok(page.includes('router.get( partyListUrl'));
     assert.ok(page.includes('const filteredParties = parties;'));
     assert.ok(page.includes('ویرایش طرف تجاری'));
-    assert.ok(page.includes('send( `/parties/${editingPartyId}`'));
+    assert.ok(page.includes('`/parties/${editingPartyId}`'));
     assert.match(page, /expected_revision:\s*Number\(\s*val\(/);
     assert.ok(page.includes('idempotency_key: val('));
     assert.ok(!page.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
@@ -1694,7 +1694,15 @@ void test('POS finalization requires finance management permission in the client
     assert.match(page, /section ===\s*'pos'\s*&&\s*canManageFinancials/);
     assert.match(
         page,
-        /!canManageFinancials\s*\|\|\s*!val\(\s*'pos_account'\s*,?\s*\)/,
+        /schema\['pos\.finalization\.financial_account_id'\][\s\S]*?required:\s*section === 'pos' && canManageFinancials/,
+    );
+    assert.match(
+        page,
+        /!isPos\s*\|\|\s*operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/,
+    );
+    assert.match(
+        page,
+        /section ===\s*'pos'\s*&&\s*canManageFinancials/,
     );
     assert.ok(controller.includes('public function postPosSale('));
     assert.ok(
@@ -1939,7 +1947,8 @@ void test('POS finalization requires an available and selected receiving account
             'حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست.',
         ),
     );
-    assert.match(page, /!val\(\s*'pos_account'\s*,?\s*\)/);
+    assert.match(page, /operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/);
+    assert.match(page, /options=\{optionRows\(accounts\)\}/);
 });
 
 void test('Restaurant live native controls have a visible keyboard focus treatment', () => {

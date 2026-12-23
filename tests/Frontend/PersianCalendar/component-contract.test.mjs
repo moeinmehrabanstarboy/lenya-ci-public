@@ -54,7 +54,7 @@ await test('Data Exchange date range uses the Persian date input for both bounds
         /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/,
     );
     assert.equal(
-        (page.match(/<PersianDateInput\s+type="date"/g) ?? []).length,
+        (page.match(/<PersianDateInput\b(?=[^>]*\btype="date")[^>]*>/gs) ?? []).length,
         2,
     );
     assert.match(page, /placeholder="۱۴۰۵\/۰۱\/۰۱"/);
@@ -132,7 +132,8 @@ await test('the personal finance calendar uses Persian months and ISO boundaries
     );
     const calendar = read('app/Support/Calendar/PersianCalendar.php');
 
-    assert.match(page, /فروردین/);
+    assert.match(page, /personalFinance\.reports\.month\./);
+    assert.match(page, /new Intl\.NumberFormat\('fa-IR'\)\.format\(year\)/);
     assert.match(page, /daysInPersianMonth/);
     assert.match(page, /persianToGregorianDate/);
     assert.match(page, /shiftPersianMonth/);
@@ -173,7 +174,7 @@ await test('high-visibility date activity uses the active locale date formatter'
 
     assert.match(
         security,
-        /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale\s*\)/,
+        /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale,?\s*\)/,
     );
     assert.match(project, /formatPersianDate\(\s*project\.starts_on\s*,?\s*\)/);
     assert.match(
@@ -261,7 +262,7 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
 await test('date controls use Gregorian browser inputs for LTR locales and preserve the Persian picker for fa', () => {
     const picker = read('resources/js/components/ui/persian-date-picker.tsx');
 
-    assert.match(picker, /locale !== 'fa'/);
+    assert.ok(picker.includes("locale !== 'fa'"));
     assert.match(picker, /lang=\{locale\}/);
     assert.match(picker, /dir="ltr"/);
     assert.match(picker, /type=\{type\}/);
@@ -279,10 +280,10 @@ await test('Persian locale is the only locale that receives the Solar Hijri date
     assert.match(picker, /lang=\\{locale\\}/);
     assert.match(
         locale,
-        /calendar: normalized === 'fa' \\? 'persian' : 'gregory'/,
+        /calendar: normalized === 'fa' \? 'persian' : 'gregory'/,
     );
-    assert.match(calendar, /language === 'fa' \\? 'persian' : 'gregory'/);
-    assert.match(calendar, /document\\.documentElement\\?\\.lang/);
+    assert.match(calendar, /language === 'fa' \? 'persian' : 'gregory'/);
+    assert.match(calendar, /document\.documentElement\?\.lang/);
 });
 
 await test('payroll and reservation date-time displays follow the active interface locale', () => {
@@ -336,7 +337,7 @@ await test('operational report audit timestamps use the active locale and browse
         reports,
         /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| 'UTC'/,
     );
-    assert.match(reports, /formatEventDateTime\(session\.endedAt\)/);
-    assert.match(reports, /formatEventDateTime\(event\.occurredAt\)/);
+    assert.match(reports, /formatEventDateTime\(\s*session\.endedAt\s*\)/);
+    assert.match(reports, /formatEventDateTime\(\s*event\.occurredAt\s*\)/);
     assert.doesNotMatch(reports, /toLocaleString\(\s*'fa-IR'/);
 });

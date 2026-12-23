@@ -30,8 +30,8 @@ void test('security settings use the selected locale and preserve LTR credential
     assert.match(security.page, /normalizeLocale\(usePage/);
     assert.match(security.page, /localeDirection\(locale\)/);
     assert.match(security.page, /dir=\{direction\}/);
-    assert.match(security.page, /formatLocaleDateTime\(session\.lastActiveAt, locale\)/);
-    assert.match(security.page, /SecurityController\.update\.form\(\)/);
+    assert.match(security.page, /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale,?\s*\)/);
+    assert.match(security.page, /passwordForm\.put\('\/settings\/password'/);
     assert.match(security.page, /dir="ltr"[\s\S]{0,100}autoComplete="current-password"/);
     assert.match(security.page, /dir="ltr"[\s\S]{0,100}autoComplete="new-password"/);
     assert.match(security.page, /resetOnError=\{/);
@@ -41,19 +41,21 @@ void test('security settings use the selected locale and preserve LTR credential
 void test('session revocation and global sign-out keep password-protected DELETE routes', () => {
     assert.match(security.page, /\/settings\/sessions/);
     assert.match(security.page, /session\.reference/);
-    assert.match(security.page, /action="\/settings\/sessions"/);
-    assert.match(security.page, /method="delete"/);
-    assert.match(security.page, /errors\.current_password/);
+    assert.match(security.page, /CurrentPasswordConfirmationForm/);
+    assert.match(security.page, /session\.reference/);
+    assert.match(security.page, /form\.delete\(action/);
+    assert.match(security.page, /name="current_password"/);
+    assert.match(security.page, /form\.data\.current_password/);
     assert.match(security.page, /props\.sessionManagementAvailable/);
     assert.match(security.page, /props\.activeSessions\.length/);
 });
 
 void test('account deletion remains permission-gated, password-confirmed, and destructive', () => {
     assert.match(security.deleteUser, /canDeleteAccount \?/);
-    assert.match(security.deleteUser, /ProfileController\.destroy\.form\(\)/);
+    assert.match(security.deleteUser, /deleteForm\.delete\('\/settings\/profile'/);
     assert.match(security.deleteUser, /PasswordInput/);
     assert.match(security.deleteUser, /errors\.password/);
-    assert.match(security.deleteUser, /errors\.account/);
+    assert.match(security.deleteUser, /accountError/);
     assert.match(security.deleteUser, /confirm-delete-user-button/);
     assert.match(security.deleteUser, /security\.delete\.warningDescription/);
     assert.match(security.deleteUser, /security\.delete\.blocked\.description/);

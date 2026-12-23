@@ -7504,3 +7504,43 @@ Six tests were added for:
   - `tests/Frontend/Auth/auth-localization.test.mjs`
   - This checkpoint.
 - Next: guarded commit to `development`; rerun formatter, Static Quality, full frontend contracts and build, SQLite and MySQL. Keep `main` untouched; no PR, merge or rebase.
+
+
+## Frontend contract and SPA/date remediation — 2026-12-23
+
+- Active branch: `development`.
+- Base HEAD: `5112431da904ebc620f5507902d0964e4d0d4e64`.
+- Protected `main` observed and untouched: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD CI evidence from run `51344726110`:
+  - Frontend contracts: 596 passed / 28 failed of 624.
+  - SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply: success.
+  - Static Quality / TypeScript and OpenAPI lint: success.
+  - MySQL 8.4 full Laravel suite and migration rollback/reapply: success.
+  - Security Audit and frontend formatter: success.
+  - Frontend Build was skipped because frontend contracts failed. No build success is claimed for this HEAD.
+- Two application corrections in this slice:
+  - Cheque calendar override date now uses the shared `PersianDateInput` control, eliminating the only raw date input reported by the frontend date-control inventory.
+  - Project bulk export now triggers a temporary same-origin download anchor rather than `window.location.assign`, preserving the Inertia SPA while keeping attachment download behavior.
+- Updated frontend contracts against verified current behavior:
+  - Store party edits use the revision-aware shared submit helper and POS validates its receiving account through the permission-scoped schema; the service re-checks `finance.manage`.
+  - MoneyInput uses locale-prefixed translation keys and a small translation helper; receivable retry fingerprints guard unavailable WebCrypto before calling SHA-256.
+  - Persian date control tests accept multiline JSX attributes and check actual locale branches; report timestamps allow the explicit locale argument formatting; Personal Finance calendar contracts include the active locale parameter and localized month dictionary; the calendar controller test path is corrected.
+  - Settings contracts now check the current `useForm` PUT/DELETE routes, password-confirmed session removal, controlled profile inputs and accessible appearance-tab handler.
+  - Shared Operations contracts now test the actual single-flight allowlist, finance/inventory role gates, confirmation helper and conditional draft clearing. Translation-consumer checks permit multiline calls.
+  - WorkstreamThree contracts now match the localized Persian report-month labels, branch-safe warehouse selection and current numeric Field component.
+- Changed files:
+  - `resources/js/pages/workspaces/projects/index.tsx`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+  - `tests/Frontend/Financial/money-input.test.mjs`
+  - `tests/Frontend/Financial/payables-contract.test.mjs`
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`
+  - `tests/Frontend/SharedOperations/contract.test.mjs`
+  - `tests/Frontend/WorkstreamThree/ux-contract.test.mjs`
+  - `tests/Frontend/Settings/security-localization.test.mjs`
+  - `tests/Frontend/Settings/settings-localization.test.mjs`
+  - This checkpoint.
+- These remediations are prepared as blobs; exact-HEAD frontend contract/build validation is pending. No local runner is available in this session. This checkpoint does not claim that the 28 failures have been fixed until CI proves the new HEAD.
+- Next: guarded commit to `development`, then rerun formatter, Static Quality, all 624 frontend contracts and build. Keep `main` untouched; no PR, merge or rebase.
