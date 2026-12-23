@@ -34,7 +34,7 @@ final class SpreadsheetWriterSecurityTest extends TestCase
             self::assertNotFalse($handle);
 
             try {
-                self::assertSame(["'=HEADER()"], fgetcsv($handle));
+                self::assertSame(["\xEF\xBB\xBF'=HEADER()"], fgetcsv($handle));
                 self::assertSame([
                     "'=1+1",
                     "'+SUM(A1:A2)",
