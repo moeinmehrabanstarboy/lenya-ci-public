@@ -6506,6 +6506,18 @@ class SharedOperationsService
 
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
+        if (isset($data['refund_amount']) && isset($data['supplier_credit_note_payable_id'])) {
+            throw ValidationException::withMessages([
+                'supplier_credit_note_payable_id' => 'مرجوعی خرید باید فقط از یک مسیر مالی استفاده کند: بازپرداخت نقدی یا اعتبار تأمین‌کننده.',
+            ]);
+        }
+
+        if (isset($data['supplier_credit_note_payable_id']) && isset($data['financial_account_id'])) {
+            throw ValidationException::withMessages([
+                'financial_account_id' => 'حساب نقدی/بانکی فقط در مسیر بازپرداخت نقدی مجاز است، نه اعتبار تأمین‌کننده.',
+            ]);
+        }
+
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
             $this->assertUniqueOrderItemLines($data['items'] ?? []);
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
@@ -6585,15 +6597,6 @@ class SharedOperationsService
                     $returnId,
                     (int) $data['financial_account_id'],
                     (string) $data['refund_amount'],
-                    $actor,
-                );
-            } else if (isset($data['supplier_credit_note_payable_id'])) {
-                $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnSupplierCreditNote(
-                    (int) $workspace->getKey(),
-                    $orderId,
-                    $returnId,
-                    (int) $data['supplier_credit_note_payable_id'],
-                    $reason,
                     $actor,
                 );
             } else if (isset($data['supplier_credit_note_payable_id'])) {
