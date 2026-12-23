@@ -1,6 +1,6 @@
 # نقشه اجرایی مأموریت جامع تجربه کاربری Lenya
 
-**شاخه:** `feature/lenya-comprehensive-ux-experience`  
+**شاخه فعال:** `development` (شاخه مأموریت با تصمیم مالک روی development ادامه دارد)  
 **مبنای شروع:** `3fb61c6efa47cc7ff718a757d24ddfe5050c822c`  
 **وضعیت:** در حال توسعه؛ هیچ‌یک از دامنه‌های محصول تا پذیرش انتها‌به‌انتها کامل تلقی نمی‌شود.
 
@@ -23,7 +23,7 @@
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
 | 7 | Unified Drag & Drop | 🟡 داشبورد اکنون reorder با Drag & Drop و جایگزین صفحه‌کلید دارد؛ اندازه نیم‌عرض/تمام‌عرض نیز per-profile ذخیره می‌شود | تعمیم به سایر سطوح محصول، touch alternatives و browser acceptance |
 | 8 | Smart Navigation | 🟡 ناوبری permission-aware و command center موجود است | recent/pinned/search/collapse پایدار و نقش‌محور |
-| 9 | Bulk Actions | ⬜ باز | انتخاب صفحه/فیلتر، preview، مجوز، نتیجه per-item و undo |
+| 9 | Bulk Actions | 🟡 انتخاب و preview مشترک در اعلان‌ها، اعضا/دعوت‌ها و خروجی CSV پروژه‌ها؛ عملیات تغییردهنده با نتیجه per-item و undo هنوز باز | پوشش فایل‌ها، اسناد، ابزارها، کاربران/گزارش‌ها و اجرای عملیات گروهی با مجوز و گزارش مستقل |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
 | 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; a shared product-wide engine, localized form metadata, autosave/recovery and multi-step flows remain | Client/server parity, metadata localization, autosave/recovery, multi-step forms |
 | 12 | Undo / Redo | 🟡 چیدمان داشبورد از history محدود ۲۰ مرحله‌ای و میانبرهای Ctrl/Cmd+Z و Redo استفاده می‌کند؛ resize هم وارد history می‌شود | گسترش به عملیات reversible واقعی در سایر ماژول‌ها |
@@ -171,3 +171,15 @@ This section records work performed after the original isolated-branch implement
 - Added five-locale shared Finance shell and overview copy, RTL/LTR direction, locale-aware dates/numbers, and exact BigInt currency formatting. Previous default Persian amount formatter is preserved.
 - Regression contracts now check the new dashboard labels and date handling. Exact large-amount formatter test is registered.
 - Formatter passed; SQLite and MySQL are active; security audit passed. Remaining Finance subpages and sample fixture localization are open.
+
+
+## Development continuation — permission-aware project bulk export — 2026-12-23
+
+- Active branch: `development`; this remains the owner-designated work branch. The historical source branch `feature/lenya-comprehensive-ux-experience` is read-only and is not an integration target.
+- Projects list now uses the shared `useBulkSelection`, `BulkActionToolbar` and `BulkActionConfirmDialog` primitives. Selection is scoped to the current workspace/current page and capped at 50.
+- Added a reviewed CSV export endpoint. The service revalidates the active tenant, workspace, project permission and branch access for every requested ID. Mixed, foreign-workspace, foreign-tenant or unknown IDs fail closed instead of returning partial data.
+- Financial columns are selected as SQL NULL unless the actor has `finance.view`; no client-side hiding is trusted for export authorization.
+- CSV output is UTF-8 with BOM, locale-specific headers in fa/en/zh/fr/ru, private/no-store caching and formula-injection protection for string cells.
+- Regression coverage added for a successful authorized export, the CSV response body, and rejection of an ID from another workspace. The registered frontend bulk-action contract now checks Projects wiring and all five locale dictionaries.
+- Exact-HEAD formatter, PHP/TypeScript quality, frontend contracts/build, SQLite, MySQL and browser results are pending for the resulting commit. No test is claimed passing in this entry.
+- Next: verify every exact-HEAD workflow; continue adding safe bulk operations to remaining eligible modules and broaden page-level keyboard/responsive acceptance.

@@ -19,6 +19,7 @@ const branchMembersPage = read(
 const workspaceMembersPage = read(
     'resources/js/pages/workspaces/members/index.tsx',
 );
+const projectsPage = read('resources/js/pages/workspaces/projects/index.tsx');
 
 void test('bulk confirmation summaries are localized and announce pending state', () => {
     assert.match(component, /usePage<\{ locale\?: string \}>\(\)/);
@@ -67,6 +68,52 @@ void test('bulk selection count is announced to assistive technology', () => {
     assert.ok(toolbar.includes('aria-live="polite"'));
     assert.ok(toolbar.includes('aria-atomic="true"'));
     assert.ok(toolbar.includes('{selectionLabel}'));
+});
+
+void test('projects support permission-aware selection and a reviewed CSV export', () => {
+    assert.ok(projectsPage.includes('useBulkSelection'));
+    assert.ok(projectsPage.includes('BulkActionToolbar'));
+    assert.ok(projectsPage.includes('BulkActionConfirmDialog'));
+    assert.ok(projectsPage.includes('projects.bulk.export.title'));
+    assert.ok(projectsPage.includes('window.location.assign(exportUrl)'));
+    assert.ok(projectsPage.includes('projects.bulk.selectAll'));
+    assert.ok(projectsPage.includes('projects.bulk.selectItem'));
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const keys = [
+        'projects.bulk.selection',
+        'projects.bulk.total',
+        'projects.bulk.clear',
+        'projects.bulk.aria',
+        'projects.bulk.selectAll',
+        'projects.bulk.selectItem',
+        'projects.bulk.export',
+        'projects.bulk.export.title',
+        'projects.bulk.export.description',
+        'projects.bulk.export.confirm',
+        'projects.bulk.export.cancel',
+        'projects.bulk.tableAria',
+    ];
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
 });
 
 void test('bulk selection limit is exposed and announced only when eligible items remain', () => {

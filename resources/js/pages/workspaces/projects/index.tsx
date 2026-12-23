@@ -5,6 +5,7 @@ import {
     BriefcaseBusiness,
     Building2,
     ClipboardList,
+    Download,
     Landmark,
     Plus,
     ReceiptText,
@@ -12,7 +13,7 @@ import {
     ShieldAlert,
     Users,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +26,10 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
+import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
+import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import {
     Dialog,
     DialogContent,
@@ -225,6 +230,30 @@ export default function ProjectsIndex() {
     const { workspace } = props;
     const locale = normalizeLocale(props.locale);
     const base = '/workspaces/' + workspace.id + '/projects';
+    const projectIds = useMemo(
+        () => props.projects.data.map((project) => project.id),
+        [props.projects.data],
+    );
+    const projectSelection = useBulkSelection(projectIds, workspace.id, 50);
+    const selectedProjectPreview = props.projects.data
+        .filter((project) =>
+            projectSelection.validSelectedIds.includes(project.id),
+        )
+        .map((project) => ({
+            id: project.id,
+            label: project.code + ' — ' + project.title,
+            description: statusLabels[project.status] ?? project.status,
+        }));
+    const exportQuery = projectSelection.validSelectedIds
+        .map((id) => 'ids[]=' + encodeURIComponent(String(id)))
+        .join('&');
+    const exportUrl = base + '/export?' + exportQuery;
+    const [bulkExportOpen, setBulkExportOpen] = useState(false);
+    const startBulkExport = () => {
+        if (projectSelection.validSelectedIds.length === 0) return;
+        window.location.assign(exportUrl);
+        setBulkExportOpen(false);
+    };
     const form = useForm<ProjectForm>({
         title: '',
         branch_id: '',
@@ -925,6 +954,19 @@ export default function ProjectsIndex() {
                     )}
                 </Dialog>
 
+                <BulkActionConfirmDialog
+                    open={bulkExportOpen}
+                    onOpenChange={setBulkExportOpen}
+                    title={translate(locale, 'projects.bulk.export.title')}
+                    description={translate(locale, 'projects.bulk.export.description')}
+                    confirmLabel={translate(locale, 'projects.bulk.export.confirm')}
+                    cancelLabel={translate(locale, 'projects.bulk.export.cancel')}
+                    items={selectedProjectPreview}
+                    direction={locale === 'fa' ? 'rtl' : 'ltr'}
+                    numberLocale={locale === 'fa' ? 'fa-IR' : locale}
+                    onConfirm={startBulkExport}
+                />
+
                 <Card>
                     <CardHeader>
                         <CardTitle>پروژه‌های ثبت‌شده</CardTitle>
@@ -933,6 +975,49 @@ export default function ProjectsIndex() {
                             در صفحه جزئیات قرار دارد.
                         </CardDescription>
                     </CardHeader>
+                    <BulkActionToolbar
+                        selectedCount={projectSelection.selectedCount}
+                        totalCount={projectIds.length}
+                        allSelected={projectSelection.allSelected}
+                        onToggleAll={projectSelection.toggleAll}
+                        onClear={projectSelection.clear}
+                        selectionLabel={translate(locale, 'projects.bulk.selection', {
+                            count: projectSelection.selectedCount.toLocaleString(
+                                locale === 'fa' ? 'fa-IR' : locale,
+                            ),
+                        })}
+                        totalLabel={translate(locale, 'projects.bulk.total', {
+                            count: projectIds.length.toLocaleString(
+                                locale === 'fa' ? 'fa-IR' : locale,
+                            ),
+                        })}
+                        clearLabel={translate(locale, 'projects.bulk.clear')}
+                        ariaLabel={translate(locale, 'projects.bulk.aria')}
+                        selectAllAriaLabel={translate(locale, 'projects.bulk.selectAll')}
+                        limitReached={
+                            projectSelection.selectionLimitReached &&
+                            projectIds.length > projectSelection.selectedCount
+                        }
+                        limitReachedLabel={translate(
+                            locale,
+                            'bulkAction.selection.limitReached',
+                            {
+                                count: projectSelection.maxSelection.toLocaleString(
+                                    locale === 'fa' ? 'fa-IR' : locale,
+                                ),
+                            },
+                        )}
+                    >
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={projectSelection.selectedCount === 0}
+                            onClick={() => setBulkExportOpen(true)}
+                        >
+                            <Download className="size-4" aria-hidden="true" />
+                            {translate(locale, 'projects.bulk.export')}
+                        </Button>
+                    </BulkActionToolbar>
                     <CardContent>
                         {props.projects.data.length === 0 ? (
                             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
@@ -940,9 +1025,17 @@ export default function ProjectsIndex() {
                             </div>
                         ) : (
                             <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full min-w-[820px] text-right text-sm">
+                                <table
+                                    aria-label={translate(locale, 'projects.bulk.tableAria')}
+                                    className="w-full min-w-[860px] text-right text-sm"
+                                >
                                     <thead className="bg-muted/50">
                                         <tr>
+                                            <th scope="col" className="w-10 px-3 py-3">
+                                                <span className="sr-only">
+                                                    {translate(locale, 'projects.bulk.selectItem')}
+                                                </span>
+                                            </th>
                                             {[
                                                 'کد',
                                                 'عنوان پروژه',
@@ -957,6 +1050,7 @@ export default function ProjectsIndex() {
                                             ].map((head) => (
                                                 <th
                                                     key={head}
+                                                    scope="col"
                                                     className="px-3 py-3 font-medium text-muted-foreground"
                                                 >
                                                     {head}
@@ -967,9 +1061,24 @@ export default function ProjectsIndex() {
                                     <tbody className="divide-y">
                                         {props.projects.data.map((project) => (
                                             <tr key={project.id}>
-                                                <td className="px-3 py-3 font-medium">
-                                                    {project.code}
+                                                <td className="px-3 py-3">
+                                                    <Checkbox
+                                                        checked={projectSelection.validSelectedIds.includes(project.id)}
+                                                        onCheckedChange={(checked) =>
+                                                            projectSelection.toggle(project.id, checked === true)
+                                                        }
+                                                        aria-label={
+                                                            translate(locale, 'projects.bulk.selectItem') +
+                                                            ' ' +
+                                                            project.code +
+                                                            ' ' +
+                                                            project.title
+                                                        }
+                                                    />
                                                 </td>
+                                                <th scope="row" className="px-3 py-3 text-right font-medium">
+                                                    {project.code}
+                                                </th>
                                                 <td className="px-3 py-3">
                                                     {project.title}
                                                 </td>

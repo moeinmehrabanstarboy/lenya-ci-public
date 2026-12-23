@@ -44,6 +44,54 @@ class ProjectAccountingWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_selected_project_csv_export_is_workspace_scoped_and_contains_authorized_financial_values(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('خروجی امن پروژه‌ها');
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $projects = app(ProjectAccountingService::class);
+        $visibleProjectId = $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه قابل خروجی',
+            'budget_amount' => '1500.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-csv-visible-00000001',
+        ]);
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری مستقل خروجی', 'workspace_profile' => 'contracting.company'],
+            ['name' => 'سازمان مستقل خروجی', 'contracting_type' => 'company', 'currency' => $currency],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        $foreignProjectId = app(ProjectAccountingService::class)->createProject($otherWorkspace->getKey(), $owner, [
+            'title' => 'نباید صادر شود',
+            'budget_amount' => '9000.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-csv-foreign-0000001',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.projects.export', [
+                'workspace' => $workspace->getKey(),
+                'ids' => [$visibleProjectId, $foreignProjectId],
+            ]))
+            ->assertNotFound();
+
+        $response = $this->actingAs($owner)
+            ->get(route('workspaces.projects.export', [
+                'workspace' => $workspace->getKey(),
+                'ids' => [$visibleProjectId],
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->assertStringContainsString('پروژه قابل خروجی', $response->streamedContent());
+        $this->assertStringContainsString('1500.0000', $response->streamedContent());
+    }
+
     public function test_project_and_wbs_stage_codes_are_generated_automatically_per_project(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شناسه خودکار پروژه‌ها');

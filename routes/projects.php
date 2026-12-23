@@ -8,6 +8,7 @@ Route::middleware(['auth', 'tenant.current', 'workspace.profile:contracting,proj
     ->name('workspaces.projects.')
     ->group(function (): void {
         Route::get('/', [ProjectAccountingController::class, 'index'])->name('index');
+        Route::get('/export', [ProjectAccountingController::class, 'exportSelected'])->name('export');
         Route::get('/reports/period', [ProjectAccountingController::class, 'periodReport'])->name('reports.period');
         Route::get('/{project}', [ProjectAccountingController::class, 'dashboard'])->whereNumber('project')->name('show');
 

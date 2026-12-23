@@ -28,6 +28,73 @@ final class ProjectAccountingController extends Controller
         return Inertia::render('workspaces/projects/index', $this->projects->pageData($workspace, $this->actor($request)));
     }
 
+    public function exportSelected(Request $request, int $workspace): StreamedResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:50'],
+            'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        $projects = $this->projects->exportSelectedProjects(
+            $workspace,
+            $this->actor($request),
+            array_map('intval', $data['ids']),
+        );
+
+        $labels = [
+            'fa' => ['کد', 'عنوان پروژه', 'کارفرما', 'پیمانکار', 'محل', 'تاریخ شروع', 'تاریخ پایان', 'بودجه', 'ارز', 'وضعیت'],
+            'en' => ['Code', 'Project title', 'Client', 'Contractor', 'Location', 'Start date', 'End date', 'Budget', 'Currency', 'Status'],
+            'zh' => ['编号', '项目名称', '客户', '承包商', '地点', '开始日期', '结束日期', '预算', '货币', '状态'],
+            'fr' => ['Code', 'Nom du projet', 'Client', 'Entrepreneur', 'Lieu', 'Date de début', 'Date de fin', 'Budget', 'Devise', 'Statut'],
+            'ru' => ['Код', 'Название проекта', 'Заказчик', 'Подрядчик', 'Местоположение', 'Дата начала', 'Дата окончания', 'Бюджет', 'Валюта', 'Статус'],
+        ];
+        $headers = $labels[app()->getLocale()] ?? $labels['fa'];
+
+        return response()->streamDownload(
+            static function () use ($projects, $headers): void {
+                echo "\xEF\xBB\xBF";
+                $output = fopen('php://output', 'wb');
+
+                if ($output === false) {
+                    return;
+                }
+
+                $safeCell = static function (mixed $value): mixed {
+                    if (! is_string($value)) {
+                        return $value;
+                    }
+
+                    return preg_match('/^[\s]*[=+\-@]/u', $value) === 1
+                        ? "'".$value
+                        : $value;
+                };
+
+                fputcsv($output, $headers, ',', '"', '');
+                foreach ($projects as $project) {
+                    fputcsv($output, array_map($safeCell, [
+                        $project->code,
+                        $project->title,
+                        $project->client_name,
+                        $project->contractor_name,
+                        $project->location,
+                        $project->starts_on,
+                        $project->ends_on,
+                        $project->budget_amount,
+                        $project->currency,
+                        $project->status,
+                    ]), ',', '"', '');
+                }
+
+                fclose($output);
+            },
+            'lenya-projects-'.now()->format('Ymd-His').'.csv',
+            [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+            ],
+        );
+    }
+
     public function dashboard(Request $request, int $workspace, int $project): Response
     {
         return Inertia::render('workspaces/projects/show', [

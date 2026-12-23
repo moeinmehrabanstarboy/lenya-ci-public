@@ -7219,3 +7219,27 @@ Six tests were added for:
   - Fix only further evidence-backed failures, then resume WCAG 2.2 AA and remaining cross-product UX gaps from the roadmap below.
   - Continue the comprehensive route/browser audit; do not infer completion from component existence alone.
 - No PR, merge, rebase or change to `main` was performed. All work remains on `development`.
+
+
+## UX continuation — permission-aware project bulk export — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `d2a82caa65763ba22ecaf14dd3328d24e76354ba`; protected `main` observed before work: `0339f608ea3055254128e7008210a1311838a14d`.
+- Implemented shared current-page project selection with a 50-item safety cap, selection count/live announcement, preview dialog, and CSV export action.
+- Added `GET workspaces.projects.export`; the service rechecks tenant/workspace membership, `projects.view`, branch access for each selected project, and emits financial fields only when `finance.view` is granted.
+- Export rejects unknown or cross-workspace IDs as a whole; no partial export is returned. CSV is UTF-8 with BOM, translated headers for fa/en/zh/fr/ru, private/no-store, and formula-injection-safe string cells.
+- Added feature coverage for successful export/download content and mixed workspace IDs failing closed; extended the registered frontend contract for page wiring and five-locale labels.
+- Files changed:
+  - `resources/js/pages/workspaces/projects/index.tsx`
+  - `resources/js/lib/locale.ts`
+  - `app/Services/Projects/ProjectAccountingService.php`
+  - `app/Http/Controllers/Projects/ProjectAccountingController.php`
+  - `routes/projects.php`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `tests/Feature/Projects/ProjectAccountingWorkflowTest.php`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Automated validation is pending on the resulting exact HEAD; no local test or browser result is claimed.
+- `main` remains unchanged; no PR, merge, rebase or change to `main` was performed.
+- Next: verify exact-HEAD CI, then continue with the remaining eligible Bulk Actions surfaces and responsive/accessibility acceptance.

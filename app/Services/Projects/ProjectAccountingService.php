@@ -762,6 +762,73 @@ final class ProjectAccountingService
     }
 
     /**
+     * Return only explicitly selected projects the actor can read in this workspace.
+     * Financial columns are removed at query time unless the actor has finance.view.
+     *
+     * @param  array<int, int>  $ids
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public function exportSelectedProjects(int $workspaceId, User $actor, array $ids): \Illuminate\Support\Collection
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $projectIds = array_values(array_unique(array_map(
+            static fn ($id): int => (int) $id,
+            $ids,
+        )));
+
+        abort_if($projectIds === [] || count($projectIds) > 50, 422);
+
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->leftJoin('operations_parties as clients', function ($join): void {
+                $join->on('clients.id', '=', 'projects.client_party_id')
+                    ->on('clients.tenant_id', '=', 'projects.tenant_id')
+                    ->on('clients.workspace_id', '=', 'projects.workspace_id');
+            })
+            ->leftJoin('operations_parties as contractors', function ($join): void {
+                $join->on('contractors.id', '=', 'projects.contractor_party_id')
+                    ->on('contractors.tenant_id', '=', 'projects.tenant_id')
+                    ->on('contractors.workspace_id', '=', 'projects.workspace_id');
+            })
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey)
+            ->whereIn('projects.id', $projectIds)
+            ->orderBy('projects.code')
+            ->get([
+                'projects.id',
+                'projects.branch_id',
+                'projects.code',
+                'projects.title',
+                'projects.location',
+                'projects.starts_on',
+                'projects.ends_on',
+                DB::raw($canViewFinance ? 'projects.budget_amount' : 'NULL as budget_amount'),
+                DB::raw($canViewFinance ? 'projects.currency' : 'NULL as currency'),
+                'projects.status',
+                'clients.name as client_name',
+                'contractors.name as contractor_name',
+            ]);
+
+        // Never return a partial export: unknown, cross-workspace and cross-tenant IDs fail closed.
+        abort_unless($projects->count() === count($projectIds), 404);
+
+        foreach ($projects as $project) {
+            $this->assertBranch(
+                $tenantId,
+                $workspaceKey,
+                (int) $actor->getKey(),
+                $membership->role,
+                $project->branch_id !== null ? (int) $project->branch_id : null,
+            );
+        }
+
+        return $projects;
+    }
+
+    /**
      * Build a branch-scoped portfolio summary for Project dashboard readers.
      * Financial values deliberately remain on separate finance-authorized tools.
      *
