@@ -338,15 +338,15 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     const transactionSource = read(paths[0]);
     assert.match(
         transactionSource,
-        /personalFinance\\.transactions\\.category\\.typeMenu/,
+        /personalFinance\.transactions\.category\.typeMenu/,
     );
     assert.match(
         transactionSource,
-        /personalFinance\\.transactions\\.category\\.expenseDescription/,
+        /personalFinance\.transactions\.category\.expenseDescription/,
     );
     assert.match(
         transactionSource,
-        /personalFinance\\.transactions\\.category\\.incomeDescription/,
+        /personalFinance\.transactions\.category\.incomeDescription/,
     );
     assert.match(transactionSource, /FinancialCategoryPicker/);
     assert.match(transactionSource, /toast\.success/);
@@ -374,17 +374,17 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     );
     assert.match(
         transactionSource,
-        /personalFinance\\.transactions\\.category\\.iconSelect/,
+        /personalFinance\.transactions\.category\.iconSelect/,
     );
     assert.match(
         transactionSource,
-        /personalFinance\\.transactions\\.category\\.colorSelect/,
+        /personalFinance\.transactions\.category\.colorSelect/,
     );
     assert.match(transactionSource, /toast\.success/);
     assert.match(transactionSource, /only: \['categories'\]/);
     assert.match(
         transactionSource,
-        /personalFinance\\.transactions\\.actions\\.addCategory/,
+        /personalFinance\.transactions\.actions\.addCategory/,
     );
 });
 
@@ -395,7 +395,7 @@ void test('Personal Finance transactions are fully localized in all supported la
     const localeSource = read('resources/js/lib/locale.ts');
     const keys = [
         ...new Set(
-            [...transactionSource.matchAll(/\\bt\\('([^']+)'/g)].map(
+            [...transactionSource.matchAll(/\bt\('([^']+)'/g)].map(
                 ([, key]) => key,
             ),
         ),
@@ -422,15 +422,15 @@ void test('Personal Finance transactions are fully localized in all supported la
     assert.match(transactionSource, /typeLabelKeys/);
     assert.match(
         transactionSource,
-        /return formatLocaleDateTime\\(value, locale, timezone\\)/,
+        /return formatLocaleDateTime\(value, locale, timezone\)/,
     );
     assert.match(
         transactionSource,
-        /return formatCurrencyAmountInLocale\\(amount, currency, locale\\)/,
+        /return formatCurrencyAmountInLocale\(amount, currency, locale\)/,
     );
     assert.doesNotMatch(
         transactionSource,
-        /formatPersianDateTime|formatCurrencyAmount\\(/,
+        /formatPersianDateTime|formatCurrencyAmount\(/,
     );
 });
 
