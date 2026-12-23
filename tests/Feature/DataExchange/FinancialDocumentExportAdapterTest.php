@@ -118,7 +118,7 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $this->assertSame('بودجه شعبه اصلی', $branchRows[0]['name']);
         $this->assertSame('EUR', $branchRows[0]['currency']);
         $this->assertSame('1200.0000', $branchRows[0]['target_amount']);
-        $this->assertSame('BUDGET-01', $branchRows[0]['branch_code']);
+        $this->assertSame((string) $branch->code, $branchRows[0]['branch_code']);
 
         $noBranchRows = iterator_to_array($adapter->rows(
             (int) $tenant->getKey(),
