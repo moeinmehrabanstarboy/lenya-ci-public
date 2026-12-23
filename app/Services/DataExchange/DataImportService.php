@@ -1025,6 +1025,8 @@ final class DataImportService
 
     public function prepare(int $importId): void
     {
+        $previousTenant = $this->currentTenant->get();
+
         $import = $this->claimImport($importId, 'validating');
         if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
@@ -1193,7 +1195,7 @@ final class DataImportService
 
             throw $exception;
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 
@@ -1254,6 +1256,8 @@ final class DataImportService
 
     public function process(int $importId): void
     {
+        $previousTenant = $this->currentTenant->get();
+
         $import = $this->claimImport($importId, 'processing');
         if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
@@ -1480,7 +1484,7 @@ final class DataImportService
 
             throw $exception;
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 
@@ -1842,6 +1846,7 @@ final class DataImportService
             throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
         }
 
+        $previousTenant = $this->currentTenant->get();
         $this->currentTenant->set($tenant);
 
         try {
@@ -1881,7 +1886,7 @@ final class DataImportService
 
             return [$tenant, $workspace, $actor];
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 }
