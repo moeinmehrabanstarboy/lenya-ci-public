@@ -533,6 +533,26 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             ['name' => 'فضای کاری بستن دوره'],
             ['name' => 'سازمان بستن دوره', 'business_type' => 'retail', 'currency' => 'USD'],
         );
+
+        // Newer subscription flows use explicit retained-workspace selections.
+        // This fixture opts this Workspace into the active subscription rather
+        // than relying on the legacy implicit multi-workspace entitlement.
+        $subscription = $tenant->subscription()->firstOrFail();
+        DB::table('subscription_workspace_selections')->updateOrInsert(
+            [
+                'tenant_id' => $tenant->getKey(),
+                'subscription_id' => $subscription->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ],
+            [
+                'is_writable' => true,
+                'selected_by_user_id' => $owner->getKey(),
+                'selected_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه بستن دوره',
             'code' => 'PERIOD',
