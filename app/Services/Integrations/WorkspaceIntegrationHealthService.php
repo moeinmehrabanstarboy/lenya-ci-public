@@ -156,6 +156,39 @@ final class WorkspaceIntegrationHealthService
             ],
         ];
 
+        $commerceOperationStatuses = $scope(DB::table('commerce_channel_operations'))
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn ($row): array => [
+                'status' => (string) $row->status,
+                'count' => (int) $row->total,
+            ])
+            ->values()
+            ->all();
+
+        $commerceOperations = [
+            'by_status' => $commerceOperationStatuses,
+            'queued_due' => (int) $scope(DB::table('commerce_channel_operations'))
+                ->where('status', 'queued')
+                ->where(fn ($query) => $query->whereNull('available_at')->orWhere('available_at', '<=', $now))
+                ->count(),
+            'retrying_due' => (int) $scope(DB::table('commerce_channel_operations'))
+                ->where('status', 'retrying')
+                ->where(fn ($query) => $query->whereNull('available_at')->orWhere('available_at', '<=', $now))
+                ->count(),
+            'stale_processing' => (int) $scope(DB::table('commerce_channel_operations'))
+                ->where('status', 'processing')
+                ->where(fn ($query) => $query->whereNull('processing_at')->orWhere('processing_at', '<=', $staleBefore))
+                ->count(),
+            'failed_24h' => (int) $scope(DB::table('commerce_channel_operations'))
+                ->where('status', 'failed')
+                ->where('processed_at', '>=', $now->copy()->subDay())
+                ->count(),
+        ];
+
         $smsEnvironment = $this->smsEnvironmentConfiguration();
         $mailEnvironment = $this->mailEnvironmentConfiguration();
         $allowedWebhookHosts = config('services.api_webhooks.allowed_hosts', []);
@@ -182,6 +215,7 @@ final class WorkspaceIntegrationHealthService
             'data_exchange' => $dataExchange,
             'reservation_channels' => $this->reservationChannels->connectionOverview($integrationScope),
             'commerce_channels' => $this->commerceChannels->connectionOverview($integrationScope),
+            'commerce_operations' => $commerceOperations,
             'sms' => [
                 'environment_enabled' => (bool) config('services.sms.enabled'),
                 'provider' => (string) config('services.sms.provider', 'generic_http'),
