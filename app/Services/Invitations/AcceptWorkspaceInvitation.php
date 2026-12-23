@@ -68,16 +68,38 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
-            if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
+            // Serialize account disablement/deletion and invitation acceptance.
+            $lockedUser = User::query()
+                ->whereKey($lockedUser->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot accept Workspace invitations.');
+            }
+
+            if (! hash_equals($invitation->email, mb_strtolower(trim($lockedUser->email)))) {
                 throw new AuthorizationException(
                     'This invitation belongs to a different email address.'
                 );
             }
 
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('user_id', $lockedUser->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($tenantMembership && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'invitation' => 'عضویت این حساب در Tenant تعلیق شده است؛ دعوت‌نامه نمی‌تواند آن را فعال کند.',
+                ]);
+            }
+
             $existingMembership = DB::table('workspace_user')
                 ->where('tenant_id', $invitation->tenant_id)
                 ->where('workspace_id', $invitation->workspace_id)
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->lockForUpdate()
                 ->first();
 
@@ -112,13 +134,16 @@ class AcceptWorkspaceInvitation
 
                 $timestamp = now();
 
-                DB::table('tenant_user')->insertOrIgnore([
-                    'tenant_id' => $invitation->tenant_id,
-                    'user_id' => $user->getKey(),
-                    'role' => 'member',
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
+                if (! $tenantMembership) {
+                    DB::table('tenant_user')->insertOrIgnore([
+                        'tenant_id' => $invitation->tenant_id,
+                        'user_id' => $lockedUser->getKey(),
+                        'role' => 'member',
+                        'status' => 'active',
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ]);
+                }
 
                 if ($existingMembership) {
                     DB::table('workspace_user')
@@ -132,9 +157,9 @@ class AcceptWorkspaceInvitation
                     $this->auditEvents->execute(
                         Tenant::query()->findOrFail($invitation->tenant_id),
                         $workspace,
-                        $user,
+                        $lockedUser,
                         'workspace.member.reactivated',
-                        (int) $user->getKey(),
+                        (int) $lockedUser->getKey(),
                         [
                             'before' => [
                                 'role' => $existingMembership->role,
@@ -150,7 +175,7 @@ class AcceptWorkspaceInvitation
                     DB::table('workspace_user')->insert([
                         'tenant_id' => $invitation->tenant_id,
                         'workspace_id' => $invitation->workspace_id,
-                        'user_id' => $user->getKey(),
+                        'user_id' => $lockedUser->getKey(),
                         'role' => $invitation->role,
                         'status' => 'active',
                         'created_at' => $timestamp,
@@ -160,13 +185,13 @@ class AcceptWorkspaceInvitation
 
                 $invitation->forceFill([
                     'accepted_at' => $timestamp,
-                    'accepted_by' => $user->getKey(),
+                    'accepted_by' => $lockedUser->getKey(),
                 ])->saveQuietly();
 
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $user,
+                    $lockedUser,
                     'workspace.invitation.accepted',
                     (int) $invitation->getKey(),
                     ['role' => $invitation->role],
