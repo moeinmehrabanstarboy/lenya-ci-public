@@ -68,7 +68,7 @@ final class ReservationChannelRegistryTest extends TestCase
             'checked_at' => '2026-12-22T12:00:00+00:00',
             'reason_code' => 'credentials_not_verified',
             'capabilities' => [ReservationChannelOperation::PULL_RESERVATIONS],
-        ]], $registry->connectionOverview());
+        ]], $registry->connectionOverview(new IntegrationConnectionScope(7, 18, 29)));
     }
 
     public function test_operation_requires_tenant_workspace_branch_and_idempotency_scope(): void
