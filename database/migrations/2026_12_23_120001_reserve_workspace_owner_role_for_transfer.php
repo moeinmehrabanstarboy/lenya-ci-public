@@ -15,6 +15,7 @@ return new class extends Migration
         'workspace_ownership_transfer_validate_insert',
         'workspace_ownership_transfer_validate_update',
         'workspace_ownership_transfer_prevent_delete',
+        'workspaces_preserve_ownership_transfer_history',
         'tenant_user_prevent_pending_owner_recipient_suspend',
     ];
 
@@ -437,6 +438,22 @@ return new class extends Migration
                 BEGIN
                     SIGNAL SQLSTATE '45000'
                         SET MESSAGE_TEXT = 'Workspace ownership transfer history is immutable and cannot be deleted';
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER workspaces_preserve_ownership_transfer_history
+                BEFORE DELETE ON workspaces
+                FOR EACH ROW
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM workspace_ownership_transfers
+                        WHERE tenant_id = OLD.tenant_id
+                          AND workspace_id = OLD.id
+                    ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Workspace ownership transfer history must be retained before Workspace deletion';
+                    END IF;
                 END
             SQL);
 
