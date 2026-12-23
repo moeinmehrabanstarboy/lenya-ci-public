@@ -2645,3 +2645,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - A previous dedicated quality job failed during Wayfinder generation because duplicate declarations in `SharedOperationsService` were encountered. The duplicate legacy `stagedStocktakeTemplateData` and `importStagedStocktakeCounts` pair was removed while preserving the enhanced idempotent/preview-capable methods. That failure must be rechecked on this new commit.
 - Latest observed protected refs at the previous check: `development=89eb143db39309c5f02db250ef6b23fbab70e505`; `main=0339f608ea3055254128e7008210a1311838a14d`. Branch stays intentionally separate; no merge/rebase/cherry-pick.
 - Next: refresh Git refs and rerun dedicated SQLite/MySQL and quality workflow on the exact new head. Fix only reproducible failures. Owner WAMP/browser/RTL/accessibility review remains a handoff gate.
+
+
+## Checkpoint refresh — four additional specialist reports — 2026-12-22
+
+- Parent feature HEAD: ac820143a05e4038d66670422443b0866b119fc8.
+- Added branch-scoped aggregate payloads and CSV endpoints for Bakery/Grains, Wood/MDF, Medical Practice and Beauty Clinic, with typed Persian report panels and branch-relative download links.
+- Bakery: lifecycle, missing actual/quality/best-before evidence, expiry windows and exact decimal planned/actual/waste totals by unit. MDF: production stages, sheet totals and missing quote/approval/material issue/quality/delivery evidence. Medical: administrative appointment stages/date windows only. Beauty: administrative appointment and package state/validity only.
+- Four new CSVs reuse a private/no-store, nosniff, UTF-8 BOM and formula-prefix-safe aggregate CSV helper; route gating is inherited from the Industry Workflow module and each export has 10/minute throttle.
+- Added a combined Feature regression for four domains, route/middleware/throttle assertions and frontend contract assertions. Current source inventories: Registry Unit 43; Workflow Catalog Unit 19; Industry Workflow Feature 83; frontend specialist-report contract suite covers Insurance/Sports and Bakery/MDF/Medical/Beauty.
+- No stock/ledger/production booking/clinical/insurance/commission/third-party side effects were introduced.
+- Exact-head tests/static/frontend/build/audits remain pending. Owner WAMP/browser RTL/accessibility review remains a handoff gate.
+- No changes to development or main; no merge, rebase or cherry-pick.
