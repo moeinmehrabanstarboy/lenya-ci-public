@@ -3610,3 +3610,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Completed the Insurance and Sports report-page wiring: typed Inertia data props, branch-scoped aggregate metric panels and dedicated CSV links; report text explicitly excludes private identifiers and monetary fields.
 - Added and registered a frontend contract suite checking Insurance/Sports UI payload and route/controller/service contract.
 - Current branch remains `feature/lenya-industry-pack-platform`. No protected branch changes or merge were performed. Exact-head tests and static/build audits remain pending.
+
+
+## Industry Pack progress — aggregate reporting expanded to four more specialist profiles — 2026-12-22
+
+- Added branch-scoped count-only aggregate reports/CSV for Bakery/Grains, Wood/MDF, Medical Practice and Beauty Clinic, alongside existing Distribution, Recycling, Print, Catering, HVAC, After-sales, Auto Service, Insurance and Sports reports.
+- Medical remains administrative-only. No clinical data, finance posting, payroll commission, stock movement or vendor API operation is performed.
+- Industry Workflow now exposes 19 routes and 13 report endpoints. Current source counts: Registry Unit 43 and Industry Workflow Feature 83. Exact-head test/build status must be refreshed before completion.
+- Work remains on feature/lenya-industry-pack-platform; protected refs unchanged and no merge has occurred.
