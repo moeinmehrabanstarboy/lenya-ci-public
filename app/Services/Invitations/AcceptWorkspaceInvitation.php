@@ -121,8 +121,9 @@ class AcceptWorkspaceInvitation
                 // A pending invitation cannot increase membership in a read-only workspace.
                 // The invitation remains pending until the workspace becomes writable again.
                 if (
-                    ! in_array($invitation->role, ['member', 'manager', 'admin'], true)
-                    && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $invitation->role)
+                    $invitation->role === 'owner'
+                    || (! in_array($invitation->role, ['member', 'manager', 'admin'], true)
+                        && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $invitation->role))
                 ) {
                     throw ValidationException::withMessages([
                         'invitation' => 'نقش دعوت‌نامه دیگر معتبر نیست؛ با مالک فضای کاری تماس بگیرید.',
