@@ -275,7 +275,7 @@ class FinancialDocumentService
             if ($value === null || $value === '') {
                 $occurredAt = CarbonImmutable::now($timezone);
             } elseif (! is_string($value) || trim($value) === '' || mb_strlen($value) > 100) {
-                throw new \\InvalidArgumentException('Payment effective date is invalid.');
+                throw new \InvalidArgumentException('Payment effective date is invalid.');
             } else {
                 $occurredAt = CarbonImmutable::parse(trim($value), $timezone);
             }
@@ -284,7 +284,7 @@ class FinancialDocumentService
                 'local' => $occurredAt->setTimezone($timezone)->toDateTimeString(),
                 'utc' => $occurredAt->utc()->toDateTimeString(),
             ];
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw ValidationException::withMessages([
                 $field => 'تاریخ مؤثر پرداخت باید یک تاریخ و زمان معتبر باشد.',
             ]);
