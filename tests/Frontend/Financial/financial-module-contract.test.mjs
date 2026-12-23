@@ -204,3 +204,20 @@ await test('payable and receivable payments expose audited reversals without byp
     assert.ok(chequeService.includes("'payment_id' => $paymentId"));
     assert.ok(chequeService.includes('paymentReversalAttributes('));
 });
+
+
+await test('purchase return cash refunds post WAC inventory and purchase price variance rather than revenue', () => {
+    const financial = read('app/Services/Financial/FinancialDocumentService.php');
+    const operations = read('app/Services/Operations/SharedOperationsService.php');
+    const chart = read('app/Services/Financial/ChartOfAccounts.php');
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+
+    assert.ok(financial.includes('public function postPurchaseReturnCashRefund('));
+    assert.ok(financial.includes("'source_type' => 'purchase_return_cash_refund'"));
+    assert.ok(financial.includes("'code' => '5200'") || chart.includes("'code' => '5200'"));
+    assert.ok(operations.includes('postPurchaseReturnCashRefund('));
+    assert.ok(controller.includes("private function purchaseReturnRules(): array"));
+    assert.ok(page.includes("['cash', 'bank'].includes"));
+    assert.ok(!page.includes('purchase_return_category_'));
+});

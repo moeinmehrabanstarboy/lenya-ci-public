@@ -1788,7 +1788,6 @@ class SharedOperationsServiceTest extends TestCase
             'reason' => 'بازگشت یک قلم به تأمین‌کننده',
             'refund_amount' => '2.0000',
             'financial_account_id' => $account->getKey(),
-            'category_id' => $incomeCategory->getKey(),
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ];
 
@@ -1826,6 +1825,17 @@ class SharedOperationsServiceTest extends TestCase
             ->where('type', 'purchase_return')
             ->where('reference_id', $return->id)
             ->count());
+
+        $purchaseReturnMovement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'purchase_return')
+            ->where('reference_id', $return->id)
+            ->firstOrFail();
+        $this->assertSame(
+            '3.0000',
+            Decimal::add('0.0000', (string) $purchaseReturnMovement->total_cost),
+        );
         $this->assertSame(1, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
