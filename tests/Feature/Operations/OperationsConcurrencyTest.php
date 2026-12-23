@@ -8,6 +8,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CloseFinancialAccountingPeriod;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
@@ -619,6 +621,126 @@ class OperationsConcurrencyTest extends TestCase
         $this->assertSame(2, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
         $this->assertSame(2, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(4, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
+    }
+
+    public function test_accounting_period_close_serializes_with_a_concurrent_ledger_transaction(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'UTC']);
+
+        $periodDate = now('UTC')->subDay()->toDateString();
+        $occurredAt = $periodDate.' 12:00:00';
+
+        // Seed an existing, balanced posting so both possible race outcomes
+        // produce a non-empty closure snapshot.
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '10.0000',
+            'currency' => $currency,
+            'financial_account_id' => $accountId,
+            'category_id' => $incomeCategoryId,
+            'branch_id' => $branch->getKey(),
+            'description' => 'Posting before accounting close race',
+            'occurred_at' => $occurredAt,
+            'idempotency_key' => 'accounting-period-race-seed-0001',
+        ]);
+
+        $transactionPayload = [
+            'type' => 'income',
+            'amount' => '7.0000',
+            'currency' => $currency,
+            'financial_account_id' => $accountId,
+            'category_id' => $incomeCategoryId,
+            'branch_id' => $branch->getKey(),
+            'description' => 'Concurrent period posting',
+            'occurred_at' => $occurredAt,
+            'idempotency_key' => 'accounting-period-race-transaction-0001',
+        ];
+        $closePayload = [
+            'period_start' => $periodDate,
+            'period_end' => $periodDate,
+            'idempotency_key' => 'accounting-period-race-close-0001',
+        ];
+
+        $logs = $this->runWorkers(
+            'transaction',
+            (int) $tenant->getKey(),
+            (int) $owner->getKey(),
+            (int) $workspace->getKey(),
+            [
+                $transactionPayload,
+                ['_scenario' => 'accounting-period-close', ...$closePayload],
+            ],
+        );
+
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))),
+            'Exactly one concurrent worker may report the close-or-post success when the post loses:'.implode('---', $logs),
+        );
+        $this->assertTrue(
+            str_contains($logs[0], 'SUCCESS') || str_contains($logs[0], 'EXPECTED_CONFLICT'),
+            'The posting worker must either commit before close or be rejected by the closed-period guard:'.implode('---', $logs),
+        );
+        $this->assertStringContainsString(
+            'SUCCESS',
+            $logs[1],
+            'The accounting period close must serialize after/before the competing post and complete:'.implode('---', $logs),
+        );
+
+        $closure = DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('period_start', $periodDate)
+            ->where('period_end', $periodDate)
+            ->first();
+
+        $this->assertNotNull($closure);
+
+        $entriesInPeriod = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('occurred_at', '>=', $periodDate.' 00:00:00')
+            ->where('occurred_at', '<', now('UTC')->toDateString().' 00:00:00')
+            ->count();
+        $linesInPeriod = DB::table('ledger_lines')
+            ->join('ledger_entries', function ($join): void {
+                $join->on('ledger_entries.id', '=', 'ledger_lines.ledger_entry_id')
+                    ->on('ledger_entries.tenant_id', '=', 'ledger_lines.tenant_id')
+                    ->on('ledger_entries.workspace_id', '=', 'ledger_lines.workspace_id');
+            })
+            ->where('ledger_lines.tenant_id', $tenant->getKey())
+            ->where('ledger_lines.workspace_id', $workspace->getKey())
+            ->where('ledger_entries.occurred_at', '>=', $periodDate.' 00:00:00')
+            ->where('ledger_entries.occurred_at', '<', now('UTC')->toDateString().' 00:00:00')
+            ->count();
+
+        $this->assertSame($entriesInPeriod, (int) $closure->entry_count);
+        $this->assertSame($linesInPeriod, (int) $closure->line_count);
+        $this->assertContains($entriesInPeriod, [1, 2]);
+        $this->assertContains($linesInPeriod, [2, 4]);
+
+        $transactionExists = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', hash('sha256', $transactionPayload['idempotency_key']))
+            ->exists();
+
+        if ($transactionExists) {
+            $this->assertSame(2, $entriesInPeriod);
+            $this->assertSame('17.0000', (string) collect(
+                json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR),
+            )->firstWhere('currency', $currency)['debit_total']);
+        } else {
+            $this->assertSame(1, $entriesInPeriod);
+            $this->assertSame('10.0000', (string) collect(
+                json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR),
+            )->firstWhere('currency', $currency)['debit_total']);
+        }
     }
 
     public function test_concurrent_financial_transactions_with_the_same_key_are_idempotent(): void
