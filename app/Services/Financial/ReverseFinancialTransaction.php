@@ -27,6 +27,7 @@ class ReverseFinancialTransaction
         LedgerEntry $entry,
         User $actor,
         ?string $reason = null,
+        bool $allowFinancialDocumentPayment = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -36,6 +37,7 @@ class ReverseFinancialTransaction
             $entry,
             $actor,
             $reason,
+            $allowFinancialDocumentPayment,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -57,6 +59,23 @@ class ReverseFinancialTransaction
                 $actor,
                 $original->branch_id === null ? null : (int) $original->branch_id,
             );
+
+            $isDocumentPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('journal_entry_id', $original->getKey())
+                ->exists()
+                || DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('journal_entry_id', $original->getKey())
+                    ->exists();
+
+            if ($isDocumentPayment && ! $allowFinancialDocumentPayment) {
+                throw ValidationException::withMessages([
+                    'entry' => 'پرداخت بدهی/طلب باید از مسیر برگشت اختصاصی همان سند مالی معکوس شود.',
+                ]);
+            }
 
             if ($original->type === 'reversal') {
                 throw ValidationException::withMessages([
