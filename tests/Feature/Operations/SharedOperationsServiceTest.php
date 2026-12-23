@@ -1980,6 +1980,175 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $receivable->id,
             'credited_amount' => '2.0000',
         ]);
+
+        $targetSaleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-application-target-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $targetSaleId, $owner, []);
+        $targetReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $targetSaleId)
+            ->firstOrFail();
+
+        $receivablePage = app(FinancialDocumentService::class)->receivablePageData(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $targetCard = collect($receivablePage['receivables'])->firstWhere('id', (int) $targetReceivable->id);
+        $this->assertNotNull($targetCard);
+        $this->assertCount(1, $targetCard['availableCredits']);
+        $this->assertSame((int) $creditNote->id, $targetCard['availableCredits'][0]['id']);
+        $this->assertSame('1.0000', $targetCard['availableCredits'][0]['availableAmount']);
+        $this->assertSame('1.0000', $targetCard['availableCredits'][0]['maxApplyAmount']);
+
+        $documents = app(FinancialDocumentService::class);
+        $applicationPayload = [
+            'amount' => '1.0000',
+            'reason' => 'تهاتر اعتبار مرجوعی با فروش بعدی',
+            'idempotency_key' => 'customer-credit-application-0001',
+        ];
+        $applicationId = $documents->applyCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $creditNote->id,
+            (int) $targetReceivable->id,
+            $owner,
+            $applicationPayload,
+        );
+        $replayedApplicationId = $documents->applyCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $creditNote->id,
+            (int) $targetReceivable->id,
+            $owner,
+            $applicationPayload,
+        );
+        $this->assertSame($applicationId, $replayedApplicationId);
+
+        try {
+            $documents->applyCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $creditNote->id,
+                (int) $targetReceivable->id,
+                $owner,
+                [...$applicationPayload, 'amount' => '0.9000'],
+            );
+            $this->fail('A credit-application idempotency key cannot be replayed with another amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $documents->applyCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $creditNote->id,
+                (int) $targetReceivable->id,
+                $owner,
+                [
+                    ...$applicationPayload,
+                    'amount' => '0.0001',
+                    'idempotency_key' => 'customer-credit-application-overdraw',
+                ],
+            );
+            $this->fail('Applied customer credit cannot be used a second time.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        $application = DB::table('financial_receivable_credit_note_applications')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $applicationId)
+            ->firstOrFail();
+        $targetAfterApplication = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $targetReceivable->id)
+            ->firstOrFail();
+
+        $this->assertSame((int) $creditNote->id, (int) $application->credit_note_id);
+        $this->assertSame((int) $targetReceivable->id, (int) $application->receivable_id);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $application->amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $application->source_base_amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $application->receivable_base_amount));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $application->fx_difference));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $targetAfterApplication->credited_amount));
+        $this->assertSame('partially_paid', $targetAfterApplication->status);
+        $this->assertSame('1.0000', Decimal::subtract(
+            Decimal::subtract((string) $targetAfterApplication->total_amount, (string) $targetAfterApplication->received_amount),
+            (string) $targetAfterApplication->credited_amount,
+        ));
+
+        $accounts = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('code', ['1100', '2200'])
+            ->pluck('id', 'code');
+        $applicationLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $application->journal_entry_id)
+            ->get()
+            ->keyBy('chart_account_id');
+        $liabilityLine = $applicationLines->get((int) $accounts['2200']);
+        $targetReceivableLine = $applicationLines->get((int) $accounts['1100']);
+        $this->assertSame('debit', $liabilityLine->side);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $liabilityLine->amount));
+        $this->assertSame('credit', $targetReceivableLine->side);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $targetReceivableLine->amount));
+        $this->assertTrue(AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.receivable.credit_note.applied')
+            ->where('subject_id', $applicationId)
+            ->exists());
+
+        $afterApplicationPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
+        $targetAfterCard = collect($afterApplicationPage['receivables'])->firstWhere('id', (int) $targetReceivable->id);
+        $this->assertCount(0, $targetAfterCard['availableCredits']);
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
+                DB::table('financial_receivable_credit_note_applications')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $applicationId)
+                    ->update(['reason' => 'تغییر غیرمجاز تهاتر']);
+                $this->fail('Customer credit application evidence must reject updates.');
+            } catch (QueryException) {
+                // Immutable accounting evidence is protected by database triggers.
+            }
+
+            try {
+                DB::table('financial_receivable_credit_note_applications')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $applicationId)
+                    ->delete();
+                $this->fail('Customer credit application evidence must reject deletes.');
+            } catch (QueryException) {
+                // Immutable accounting evidence is protected by database triggers.
+            }
+        }
+
+        try {
+            (require database_path('migrations/2026_12_23_000500_create_financial_receivable_credit_note_applications.php'))->down();
+            $this->fail('A migration rollback must not delete customer credit application evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable accounting evidence', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('financial_receivable_credit_note_applications', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $applicationId,
+        ]);
     }
 
     public function test_duplicate_order_idempotency_key_is_rejected(): void
