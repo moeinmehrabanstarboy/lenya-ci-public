@@ -1581,6 +1581,8 @@ final class WorkspaceIndustryWorkflowService
         $hvacAnalytics = null;
         $afterSalesAnalytics = null;
         $autoServiceAnalytics = null;
+        $insuranceAnalytics = null;
+        $sportsAnalytics = null;
 
         if ($definition['key'] === 'food_retail') {
             $expiryToday = $today->toDateString();
@@ -2085,6 +2087,266 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($definition['key'] === 'insurance_agency') {
+            $insuranceAnalytics = [
+                'totalPolicies' => 0,
+                'activePolicies' => 0,
+                'renewalDuePolicies' => 0,
+                'expiredPolicies' => 0,
+                'expiringWithin30Days' => 0,
+                'pastExpiryDate' => 0,
+                'invalidPolicyDates' => 0,
+                'missingPolicyReference' => 0,
+                'missingInsurerQuoteReference' => 0,
+                'totalClaims' => 0,
+                'openClaims' => 0,
+                'submittedClaims' => 0,
+                'underReviewClaims' => 0,
+                'decisionRecordedClaims' => 0,
+                'missingDocumentationReference' => 0,
+                'missingInsurerCaseReference' => 0,
+                'missingInsurerDecisionReference' => 0,
+            ];
+
+            $policyRows = (clone $baseQuery)
+                ->where('record_type', 'policy_record')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->policy_reference as policy_reference',
+                    'details->insurer_quote_reference as insurer_quote_reference',
+                    'details->expires_on as expires_on',
+                ]);
+
+            $policyReferenceStatuses = ['issued', 'active', 'renewal_due', 'renewed'];
+            $quoteReferenceStatuses = ['quoted', 'awaiting_documents', 'issued', 'active', 'renewal_due', 'renewed'];
+
+            foreach ($policyRows as $policyRow) {
+                $insuranceAnalytics['totalPolicies']++;
+                $status = (string) $policyRow->status;
+
+                if ($status === 'active') {
+                    $insuranceAnalytics['activePolicies']++;
+                } elseif ($status === 'renewal_due') {
+                    $insuranceAnalytics['renewalDuePolicies']++;
+                } elseif ($status === 'expired') {
+                    $insuranceAnalytics['expiredPolicies']++;
+                }
+
+                if (
+                    in_array($status, $policyReferenceStatuses, true)
+                    && trim((string) ($policyRow->policy_reference ?? '')) === ''
+                ) {
+                    $insuranceAnalytics['missingPolicyReference']++;
+                }
+
+                if (
+                    in_array($status, $quoteReferenceStatuses, true)
+                    && trim((string) ($policyRow->insurer_quote_reference ?? '')) === ''
+                ) {
+                    $insuranceAnalytics['missingInsurerQuoteReference']++;
+                }
+
+                $expiresOn = trim((string) ($policyRow->expires_on ?? ''));
+                if ($expiresOn === '') {
+                    continue;
+                }
+
+                try {
+                    $expiry = CarbonImmutable::parse($expiresOn)->startOfDay();
+                    if ($expiry->lt($today) && $status !== 'cancelled') {
+                        $insuranceAnalytics['pastExpiryDate']++;
+                    } elseif (
+                        ! in_array($status, ['expired', 'cancelled'], true)
+                        && $expiry->gte($today)
+                        && $expiry->lte($today->addDays(30))
+                    ) {
+                        $insuranceAnalytics['expiringWithin30Days']++;
+                    }
+                } catch (\Throwable) {
+                    $insuranceAnalytics['invalidPolicyDates']++;
+                }
+            }
+
+            $claimRows = (clone $baseQuery)
+                ->where('record_type', 'claim_case')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->documentation_reference as documentation_reference',
+                    'details->insurer_case_reference as insurer_case_reference',
+                    'details->insurer_decision_reference as insurer_decision_reference',
+                ]);
+
+            foreach ($claimRows as $claimRow) {
+                $insuranceAnalytics['totalClaims']++;
+                $status = (string) $claimRow->status;
+
+                if (! in_array($status, ['closed', 'withdrawn'], true)) {
+                    $insuranceAnalytics['openClaims']++;
+                }
+
+                if ($status === 'submitted_to_insurer') {
+                    $insuranceAnalytics['submittedClaims']++;
+                } elseif ($status === 'under_review') {
+                    $insuranceAnalytics['underReviewClaims']++;
+                } elseif ($status === 'decision_recorded') {
+                    $insuranceAnalytics['decisionRecordedClaims']++;
+                }
+
+                if (
+                    in_array($status, ['submitted_to_insurer', 'under_review', 'decision_recorded', 'closed'], true)
+                    && trim((string) ($claimRow->documentation_reference ?? '')) === ''
+                ) {
+                    $insuranceAnalytics['missingDocumentationReference']++;
+                }
+
+                if (
+                    in_array($status, ['under_review', 'decision_recorded', 'closed'], true)
+                    && trim((string) ($claimRow->insurer_case_reference ?? '')) === ''
+                ) {
+                    $insuranceAnalytics['missingInsurerCaseReference']++;
+                }
+
+                if (
+                    in_array($status, ['decision_recorded', 'closed'], true)
+                    && trim((string) ($claimRow->insurer_decision_reference ?? '')) === ''
+                ) {
+                    $insuranceAnalytics['missingInsurerDecisionReference']++;
+                }
+            }
+        }
+
+        if ($definition['key'] === 'sports_facility') {
+            $sportsAnalytics = [
+                'totalMemberships' => 0,
+                'activeMemberships' => 0,
+                'suspendedMemberships' => 0,
+                'expiredMemberships' => 0,
+                'expiringWithin30Days' => 0,
+                'missingMemberReference' => 0,
+                'totalBookings' => 0,
+                'confirmedBookings' => 0,
+                'checkedInBookings' => 0,
+                'completedBookings' => 0,
+                'cancelledBookings' => 0,
+                'overdueBookings' => 0,
+                'upcoming7Days' => 0,
+                'missingAttendanceReference' => 0,
+                'totalAttendanceEntries' => 0,
+                'presentEntries' => 0,
+                'lateEntries' => 0,
+            ];
+
+            $membershipRows = (clone $baseQuery)
+                ->where('record_type', 'membership')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'details->member_reference as member_reference',
+                    'details->end_date as end_date',
+                ]);
+
+            foreach ($membershipRows as $membershipRow) {
+                $sportsAnalytics['totalMemberships']++;
+                $status = (string) $membershipRow->status;
+                if ($status === 'active') {
+                    $sportsAnalytics['activeMemberships']++;
+                } elseif ($status === 'suspended') {
+                    $sportsAnalytics['suspendedMemberships']++;
+                } elseif ($status === 'expired') {
+                    $sportsAnalytics['expiredMemberships']++;
+                }
+
+                if (
+                    in_array($status, ['active', 'suspended'], true)
+                    && trim((string) ($membershipRow->member_reference ?? '')) === ''
+                ) {
+                    $sportsAnalytics['missingMemberReference']++;
+                }
+
+                $endDate = trim((string) ($membershipRow->end_date ?? ''));
+                if ($endDate === '' || in_array($status, ['expired', 'cancelled'], true)) {
+                    continue;
+                }
+
+                try {
+                    $expiry = CarbonImmutable::parse($endDate)->startOfDay();
+                    if ($expiry->lt($today) && $status === 'active') {
+                        $sportsAnalytics['expiredMemberships']++;
+                    } elseif ($expiry->gte($today) && $expiry->lte($today->addDays(30))) {
+                        $sportsAnalytics['expiringWithin30Days']++;
+                    }
+                } catch (\Throwable) {
+                    // Invalid legacy dates are omitted from date-based metrics.
+                }
+            }
+
+            $bookingRows = (clone $baseQuery)
+                ->where('record_type', 'facility_booking')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'scheduled_at',
+                    'details->attendance_reference as attendance_reference',
+                ]);
+
+            foreach ($bookingRows as $bookingRow) {
+                $sportsAnalytics['totalBookings']++;
+                $status = (string) $bookingRow->status;
+
+                if ($status === 'confirmed') {
+                    $sportsAnalytics['confirmedBookings']++;
+                } elseif ($status === 'checked_in') {
+                    $sportsAnalytics['checkedInBookings']++;
+                } elseif ($status === 'completed') {
+                    $sportsAnalytics['completedBookings']++;
+                } elseif ($status === 'cancelled') {
+                    $sportsAnalytics['cancelledBookings']++;
+                }
+
+                if (
+                    in_array($status, ['checked_in', 'completed'], true)
+                    && trim((string) ($bookingRow->attendance_reference ?? '')) === ''
+                ) {
+                    $sportsAnalytics['missingAttendanceReference']++;
+                }
+
+                if (in_array($status, ['cancelled', 'completed'], true) || $bookingRow->scheduled_at === null) {
+                    continue;
+                }
+
+                try {
+                    $scheduled = CarbonImmutable::parse((string) $bookingRow->scheduled_at)->startOfDay();
+                    if ($scheduled->lt($today)) {
+                        $sportsAnalytics['overdueBookings']++;
+                    } elseif ($scheduled->gte($today) && $scheduled->lte($today->addDays(7))) {
+                        $sportsAnalytics['upcoming7Days']++;
+                    }
+                } catch (\Throwable) {
+                    // Invalid legacy schedules are omitted from date-based metrics.
+                }
+            }
+
+            $attendanceRows = (clone $baseQuery)
+                ->where('record_type', 'attendance_entry')
+                ->orderBy('id')
+                ->cursor(['status', 'details->attendance_result as attendance_result']);
+
+            foreach ($attendanceRows as $attendanceRow) {
+                $sportsAnalytics['totalAttendanceEntries']++;
+                if ($attendanceRow->status !== 'recorded') {
+                    continue;
+                }
+
+                if ($attendanceRow->attendance_result === 'present') {
+                    $sportsAnalytics['presentEntries']++;
+                } elseif ($attendanceRow->attendance_result === 'late') {
+                    $sportsAnalytics['lateEntries']++;
+                }
+            }
+        }
+
         if ($definition['key'] === 'after_sales') {
             $afterSalesAnalytics = [
                 'totalCases' => 0,
@@ -2462,6 +2724,8 @@ final class WorkspaceIndustryWorkflowService
             'hvacAnalytics' => $hvacAnalytics,
             'afterSalesAnalytics' => $afterSalesAnalytics,
             'autoServiceAnalytics' => $autoServiceAnalytics,
+            'insuranceAnalytics' => $insuranceAnalytics,
+            'sportsAnalytics' => $sportsAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
