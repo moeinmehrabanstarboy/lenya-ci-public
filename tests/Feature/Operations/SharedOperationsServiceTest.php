@@ -4105,4 +4105,161 @@ class SharedOperationsServiceTest extends TestCase
             'activeParties' => 1,
         ], $page['guideCounts']);
     }
+
+    public function test_purchase_return_supplier_credit_note_reduces_the_matching_payable_and_posts_wac_journal_once(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبار تأمین‌کننده مرجوعی خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-NOTE-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-NOTE-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده اعتبار مرجوعی',
+            'type' => 'supplier',
+        ]);
+
+        // A prior receipt at 6.00 plus this receipt at 4.00 creates a 5.00 WAC.
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '2.0000',
+            '6.0000',
+            'supplier-credit-note-wac-seed',
+        );
+
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-credit-note-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-note-receipt-0001',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+        $payableJournalId = $documents->postPayable($workspace->getKey(), $payableId, $owner, []);
+
+        $eligiblePayables = $operations->pageData($workspace->getKey(), $owner, 'purchasing')['records']['supplierPayables'];
+        $this->assertCount(1, $eligiblePayables);
+        $this->assertSame($payableId, (int) $eligiblePayables->first()['id']);
+
+        $payload = [
+            'idempotency_key' => 'supplier-credit-note-return-0001',
+            'reason' => 'بازگشت یک قلم به تأمین‌کننده',
+            'supplier_credit_note_payable_id' => $payableId,
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ];
+
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+
+        $return = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->firstOrFail();
+        $creditNote = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->firstOrFail();
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
+
+        $this->assertSame($payableJournalId, (int) $payable->journal_entry_id);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->amount));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->base_amount));
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $creditNote->inventory_cost));
+        $this->assertSame('-1.0000', Decimal::add('0.0000', (string) $creditNote->purchase_price_variance));
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_before));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_after));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payable->total_amount));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payable->base_total));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $payable->paid_amount));
+        $this->assertSame('open', $payable->status);
+        $this->assertSame((int) $creditNote->journal_entry_id, (int) $return->ledger_entry_id);
+
+        $accountIds = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('code', ['1200', '2000', '5200'])
+            ->pluck('id', 'code');
+        $journalLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $creditNote->journal_entry_id)
+            ->get()
+            ->keyBy('chart_account_id');
+
+        $payableLine = $journalLines->get((int) $accountIds['2000']);
+        $inventoryLine = $journalLines->get((int) $accountIds['1200']);
+        $varianceLine = $journalLines->get((int) $accountIds['5200']);
+        $this->assertSame('debit', $payableLine->side);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payableLine->amount));
+        $this->assertSame('credit', $inventoryLine->side);
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $inventoryLine->amount));
+        $this->assertSame('debit', $varianceLine->side);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $varianceLine->amount));
+
+        $this->assertSame(1, DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->count());
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $creditNote->journal_entry_id)
+            ->count());
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.payable.credit_note.issued')
+            ->count());
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                ...$payload,
+                'supplier_credit_note_payable_id' => $payableId + 999,
+            ]);
+            $this->fail('A changed payable selection must not replay an existing return.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->value('total_amount')));
+    }
+
 }
