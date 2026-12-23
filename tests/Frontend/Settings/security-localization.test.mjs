@@ -39,7 +39,7 @@ void test('security settings use the selected locale and preserve LTR credential
     assert.match(security.page, /localeDirection\(locale\)/);
     assert.match(security.page, /dir=\{direction\}/);
     assert.match(security.page, /date:\s*formatLocaleDateTime\(/);
-    assert.match(security.page, /session\.lastActiveAt,\s*locale\s*\)/);
+    assert.match(security.page, /session\.lastActiveAt,\s*locale,\s*\)/);
     assert.match(security.page, /import \{ edit \} from '@\/routes\/security'/);
     assert.match(security.page, /href: edit\(\)/);
     assert.match(security.page, /passwordForm\.put\('\/settings\/password'/);
