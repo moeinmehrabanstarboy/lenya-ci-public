@@ -13,6 +13,13 @@ import {
 
 type StatusCount = { status: string; count: number };
 type QueueHealth = Record<string, number>;
+type ChannelHealth = {
+    provider: string;
+    state: 'connected' | 'degraded' | 'disconnected' | 'not_configured' | 'unknown';
+    checked_at: string | null;
+    reason_code: string | null;
+    capabilities: string[];
+};
 type Props = {
     workspace: { id: number; name: string };
     webhooks: {
@@ -55,6 +62,8 @@ type Props = {
         delivery_verified: boolean;
         status: string;
     };
+    reservation_channels: ChannelHealth[];
+    commerce_channels: ChannelHealth[];
     data_exchange: {
         imports: {
             by_status: StatusCount[];
@@ -143,6 +152,62 @@ function StatusRows({ rows }: { rows: StatusCount[] }) {
                 />
             ))}
         </div>
+    );
+}
+
+const channelStateLabels: Record<ChannelHealth['state'], string> = {
+    connected: 'اتصال تأییدشده',
+    degraded: 'اتصال با اختلال',
+    disconnected: 'قطع‌شده',
+    not_configured: 'پیکربندی‌نشده',
+    unknown: 'وضعیت نامشخص',
+};
+
+function ChannelRows({ title, rows }: { title: string; rows: ChannelHealth[] }) {
+    return (
+        <section className="space-y-3 rounded-xl border p-4">
+            <div className="flex items-center justify-between gap-2">
+                <h2 className="font-semibold">{title}</h2>
+                <span className="text-xs text-muted-foreground">
+                    {rows.length.toLocaleString('fa-IR')} ارائه‌دهنده
+                </span>
+            </div>
+            {rows.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                    هیچ ارائه‌دهنده‌ای پیکربندی نشده است. وضعیت اتصال خارجی فعال گزارش نمی‌شود.
+                </p>
+            ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                    {rows.map((channel) => (
+                        <article key={channel.provider} className="space-y-2 rounded-lg border p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-medium">{channel.provider}</span>
+                                <Status
+                                    ok={channel.state === 'connected'}
+                                    good={channelStateLabels[channel.state]}
+                                    bad={channelStateLabels[channel.state]}
+                                />
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                قابلیت‌ها: {channel.capabilities.length > 0
+                                    ? channel.capabilities.join('، ')
+                                    : 'اعلام نشده'}
+                            </p>
+                            {channel.checked_at ? (
+                                <p className="text-xs text-muted-foreground">
+                                    آخرین بررسی: {channel.checked_at}
+                                </p>
+                            ) : null}
+                            {channel.reason_code ? (
+                                <p className="text-xs text-muted-foreground">
+                                    کد وضعیت: {channel.reason_code}
+                                </p>
+                            ) : null}
+                        </article>
+                    ))}
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -421,6 +486,11 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                         </article>
                     </div>
                 </section>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                    <ChannelRows title="کانال‌های رزرو و هتل (OTA)" rows={reservation_channels} />
+                    <ChannelRows title="کانال‌های فروش و Marketplace" rows={commerce_channels} />
+                </div>
 
                 <section className="rounded-xl border p-4">
                     <div className="flex items-center gap-2 font-semibold">
