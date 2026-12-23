@@ -31,7 +31,7 @@ type Item = {
     resolver: string | null;
 };
 
-type Event = {
+type StocktakeEvent = {
     id: number;
     revision: number;
     type: string;
@@ -65,7 +65,7 @@ type Props = {
         last_page: number;
         total: number;
     };
-    events: Event[];
+    events: StocktakeEvent[];
     custodians: { id: number; name: string }[];
     canManage: boolean;
 };
