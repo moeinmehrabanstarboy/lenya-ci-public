@@ -75,7 +75,7 @@ final class IndustryPackRegistryTest extends TestCase
             $this->assertNotNull($route, "Industry Pack route [{$routeName}] must exist.");
             $this->assertContains(
                 'workspace.module:industry_workflows',
-                $route->gatherMiddleware(),
+                $route->middleware(),
                 "Industry Pack route [{$routeName}] must enforce the profile module entitlement.",
             );
         }
@@ -89,7 +89,7 @@ final class IndustryPackRegistryTest extends TestCase
         ] as $exportRouteName) {
             $this->assertContains(
                 'throttle:10,1',
-                Route::getRoutes()->getByName($exportRouteName)->gatherMiddleware(),
+                Route::getRoutes()->getByName($exportRouteName)->middleware(),
             );
         }
 
@@ -100,13 +100,13 @@ final class IndustryPackRegistryTest extends TestCase
         ] as $writeRouteName) {
             $this->assertContains(
                 'throttle:hospitality-write',
-                Route::getRoutes()->getByName($writeRouteName)->gatherMiddleware(),
+                Route::getRoutes()->getByName($writeRouteName)->middleware(),
             );
         }
 
         $this->assertContains(
             'throttle:hospitality-critical',
-            Route::getRoutes()->getByName('workspaces.industry-workflows.items.transition')->gatherMiddleware(),
+            Route::getRoutes()->getByName('workspaces.industry-workflows.items.transition')->middleware(),
         );
 
         foreach ([
