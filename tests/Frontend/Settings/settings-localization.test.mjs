@@ -196,10 +196,10 @@ void test(
         assert.match(appearance, /dir=\{localeDirection\(locale\)\}/);
         assert.match(appearanceTabs, /role="group"/);
         assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
-        assert.match(
-            appearanceTabs,
-            /onClick=\{\(\) => updateAppearance\(value\)\}/,
-        );
+        assert.match(appearanceTabs, /onClick=\{\(\) => \{/);
+        assert.match(appearanceTabs, /if \(appearance === value\) return;/);
+        assert.match(appearanceTabs, /updateAppearance\(value\);/);
+        assert.match(appearanceTabs, /markOnboardingStepCompleted\('appearance'\)/);
     },
 );
 

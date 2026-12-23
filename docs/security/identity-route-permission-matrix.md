@@ -172,3 +172,18 @@ GitHub Actions \`tests\` run \`51341570775\` generated artifact \`17666621578\` 
 - Added regression coverage for role update/copy, ownership transfer eligibility, account deletion review transitions and Eloquent append-only event behavior.
 - Exact-branch CI is still being corrected/verified. No full SQLite or MySQL suite is claimed as passing yet.
 - Dynamic \`php artisan route:list\` enumeration and a complete route-to-policy/controller coverage report remain in the final verification stage.
+
+## Latest continuation inventory — 2026-12-23
+
+This section supersedes earlier route inventory counts in this document.
+
+- Latest usable runtime inventory: artifact `17688540535`, route-definition snapshot `71adb14080b0c23f8b48ffb8dc4fb1e461476f27`; no route definition files changed after this snapshot.
+- **748** runtime Laravel routes; **0** unresolved Controller/method references.
+- **416** browser Workspace routes across **47** controller classes; all carry `auth`, and **363** also carry `verified`.
+- **27** versioned token API Workspace routes across two controllers; all carry `api.token` plus an `api.scope:...` check.
+- Total in those browser/API Workspace route groups: **443** (416 + 27), correcting earlier estimate 449.
+- **71** browser Workspace routes have only the generic `web;auth;verified` tuple and rely on controller/service authorization checks; the remaining 345 carry additional Tenant/Workspace/module/throttle middleware.
+- **75** routes without the ordinary `auth` or `api.token` alias use alternate boundaries: 39 AI session-auth routes, 18 public/callback/tracking endpoints needing endpoint-specific review, 12 guest-only auth flows, two Inertia DevTools authorizer routes, one signed SMS callback, one health probe and two Laravel-generated private local-storage routes.
+- Laravel 13's two storage routes derive from the `local` disk configured at `storage/app/private` with `serve=true`; private GET requires a valid signature and upload PUT requires `upload=true` plus a valid relative signature. These are not arbitrary anonymous file endpoints.
+- The inventory confirms runtime route resolution and middleware attachment, not every service-level Permission/Policy decision.
+- Dynamic Permission definitions are now available per exact Tenant + Workspace. They can be assigned to scoped custom roles and audited, but each actual business action must explicitly enforce its intended custom key on the server.

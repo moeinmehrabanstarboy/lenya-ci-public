@@ -7610,3 +7610,14 @@ See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-
 - Detailed code files, migration list, role/ownership/account lifecycle details and route inventory are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-route-permission-matrix.md`.
 
 Keep working only on this feature branch. Do not integrate without separate explicit Moein approval.
+## Assistant 3 — latest identity and Workspace governance checkpoint (2026-12-23)
+
+- Working branch: `feature/lenya-identity-access-governance-v5` (feature-only work; no integration).
+- Pre-continuation branch head: `59dd4a9bb999458c1767bef1f850a1fd6da494a3`.
+- Observed development: `2641ab061968686dc66ae07e84854eea30f2e020`; main: `0339f608ea3055254128e7008210a1311838a14d`. Feature comparison: 119 ahead / 40 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No writes, merge, rebase or cherry-pick to either protected branch.
+- CI on source `372a8567b7aff7774d8ad28f3cc83e4d0b0c8b8b`: full SQLite PHPUnit and supplementary SQLite checks succeeded; SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded; MySQL 8.4 migrations, complete PHPUnit suite and rollback/reapply succeeded; dependency security audit succeeded.
+- Frontend contracts: 584 pass / 40 fail. Two Settings assertions owned by this mission were stale and have been corrected; 38 failures belong to parallel non-identity workstreams.
+- Workspace-specific Permission definitions are implemented and scoped by composite Tenant/Workspace identity. They support custom roles and audit; they do not automatically enforce business services without explicit server-side consumers.
+- Runtime inventory: 748 routes, zero unresolved Controller/method references; 416 browser Workspace routes and 27 token API Workspace routes, total 443; route snapshot artifact `17688540535`.
+- Privacy export uses download semantics. A temporary, branch-scoped Oxfmt workflow is normalizing the two Settings tests; remove it after formatter and validation complete.
+- Next: validate the new exact head, document final CI results and keep `main` and `development` untouched. No merge without explicit Moein authorization.
