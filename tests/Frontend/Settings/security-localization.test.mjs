@@ -30,14 +30,20 @@ void test('security settings use the selected locale and preserve LTR credential
     assert.match(security.page, /normalizeLocale\(usePage/);
     assert.match(security.page, /localeDirection\(locale\)/);
     assert.match(security.page, /dir=\{direction\}/);
-    assert.match(security.page, /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale\s*\)/);
+    assert.match(
+        security.page,
+        /formatLocaleDateTime(\s*session\.lastActiveAt,\s*locale\s*)/,
+    );
     assert.match(security.page, /import \{ edit \} from '@\/routes\/security'/);
     assert.match(security.page, /href: edit\(\)/);
     assert.match(security.page, /passwordForm\.put\('\/settings\/password'/);
     assert.match(security.page, /dir="ltr"[\s\S]{0,100}autoComplete="current-password"/);
     assert.match(security.page, /dir="ltr"[\s\S]{0,100}autoComplete="new-password"/);
     assert.match(security.page, /onError: \(errors\) => \{/);
-    assert.match(security.page, /passwordForm\.reset\(\)[\s\S]{0,120}passwordValidation\.clearErrors\(\)/);
+    assert.match(
+        security.page,
+        /passwordForm\.reset\(\)[\s\S]{0,120}passwordValidation\.clearErrors\(\)/,
+    );
     assert.match(security.page, /errors\.current_password/);
     assert.match(security.page, /title: 'security\.page\.title'/);
 });
