@@ -464,8 +464,6 @@ class SharedOperationsController extends Controller
     private function purchaseReturnRules(): array
     {
         $rules = $this->returnRules();
-        unset($rules['category_id']);
-
         $rules['refund_amount'][] = 'prohibited_with:supplier_credit_note_payable_id';
         $rules['financial_account_id'][] = 'prohibited_with:supplier_credit_note_payable_id';
         $rules['supplier_credit_note_payable_id'] = [
