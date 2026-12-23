@@ -308,6 +308,94 @@ class FinancialReportTest extends TestCase
         $this->assertEquals(10, (float) $report['summary'][0]['incomeTotal']);
     }
 
+
+
+    public function test_financial_analytics_compares_equal_length_adjacent_periods_without_float_arithmetic(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+                'timezone' => 'UTC',
+            ]);
+
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد مقایسه',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه مقایسه',
+        );
+        $record = app(RecordFinancialTransaction::class);
+
+        foreach ([
+            ['income', $incomeCategory, '50.0000', '2026-01-05 10:00:00'],
+            ['income', $incomeCategory, '50.0000', '2026-01-06 10:00:00'],
+            ['expense', $expenseCategory, '20.0000', '2026-01-05 12:00:00'],
+            ['expense', $expenseCategory, '10.0000', '2026-01-06 12:00:00'],
+            ['income', $incomeCategory, '60.0000', '2026-01-07 10:00:00'],
+            ['income', $incomeCategory, '80.0000', '2026-01-08 10:00:00'],
+            ['expense', $expenseCategory, '15.0000', '2026-01-07 12:00:00'],
+            ['expense', $expenseCategory, '25.0000', '2026-01-08 12:00:00'],
+        ] as $index => [$type, $category, $amount, $occurredAt]) {
+            $record->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData($type, $account, $category, $branch),
+                    'amount' => $amount,
+                    'occurred_at' => $occurredAt,
+                    'idempotency_key' => 'financial-period-compare-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ],
+            );
+        }
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'from' => '2026-01-07',
+                'to' => '2026-01-08',
+            ],
+        );
+
+        $comparison = $analytics['profitLoss']['comparison'];
+        $this->assertNotNull($comparison);
+        $this->assertSame('2026-01-05', $comparison['from']);
+        $this->assertSame('2026-01-06', $comparison['to']);
+        $this->assertSame(2, $comparison['periodDays']);
+        $this->assertCount(1, $comparison['byCurrency']);
+        $this->assertSame('USD', $comparison['byCurrency'][0]['currency']);
+        $this->assertSame('100.0000', $comparison['byCurrency'][0]['previousIncome']);
+        $this->assertSame('140.0000', $comparison['byCurrency'][0]['currentIncome']);
+        $this->assertSame('40.0000', $comparison['byCurrency'][0]['incomeChange']);
+        $this->assertSame('30.0000', $comparison['byCurrency'][0]['previousExpense']);
+        $this->assertSame('40.0000', $comparison['byCurrency'][0]['currentExpense']);
+        $this->assertSame('10.0000', $comparison['byCurrency'][0]['expenseChange']);
+        $this->assertSame('70.0000', $comparison['byCurrency'][0]['previousNet']);
+        $this->assertSame('100.0000', $comparison['byCurrency'][0]['currentNet']);
+        $this->assertSame('30.0000', $comparison['byCurrency'][0]['netChange']);
+        $this->assertSame('140.0000', $analytics['profitLoss']['income']);
+        $this->assertSame('40.0000', $analytics['profitLoss']['expense']);
+        $this->assertSame('100.0000', $analytics['profitLoss']['net']);
+
+        $withoutSelectedInterval = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+            [],
+        );
+        $this->assertNull($withoutSelectedInterval['profitLoss']['comparison']);
+    }
+
     public function test_report_csv_export_is_utf8_and_neutralizes_formula_like_category_names(): void
     {
         [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
