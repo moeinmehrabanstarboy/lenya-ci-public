@@ -7758,7 +7758,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('موعد تحویل گذشته', $csv);
-        $this->assertStringContainsString('PRIVATE', $csv) === false;
+        $this->assertStringNotContainsString('PRIVATE', $csv);
         foreach ([
             'HH-AB-1234',
             'خودروی نمونه',
