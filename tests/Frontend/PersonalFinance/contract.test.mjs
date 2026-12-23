@@ -416,7 +416,7 @@ void test('Personal Finance transactions are fully localized in all supported la
         );
     }
 
-    assert.doesNotMatch(transactionSource, /[\\u0600-\\u06FF]/);
+    assert.doesNotMatch(transactionSource, /[\u0600-\u06FF]/);
     assert.match(transactionSource, /formatCurrencyAmountInLocale/);
     assert.match(transactionSource, /formatLocaleDateTime/);
     assert.match(transactionSource, /typeLabelKeys/);
