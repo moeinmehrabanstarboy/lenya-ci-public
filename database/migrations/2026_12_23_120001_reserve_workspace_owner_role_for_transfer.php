@@ -499,17 +499,25 @@ return new class extends Migration
                 BEFORE UPDATE ON tenant_user
                 FOR EACH ROW
                 BEGIN
-                    IF OLD.status = 'active'
-                       AND NEW.status <> 'active'
-                       AND EXISTS (
+                    IF (
+                        OLD.role = 'owner'
+                        AND (
+                            NEW.role <> OLD.role
+                            OR (OLD.status = 'active' AND NEW.status <> 'active')
+                        )
+                    ) OR (
+                        OLD.status = 'active'
+                        AND NEW.status <> 'active'
+                        AND EXISTS (
                             SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
                             WHERE pending_recipient.tenant_id = OLD.tenant_id
                               AND pending_recipient.to_user_id = OLD.user_id
                               AND pending_recipient.status = 'pending'
                               AND pending_recipient.expires_at > CURRENT_TIMESTAMP
-                       ) THEN
+                        )
+                    ) THEN
                         SIGNAL SQLSTATE '45000'
-                            SET MESSAGE_TEXT = 'Cancel pending ownership transfers before suspending a Tenant recipient';
+                            SET MESSAGE_TEXT = 'Tenant owner identity is reserved; cancel pending ownership transfers before suspending a recipient';
                     END IF;
                 END
             SQL);
@@ -519,15 +527,21 @@ return new class extends Migration
                 BEFORE DELETE ON tenant_user
                 FOR EACH ROW
                 BEGIN
-                    IF EXISTS (
-                        SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
-                        WHERE pending_recipient.tenant_id = OLD.tenant_id
-                          AND pending_recipient.to_user_id = OLD.user_id
-                          AND pending_recipient.status = 'pending'
-                          AND pending_recipient.expires_at > CURRENT_TIMESTAMP
-                    ) THEN
+                    IF OLD.role = 'owner'
+                       OR EXISTS (
+                            SELECT 1 FROM workspace_user
+                            WHERE tenant_id = OLD.tenant_id
+                              AND user_id = OLD.user_id
+                       )
+                       OR EXISTS (
+                            SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
+                            WHERE pending_recipient.tenant_id = OLD.tenant_id
+                              AND pending_recipient.to_user_id = OLD.user_id
+                              AND pending_recipient.status = 'pending'
+                              AND pending_recipient.expires_at > CURRENT_TIMESTAMP
+                       ) THEN
                         SIGNAL SQLSTATE '45000'
-                            SET MESSAGE_TEXT = 'Cancel pending ownership transfers before deleting a Tenant recipient membership';
+                            SET MESSAGE_TEXT = 'Tenant owners and memberships with Workspace history cannot be deleted directly';
                     END IF;
                 END
             SQL);
