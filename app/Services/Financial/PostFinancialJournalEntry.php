@@ -265,6 +265,12 @@ class PostFinancialJournalEntry
                 }
             }
 
+            $sourceType = isset($data['source_type']) ? trim((string) $data['source_type']) : null;
+            $sourceId = isset($data['source_id']) ? (int) $data['source_id'] : null;
+            if ($sourceType !== null && (strlen($sourceType) > 48 || $sourceId === null || $sourceId < 1)) {
+                throw ValidationException::withMessages(['source_type' => 'مرجع سند معتبر نیست.']);
+            }
+
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
             if ($branchId !== null && ! DB::table('branches')
                 ->where('tenant_id', $tenant->getKey())
@@ -291,9 +297,10 @@ class PostFinancialJournalEntry
                     ]);
                 }
 
-                if (strtoupper((string) $financialAccount->currency) !== $currency) {
+                if (strtoupper((string) $financialAccount->currency) !== $currency
+                    && ! in_array($sourceType, ['payable_payment', 'receivable_payment'], true)) {
                     throw ValidationException::withMessages([
-                        'currency' => 'حساب مالی متصل به ردیف سند باید با ارز دفترکل سند یکسان باشد.',
+                        'currency' => 'حساب مالی متصل به ثبت عمومی باید با ارز دفترکل سند یکسان باشد؛ ارز متفاوت فقط از مسیر تسویه سند دریافتنی یا پرداختنی و با Snapshot مجزا مجاز است.',
                     ]);
                 }
             }
@@ -347,12 +354,6 @@ class PostFinancialJournalEntry
             $description = trim((string) ($data['description'] ?? ''));
             if ($description === '' || mb_strlen($description) > 255) {
                 throw ValidationException::withMessages(['description' => 'شرح سند الزامی و حداکثر ۲۵۵ نویسه است.']);
-            }
-
-            $sourceType = isset($data['source_type']) ? trim((string) $data['source_type']) : null;
-            $sourceId = isset($data['source_id']) ? (int) $data['source_id'] : null;
-            if ($sourceType !== null && (strlen($sourceType) > 48 || $sourceId === null || $sourceId < 1)) {
-                throw ValidationException::withMessages(['source_type' => 'مرجع سند معتبر نیست.']);
             }
 
             $storedIdempotencyKey = hash('sha256', $idempotencyKey);
