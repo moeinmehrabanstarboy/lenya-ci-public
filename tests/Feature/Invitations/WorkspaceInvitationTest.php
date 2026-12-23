@@ -527,4 +527,62 @@ class WorkspaceInvitationTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_owner_role_cannot_be_invited_or_granted_by_a_legacy_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                'owner-via-invitation@example.test',
+                'owner',
+            );
+            $this->fail('An invitation must not grant Workspace ownership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $invitee = User::factory()->create([
+            'email' => 'legacy-owner-invitation@example.test',
+        ]);
+        $token = 'legacy-owner-invitation-token';
+
+        // Simulate a pre-existing or tampered invitation. Acceptance must revalidate
+        // the role rather than trusting the role stored when the invitation was made.
+        $invitationId = DB::table('workspace_invitations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => $invitee->email,
+            'role' => 'owner',
+            'token_hash' => hash('sha256', $token),
+            'invited_by' => $owner->getKey(),
+            'expires_at' => now()->addDay(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A legacy invitation must not bypass ownership-transfer approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('invitation', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $invitationId,
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+    }
+
+
 }
