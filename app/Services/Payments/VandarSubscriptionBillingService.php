@@ -390,6 +390,10 @@ class VandarSubscriptionBillingService
                 $lockedPayment->forceFill([
                     'status' => 'refunded',
                     'refunded_at' => now(),
+                    'tax_snapshot' => [
+                        ...($lockedPayment->tax_snapshot ?? []),
+                        'vandar_withdrawal_status' => $status,
+                    ],
                 ])->save();
 
                 $subscription = $this->subscriptionForCurrentWithdrawalPeriod(
