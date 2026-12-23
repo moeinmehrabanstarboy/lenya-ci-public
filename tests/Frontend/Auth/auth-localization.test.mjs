@@ -18,6 +18,7 @@ const authPages = {
     ),
     verifyEmail: read('../../../resources/js/pages/auth/verify-email.tsx'),
     passwordInput: read('../../../resources/js/components/password-input.tsx'),
+    locale: read('../../../resources/js/lib/locale.ts'),
     passkeyVerify: read('../../../resources/js/components/passkey-verify.tsx'),
 };
 
@@ -110,9 +111,23 @@ void test('email verification keeps resend and logout actions inside the shared 
     assert.doesNotMatch(authPages.verifyEmail, /<main\b/);
 });
 
-void test('password visibility controls use Persian accessible names', () => {
-    assert.match(authPages.passwordInput, /نمایش رمز عبور/);
-    assert.match(authPages.passwordInput, /پنهان‌کردن رمز عبور/);
+void test('password visibility controls use translated Persian accessible names', () => {
+    assert.match(
+        authPages.passwordInput,
+        /translate\(locale, 'security\.password\.show'\)/,
+    );
+    assert.match(
+        authPages.passwordInput,
+        /translate\(locale, 'security\.password\.hide'\)/,
+    );
+    assert.match(
+        authPages.locale,
+        /'security\.password\.show': 'نمایش رمز عبور'/,
+    );
+    assert.match(
+        authPages.locale,
+        /'security\.password\.hide': 'پنهان‌کردن رمز عبور'/,
+    );
     assert.match(authPages.passwordInput, /aria-pressed=\{showPassword\}/);
     assert.doesNotMatch(authPages.passwordInput, /tabIndex=\{-1\}/);
     assert.match(authPages.passwordInput, /type="button"/);

@@ -267,23 +267,30 @@ export default function PrivacySettings({
                             </p>
                         </div>
                     </div>
-                    <Button
-                        type="button"
-                        aria-describedby="privacy-export-description privacy-export-scope privacy-export-reauth"
-                        onClick={() => {
-                            if (
-                                window.confirm(
-                                    translate(locale, 'privacy.export.confirm'),
-                                )
-                            ) {
-                                window.location.assign(
-                                    '/settings/privacy/export',
-                                );
-                            }
-                        }}
-                    >
-                        <Download className="me-2 size-4" aria-hidden="true" />
-                        {translate(locale, 'privacy.export.action')}
+                    <Button asChild>
+                        <a
+                            href="/settings/privacy/export"
+                            download
+                            aria-describedby="privacy-export-description privacy-export-scope privacy-export-reauth"
+                            onClick={(event) => {
+                                if (
+                                    !window.confirm(
+                                        translate(
+                                            locale,
+                                            'privacy.export.confirm',
+                                        ),
+                                    )
+                                ) {
+                                    event.preventDefault();
+                                }
+                            }}
+                        >
+                            <Download
+                                className="me-2 size-4"
+                                aria-hidden="true"
+                            />
+                            {translate(locale, 'privacy.export.action')}
+                        </a>
                     </Button>
                     <p
                         id="privacy-export-scope"

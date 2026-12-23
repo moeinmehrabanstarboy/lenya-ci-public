@@ -7478,3 +7478,29 @@ Six tests were added for:
   - This checkpoint.
 - Next: guarded commit to `development`, then rerun the full tests workflow. The new exact-HEAD contracts/build result remains pending until that run completes.
 - No changes to `main`, no PR, merge or rebase.
+
+
+## UX follow-up — dashboard lint, privacy download and password accessible names — 2026-12-23
+
+- Active branch: `development`.
+- Base HEAD: `3910f6049534b65a74ee5217e4c051202e8f9064`.
+- Protected `main` observed and untouched: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD run `51341934591`:
+  - SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply: success.
+  - Assistant4 browser and axe validation: success.
+  - Live Qwen3.5 Persian generation/function-call test: success.
+  - Live Piper to Faster-Whisper Persian round trip: success.
+  - Static Quality: failed on a duplicate `dashboardLayoutBuilder` binding introduced in the dashboard contract follow-up. The binding is now disambiguated as `dashboardLayoutBuilderSource`; the later shared dashboard-layout binding remains intact.
+  - Frontend contracts and build were skipped because Static Quality failed first. No frontend pass is claimed for this HEAD.
+- Exact-HEAD MySQL 8.4 run `51341934624`: full Laravel suite and migration rollback/reapply passed.
+- Exact-HEAD security audit `51341934582`, formatter `51341934576`, and Android APK run `51341934590`: success.
+- Additional UX/a11y corrections prepared:
+  - Privacy export now uses the existing Button `asChild` primitive around a same-origin `<a download>`. The user confirmation remains, the file download is explicit, and the SPA no longer navigates through `window.location.assign`.
+  - Password visibility contract now checks the translated accessible-name keys and their Persian dictionary values instead of expecting Persian strings to be hard-coded inside the shared PasswordInput component.
+  - Dashboard test duplicate declaration is removed.
+- Files changed in this follow-up:
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
+  - `resources/js/pages/settings/privacy.tsx`
+  - `tests/Frontend/Auth/auth-localization.test.mjs`
+  - This checkpoint.
+- Next: guarded commit to `development`; rerun formatter, Static Quality, full frontend contracts and build, SQLite and MySQL. Keep `main` untouched; no PR, merge or rebase.

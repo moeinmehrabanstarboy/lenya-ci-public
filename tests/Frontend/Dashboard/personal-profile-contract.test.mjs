@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-const [dashboard, profileStyles, calendar, dashboardLayoutBuilder] =
+const [dashboard, profileStyles, calendar, dashboardLayoutBuilderSource] =
     await Promise.all([
         read('../../../resources/js/pages/dashboard.tsx'),
         read('../../../resources/css/dashboard-profile.css'),
@@ -22,7 +22,7 @@ void test('personal dashboard combines the authenticated profile with the origin
     assert.match(dashboard, /<UserActivityCalendar/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
     assert.match(dashboard, /<DashboardLayoutBuilder/);
-    assert.match(dashboardLayoutBuilder, /className="dashboard-layout-grid"/);
+    assert.match(dashboardLayoutBuilderSource, /className="dashboard-layout-grid"/);
     assert.match(calendar, /type CalendarRange = 30 \| 90 \| 365/);
     assert.match(calendar, /currentStreak/);
     assert.match(calendar, /longestStreak/);
