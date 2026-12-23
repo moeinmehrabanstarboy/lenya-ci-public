@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `ad381ffc5423156fbb06c43e49a70adb3abccfe4`
-- Latest branch HEAD before this checkpoint update: `ad381ffc5423156fbb06c43e49a70adb3abccfe4`
-- Current observed `development` HEAD: `581fc531182c8603296bb3a7259496e93e9cbb73`
+- Latest implementation commit before this checkpoint update: `108e7fe8f540a2ed70e79eeafc1bfebbe96500bc`
+- Latest branch HEAD before this checkpoint update: `108e7fe8f540a2ed70e79eeafc1bfebbe96500bc`
+- Current observed `development` HEAD: `3910f6049534b65a74ee5217e4c051202e8f9064`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 833 / behind 581; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 844 / behind 583; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,7 +19,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 80% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Financial platform | 83% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
 | Commercial operations | 46% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
@@ -1859,3 +1859,39 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Remaining financial items: source-of-truth FX policy/statutory reporting; cross-currency customer-credit application policy; cross-branch cash/cheque reconciliation and settlement edge cases; additional cashflow and multi-currency report verification; consolidated test/security/performance run.
 - Remaining commercial/platform/integration items are unchanged: broader multi-step purchase/sale/stock/cash reconciliation, provider sandbox delivery and actual configured email/SMS validation, OTA/marketplace adapters, statutory data retention and backup/restore rehearsal.
 - Next: use the latest-head CI runs to fix confirmed regressions; continue remaining financial and commercial edge cases; run the comprehensive test matrix only once implementation scope is complete.
+
+
+## Bank reconciliation for customer credit refunds and formal FX policy — 2026-12-23
+
+### Customer credit payout connected to bank accounting
+- Persisted `account_currency` on immutable `financial_receivable_credit_note_refunds` records. The refund retains document currency and the account's own currency separately, so a foreign-currency receivable refunded to a base-currency bank account can be reconciled in the bank statement's currency without substituting document amount.
+- `FinancialDocumentService::matchBankTransaction` now recognizes a customer-credit refund as an eligible cash/bank withdrawal only when the refund row matches the posted journal ID and financial account. It compares exact document amount when account currency equals document currency; otherwise it compares the recorded refund base amount. It also checks account currency and local effective date, and leaves mismatched rows unmatched.
+- The account balance as-of query and analytics bank-balance projection now include immutable customer-credit refund movements, using the account's original currency snapshot. Cash-shift close already derives movement from ledger lines for the mapped cash account, so it includes these postings without a second/manual cash movement.
+- Expanded the payout regression to exercise EUR credit refunded into a USD bank account at a workspace rate of 1.1000. It verifies source and refund base values, account currency, rejection of a bank statement amount of USD 1.11, acceptance of USD 1.10, analytics bank balance of USD 1.10 after the original USD 2.20 receipt, and the bank period's ledger snapshot including the USD refund.
+
+### Exchange-rate policy and evidence retention
+- Defined the official in-product conversion rule in `docs/integrations/financial-exchange-rates-data-exchange.md`: `base_currency` is the Workspace's organization currency; `quote_currency` is the document/transaction currency; the rate means base-currency units per one unit of quote currency. The effective date selects the latest active revision at/before the document date; expired or missing rates stop the transaction. No implicit reverse/inverse conversion or current-rate fallback is assumed.
+- Documented source limits: `manual` is Workspace-maintained; central-bank/licensed-provider/contractual source labels and references are metadata declarations only. No live external source is considered authoritative until an actual adapter, credential and environment validation are provided. This branch does not claim a live central-bank feed.
+- Migration `2026_12_21_133000_create_financial_exchange_rates.php` now refuses rollback while any append-only exchange-rate revision exists. This prevents a migration rollback from removing the historic rates used by posted documents and their audit records.
+- Added a regression to `FinancialExchangeRateManagementTest` that invokes the migration rollback while immutable rate rows exist and verifies rollback is blocked while the original rate remains.
+
+### Files changed in this slice
+- `app/Services/Financial/FinancialDocumentService.php`
+- `database/migrations/2026_12_23_000600_create_financial_receivable_credit_note_refunds.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `database/migrations/2026_12_21_133000_create_financial_exchange_rates.php`
+- `tests/Feature/Financial/FinancialExchangeRateManagementTest.php`
+- `docs/integrations/financial-exchange-rates-data-exchange.md`
+- This checkpoint.
+
+### Validation status
+- Added/extended regression coverage for account-currency snapshots, exact bank reconciliation, bank balance analytics and bank period ledger snapshot for EUR-to-USD customer credit refund; the same workflow checks an incorrect statement amount is rejected.
+- Added FX migration rollback regression for nonempty append-only exchange-rate history.
+- No local PHP/Pint/PHPUnit/MySQL/SQLite/TypeScript/browser test was executed in this GitHub-only environment.
+- Latest branch code HEAD before this checkpoint update: `108e7fe8f540a2ed70e79eeafc1bfebbe96500bc`.
+- GitHub Actions for that HEAD at the last observation: Security Audit `51341914446` **completed / success**; Tests `51341914458` **pending** (no job materialized yet); Operations MySQL `51341914395` **in progress** (container initialization). These are the latest-head results observed; no test pass is claimed.
+- This remains separate from the prior failed MySQL run `51338976447`; no conclusion is inferred from that earlier run.
+- Latest observed `development`: `3910f6049534b65a74ee5217e4c051202e8f9064`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Comparison: ahead **844**, behind **583**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Remaining policy work: multi-currency statutory reports and local source requirements must be reviewed with the actual deployment jurisdiction/accounting rules. Workspace source references are not treated as verified external source feeds.
+- Next: resolve latest-head CI results; continue cross-branch bank/cheque settlement and multi-currency financial reports before the final consolidated validation run.
