@@ -572,7 +572,7 @@ class WorkspaceRolesTest extends TestCase
         $this->assertContains('workspace.ownership_transfer.requested', $adminKeys);
     }
 
-    public function test_owner_can_update_a_custom_role_and_existing_members_resolve_the_new_permissions_immediately(): void
+    public function test_owner_can_update_a_custom_role_and_existing_member_and_invitation_references_are_reassigned_atomically(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         app(CurrentTenant::class)->set($tenant);
@@ -590,44 +590,81 @@ class WorkspaceRolesTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('name', 'گزارش‌خوان')
             ->firstOrFail();
-        $member = $this->addMember($tenant, $workspace, 'role-update-user', (string) $role->role_key);
+        $oldRoleId = (int) $role->id;
+        $oldRoleKey = (string) $role->role_key;
+        $member = $this->addMember($tenant, $workspace, 'role-update-user', $oldRoleKey);
+
+        $invitationId = DB::table('workspace_invitations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'role-update-invitation@example.test',
+            'role' => $oldRoleKey,
+            'token_hash' => hash('sha256', 'role-update-invitation-token'),
+            'invited_by' => $owner->getKey(),
+            'expires_at' => now()->addDay(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $permissions = app(WorkspacePermission::class);
-        $this->assertTrue($permissions->allows((string) $role->role_key, 'reports.view', (int) $workspace->getKey()));
-        $this->assertFalse($permissions->allows((string) $role->role_key, 'operations.manage', (int) $workspace->getKey()));
+        $this->assertTrue($permissions->allows($oldRoleKey, 'reports.view', (int) $workspace->getKey()));
+        $this->assertFalse($permissions->allows($oldRoleKey, 'operations.manage', (int) $workspace->getKey()));
 
         app(ManageWorkspaceRoles::class)->update(
             $workspace,
             $tenant,
             $owner,
-            (string) $role->role_key,
+            $oldRoleKey,
             'مدیر عملیات',
             ['operations.manage'],
         );
 
-        $this->assertDatabaseHas('workspace_roles', [
-            'id' => $role->id,
+        $updatedRole = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مدیر عملیات')
+            ->firstOrFail();
+
+        $this->assertNotSame($oldRoleKey, $updatedRole->role_key);
+        $this->assertNotSame($oldRoleId, (int) $updatedRole->id);
+        $this->assertDatabaseMissing('workspace_roles', [
+            'id' => $oldRoleId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'name' => 'مدیر عملیات',
+            'role_key' => $oldRoleKey,
         ]);
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
-            'role' => $role->role_key,
+            'role' => $updatedRole->role_key,
             'status' => 'active',
         ]);
-        $this->assertTrue($permissions->allows((string) $role->role_key, 'operations.manage', (int) $workspace->getKey()));
-        $this->assertTrue($permissions->allows((string) $role->role_key, 'operations.view', (int) $workspace->getKey()));
-        $this->assertFalse($permissions->allows((string) $role->role_key, 'reports.view', (int) $workspace->getKey()));
-        $this->assertDatabaseHas('audit_events', [
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $invitationId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'event_key' => 'workspace.role.updated',
-            'subject_type' => 'workspace_role',
-            'subject_id' => $role->id,
+            'role' => $updatedRole->role_key,
         ]);
+        $this->assertTrue($permissions->allows((string) $updatedRole->role_key, 'operations.manage', (int) $workspace->getKey()));
+        $this->assertTrue($permissions->allows((string) $updatedRole->role_key, 'operations.view', (int) $workspace->getKey()));
+        $this->assertFalse($permissions->allows((string) $updatedRole->role_key, 'reports.view', (int) $workspace->getKey()));
+        $this->assertFalse($permissions->allows($oldRoleKey, 'operations.manage', (int) $workspace->getKey()));
+
+        $audit = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.role.updated')
+            ->where('subject_type', 'workspace_role')
+            ->where('subject_id', $updatedRole->id)
+            ->first();
+
+        $this->assertNotNull($audit);
+        $metadata = json_decode((string) $audit->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($oldRoleId, $metadata['role_id_before']);
+        $this->assertSame((int) $updatedRole->id, $metadata['role_id_after']);
+        $this->assertSame($oldRoleKey, $metadata['role_key_before']);
+        $this->assertSame((string) $updatedRole->role_key, $metadata['role_key_after']);
     }
 
     public function test_owner_can_copy_a_workspace_role_without_copying_memberships_or_crossing_workspace_scope(): void
@@ -690,7 +727,7 @@ class WorkspaceRolesTest extends TestCase
             );
 
             $this->fail('A role key from another Workspace must not be copied.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
             $this->assertDatabaseMissing('workspace_roles', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $anotherWorkspace->getKey(),
