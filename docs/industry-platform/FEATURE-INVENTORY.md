@@ -166,3 +166,11 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Added a throttled, branch-scoped CSV containing only aggregate case counts and evidence-completeness counts. It returns 404 outside the After-sales profile.
 - The export never contains customer, product, serial, supplier, case title, request text, reference values or financial details. It uses UTF-8 BOM, `private, no-store` and `nosniff`.
 - Feature regression source now checks CSV totals/labels, security headers and private-value exclusion. Tests remain deferred until the consolidated final stage.
+
+
+## Module route contribution inventory — 2026-12-22
+
+- Rental: all 26 named routes and five reports are registered, including calendar, maintenance, contract print, overdue contracts and upcoming returns.
+- Manufacturing: all 24 named routes are registered, including cost-policy approval, ledger-account mappings, work-centre calendars and overrides, work stations, BOM, material reservation/consumption, operation scheduling/time and WIP/output actions.
+- Projects/Project Accounting: all 28 named routes are registered, including contract revisions/guarantees, WBS, stages/progress, transactions, ledger allocations, valuations, settlements/retention and document access.
+- Registry tests verify named-route existence and profile middleware for all of these paths. Route registration does not grant a role permission; service/controller authorization remains authoritative.
