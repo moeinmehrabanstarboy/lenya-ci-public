@@ -3192,14 +3192,40 @@ class SharedOperationsServiceTest extends TestCase
             'opening_amount' => '0.0000',
         ]);
 
-        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+        $cashIncomeMovement = [
             'direction' => 'in',
             'amount' => '10.0000',
             'currency' => 'USD',
             'category_id' => $income->getKey(),
             'reason' => 'دریافت نقدی شیفت',
             'idempotency_key' => 'cash-shift-reconcile-in-0001',
-        ]);
+        ];
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, $cashIncomeMovement);
+        $ledgerCountAfterCashIncome = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, $cashIncomeMovement);
+        $this->assertSame($ledgerCountAfterCashIncome, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(1, DB::table('operations_cash_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'cash-shift-reconcile-in-0001')
+            ->count());
+
+        try {
+            $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+                ...$cashIncomeMovement,
+                'amount' => '11.0000',
+            ]);
+            $this->fail('A cash movement idempotency key cannot be reused with a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
         $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
             'direction' => 'out',
             'amount' => '3.0000',
