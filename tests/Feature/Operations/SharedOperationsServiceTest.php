@@ -1861,6 +1861,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $refund->refund_base_amount));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $refund->fx_difference));
         $this->assertSame($cashAccount->id, (int) $refund->financial_account_id);
+        $this->assertSame('USD', strtoupper((string) $refund->account_currency));
 
         $accounts = DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
@@ -1884,6 +1885,64 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $liabilityLine->amount));
         $this->assertSame('credit', $cashLine->side);
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $cashLine->amount));
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = now($timezone)->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',-1.0001,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
+            $bankDate.',-1.0000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
+        ]);
+        $bankImport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('customer-credit-refund.csv', $bankCsv),
+            (int) $cashAccount->id,
+        );
+        $bankRows = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->get()
+            ->keyBy('description');
+        $invalidBankTransaction = $bankRows->get('اعتبار مشتری مبلغ نامنطبق');
+        $validBankTransaction = $bankRows->get('بازپرداخت اعتبار مشتری');
+        $this->assertNotNull($invalidBankTransaction);
+        $this->assertNotNull($validBankTransaction);
+
+        try {
+            $documents->matchBankTransaction(
+                (int) $workspace->getKey(),
+                (int) $invalidBankTransaction->id,
+                (int) $refund->journal_entry_id,
+                $owner,
+            );
+            $this->fail('A credit refund must not match a statement amount that differs by one minor unit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('journal_entry_id', $exception->errors());
+        }
+
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $validBankTransaction->id,
+            (int) $refund->journal_entry_id,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $validBankTransaction->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $refund->journal_entry_id,
+        ]);
+
+        $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
+        $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
+        $this->assertNotNull($bankBalance);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $bankBalance['balance']));
 
         $sourcePage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $sourceCard = collect($sourcePage['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
