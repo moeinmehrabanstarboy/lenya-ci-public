@@ -7475,3 +7475,40 @@ Six tests were added for:
 - No anonymization or automatic deletion of linked accounts is implemented. No retention period is assumed without product/legal approval. Existing Workspace archive/restore remains the data-retaining closure path.
 
 See \`docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md\` for the detailed file list, migration list, CI run IDs, remaining work and precise next action. Continue only on the dedicated v5 branch; do not merge without explicit separate Moein approval.
+
+---
+
+## Assistant 3 identity-access-governance correction checkpoint (2026-12-23)
+
+This section supersedes the earlier identity-role update wording in the Assistant 3 checkpoint immediately above.
+
+### Git and safety state
+- Dedicated branch: feature/lenya-identity-access-governance-v5.
+- Latest implementation commit: a2a1a38298908ca8662b066178824f11b562ec13.
+- Latest feature documentation commits observed: dfc8ccaeebabf33b4a1b8b35071134a8302a086d (permission matrix) and bd1e1276593c8898875427f9a3d1e6ab19066252 (identity checkpoint).
+- origin/development at latest verification: 3910f6049534b65a74ee5217e4c051202e8f9064; feature comparison then: 50 ahead / 3 behind, merge base c23711bbd326e99baca11f8cb275e050b13dd482.
+- origin/main: 0339f608ea3055254128e7008210a1311838a14d. No writes to main or development; no merge, rebase, cherry-pick or PR merge.
+
+### Corrected custom role update behavior
+- Existing MySQL/SQLite triggers deliberately block changing or deleting a custom role referenced by any Workspace membership or invitation.
+- A previous update-in-place implementation failed the exact MySQL suite with 'Assigned Workspace roles cannot be redefined'. That behavior was not weakened.
+- Assigned-role updates now lock the Workspace, role, and every matching workspace_user and workspace_invitations row. In the same transaction, those locked references are temporarily moved to built-in member, the now-unreferenced immutable role is retired, a new role row is inserted with a fresh UUID and the requested name/grants, and every reference is restored to the new UUID. Any row-count mismatch throws and rolls back. The normal Workspace/role write paths also lock the Workspace, serializing invite/member assignment with the revision.
+- Unassigned role edits update the existing row and preserve its ID/key.
+- The Audit event records old and new role IDs/keys, names and bounded before/after grants. No trigger or constraint was removed or bypassed.
+- Regression tests now include a member and invitation assigned to the same role, successful permission resolution after the revision, old-role retirement, audit metadata checks, and stable identity when the role has no assignments.
+- Cross-scope copy test now expects the service's deliberate 404 (NotFoundHttpException), not an Eloquent model exception.
+
+### Exact-code CI status (implementation SHA a2a1a38298908ca8662b066178824f11b562ec13)
+- security-audit run 51343921130: success.
+- operations-mysql run 51343921081: MySQL 8.4 migrations success; complete Laravel suite in progress at latest poll; rollback/reapply not yet reached.
+- tests run 51343921256: full SQLite PHPUnit suite in progress at latest poll; frontend/static validation steps pending.
+- Earlier superseded head e5288be3c32f6aebc8f442ee900bc50b8707ea71 had 1,940 passed / 2 failed / 2 skipped (22,732 assertions) on MySQL; both failures are addressed on implementation head a2a1a38298908ca8662b066178824f11b562ec13. The failed run is retained as history and is not represented as a pass.
+
+### Current test inventory and remaining work
+- Focused cases: 4 custom role tests, 3 ownership transfer tests, 7 account deletion review tests = 14 focused additions/changes.
+- Runtime route inventory: 746 routes, 0 unresolved controller/method references; 32 identity lifecycle routes had auth; 71 Workspace page/read routes had controller/service-level guards reviewed and documented across the main Workspace controller families. This does not claim that all 746 routes have permission-specific middleware aliases.
+- Still required: finish exact-code SQLite and MySQL full suites, post-suite migration rollback/reapply, frontend build/static quality checks, inspect any further failures, refresh exact branch/main/development heads and this checkpoint.
+- Dynamic new Workspace-defined Permission identifiers remain a documented limitation; custom Workspace roles assign only current central-catalog keys. No permission cache exists in the current resolver.
+- Linked account deletion remains manual-review only; no automatic deletion/anonymization is implemented pending product/legal data-retention decisions.
+
+Continue only on feature/lenya-identity-access-governance-v5. No integration without separate explicit Moein approval.
