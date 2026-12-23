@@ -318,32 +318,79 @@ final class LegacyLedgerFxSnapshotTest extends TestCase
         Branch $branch,
         string $amount,
     ): LedgerEntry {
-        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+        // Legacy ledger evidence must be born without FX snapshots. Do not
+        // create a current immutable posting and then update it to simulate
+        // historical data: posted ledger rows may never be changed.
+        $chart = app(\App\Services\Financial\ChartOfAccounts::class);
+        $chart->ensure($workspace, $owner);
+        $cashChartId = $chart->idForFinancialAccount(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            (int) $account->getKey(),
+        );
+        $incomeChartId = $chart->idForFinancialCategory(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            (int) $category->getKey(),
+        );
+
+        $timestamp = '2026-12-01 12:00:00';
+        $idempotencyKey = hash('sha256', 'legacy-ledger-fixture:'.bin2hex(random_bytes(16)));
+        $entryId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
             'type' => 'income',
             'amount' => $amount,
             'currency' => 'EUR',
-            'financial_account_id' => $account->getKey(),
-            'destination_account_id' => null,
-            'category_id' => $category->getKey(),
-            'cost_center_id' => null,
-            'branch_id' => $branch->getKey(),
+            'base_currency' => null,
+            'exchange_rate' => null,
+            'base_amount' => null,
             'description' => 'ثبت تاریخی برای تکمیل نرخ ارز',
-            'idempotency_key' => bin2hex(random_bytes(16)),
-            'occurred_at' => '2026-12-01 12:00:00',
+            'occurred_at' => $timestamp,
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => $idempotencyKey,
+            'idempotency_hash' => hash('sha256', $idempotencyKey),
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
         ]);
 
-        DB::table('ledger_entries')
+        DB::table('ledger_lines')->insert([
+            [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => $account->getKey(),
+                'category_id' => null,
+                'cost_center_id' => null,
+                'chart_account_id' => $cashChartId,
+                'line_number' => 1,
+                'side' => 'debit',
+                'amount' => $amount,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'chart_account_id' => $incomeChartId,
+                'line_number' => 2,
+                'side' => 'credit',
+                'amount' => $amount,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+        ]);
+
+        return LedgerEntry::query()
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->getKey())
-            ->where('id', $entry->getKey())
-            ->update([
-                'base_currency' => null,
-                'exchange_rate' => null,
-                'base_amount' => null,
-                'created_at' => '2026-12-01 12:00:00',
-                'updated_at' => '2026-12-01 12:00:00',
-            ]);
-
-        return $entry->fresh();
+            ->whereKey($entryId)
+            ->firstOrFail();
     }
 }
