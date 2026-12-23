@@ -804,6 +804,18 @@ class FinancialReportTest extends TestCase
             [
                 'name' => 'سازمان گزارش',
                 'business_type' => 'retail',
+                'currency' => 'USD',
+            ],
+        );
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record(
+            $workspace,
+            $owner,
+            [
+                'quote_currency' => 'EUR',
+                'rate' => '1.0800',
+                'effective_on' => '2020-01-01',
+                'source' => 'manual',
             ],
         );
 
