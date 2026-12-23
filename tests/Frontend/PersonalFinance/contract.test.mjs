@@ -421,15 +421,15 @@ void test('Personal Finance transactions are fully localized in all supported la
     assert.match(transactionSource, /formatLocaleDateTime/);
     assert.match(
         transactionSource,
-        /type=\\{\\s*translate\\(\\s*locale,\\s*typeLabelKeys\\[entry\\.type\\],?\\s*\\)\\s*\\}/,
+        /type=\{\s*translate\(\s*locale,\s*typeLabelKeys\[entry\.type\],?\s*\)\s*\}/,
     );
     assert.match(
         transactionSource,
-        /formatDate\\(\\s*entry\\.occurredAt,\\s*workspace\\.timezone,\\s*locale,?\\s*\\)/,
+        /formatDate\(\s*entry\.occurredAt,\s*workspace\.timezone,\s*locale,?\s*\)/,
     );
     assert.match(
         transactionSource,
-        /formatAmount\\(\\s*entry\\.amount,\\s*entry\\.currency,\\s*locale,?\\s*\\)/,
+        /formatAmount\(\s*entry\.amount,\s*entry\.currency,\s*locale,?\s*\)/,
     );
     assert.match(
         transactionSource,
