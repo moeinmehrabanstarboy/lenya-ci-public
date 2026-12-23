@@ -2595,3 +2595,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Rental's server-owned module contribution now covers all 26 routes in `routes/rental.php`, including calendar, maintenance, contract print and all five CSV exports; all five export routes are report contributions.
 - Registry regression checks named-route existence, profile middleware and export throttling.
 - This closes the contribution metadata gap, not external vendor parity or public/legal booking workflows. Exact-head tests and owner browser acceptance remain gates.
+
+
+## Checkpoint refresh — route contribution reconciliation — 2026-12-22
+
+- Parent implementation head before this checkpoint tranche: `4370f3704655fb53ef8c0e7e3736176e4a490974`.
+- Rental contribution registry completed against `routes/rental.php`: 26 named routes and five reports. Manufacturing and Projects/Project Accounting contribution registries now list all 24 and 28 named routes respectively.
+- Added Registry Unit tests checking route name existence and expected profile middleware; rental CSV exports are checked for report registration and throttling.
+- Test source inventories: Registry Unit 41 methods, Workflow Catalog Unit 19 methods, Workflow Feature 79 methods. No test execution result is claimed yet.
+- `development` and `main` were not modified; no merge/rebase/cherry-pick. PR #174 remains Draft/unmerged. Latest refs/comparison must be refreshed after the implementation commit.
+- Next: continue the remaining safe scope review and route/security matrix audit, then run the consolidated exact-head tests, MySQL 8.4, static/OpenAPI/frontend/build and dependency audits. WAMP/browser acceptance remains owner-side.
