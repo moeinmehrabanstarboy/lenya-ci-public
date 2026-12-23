@@ -174,3 +174,11 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Manufacturing: all 24 named routes are registered, including cost-policy approval, ledger-account mappings, work-centre calendars and overrides, work stations, BOM, material reservation/consumption, operation scheduling/time and WIP/output actions.
 - Projects/Project Accounting: all 28 named routes are registered, including contract revisions/guarantees, WBS, stages/progress, transactions, ledger allocations, valuations, settlements/retention and document access.
 - Registry tests verify named-route existence and profile middleware for all of these paths. Route registration does not grant a role permission; service/controller authorization remains authoritative.
+
+
+## Core module route contribution reconciliation — 2026-12-22
+
+- Existing module route inventories were checked against their route files and completed in the server-owned catalogue.
+- Operations 62 routes with two Procurement evidence exports; Store 15 routes including Store purchase payments; Restaurant 37; Gaming 31; Hospitality 24; Finance 83 with seven reports.
+- Business-wide Payroll includes all 33 named payroll routes (plus the Loyalty entry). All additions are existing route names; no new endpoint behavior was introduced.
+- Registry Unit method count is 41. Full exact-head validation remains pending.
