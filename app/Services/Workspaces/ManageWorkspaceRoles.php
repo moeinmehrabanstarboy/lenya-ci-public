@@ -31,14 +31,18 @@ class ManageWorkspaceRoles
         array $permissions,
     ): void {
         $name = trim($name);
-        $permissions = $this->catalog->normalize($permissions);
-        sort($permissions, SORT_STRING);
         $this->assertValidName($name);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $name, $permissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $permissions = $this->catalog->normalizeForWorkspace(
+                $permissions,
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+            );
+            sort($permissions, SORT_STRING);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name);
 
@@ -86,6 +90,12 @@ class ManageWorkspaceRoles
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
+            $permissions = $this->catalog->normalizeForWorkspace(
+                $permissions,
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+            );
+            sort($permissions, SORT_STRING);
 
             $role = DB::table('workspace_roles')
                 ->where('tenant_id', $tenant->getKey())
@@ -96,7 +106,7 @@ class ManageWorkspaceRoles
 
             abort_unless($role, 404);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name, (int) $role->id);
-            $beforePermissions = $this->storedPermissions($role->permissions);
+            $beforePermissions = $this->storedPermissions($role->permissions, $tenant, $lockedWorkspace);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
 
             // Database guards intentionally reject UPDATE/DELETE of assigned role
@@ -262,7 +272,7 @@ class ManageWorkspaceRoles
             abort_unless($source, 404);
             $this->assertUniqueName($tenant, $lockedWorkspace, $name);
 
-            $permissions = $this->storedPermissions($source->permissions);
+            $permissions = $this->storedPermissions($source->permissions, $tenant, $lockedWorkspace);
             $this->assertCanDelegatePermissions($lockedWorkspace, $tenant, $actor, $permissions);
 
             $newRoleKey = (string) Str::uuid();
@@ -383,7 +393,7 @@ class ManageWorkspaceRoles
     }
 
     /** @return list<string> */
-    private function storedPermissions(mixed $stored): array
+    private function storedPermissions(mixed $stored, Tenant $tenant, Workspace $workspace): array
     {
         $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
 
@@ -393,14 +403,11 @@ class ManageWorkspaceRoles
             ]);
         }
 
-        $allowed = $this->catalog->assignableKeys();
-        $permissions = array_values(array_unique(array_filter(
+        return $this->catalog->normalizeForWorkspace(
             $decoded,
-            static fn (mixed $permission): bool => is_string($permission)
-                && in_array($permission, $allowed, true),
-        )));
-
-        return $this->catalog->normalize($permissions);
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
     }
 
     /** @param list<string> $permissions */

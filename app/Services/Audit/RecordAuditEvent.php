@@ -27,6 +27,8 @@ class RecordAuditEvent
         'workspace.role.updated' => 'workspace_role',
         'workspace.role.copied' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
+        'workspace.permission.created' => 'workspace_permission',
+        'workspace.permission.deleted' => 'workspace_permission',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.reactivated' => 'user',
@@ -211,6 +213,8 @@ class RecordAuditEvent
         'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after', 'role_id_before', 'role_id_after', 'role_key_before', 'role_key_after'],
         'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
+        'workspace.permission.created' => ['name', 'permission_key'],
+        'workspace.permission.deleted' => ['name', 'permission_key'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.reactivated' => ['before', 'after'],
@@ -454,6 +458,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->exists(),
             'workspace_role' => DB::table('workspace_roles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_permission' => DB::table('workspace_permission_definitions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())

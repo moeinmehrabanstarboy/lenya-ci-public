@@ -2,6 +2,7 @@
 
 namespace App\Support\Workspaces;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class WorkspacePermissionCatalog
@@ -237,5 +238,86 @@ final class WorkspacePermissionCatalog
         }
 
         return array_values(array_unique($normalized));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function assignableKeysForWorkspace(int $tenantId, int $workspaceId): array
+    {
+        $customKeys = DB::table('workspace_permission_definitions')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->orderBy('permission_key')
+            ->pluck('permission_key')
+            ->all();
+
+        return array_values(array_unique(array_merge(
+            $this->assignableKeys(),
+            array_map('strval', $customKeys),
+        )));
+    }
+
+    /**
+     * @return array<string, array{label: string, permissions: array<string, string>}>
+     */
+    public function groupsForWorkspace(int $tenantId, int $workspaceId): array
+    {
+        $groups = self::GROUPS;
+        $custom = DB::table('workspace_permission_definitions')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->orderBy('name')
+            ->get(['permission_key', 'name']);
+
+        if ($custom->isNotEmpty()) {
+            $groups['workspace_custom'] = [
+                'label' => 'مجوزهای اختصاصی فضای کاری',
+                'permissions' => $custom->mapWithKeys(
+                    static fn (object $definition): array => [
+                        (string) $definition->permission_key => (string) $definition->name,
+                    ],
+                )->all(),
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  array<mixed>  $permissions
+     * @return list<string>
+     */
+    public function normalizeForWorkspace(array $permissions, int $tenantId, int $workspaceId): array
+    {
+        $allowed = $this->assignableKeysForWorkspace($tenantId, $workspaceId);
+        $staticAllowed = array_flip($this->assignableKeys());
+        $static = [];
+        $custom = [];
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || ! in_array($permission, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'یکی از مجوزهای انتخاب‌شده در این فضای کاری تعریف نشده یا قابل واگذاری نیست.',
+                ]);
+            }
+
+            if (isset($staticAllowed[$permission])) {
+                $static[] = $permission;
+            } else {
+                $custom[] = $permission;
+            }
+        }
+
+        $normalizedStatic = $static === [] ? [] : $this->normalize($static);
+        $normalized = array_values(array_unique(array_merge($normalizedStatic, $custom)));
+
+        if ($normalized === []) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای نقش سفارشی دست‌کم یک مجوز انتخاب کنید.',
+            ]);
+        }
+
+        return $normalized;
     }
 }

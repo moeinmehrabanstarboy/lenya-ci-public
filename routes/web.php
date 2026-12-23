@@ -295,6 +295,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.store');
+    Route::post('/workspaces/{workspace}/permissions', [WorkspaceMembersController::class, 'storePermissionDefinition'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.permissions.store');
+    Route::delete('/workspaces/{workspace}/permissions/{permissionDefinition}', [WorkspaceMembersController::class, 'destroyPermissionDefinition'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.permissions.destroy');
     Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.destroy');

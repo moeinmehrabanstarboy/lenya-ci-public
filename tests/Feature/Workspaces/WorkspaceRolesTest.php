@@ -8,9 +8,11 @@ use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\ManageWorkspacePermissionDefinitions;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -890,6 +892,174 @@ class WorkspaceRolesTest extends TestCase
             'role_key' => $roleKey,
             'name' => 'گزارش‌خوان',
         ]);
+    }
+
+    public function test_workspace_custom_permission_definitions_are_scoped_and_resolved_only_in_their_workspace(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $definition = app(ManageWorkspacePermissionDefinitions::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'inventory_reconcile',
+            'تطبیق موجودی',
+            'اجازه ثبت تطبیق موجودی انبار',
+        );
+
+        $this->assertSame('workspace.custom.inventory_reconcile', $definition->permission_key);
+        $this->assertTrue(app(WorkspacePermission::class)->allows(
+            'owner',
+            $definition->permission_key,
+            (int) $workspace->getKey(),
+        ));
+        $this->assertTrue(app(WorkspacePermission::class)->allows(
+            'admin',
+            $definition->permission_key,
+            (int) $workspace->getKey(),
+        ));
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'کارشناس تطبیق',
+            [$definition->permission_key],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'کارشناس تطبیق')
+            ->first();
+
+        $this->assertNotNull($role);
+        $this->assertTrue(app(WorkspacePermission::class)->allows(
+            $role->role_key,
+            $definition->permission_key,
+            (int) $workspace->getKey(),
+        ));
+        $this->assertFalse(app(WorkspacePermission::class)->allows(
+            $role->role_key,
+            $definition->permission_key,
+            (int) ($workspace->getKey() + 9999),
+        ));
+
+        $secondWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای دوم'],
+            ['name' => 'سازمان دوم', 'business_type' => 'retail'],
+        );
+        $secondDefinition = app(ManageWorkspacePermissionDefinitions::class)->create(
+            $secondWorkspace,
+            $tenant,
+            $owner,
+            'inventory_reconcile',
+            'تطبیق موجودی دوم',
+        );
+
+        $this->assertSame($definition->permission_key, $secondDefinition->permission_key);
+        $this->assertDatabaseHas('workspace_permission_definitions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $secondWorkspace->getKey(),
+            'permission_key' => $definition->permission_key,
+        ]);
+        $this->assertFalse(app(WorkspacePermission::class)->allows(
+            $role->role_key,
+            $definition->permission_key,
+            (int) $secondWorkspace->getKey(),
+        ));
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.permission.created',
+            'subject_type' => 'workspace_permission',
+            'subject_id' => $definition->getKey(),
+        ]);
+    }
+
+    public function test_workspace_custom_permission_cannot_be_deleted_while_a_custom_role_uses_it(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $definitionService = app(ManageWorkspacePermissionDefinitions::class);
+        $definition = $definitionService->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'stock_adjust',
+            'اصلاح موجودی',
+        );
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش اصلاح موجودی',
+            [$definition->permission_key],
+        );
+
+        try {
+            $definitionService->delete($workspace, $tenant, $owner, (int) $definition->getKey());
+            $this->fail('A permission definition referenced by a custom role must not be deleted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('permission', $exception->errors());
+        }
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش اصلاح موجودی')
+            ->firstOrFail();
+
+        app(ManageWorkspaceRoles::class)->delete(
+            $workspace,
+            $tenant,
+            $owner,
+            $role->role_key,
+        );
+
+        $definitionService->delete($workspace, $tenant, $owner, (int) $definition->getKey());
+
+        $this->assertDatabaseMissing('workspace_permission_definitions', [
+            'id' => $definition->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.permission.deleted',
+            'subject_id' => $definition->getKey(),
+        ]);
+    }
+
+    public function test_workspace_member_cannot_create_a_workspace_permission_definition(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $member = $this->addMember($tenant, $workspace, 'permission-member', 'member');
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageWorkspacePermissionDefinitions::class)->create(
+                $workspace,
+                $tenant,
+                $member,
+                'restricted_action',
+                'عملیات محدود',
+            );
+
+            $this->fail('A regular Workspace member must not create permission definitions.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_permission_definitions', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'restricted_action',
+            ]);
+        }
     }
 
     private function addMember($tenant, $workspace, string $suffix, string $role): User

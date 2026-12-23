@@ -49,6 +49,7 @@ type Member = {
 };
 
 type CustomRole = { key: string; name: string; permissions: string[] };
+type PermissionDefinition = { id: number; code: string; permissionKey: string; name: string; description: string | null };
 type PermissionGroup = { label: string; permissions: Record<string, string> };
 
 type OwnershipTransfer = {
@@ -85,6 +86,8 @@ type Props = {
     isReadOnly: boolean;
     customRoles: CustomRole[];
     permissionGroups: Record<string, PermissionGroup>;
+    permissionDefinitions: PermissionDefinition[];
+    canManagePermissionDefinitions: boolean;
     canManageRoles: boolean;
     canCreateRoles: boolean;
     members: Member[];
@@ -136,6 +139,8 @@ export default function WorkspaceMembers({
     invitationBulkResult,
     customRoles,
     permissionGroups,
+    permissionDefinitions,
+    canManagePermissionDefinitions,
     canManageRoles,
     canCreateRoles,
     canManageMembers,
@@ -151,6 +156,7 @@ export default function WorkspaceMembers({
         plan?: string;
     };
     const roleForm = useForm({ name: '', permissions: [] as string[] });
+    const permissionDefinitionForm = useForm({ code: '', name: '', description: '' });
     const [editingRoleKey, setEditingRoleKey] = useState<string | null>(null);
     const invitationValidation = useSmartFormValidation(
         form.data,
@@ -182,6 +188,27 @@ export default function WorkspaceMembers({
                 required: true,
                 minItems: 1,
                 maxItems: 40,
+            },
+        },
+        locale,
+    );
+    const permissionDefinitionValidation = useSmartFormValidation(
+        permissionDefinitionForm.data,
+        {
+            code: {
+                label: 'شناسه انگلیسی مجوز',
+                required: true,
+                maxLength: 40,
+            },
+            name: {
+                label: 'نام مجوز',
+                required: true,
+                maxLength: 100,
+            },
+            description: {
+                label: 'توضیحات مجوز',
+                required: false,
+                maxLength: 500,
             },
         },
         locale,
@@ -403,6 +430,42 @@ export default function WorkspaceMembers({
             preserveScroll: true,
             onSuccess: () => finishRoleMutation('workspace.role.create'),
         });
+    }
+
+    function submitPermissionDefinition(event: FormEvent) {
+        event.preventDefault();
+
+        if (permissionDefinitionForm.processing || pendingMutation !== null) return;
+        if (!permissionDefinitionValidation.validate()) return;
+
+        permissionDefinitionForm.post('/workspaces/' + workspace.id + '/permissions', {
+            preserveScroll: true,
+            onSuccess: () => {
+                recordPlatformFeatureUse('workspace', 'workspace.permission.create');
+                permissionDefinitionForm.reset();
+                permissionDefinitionValidation.clearErrors();
+                setFeedback({ type: 'status', message: 'تعریف مجوز اختصاصی ثبت شد.' });
+            },
+        });
+    }
+
+    function deletePermissionDefinition(definition: PermissionDefinition) {
+        if (
+            pendingMutation !== null ||
+            !window.confirm(
+                'تعریف مجوز «' + definition.name + '» حذف شود؟ حذف فقط زمانی ممکن است که هیچ نقش سفارشی از آن استفاده نکند.',
+            )
+        ) return;
+
+        runMutation(
+            'permission-definition:' + definition.id,
+            'تعریف مجوز «' + definition.name + '» حذف شد.',
+            'حذف انجام نشد؛ ممکن است این مجوز هنوز در یک نقش سفارشی استفاده شود.',
+            (options) => router.delete(
+                '/workspaces/' + workspace.id + '/permissions/' + definition.id,
+                options,
+            ),
+        );
     }
 
     function editRole(role: CustomRole) {
@@ -917,6 +980,94 @@ export default function WorkspaceMembers({
                                 واگذاری به نقش سفارشی نیست.
                             </p>
                         </div>
+                        {canManagePermissionDefinitions && (
+                            <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
+                                <div>
+                                    <h3 className="font-medium">مجوزهای اختصاصی فضای کاری</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        این مجوزها فقط در همین فضای کاری قابل انتخاب‌اند و به‌صورت خودکار به نقش‌ها اعطا نمی‌شوند.
+                                        برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.
+                                    </p>
+                                </div>
+                                <form onSubmit={submitPermissionDefinition} className="grid gap-3 md:grid-cols-3">
+                                    <div className="space-y-1">
+                                        <Label htmlFor="custom-permission-code">شناسه انگلیسی</Label>
+                                        <Input
+                                            id="custom-permission-code"
+                                            value={permissionDefinitionForm.data.code}
+                                            onChange={(event) => {
+                                                permissionDefinitionForm.setData('code', event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''));
+                                                permissionDefinitionForm.clearErrors('code');
+                                                permissionDefinitionValidation.clearFieldError('code');
+                                            }}
+                                            maxLength={40}
+                                            placeholder="inventory_reconcile"
+                                            required
+                                        />
+                                        <InputError message={permissionDefinitionValidation.errors.code ?? permissionDefinitionForm.errors.code} />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label htmlFor="custom-permission-name">نام مجوز</Label>
+                                        <Input
+                                            id="custom-permission-name"
+                                            value={permissionDefinitionForm.data.name}
+                                            onChange={(event) => {
+                                                permissionDefinitionForm.setData('name', event.target.value);
+                                                permissionDefinitionForm.clearErrors('name');
+                                                permissionDefinitionValidation.clearFieldError('name');
+                                            }}
+                                            maxLength={100}
+                                            required
+                                        />
+                                        <InputError message={permissionDefinitionValidation.errors.name ?? permissionDefinitionForm.errors.name} />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label htmlFor="custom-permission-description">توضیحات</Label>
+                                        <Input
+                                            id="custom-permission-description"
+                                            value={permissionDefinitionForm.data.description}
+                                            onChange={(event) => {
+                                                permissionDefinitionForm.setData('description', event.target.value);
+                                                permissionDefinitionForm.clearErrors('description');
+                                            }}
+                                            maxLength={500}
+                                        />
+                                        <InputError message={permissionDefinitionForm.errors.description} />
+                                    </div>
+                                    <div className="md:col-span-3">
+                                        <Button
+                                            type="submit"
+                                            disabled={permissionDefinitionForm.processing || pendingMutation !== null || !permissionDefinitionForm.data.code.trim() || !permissionDefinitionForm.data.name.trim()}
+                                        >
+                                            {permissionDefinitionForm.processing ? 'در حال ثبت...' : 'ایجاد مجوز اختصاصی'}
+                                        </Button>
+                                    </div>
+                                </form>
+                                {permissionDefinitions.length > 0 && (
+                                    <div className="space-y-2 border-t pt-3">
+                                        {permissionDefinitions.map((definition) => (
+                                            <div key={definition.id} className="flex flex-col gap-2 rounded-md border bg-background p-3 sm:flex-row sm:items-center sm:justify-between">
+                                                <div className="min-w-0">
+                                                    <p className="font-medium">{definition.name}</p>
+                                                    <code className="text-xs text-muted-foreground" dir="ltr">{definition.permissionKey}</code>
+                                                    {definition.description && <p className="mt-1 text-sm text-muted-foreground">{definition.description}</p>}
+                                                </div>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="destructive"
+                                                    disabled={pendingMutation !== null || permissionDefinitionForm.processing || roleForm.processing}
+                                                    onClick={() => deletePermissionDefinition(definition)}
+                                                >
+                                                    <Trash2 className="ml-1 size-4" />
+                                                    حذف تعریف
+                                                </Button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                         {canCreateRoles && (
                             <form onSubmit={submitRole} className="space-y-4">
                                 <div className="max-w-md space-y-2">
