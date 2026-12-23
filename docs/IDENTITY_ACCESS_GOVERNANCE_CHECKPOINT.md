@@ -7,8 +7,8 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Git state
 
 - Branch was created from the exact \`origin/development\` HEAD \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
-- Latest source implementation head reviewed: `72e37fd29af12920bdc9dd0165d2888984f5e28d`; this is the latest source code head before documentation refresh.
-- Latest observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; latest comparison: **84 commits ahead / 8 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Eight newer development commits exist; no merge/rebase/cherry-pick is authorized. Do not reconcile the overlap automatically.
+- Latest source implementation head reviewed: `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`; current feature branch HEAD `5945dfc28e803b84dcdfae2f7d33c180c80bb77d` is documentation-only after this source commit.
+- Latest observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; latest comparison: **89 commits ahead / 8 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Eight newer development commits exist; no merge/rebase/cherry-pick is authorized. Do not reconcile the overlap automatically.
 - \`origin/main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`, unchanged from mission start.
 - No merge, rebase, cherry-pick, PR, force push or write to \`main\`/\`development\` was performed. Existing v1-v4 identity branches were not edited.
 - Changes were committed remotely only on this dedicated v5 branch using sequential content updates.
@@ -119,22 +119,22 @@ The second migration uses explicit foreign-key name \`acct_del_req_event_request
 
 ### Historical exact-suite results
 
-- Last fully executed dual-engine source head: `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. SQLite: **1,952 passed, 13 skipped, 23,446 assertions**. MySQL 8.4: **1,950 passed, 2 skipped, 22,778 assertions**. The MySQL skips are engine-specific schema tests covered by the separate SQLite run; the SQLite run also completed purchase receipt, workflow regression and migration rollback/reapply steps. MySQL migration and rollback/reapply steps succeeded.
-- The c8 quality Job then failed only at static formatting/type checks, first on the RestoreBusinessWorkspace constructor format and then on a malformed account-deletion JSX translation expression. Both defects were corrected in later commits; the status UI was then switched to typed localized status/date helpers.
-- Security dependency audit has repeatedly succeeded on the latest source heads.
+- Last fully executed dual-engine source head before owner-role hardening: `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. SQLite: **1,952 passed, 13 skipped, 23,446 assertions**. MySQL 8.4: **1,950 passed, 2 skipped, 22,778 assertions**. Both completed migration rollback/reapply; SQLite also completed purchase receipt and workflow regression checks.
+- Source head `72e37fd29af12920bdc9dd0165d2888984f5e28d` passed the full SQLite PHPUnit suite: **1,955 passed, 13 skipped, 23,459 assertions**, plus purchase receipt, workflow regression and SQLite migration rollback/reapply. Its Quality stage failed only because Pint required importing NotFoundHttpException rather than using a fully-qualified catch name; the import/catch style was fixed in source head `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`.
+- Security dependency audit has succeeded on the latest source heads.
 
 ### Latest exact-code CI run
 
-For source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`:
-- `security-audit` run `51353957468`: **success**.
-- `tests` run `51353957467`: queued/pending at last poll; its quality Job `158658889186` was queued. No final SQLite/static/frontend conclusion is recorded.
-- `operations-mysql` run `51353957313`: in progress. MySQL 8.4 migration step succeeded; complete Laravel suite is in progress; rollback/reapply has not yet started.
-- Do not infer the final exact-head PHPUnit or frontend results from the earlier c8 run. No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session.
+For source head `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`:
+- `security-audit` run `51355819209`: **success**.
+- `tests` run `51355819878`: **in progress**. At the last poll, Full SQLite PHPUnit was in progress; purchase receipt, workflow, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts and frontend build had not yet reached final results.
+- `operations-mysql` run `51355819335`: **in progress**. MySQL 8.4 migration succeeded; full Laravel suite was in progress; MySQL rollback/reapply had not started at the last poll.
+- No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session. Do not infer the final exact-head quality or MySQL result from prior SHA runs.
 - Route inventory remains valid at source snapshot `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`, artifact `17668343509`: 746 runtime routes, 0 unresolved controller/method references; 414 browser Workspace routes/42 controllers (all auth, 361 verified); 71 generic web/auth/verified routes reviewed at service boundaries; 27 token API Workspace routes. No routes file changed after the snapshot.
 
 ## Remaining work / limitations
 
-1. Poll exact-head runs `51353957467` and `51353957313` through completion; fix only confirmed failures without weakening assertions.
+1. Poll exact-head runs `51355819878` and `51355819335` through completion; fix only confirmed failures without weakening assertions.
 2. Confirm static analysis, frontend contract tests, public OpenAPI lint and frontend build on the exact current source SHA.
 3. Re-run route inventory only if any route definition changes; the c8 inventory remains current because subsequent commits changed no routes.
 4. The central Workspace Permission Catalog exposes a finite list of assignable keys. Workspace-scoped role grants are implemented, but arbitrary administrator-defined new Permission identifiers per Workspace are not implemented; such keys would need real action consumers and a catalog/schema/UI design.
@@ -144,4 +144,4 @@ For source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`:
 
 ## Exact next step
 
-Check Actions runs `51353957467` and `51353957313` for source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`. Security audit `51353957468` succeeded. The branch is 8 commits behind current development; do not rebase or merge. Never integrate without separate explicit Moein approval.
+Check Actions runs `51355819878`, `51355819335` and `51355819209` for source head `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`. Security audit succeeded; SQLite and MySQL suites are in progress. The branch is 8 commits behind current development; do not rebase or merge. Never integrate without separate explicit Moein approval.
