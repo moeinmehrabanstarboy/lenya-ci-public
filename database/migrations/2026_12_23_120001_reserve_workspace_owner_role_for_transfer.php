@@ -12,6 +12,7 @@ return new class extends Migration
         'workspace_invitation_validate_role_insert',
         'workspace_invitation_validate_role_update',
         'workspace_user_prevent_owner_delete',
+        'workspace_ownership_transfer_validate_insert',
     ];
 
     public function up(): void
@@ -179,6 +180,68 @@ return new class extends Migration
                     IF OLD.role = 'owner' AND OLD.status = 'active' THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'An active Workspace owner must transfer ownership before membership removal';
+                    END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER workspace_ownership_transfer_validate_insert
+                BEFORE INSERT ON workspace_ownership_transfers
+                FOR EACH ROW
+                BEGIN
+                    IF NEW.status = 'pending' AND (
+                        NEW.from_user_id IS NULL
+                        OR NEW.to_user_id IS NULL
+                        OR NEW.from_user_id = NEW.to_user_id
+                        OR NEW.expires_at <= CURRENT_TIMESTAMP
+                        OR NOT EXISTS (
+                            SELECT 1 FROM users
+                            WHERE id = NEW.from_user_id
+                              AND disabled_at IS NULL
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1 FROM users
+                            WHERE id = NEW.to_user_id
+                              AND disabled_at IS NULL
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1 FROM tenant_user
+                            WHERE tenant_id = NEW.tenant_id
+                              AND user_id = NEW.from_user_id
+                              AND status = 'active'
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1 FROM tenant_user
+                            WHERE tenant_id = NEW.tenant_id
+                              AND user_id = NEW.to_user_id
+                              AND status = 'active'
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1 FROM workspace_user
+                            WHERE tenant_id = NEW.tenant_id
+                              AND workspace_id = NEW.workspace_id
+                              AND user_id = NEW.from_user_id
+                              AND role = 'owner'
+                              AND status = 'active'
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1 FROM workspace_user
+                            WHERE tenant_id = NEW.tenant_id
+                              AND workspace_id = NEW.workspace_id
+                              AND user_id = NEW.to_user_id
+                              AND role <> 'owner'
+                              AND status = 'active'
+                        )
+                        OR (
+                            SELECT COUNT(*) FROM workspace_user
+                            WHERE tenant_id = NEW.tenant_id
+                              AND workspace_id = NEW.workspace_id
+                              AND role = 'owner'
+                              AND status = 'active'
+                        ) <> 1
+                    ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Ownership transfers require one active owner and an enabled active Workspace recipient';
                     END IF;
                 END
             SQL);
