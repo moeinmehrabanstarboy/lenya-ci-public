@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Manufacturing;
 
+use App\Models\LedgerEntry;
 use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\PostFinancialJournalEntry;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
@@ -915,6 +917,30 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
         $this->assertGreaterThan(0, (int) $materialLedgerLink->ledger_entry_id);
         $this->assertGreaterThan(0, (int) $materialLedgerLink->inventory_movement_id);
+
+        $materialCostEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $materialLedgerLink->ledger_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $materialCostEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند بهای مواد ساخت',
+            );
+            $this->fail('A manufacturing cost journal must not be reversed without its WIP/inventory reversal workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $materialCostEntry->getKey(),
+        ]);
 
         $journalCountBeforeInvalidSourcePosting = DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
