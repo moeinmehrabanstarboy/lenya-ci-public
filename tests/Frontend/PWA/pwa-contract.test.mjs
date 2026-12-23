@@ -229,10 +229,16 @@ void test('PWA connection, update and install prompts follow the selected locale
 
     for (const [index, language] of languages.entries()) {
         const start = localeSource.indexOf('    ' + language + ': {');
-        const nextLocale = languages.slice(index + 1)
-            .map((candidate) => localeSource.indexOf('    ' + candidate + ': {', start + 1))
+        const nextLocale = languages
+            .slice(index + 1)
+            .map((candidate) =>
+                localeSource.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .find((position) => position > start);
-        const dictionary = localeSource.slice(start, nextLocale ?? localeSource.length);
+        const dictionary = localeSource.slice(
+            start,
+            nextLocale ?? localeSource.length,
+        );
 
         assert.notEqual(start, -1, language + ' dictionary must exist');
 
@@ -250,6 +256,9 @@ void test('PWA connection, update and install prompts follow the selected locale
         'Lenya را روی دستگاه خود نصب کنید.',
         'در Safari، گزینه Share را باز کنید',
     ]) {
-        assert.ok(!pwaStatus.includes(legacyCopy), 'Untranslated PWA copy remains: ' + legacyCopy);
+        assert.ok(
+            !pwaStatus.includes(legacyCopy),
+            'Untranslated PWA copy remains: ' + legacyCopy,
+        );
     }
 });
