@@ -3,6 +3,7 @@
 namespace Tests\Feature\Operations;
 
 use App\Models\AuditEvent;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
@@ -10,6 +11,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\MeasurementUnitConversionService;
 use App\Services\Operations\SharedOperationsService;
@@ -1055,6 +1057,36 @@ class SharedOperationsServiceTest extends TestCase
             'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '3.0000']],
         ]);
         app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
+
+        $saleOrder = DB::table('operations_sales_orders')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $orderId)
+            ->firstOrFail();
+        $saleEntry = LedgerEntry::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->whereKey((int) $saleOrder->ledger_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $saleEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند فروش',
+            );
+            $this->fail('A posted sales journal must be reversed only through its sales-return workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->id,
+            'reversal_of_id' => $saleEntry->getKey(),
+        ]);
+
         $saleCostLink = DB::table('operations_inventory_cost_journal_links')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->id)
@@ -1062,6 +1094,31 @@ class SharedOperationsServiceTest extends TestCase
             ->where('source_id', $orderId)
             ->firstOrFail();
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) $saleCostLink->amount));
+
+        $saleCostEntry = LedgerEntry::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->whereKey((int) $saleCostLink->ledger_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $saleCostEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند بهای فروش',
+            );
+            $this->fail('A sale cost journal must be reversed only through the inventory cost workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->id,
+            'reversal_of_id' => $saleCostEntry->getKey(),
+        ]);
+
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $saleCostLink->ledger_entry_id,
             'type' => 'journal',
