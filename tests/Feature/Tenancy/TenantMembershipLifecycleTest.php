@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ManageTenantMembers;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
@@ -250,11 +251,17 @@ final class TenantMembershipLifecycleTest extends TestCase
         [$owner, $tenant, $workspace, $member] = $this->businessScenario();
 
         app(CurrentTenant::class)->set($tenant);
-        app(TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
             $member,
+        );
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+            $transfer,
+            $tenant,
+            $member,
+            true,
         );
 
         try {
@@ -273,15 +280,19 @@ final class TenantMembershipLifecycleTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
-            'role' => 'manager',
+            'role' => 'owner',
             'status' => 'active',
         ]);
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $owner->getKey(),
-            'role' => 'owner',
+            'role' => 'manager',
             'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'accepted',
         ]);
     }
 
