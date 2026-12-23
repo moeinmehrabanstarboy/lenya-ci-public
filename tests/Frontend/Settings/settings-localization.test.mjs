@@ -113,7 +113,7 @@ const settingsKeys = [
 ];
 
 void test(
-    'profile settings use locale-aware copy and preserve email verification and profile controls',
+    'profile settings preserve localized copy and account controls',
     () => {
         assert.match(profile, /normalizeLocale\(localePreference\)/);
         assert.match(profile, /localeDirection\(locale\)/);
@@ -142,7 +142,7 @@ void test(
 );
 
 void test(
-    'privacy controls keep opt-in default, consent endpoint and transparent retention details',
+    'privacy controls keep opt-in consent and transparent retention details',
     () => {
         assert.match(privacy, /useForm\(\{ analytics_consent: true \}\)/);
         assert.match(privacy, /useForm\(\{ analytics_consent: false \}\)/);
@@ -199,7 +199,7 @@ void test(
 );
 
 void test(
-    'avatar gallery uses localized figure names, XP requirements, and save status',
+    'avatar gallery keeps localized labels, XP requirements, and save status',
     () => {
         assert.match(avatar, /normalizeLocale\(localePreference\)/);
         assert.match(avatar, /localeDirection\(locale\)/);
