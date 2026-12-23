@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
@@ -212,11 +213,19 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             $this->assertArrayHasKey('occurred_at', $exception->errors());
         }
 
+        $organizationTimezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        Carbon::setTestNow(CarbonImmutable::parse($occurredAt, $organizationTimezone)->utc());
+
         try {
             app(ReverseFinancialTransaction::class)->execute($workspace, $original, $owner, 'برگشت در دوره بسته');
             $this->fail('A reversal dated inside a closed accounting period must be rejected.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('occurred_at', $exception->errors());
+        } finally {
+            Carbon::setTestNow();
         }
 
         $this->assertSame(
@@ -229,6 +238,69 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         $this->assertDatabaseMissing('ledger_entries', [
             'tenant_id' => $workspace->tenant_id,
             'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $original->getKey(),
+        ]);
+    }
+
+    public function test_closed_period_allows_a_current_period_reversal_without_changing_the_closure_snapshot(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد اصلاحی دوره',
+        );
+        $period = $this->completedPeriod($workspace);
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch, '35.0000'),
+                'occurred_at' => $period['occurred_at'],
+            ],
+        );
+
+        $closureId = app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
+            'period_start' => $period['start'],
+            'period_end' => $period['end'],
+            'idempotency_key' => 'accounting-close-open-period-reversal-0001',
+        ]);
+        $closureBefore = DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $closureId)
+            ->first();
+
+        $reversal = app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+            'اصلاح سند قدیمی در دوره جاری',
+        );
+
+        $this->assertSame('reversal', $reversal->type);
+        $this->assertSame($original->getKey(), (int) $reversal->reversal_of_id);
+        $this->assertGreaterThan(
+            CarbonImmutable::parse($period['end'], $this->organizationTimezone($workspace))->endOfDay()->timestamp,
+            CarbonImmutable::parse($reversal->occurred_at, 'UTC')->timestamp,
+        );
+
+        $closureAfter = DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $closureId)
+            ->first();
+
+        $this->assertSame($closureBefore->snapshot_hash, $closureAfter->snapshot_hash);
+        $this->assertSame((int) $closureBefore->entry_count, (int) $closureAfter->entry_count);
+        $this->assertSame((int) $closureBefore->line_count, (int) $closureAfter->line_count);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $original->getKey(),
+            'reversal_of_id' => null,
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $reversal->getKey(),
             'reversal_of_id' => $original->getKey(),
         ]);
     }
@@ -415,6 +487,14 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'id' => $badEntryId,
             'tenant_id' => $secondTenant->getKey(),
         ]);
+    }
+
+    private function organizationTimezone(Workspace $workspace): string
+    {
+        return (string) (DB::table('organizations')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone') ?: config('app.timezone', 'UTC'));
     }
 
     /**
