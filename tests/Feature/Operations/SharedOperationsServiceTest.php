@@ -2341,6 +2341,13 @@ class SharedOperationsServiceTest extends TestCase
                 'timezone' => 'UTC',
             ]);
 
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => now('UTC')->subDay()->toDateString(),
+            'source' => 'manual',
+        ]);
+
         $operations = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'SALE-RETURN-CUSTOMER-CREDIT-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SALE-RETURN-CUSTOMER-CREDIT-WH');
@@ -2368,7 +2375,7 @@ class SharedOperationsServiceTest extends TestCase
         $saleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
             'warehouse_id' => $warehouseId,
-            'currency' => 'USD',
+            'currency' => 'EUR',
             'idempotency_key' => 'sale-return-customer-credit-order',
             'items' => [[
                 'product_id' => $productId,
@@ -2380,6 +2387,7 @@ class SharedOperationsServiceTest extends TestCase
             'payment_amount' => '2.0000',
             'financial_account_id' => $cashAccount->id,
             'category_id' => $income->id,
+            'exchange_rate' => '1.1000',
         ]);
 
         $itemId = (int) DB::table('operations_sales_order_items')
@@ -2449,13 +2457,16 @@ class SharedOperationsServiceTest extends TestCase
         $cashLine = $journalLines->get($cashChartId);
 
         $this->assertSame('debit', $revenueLine->side);
-        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $revenueLine->amount));
+        $this->assertSame('4.4000', Decimal::add('0.0000', (string) $revenueLine->amount));
         $this->assertSame('credit', $receivableLine->side);
-        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $receivableLine->amount));
+        $this->assertSame('2.2000', Decimal::add('0.0000', (string) $receivableLine->amount));
         $this->assertSame('credit', $customerCreditLine->side);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $customerCreditLine->amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $customerCreditLine->amount));
         $this->assertSame('credit', $cashLine->side);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $cashLine->amount));
+        $this->assertSame('EUR', strtoupper((string) $creditNote->currency));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $creditNote->exchange_rate));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $creditNote->refund_exchange_rate));
         $this->assertSame('USD', strtoupper((string) $creditNote->refund_account_currency));
 
         // This refund is part of the original sales-return credit-note journal,
@@ -2464,8 +2475,8 @@ class SharedOperationsServiceTest extends TestCase
         $bankDate = now('UTC')->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',-1.0100,USD,بازپرداخت اولیه مبلغ نامنطبق,INITIAL-RETURN-REFUND-INVALID',
-            $bankDate.',-1.0000,USD,بازپرداخت اولیه مرجوعی فروش,INITIAL-RETURN-REFUND-VALID',
+            $bankDate.',-1.1100,USD,بازپرداخت اولیه مبلغ نامنطبق,INITIAL-RETURN-REFUND-INVALID',
+            $bankDate.',-1.1000,USD,بازپرداخت اولیه مرجوعی فروش,INITIAL-RETURN-REFUND-VALID',
         ]);
         $bankImport = app(FinancialDocumentService::class)->importBankCsv(
             (int) $workspace->getKey(),
@@ -2517,7 +2528,7 @@ class SharedOperationsServiceTest extends TestCase
         $accountBalance = collect($bankAnalytics['bankBalances'])
             ->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($accountBalance);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $accountBalance['balance']));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $accountBalance['balance']));
 
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             try {
