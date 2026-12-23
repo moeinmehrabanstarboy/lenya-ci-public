@@ -135,7 +135,7 @@ void test('plan catalog tests cover customer-facing disclosures and commercial a
     );
 
     assert.ok(publicTests.includes("->has('plans', 5)"));
-    assert.ok(publicTests.includes("->has('plans.1.workspaceModules', 13)"));
+    assert.ok(publicTests.includes("->has('plans.1.workspaceModules', count(WorkspaceProfileCatalog::moduleOptions()))"));
     assert.ok(
         publicTests.includes("->where('plans.3.businessWorkspaceLimit', 5)"),
     );
