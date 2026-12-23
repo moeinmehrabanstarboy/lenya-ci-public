@@ -7015,3 +7015,19 @@ Six tests were added for:
   - Full tests on base HEAD were queued but cancelled on the next push (run `51211727829`); MySQL was still in progress at last observation (run `51211727509`).
   - Exact current SHA must still pass formatter, full tests, MySQL and security before validation is complete.
 - Next action: confirm formatter and test results for this follow-up, then continue remaining accessibility and responsive acceptance. `main` remains unchanged; do not merge.
+
+
+---
+
+## Frontend type-check cleanup — navigation and branch setup UX — 2026-12-22
+
+- Base HEAD: `01967580c3b3b0aa7564f65b8fd02a055549ad15`; branch: `development`.
+- Full SQLite PHPUnit suite succeeded on base HEAD, as did SQLite purchase-receipt integrity, workflow regression, and migration rollback/reapply steps.
+- Static quality failed at TypeScript checking. This follow-up addresses the UX-owned errors:
+  - Removed unsupported `preserveScroll` from two `router.reload()` calls while retaining partial reload and state preservation.
+  - Aligned two Inertia Link click handlers with the declared `MouseEvent<Element>` event type.
+  - Added the optional `featureTitle` prop to `WorkspaceBranchSetupDialog` and show the contextual branch requirement; translated in fa/en/zh/fr/ru.
+- Other type-check errors remain in `operations-live-page.tsx` and the Budgets, Financial Accounts, and Projects form pages; those files belong to other functional areas and are not changed in this slice.
+- MySQL suite was still running when this checkpoint was written. Exact-HEAD MySQL and rerun static quality remain pending.
+- No changes were made to `main`.
+- Next action: run Oxfmt, static type-check, frontend contracts, full SQLite and MySQL validation on the resulting exact HEAD; fix only further verified UX-scope errors.

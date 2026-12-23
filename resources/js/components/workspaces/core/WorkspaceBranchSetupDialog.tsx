@@ -18,12 +18,14 @@ type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     workspace: WorkspaceSummary | null;
+    featureTitle?: string;
 };
 
 export default function WorkspaceBranchSetupDialog({
     open,
     onOpenChange,
     workspace,
+    featureTitle,
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
@@ -79,6 +81,15 @@ export default function WorkspaceBranchSetupDialog({
                                       'workspace.branchDialog.noActiveBranches',
                                   )}
                         </p>
+                        {featureTitle ? (
+                            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                {translate(
+                                    locale,
+                                    'workspace.branchDialog.featureContext',
+                                    { feature: featureTitle },
+                                )}
+                            </p>
+                        ) : null}
                     </div>
 
                     <ol className="space-y-3 text-sm leading-7">

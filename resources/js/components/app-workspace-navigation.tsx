@@ -229,7 +229,7 @@ export function AppWorkspaceNavigation({
     }
 
     function handlePinnedShortcutClick(
-        event: MouseEvent<HTMLAnchorElement>,
+        event: MouseEvent<Element>,
         item: ShortcutItem,
     ) {
         if (needsBranchSetup(item)) {

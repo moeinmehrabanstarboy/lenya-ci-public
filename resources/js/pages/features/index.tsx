@@ -169,7 +169,7 @@ export default function FeatureDiscoveryPage() {
     }, []);
 
     function handleFeatureOpen(
-        event: MouseEvent<HTMLAnchorElement>,
+        event: MouseEvent<Element>,
         item: ShortcutItem,
     ): void {
         if (
@@ -219,7 +219,6 @@ export default function FeatureDiscoveryPage() {
             );
             router.reload({
                 only: ['uxPreferences'],
-                preserveScroll: true,
                 preserveState: true,
             });
         } finally {

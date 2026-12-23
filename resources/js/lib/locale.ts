@@ -999,6 +999,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'برای استفاده از پنل تخصصی این کسب‌وکار، دست‌کم یک شعبهٔ فعال لازم است. هنوز درخواست ورود به پنل ارسال نشده است.',
         'workspace.branchDialog.noBranches':
             'هنوز شعبه‌ای برای این فضای کاری ثبت نشده است.',
+        'workspace.branchDialog.featureContext':
+            'برای ادامه به این بخش، ابتدا یک شعبهٔ فعال لازم است: {feature}',
         'workspace.branchDialog.noActiveBranches':
             'شعبه‌ای برای این فضای کاری فعال نیست؛ می‌توانید شعبهٔ موجود را فعال کنید.',
         'workspace.branchDialog.step.open': 'وارد بخش «مدیریت شعب» شوید.',
@@ -3203,6 +3205,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'At least one active branch is required to use this business workspace. The dashboard request has not been submitted yet.',
         'workspace.branchDialog.noBranches':
             'No branches have been created for this workspace yet.',
+        'workspace.branchDialog.featureContext':
+            'Activate a branch before continuing to: {feature}',
         'workspace.branchDialog.noActiveBranches':
             'No branch is active in this workspace. You can activate an existing branch.',
         'workspace.branchDialog.step.open': 'Open Branch Management.',
@@ -5413,6 +5417,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.branchDialog.description':
             '使用此业务工作区至少需要一个启用的分支。尚未提交进入仪表板的请求。',
         'workspace.branchDialog.noBranches': '此工作区尚未创建分支。',
+        'workspace.branchDialog.featureContext': '请先启用一个分支，然后继续：{feature}',
         'workspace.branchDialog.noActiveBranches':
             '此工作区没有启用的分支；您可以启用现有分支。',
         'workspace.branchDialog.step.open': '打开分支管理。',
@@ -7534,6 +7539,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Au moins une succursale active est nécessaire pour utiliser cet espace professionnel. La demande d’accès au tableau de bord n’a pas encore été envoyée.',
         'workspace.branchDialog.noBranches':
             'Aucune succursale n’a encore été créée pour cet espace.',
+        'workspace.branchDialog.featureContext':
+            'Activez une succursale avant de continuer vers : {feature}',
         'workspace.branchDialog.noActiveBranches':
             'Aucune succursale n’est active dans cet espace. Vous pouvez en activer une existante.',
         'workspace.branchDialog.step.open':
@@ -9890,6 +9897,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Для использования бизнес-пространства требуется хотя бы один активный филиал. Запрос на вход в панель ещё не отправлялся.',
         'workspace.branchDialog.noBranches':
             'Для этого пространства ещё не созданы филиалы.',
+        'workspace.branchDialog.featureContext':
+            'Чтобы продолжить, сначала активируйте филиал: {feature}',
         'workspace.branchDialog.noActiveBranches':
             'В этом пространстве нет активных филиалов. Можно активировать существующий филиал.',
         'workspace.branchDialog.step.open': 'Откройте управление филиалами.',
