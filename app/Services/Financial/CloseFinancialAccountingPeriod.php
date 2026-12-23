@@ -34,38 +34,45 @@ final class CloseFinancialAccountingPeriod
 
         abort_unless($organization, 404);
 
-        $closures = DB::table('financial_accounting_period_closures as periods')
-            ->leftJoin('users as actors', 'actors.id', '=', 'periods.closed_by')
-            ->where('periods.tenant_id', $tenant->getKey())
-            ->where('periods.workspace_id', $workspace->getKey())
-            ->orderByDesc('periods.period_end')
-            ->orderByDesc('periods.id')
-            ->limit(100)
-            ->get([
-                'periods.id',
-                'periods.period_start',
-                'periods.period_end',
-                'periods.currency_totals',
-                'periods.entry_count',
-                'periods.line_count',
-                'periods.snapshot_hash',
-                'periods.closed_at',
-                'actors.name as closed_by_name',
-            ])
-            ->map(static fn (object $row): array => [
-                'id' => (int) $row->id,
-                'periodStart' => (string) $row->period_start,
-                'periodEnd' => (string) $row->period_end,
-                'currencyTotals' => is_array($row->currency_totals)
-                    ? $row->currency_totals
-                    : (json_decode((string) $row->currency_totals, true) ?: []),
-                'entryCount' => (int) $row->entry_count,
-                'lineCount' => (int) $row->line_count,
-                'snapshotHash' => (string) $row->snapshot_hash,
-                'closedAt' => (string) $row->closed_at,
-                'closedByName' => $row->closed_by_name,
-            ])
-            ->all();
+        // Accounting closures are Workspace-wide financial snapshots.
+        // Branch-scoped viewers may have reports.view for their assigned
+        // operational data, but must not receive aggregate period totals.
+        $closures = [];
+
+        if ($branchScope === null) {
+            $closures = DB::table('financial_accounting_period_closures as periods')
+                ->leftJoin('users as actors', 'actors.id', '=', 'periods.closed_by')
+                ->where('periods.tenant_id', $tenant->getKey())
+                ->where('periods.workspace_id', $workspace->getKey())
+                ->orderByDesc('periods.period_end')
+                ->orderByDesc('periods.id')
+                ->limit(100)
+                ->get([
+                    'periods.id',
+                    'periods.period_start',
+                    'periods.period_end',
+                    'periods.currency_totals',
+                    'periods.entry_count',
+                    'periods.line_count',
+                    'periods.snapshot_hash',
+                    'periods.closed_at',
+                    'actors.name as closed_by_name',
+                ])
+                ->map(static fn (object $row): array => [
+                    'id' => (int) $row->id,
+                    'periodStart' => (string) $row->period_start,
+                    'periodEnd' => (string) $row->period_end,
+                    'currencyTotals' => is_array($row->currency_totals)
+                        ? $row->currency_totals
+                        : (json_decode((string) $row->currency_totals, true) ?: []),
+                    'entryCount' => (int) $row->entry_count,
+                    'lineCount' => (int) $row->line_count,
+                    'snapshotHash' => (string) $row->snapshot_hash,
+                    'closedAt' => (string) $row->closed_at,
+                    'closedByName' => $row->closed_by_name,
+                ])
+                ->all();
+        }
 
         $canManage = $branchScope === null
             && $this->authorization->canManage($workspace, $tenant, $actor);
