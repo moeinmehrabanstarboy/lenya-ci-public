@@ -7,6 +7,7 @@ import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -102,10 +103,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
 
                     <Dialog
                         open={dialogOpen}
-                        onOpenChange={(open) => {
-                            if (!open && deleteForm.processing) return;
-                            setDialogOpen(open);
-                        }}
+                        onOpenChange={setDialogOpen}
                     >
                         <DialogTrigger asChild>
                             <Button
@@ -118,7 +116,15 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 )}
                             </Button>
                         </DialogTrigger>
-                        <DialogContent onCloseAutoFocus={resetDeleteForm}>
+                        <DialogContent
+                            onCloseAutoFocus={resetDeleteForm}
+                            onEscapeKeyDown={(event) => {
+                                if (deleteForm.processing) event.preventDefault();
+                            }}
+                            onPointerDownOutside={(event) => {
+                                if (deleteForm.processing) event.preventDefault();
+                            }}
+                        >
                             <DialogTitle>
                                 {translate(
                                     locale,
@@ -218,17 +224,19 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 )}
 
                                 <DialogFooter className="gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        disabled={deleteForm.processing}
-                                        onClick={() => setDialogOpen(false)}
-                                    >
-                                        {translate(
-                                            locale,
-                                            'security.delete.cancel',
-                                        )}
-                                    </Button>
+                                    <DialogClose asChild>
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            disabled={deleteForm.processing}
+                                            data-test="delete-account-cancel"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'security.delete.cancel',
+                                            )}
+                                        </Button>
+                                    </DialogClose>
 
                                     <Button
                                         type="submit"
