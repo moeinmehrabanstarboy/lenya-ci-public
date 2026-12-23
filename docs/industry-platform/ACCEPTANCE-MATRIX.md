@@ -496,3 +496,11 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Server-owned module contribution sets are reconciled to named routes: Operations 62, Store 15, Restaurant 37, Gaming 31, Hospitality 24, Finance 83, Rental 26, Manufacturing 24, Projects/Project Accounting 28 and Industry Workflows 12.
 - Cross-cutting business-wide contribution includes 34 named routes: Payroll 33 plus Loyalty entry. Finance declares seven report contributions; Operations declares two Procurement evidence exports; Rental declares five report exports.
 - Route membership in the manifest is descriptive/capability metadata only. It does not grant role permissions; controller/service authorization and tenant/Workspace/branch scoping remain mandatory.
+
+
+## Auto Service operational analytics and aggregate export
+
+- The Auto Service report is scoped to the current tenant/Workspace/branch and uses only service-order status plus allow-listed evidence-presence and promised-date fields.
+- It counts orders by operational stage and missing inspection, estimate, approval, technician, quality and delivery evidence, plus overdue/missing/invalid promised dates.
+- The projection excludes vehicle plate/model, odometer, customer name/contact, technician name, service/labour narrative, raw references and financial data. The CSV is profile-gated, throttled, aggregate-only, UTF-8 BOM, `private, no-store`, `nosniff`.
+- Feature regression source checks branch isolation, expected evidence counters, exclusion of vehicle/customer/private strings and CSV response headers. Exact-head test execution remains pending.
