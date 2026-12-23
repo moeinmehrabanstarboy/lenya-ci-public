@@ -21,6 +21,7 @@ type Closure = {
     periodStart: string;
     periodEnd: string;
     currencyTotals: CurrencyTotal[];
+    integrityValid: boolean;
     entryCount: number;
     lineCount: number;
     snapshotHash: string;
@@ -173,20 +174,28 @@ export default function WorkspaceFinancialPeriods({
                                             <td className="p-3 tabular-nums">{closure.entryCount}</td>
                                             <td className="p-3 tabular-nums">{closure.lineCount}</td>
                                             <td className="space-y-2 p-3">
-                                                {closure.currencyTotals.map((total) => (
-                                                    <div key={total.currency} className="min-w-[220px]">
-                                                        <div className="font-medium">{total.currency}</div>
-                                                        <div className="text-xs text-muted-foreground">
-                                                            بدهکار {formatCurrencyAmount(total.debit_total, total.currency)}
-                                                        </div>
-                                                        <div className="text-xs text-muted-foreground">
-                                                            بستانکار {formatCurrencyAmount(total.credit_total, total.currency)}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                                {closure.currencyTotals.length === 0 ? (
-                                                    <span className="text-xs text-muted-foreground">بدون ثبت مالی</span>
-                                                ) : null}
+                                                {!closure.integrityValid ? (
+                                                    <span className="text-xs font-medium text-destructive">
+                                                        هش Snapshot با محتوای ذخیره‌شده تطبیق ندارد؛ جمع‌ها پنهان شدند.
+                                                    </span>
+                                                ) : (
+                                                    <>
+                                                        {closure.currencyTotals.map((total) => (
+                                                            <div key={total.currency} className="min-w-[220px]">
+                                                                <div className="font-medium">{total.currency}</div>
+                                                                <div className="text-xs text-muted-foreground">
+                                                                    بدهکار {formatCurrencyAmount(total.debit_total, total.currency)}
+                                                                </div>
+                                                                <div className="text-xs text-muted-foreground">
+                                                                    بستانکار {formatCurrencyAmount(total.credit_total, total.currency)}
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                        {closure.currencyTotals.length === 0 ? (
+                                                            <span className="text-xs text-muted-foreground">بدون ثبت مالی</span>
+                                                        ) : null}
+                                                    </>
+                                                )}
                                             </td>
                                             <td className="p-3">{closure.closedByName ?? '—'}</td>
                                             <td className="p-3 tabular-nums">{closure.closedAt}</td>
@@ -199,7 +208,7 @@ export default function WorkspaceFinancialPeriods({
                 </section>
 
                 <p className="text-xs text-muted-foreground">
-                    هر Snapshot دارای هش SHA-256 است و در لایه دیتابیس به‌روزرسانی و حذف آن مسدود شده است.
+                    هر Snapshot دارای هش SHA-256 است؛ پیش از نمایش جمع‌ها، هش با محتوای ذخیره‌شده تطبیق داده می‌شود و در صورت ناسازگاری، مقادیر پنهان می‌مانند. در لایه دیتابیس نیز به‌روزرسانی و حذف Snapshot مسدود است.
                     برای اصلاح اطلاعات پس از بسته‌شدن، سند جدید در دوره باز ثبت کنید.
                 </p>
             </main>
