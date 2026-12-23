@@ -70,6 +70,36 @@ class RespondToWorkspaceOwnershipTransfer
                 return false;
             }
 
+            // Lock both account rows and Tenant membership rows in stable order
+            // before either recipient response. A disabled or Tenant-suspended
+            // recipient cannot mutate the transfer by declining it.
+            $accounts = User::query()
+                ->whereIn('id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $recipientAccount = $accounts->get($recipient->getKey());
+            $recipientTenantMembership = $tenantMemberships->get($recipient->getKey());
+
+            if (! $accept && (
+                ! $recipientAccount
+                || $recipientAccount->disabled_at !== null
+                || ! $recipientTenantMembership
+                || $recipientTenantMembership->status !== 'active'
+            )) {
+                throw new AuthorizationException('An enabled account with active Tenant membership is required to decline an ownership transfer.');
+            }
+
             if (! $accept) {
                 $lockedTransfer->forceFill([
                     'status' => 'declined',
@@ -79,7 +109,7 @@ class RespondToWorkspaceOwnershipTransfer
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $recipient,
+                    $recipientAccount,
                     'workspace.ownership_transfer.declined',
                     (int) $lockedTransfer->getKey(),
                 );
@@ -106,26 +136,8 @@ class RespondToWorkspaceOwnershipTransfer
 
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
 
-            $accounts = User::query()
-                ->whereIn('id', [$lockedTransfer->from_user_id, $recipient->getKey()])
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
             $senderAccount = $accounts->get($lockedTransfer->from_user_id);
-            $recipientAccount = $accounts->get($recipient->getKey());
-
-            $tenantMemberships = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
-                ->orderBy('user_id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('user_id');
-
             $senderTenantMembership = $tenantMemberships->get($lockedTransfer->from_user_id);
-            $recipientTenantMembership = $tenantMemberships->get($recipient->getKey());
 
             if (
                 ! $senderAccount || $senderAccount->disabled_at !== null
