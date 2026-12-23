@@ -15,19 +15,19 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::TABLES as $tableName => $prefix) {
+            /*
+             * reversed_at and reversal_journal_entry_id were introduced by
+             * 2026_12_05_240000_add_cheque_settlement_reversals.php. Reuse
+             * those original fields and their tenant-scoped journal foreign
+             * keys; this migration adds only the document-payment-specific
+             * actor, reason and idempotency evidence.
+             */
             Schema::table($tableName, function (Blueprint $table) use ($prefix): void {
-                $table->unsignedBigInteger('reversal_journal_entry_id')->nullable();
-                $table->timestamp('reversed_at')->nullable();
                 $table->unsignedBigInteger('reversed_by')->nullable();
                 $table->string('reversal_reason', 255)->nullable();
                 $table->string('reversal_idempotency_key', 100)->nullable();
                 $table->char('reversal_payload_hash', 64)->nullable();
 
-                $table->foreign(
-                    ['tenant_id', 'workspace_id', 'reversal_journal_entry_id'],
-                    'fin_'.$prefix.'_payment_reversal_journal_fk',
-                )->references(['tenant_id', 'workspace_id', 'id'])
-                    ->on('ledger_entries')->restrictOnDelete();
                 $table->foreign('reversed_by', 'fin_'.$prefix.'_payment_reversed_by_fk')
                     ->references('id')->on('users')->restrictOnDelete();
                 $table->unique(
@@ -44,14 +44,15 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (array_keys(self::TABLES) as $tableName) {
+        foreach (self::TABLES as $tableName => $prefix) {
             if (DB::table($tableName)
-                ->whereNotNull('reversal_journal_entry_id')
-                ->orWhereNotNull('reversed_at')
+                ->whereNotNull('reversed_by')
+                ->orWhereNotNull('reversal_reason')
                 ->orWhereNotNull('reversal_idempotency_key')
+                ->orWhereNotNull('reversal_payload_hash')
                 ->exists()) {
                 throw new RuntimeException(
-                    'Financial document payment reversals are immutable audit evidence; retain/export them before rollback.',
+                    'Financial document payment reversal audit evidence is immutable; retain/export it before rollback.',
                 );
             }
         }
@@ -60,11 +61,8 @@ return new class extends Migration
             Schema::table($tableName, function (Blueprint $table) use ($prefix): void {
                 $table->dropUnique('fin_'.$prefix.'_payment_reversal_idem_unique');
                 $table->dropIndex('fin_'.$prefix.'_payment_reversal_date_index');
-                $table->dropForeign('fin_'.$prefix.'_payment_reversal_journal_fk');
                 $table->dropForeign('fin_'.$prefix.'_payment_reversed_by_fk');
                 $table->dropColumn([
-                    'reversal_journal_entry_id',
-                    'reversed_at',
                     'reversed_by',
                     'reversal_reason',
                     'reversal_idempotency_key',
