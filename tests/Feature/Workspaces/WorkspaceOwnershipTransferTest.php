@@ -23,6 +23,50 @@ class WorkspaceOwnershipTransferTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_mysql_rejects_direct_second_workspace_owner_insert(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL Workspace ownership insert triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $secondTenantOwner = User::factory()->create();
+
+        $tenant->users()->attach($secondTenantOwner->getKey(), [
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+
+        try {
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $secondTenantOwner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->fail('A second Workspace owner cannot be inserted outside the ownership-transfer workflow.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $secondTenantOwner->getKey(),
+                'role' => 'owner',
+            ]);
+        }
+    }
+
+
     public function test_mysql_rejects_pending_ownership_transfer_without_an_active_workspace_recipient(): void
     {
         if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
