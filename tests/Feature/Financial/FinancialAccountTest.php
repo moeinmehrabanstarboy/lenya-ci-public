@@ -1020,9 +1020,12 @@ class FinancialAccountTest extends TestCase
             $this->assertStringContainsString('active Tenant membership', $exception->getMessage());
         }
 
-        $this->assertFalse(
-            app(FinancialAccountAuthorization::class)->canManage($workspace, $tenant, $owner),
-        );
+        try {
+            app(FinancialAccountAuthorization::class)->canManage($workspace, $tenant, $owner);
+            $this->fail('Financial management checks must reject inactive Tenant membership.');
+        } catch (AuthorizationException $exception) {
+            $this->assertStringContainsString('active Tenant membership', $exception->getMessage());
+        }
     }
 
 
