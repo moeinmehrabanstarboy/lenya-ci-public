@@ -84,6 +84,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::hasTable('financial_exchange_rates')
+            && DB::table('financial_exchange_rates')->exists()) {
+            throw new \RuntimeException(
+                'Workspace exchange-rate revisions are immutable financial evidence; retain or export them before rollback.',
+            );
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
         Schema::dropIfExists('financial_exchange_rates');
