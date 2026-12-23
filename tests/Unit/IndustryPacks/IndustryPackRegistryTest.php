@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\IndustryPacks;
 
-use App\Support\IndustryPacks\IndustryPackManifest;
 use App\Support\IndustryPacks\IndustryPackContributionCatalog;
+use App\Support\IndustryPacks\IndustryPackManifest;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Workspaces\OrganizationBusinessType;
@@ -38,8 +38,6 @@ final class IndustryPackRegistryTest extends TestCase
             $manifests['commercial.legacy']->toArray()['status'],
         );
     }
-
-
 
     #[Test]
     public function finance_contribution_exposes_fixed_asset_register_export_as_a_report_route(): void
@@ -637,7 +635,6 @@ final class IndustryPackRegistryTest extends TestCase
         );
     }
 
-
     #[Test]
     public function new_industry_policy_schemas_reject_out_of_range_and_unknown_settings(): void
     {
@@ -747,8 +744,6 @@ final class IndustryPackRegistryTest extends TestCase
 
         IndustryPackManifest::fromArray($manifest);
     }
-
-
 
     #[Test]
     public function manifest_permissions_are_all_assignable_by_the_workspace_role_catalogue(): void
@@ -930,7 +925,6 @@ final class IndustryPackRegistryTest extends TestCase
         ]);
     }
 
-
     #[Test]
     public function salon_and_property_profiles_resolve_to_bounded_operational_settings(): void
     {
@@ -958,7 +952,6 @@ final class IndustryPackRegistryTest extends TestCase
         ]);
     }
 
-
     #[Test]
     public function car_wash_profile_resolves_to_bounded_operational_settings(): void
     {
@@ -972,7 +965,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_wash_staff_before_service']);
         $this->assertFalse($defaults['require_service_price_reference_before_service']);
     }
-
 
     #[Test]
     public function after_sales_profile_resolves_to_operational_settings_with_safe_defaults(): void
@@ -989,7 +981,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_rma_reference_and_supplier_before_replacement']);
     }
 
-
     #[Test]
     public function stone_processing_profile_resolves_to_operational_settings(): void
     {
@@ -1001,7 +992,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_dimensions_before_quotation']);
         $this->assertFalse($defaults['require_quality_reference_before_ready']);
     }
-
 
     #[Test]
     public function print_and_hvac_profiles_resolve_to_bounded_operational_settings(): void
@@ -1024,7 +1014,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($hvacDefaults['require_technician_before_service']);
     }
 
-
     #[Test]
     public function catering_profile_resolves_to_operational_settings_with_safe_defaults(): void
     {
@@ -1038,7 +1027,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_preparation_reference_before_preparing']);
         $this->assertFalse($defaults['require_food_safety_reference_before_ready']);
     }
-
 
     #[Test]
     public function general_manufacturing_profiles_resolve_to_quality_release_settings(): void
@@ -1057,7 +1045,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_completed_manufacturing_order_before_release']);
     }
 
-
     #[Test]
     public function contracting_profiles_resolve_to_project_workflow_settings(): void
     {
@@ -1074,7 +1061,6 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_valuation_reference_before_certification']);
         $this->assertFalse($defaults['require_approval_reference_before_completion']);
     }
-
 
     #[Test]
     public function insurance_agency_profile_resolves_to_administrative_workflow_settings(): void
