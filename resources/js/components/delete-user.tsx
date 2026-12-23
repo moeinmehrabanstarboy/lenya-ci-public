@@ -179,7 +179,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                             }
 
                                             validation.validateField('password');
-                                        }
+                                        }}
                                         placeholder={translate(
                                             locale,
                                             'security.delete.passwordPlaceholder',
