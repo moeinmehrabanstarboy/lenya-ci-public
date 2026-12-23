@@ -3603,3 +3603,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Test source counts: Registry Unit 42; Workflow Catalog Unit 19; Industry Workflow Feature 82. Tests are authored, not yet validated on the latest head.
 - Dedicated focused CI found the duplicate-method issue through Wayfinder. Full exact-head validation must be rerun after these changes.
 - No changes to `development` or `main`; no merge, rebase or cherry-pick.
+
+
+## Industry Pack progress — Insurance/Sports report UI and frontend contracts — 2026-12-22
+
+- Completed the Insurance and Sports report-page wiring: typed Inertia data props, branch-scoped aggregate metric panels and dedicated CSV links; report text explicitly excludes private identifiers and monetary fields.
+- Added and registered a frontend contract suite checking Insurance/Sports UI payload and route/controller/service contract.
+- Current branch remains `feature/lenya-industry-pack-platform`. No protected branch changes or merge were performed. Exact-head tests and static/build audits remain pending.
