@@ -187,6 +187,9 @@ await test('payable and receivable payments expose audited reversals without byp
     assert.ok(service.includes('financial_cheque_settlement_allocations'));
     assert.ok(service.includes('financial.payable.payment_reversed'));
     assert.ok(service.includes('financial.receivable.payment_reversed'));
+    assert.ok(service.includes('$chequeLinkedPayablePaymentIds'));
+    assert.ok(service.includes('$chequeLinkedReceivablePaymentIds'));
+    assert.ok(service.includes("'chequeLinked' =>"));
 
     assert.ok(controller.includes("public function reversePayablePayment("));
     assert.ok(controller.includes("public function reverseReceivablePayment("));
@@ -196,9 +199,15 @@ await test('payable and receivable payments expose audited reversals without byp
     assert.ok(payables.includes("function reversePayment(item: Payable, payment: Payment)"));
     assert.ok(payables.includes("props.canManage && item.sourceType !== 'payroll'"));
     assert.ok(payables.includes("payment.reversedAt === null"));
+    assert.ok(payables.includes("chequeLinked: boolean;"));
+    assert.ok(payables.includes("!payment.chequeLinked"));
+    assert.ok(payables.includes("برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود"));
     assert.ok(payables.includes("reversalReasons[payment.id]"));
     assert.ok(receivables.includes("function reversePayment(item: Receivable, payment: Payment)"));
     assert.ok(receivables.includes("props.canManage && payment.reversedAt === null"));
+    assert.ok(receivables.includes("chequeLinked: boolean;"));
+    assert.ok(receivables.includes("!payment.chequeLinked"));
+    assert.ok(receivables.includes("برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود"));
     assert.ok(receivables.includes("payment.reversalJournalEntryId"));
 
     assert.ok(chequeService.includes("'payment_id' => $paymentId"));
