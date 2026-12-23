@@ -383,9 +383,9 @@ function ReceiptInspectionItemCard({
                 <div className="mt-3 grid gap-3 border-t pt-3 xl:grid-cols-2">
                     <form onSubmit={submitInspection} className="space-y-2">
                         <h5 className="text-sm font-semibold">نتیجه بازرسی</h5>
-                        {inspectionForm.errors.inspection && (
+                        {(inspectionForm.errors as Record<string, string | undefined>).inspection && (
                             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">
-                                {inspectionForm.errors.inspection}
+                                {(inspectionForm.errors as Record<string, string | undefined>).inspection}
                             </p>
                         )}
                         <div className="grid gap-2 sm:grid-cols-2">
