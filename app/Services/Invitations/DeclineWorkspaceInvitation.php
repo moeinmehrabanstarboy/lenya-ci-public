@@ -64,7 +64,16 @@ class DeclineWorkspaceInvitation
                 ]);
             }
 
-            if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot decline Workspace invitations.');
+            }
+
+            if (! hash_equals($invitation->email, mb_strtolower(trim($lockedUser->email)))) {
                 throw new AuthorizationException(
                     'This invitation belongs to a different email address.'
                 );
@@ -86,7 +95,7 @@ class DeclineWorkspaceInvitation
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $user,
+                    $lockedUser,
                     'workspace.invitation.declined',
                     (int) $invitation->getKey(),
                     [

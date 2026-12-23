@@ -68,12 +68,6 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
-            if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
-                throw new AuthorizationException(
-                    'This invitation belongs to a different email address.'
-                );
-            }
-
             $lockedUser = User::query()
                 ->whereKey($user->getKey())
                 ->lockForUpdate()
@@ -81,6 +75,12 @@ class AcceptWorkspaceInvitation
 
             if ($lockedUser->disabled_at !== null) {
                 throw new AuthorizationException('Disabled accounts cannot accept Workspace invitations.');
+            }
+
+            if (! hash_equals($invitation->email, mb_strtolower(trim($lockedUser->email)))) {
+                throw new AuthorizationException(
+                    'This invitation belongs to a different email address.'
+                );
             }
 
             $tenantMembership = DB::table('tenant_user')
