@@ -18,6 +18,7 @@ return new class extends Migration
             $table->unsignedBigInteger('receivable_id');
             $table->unsignedBigInteger('sale_return_id');
             $table->unsignedBigInteger('journal_entry_id');
+            $table->unsignedBigInteger('financial_account_id')->nullable();
             $table->string('document_number', 80);
             $table->char('currency', 3);
             $table->decimal('amount', 20, 4);
@@ -48,6 +49,8 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_sales_returns')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_receivable_credit_journal_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'financial_account_id'], 'fin_receivable_credit_cash_account_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_accounts')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_receivable_credit_scope_id_unique');
