@@ -135,3 +135,43 @@ void test('the contextual help control is mounted in both app shell variants', (
     );
     assert.equal((shell.match(/<ContextualHelp \/>/g) ?? []).length, 2);
 });
+
+
+void test('contextual help accessible name begins with its visible button label in every locale', () => {
+    const expectedLabels = [
+        [
+            "'contextualHelp.button': 'راهنما'",
+            "'contextualHelp.openAria': 'راهنما — باز کردن راهنمای هوشمند این صفحه'",
+        ],
+        [
+            "'contextualHelp.button': 'Help'",
+            "'contextualHelp.openAria': 'Help — Open contextual help for this page'",
+        ],
+        [
+            "'contextualHelp.button': '帮助'",
+            "'contextualHelp.openAria': '帮助：打开此页面的情境帮助'",
+        ],
+        [
+            "'contextualHelp.button': 'Aide'",
+            "'contextualHelp.openAria': 'Aide — Ouvrir l’aide contextuelle de cette page'",
+        ],
+        [
+            "'contextualHelp.button': 'Справка'",
+            "'contextualHelp.openAria': 'Справка — Открыть контекстную справку этой страницы'",
+        ],
+    ];
+
+    for (const [visibleLabel, accessibleName] of expectedLabels) {
+        assert.ok(localeMessages.includes(visibleLabel));
+        assert.ok(
+            localeMessages.includes(accessibleName),
+            accessibleName + ' must include the visible button label',
+        );
+        assert.ok(accessibleName.includes(visibleLabel.slice(
+            visibleLabel.indexOf(': ') + 2,
+            -1,
+        )));
+    }
+
+    assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
+});

@@ -7031,3 +7031,26 @@ Six tests were added for:
 - MySQL suite was still running when this checkpoint was written. Exact-HEAD MySQL and rerun static quality remain pending.
 - No changes were made to `main`.
 - Next action: run Oxfmt, static type-check, frontend contracts, full SQLite and MySQL validation on the resulting exact HEAD; fix only further verified UX-scope errors.
+
+
+---
+
+## WCAG fix — contextual help accessible name — 2026-12-22
+
+- Base HEAD: `e6040c43bad70cbbc39256e4be0737fb428ef4bf`; branch: `development`.
+- Workspace Dashboard/Accessibility Playwright run `51213687978` reported a serious axe-core `label-content-name-mismatch` on the fixed contextual-help button in `resources/js/components/contextual-help.tsx`.
+- Root cause: the visible button label was translated as “راهنما” / “Help” / equivalents, while its overriding `aria-label` omitted that visible text.
+- Fixed `contextualHelp.openAria` in fa/en/zh/fr/ru so each accessible name starts with the visible button label, preserving the explanatory text.
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to assert the button's visible label is included at the start of its accessible name in all five locales.
+- Files changed:
+  - `resources/js/lib/locale.ts`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- CI evidence before this fix:
+  - Security audit for HEAD `e6040c43bad70cbbc39256e4be0737fb428ef4bf` passed (run `51213795448`).
+  - Formatter passed for base commit `05d19b959ed4fba483b66175118bb1439efe561e` and created formatted HEAD `e6040c43bad70cbbc39256e4be0737fb428ef4bf` (run `51213687612`).
+  - SQLite tests on `01967580c3b3b0aa7564f65b8fd02a055549ad15` passed PHPUnit + SQLite purchase-receipt integrity + workflow regression + migration rollback/reapply; static quality then failed on TypeScript errors. The UX-scoped errors are addressed on commits `05d19b9`/ `e6040c4`; remaining static type errors are in Operations and financial/project forms outside this UI slice.
+  - MySQL 8.4 migrations passed on HEAD `e6040c4`; its full suite was still running when last inspected.
+  - New exact-HEAD full test run was pending when this checkpoint update began; recheck all CI on the commit produced by this fix.
+- `main` remains unchanged; no merge or PR integration was performed.
+- Next action: run Oxfmt, serious-accessibility browser test, frontend contracts, full SQLite/MySQL and security checks on the resulting exact HEAD; fix any verified failures in the UX scope.
