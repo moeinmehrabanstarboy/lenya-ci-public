@@ -6,9 +6,7 @@ import test from 'node:test';
 const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
 void test('command center fetches debounced same-origin unified results and cancels stale requests', () => {
-    const navigation = read(
-        'resources/js/components/app-top-navigation.tsx',
-    );
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
 
     assert.ok(navigation.includes('new AbortController()'));
     assert.ok(navigation.includes('window.setTimeout(async () =>'));
@@ -26,9 +24,7 @@ void test('command center fetches debounced same-origin unified results and canc
 });
 
 void test('command center renders accessible global results while preserving local shortcuts', () => {
-    const navigation = read(
-        'resources/js/components/app-top-navigation.tsx',
-    );
+    const navigation = read('resources/js/components/app-top-navigation.tsx');
 
     assert.ok(navigation.includes('navigation.globalSearchResults'));
     assert.ok(navigation.includes('navigation.globalSearchLoading'));
@@ -37,7 +33,9 @@ void test('command center renders accessible global results while preserving loc
     assert.ok(navigation.includes('navigation.globalSearchType.'));
     assert.ok(navigation.includes('onClick={closeCommandCenter}'));
     assert.ok(navigation.includes('renderShortcutCard(item)'));
-    assert.ok(navigation.includes('aria-labelledby="lenya-global-search-results"'));
+    assert.ok(
+        navigation.includes('aria-labelledby="lenya-global-search-results"'),
+    );
 });
 
 void test('AI page deep-links to a conversation through the existing protected selector', () => {
@@ -47,7 +45,7 @@ void test('AI page deep-links to a conversation through the existing protected s
     assert.ok(assistant.includes("variant !== 'page'"));
     assert.ok(assistant.includes('new URL(page.url, window.location.origin)'));
     assert.ok(assistant.includes('page.url,'));
-    assert.ok(assistant.includes("/^[1-9][0-9]{0,14}$/.test(conversationId)"));
+    assert.ok(assistant.includes('/^[1-9][0-9]{0,14}$/.test(conversationId)'));
     assert.ok(assistant.includes(".get('conversation')"));
     assert.ok(assistant.includes('chat.selectConversation(conversationId)'));
     assert.ok(assistant.includes('handledInitialConversationRef'));
@@ -73,12 +71,13 @@ void test('unified search status and result types are translated in all supporte
         const start = locale.indexOf('    ' + language + ': {');
         assert.notEqual(start, -1, language + ' dictionary must exist');
 
-        const nextLocale = languages
-            .map((candidate) =>
+        const nextLocale =
+            languages
+                .map((candidate) =>
                     locale.indexOf('    ' + candidate + ': {', start + 1),
-            )
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         for (const key of keys) {
