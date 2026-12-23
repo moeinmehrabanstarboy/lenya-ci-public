@@ -312,9 +312,7 @@ export default function PersonalFinanceTransactions({
                         );
 
                         if (!created) {
-                            toast.error(
-                                t('category.toast.notFound'),
-                            );
+                            toast.error(t('category.toast.notFound'));
                             return;
                         }
 
@@ -322,8 +320,9 @@ export default function PersonalFinanceTransactions({
                         toast.success(
                             t('category.toast.created', { name: created.name }),
                             {
-                                description:
-                                    t('category.toast.createdDescription'),
+                                description: t(
+                                    'category.toast.createdDescription',
+                                ),
                             },
                         );
                         categoryForm.reset();
@@ -331,16 +330,15 @@ export default function PersonalFinanceTransactions({
                         setShowCategoryForm(false);
                     },
                     onError: () => {
-                        toast.error(
-                            t('category.toast.refreshFailed'),
-                        );
+                        toast.error(t('category.toast.refreshFailed'));
                     },
                 });
             },
             onError: (errors) => {
                 toast.error(
                     String(
-                        Object.values(errors)[0] ?? t('category.toast.saveFailed'),
+                        Object.values(errors)[0] ??
+                            t('category.toast.saveFailed'),
                     ),
                 );
             },
@@ -419,8 +417,13 @@ export default function PersonalFinanceTransactions({
                                 options={[
                                     {
                                         value: 'expense',
-                                        label: translate(locale, 'personalFinance.overview.transactionType.expense'),
-                                        description: t('category.expenseDescription'),
+                                        label: translate(
+                                            locale,
+                                            'personalFinance.overview.transactionType.expense',
+                                        ),
+                                        description: t(
+                                            'category.expenseDescription',
+                                        ),
                                         tone: 'rose',
                                         icon: (
                                             <TrendingDown className="size-5" />
@@ -428,9 +431,13 @@ export default function PersonalFinanceTransactions({
                                     },
                                     {
                                         value: 'income',
-                                        label: translate(locale, 'personalFinance.overview.transactionType.income'),
-                                        description:
-                                            t('category.incomeDescription'),
+                                        label: translate(
+                                            locale,
+                                            'personalFinance.overview.transactionType.income',
+                                        ),
+                                        description: t(
+                                            'category.incomeDescription',
+                                        ),
                                         tone: 'emerald',
                                         icon: <TrendingUp className="size-5" />,
                                     },
@@ -453,7 +460,9 @@ export default function PersonalFinanceTransactions({
                             />
                         </label>
                         <div className="space-y-2 sm:col-span-2">
-                            <p className="text-sm font-medium">{t('category.iconLabel')}</p>
+                            <p className="text-sm font-medium">
+                                {t('category.iconLabel')}
+                            </p>
                             <div
                                 className="flex flex-wrap gap-2"
                                 aria-label={t('category.iconSelect')}
@@ -469,7 +478,10 @@ export default function PersonalFinanceTransactions({
                                                     name,
                                                 )
                                             }
-                                            aria-label={t('category.iconOption', { name })}
+                                            aria-label={t(
+                                                'category.iconOption',
+                                                { name },
+                                            )}
                                             aria-pressed={
                                                 categoryForm.data.icon === name
                                             }
@@ -487,7 +499,9 @@ export default function PersonalFinanceTransactions({
                             </div>
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                            <p className="text-sm font-medium">{t('category.colorLabel')}</p>
+                            <p className="text-sm font-medium">
+                                {t('category.colorLabel')}
+                            </p>
                             <div
                                 className="flex flex-wrap items-center gap-3"
                                 aria-label={t('category.colorSelect')}
@@ -499,7 +513,9 @@ export default function PersonalFinanceTransactions({
                                         onClick={() =>
                                             categoryForm.setData('color', color)
                                         }
-                                        aria-label={t('category.colorOption', { color })}
+                                        aria-label={t('category.colorOption', {
+                                            color,
+                                        })}
                                         aria-pressed={
                                             categoryForm.data.color === color
                                         }
@@ -587,8 +603,13 @@ export default function PersonalFinanceTransactions({
                                 options={[
                                     {
                                         value: 'expense',
-                                        label: translate(locale, 'personalFinance.overview.transactionType.expense'),
-                                        description: t('form.expenseDescription'),
+                                        label: translate(
+                                            locale,
+                                            'personalFinance.overview.transactionType.expense',
+                                        ),
+                                        description: t(
+                                            'form.expenseDescription',
+                                        ),
                                         tone: 'rose',
                                         icon: (
                                             <TrendingDown className="size-5" />
@@ -596,16 +617,22 @@ export default function PersonalFinanceTransactions({
                                     },
                                     {
                                         value: 'income',
-                                        label: translate(locale, 'personalFinance.overview.transactionType.income'),
-                                        description: t('form.incomeDescription'),
+                                        label: translate(
+                                            locale,
+                                            'personalFinance.overview.transactionType.income',
+                                        ),
+                                        description: t(
+                                            'form.incomeDescription',
+                                        ),
                                         tone: 'emerald',
                                         icon: <TrendingUp className="size-5" />,
                                     },
                                     {
                                         value: 'transfer',
                                         label: t('form.transferLabel'),
-                                        description:
-                                            t('form.transferDescription'),
+                                        description: t(
+                                            'form.transferDescription',
+                                        ),
                                         tone: 'sky',
                                         icon: (
                                             <ArrowLeftRight className="size-5" />
@@ -684,8 +711,9 @@ export default function PersonalFinanceTransactions({
                                 options={accounts.map((account) => ({
                                     value: String(account.id),
                                     label: account.name,
-                                    description:
-                                        t('form.sourceAccountHint', { currency: account.currency }),
+                                    description: t('form.sourceAccountHint', {
+                                        currency: account.currency,
+                                    }),
                                     metadata: account.currency,
                                     tone: 'sky',
                                     icon: <Wallet className="size-5" />,
@@ -716,17 +744,23 @@ export default function PersonalFinanceTransactions({
                                         form.errors.destination_account_id,
                                     )}
                                     ariaDescribedBy={transactionErrorSummaryId}
-                                    placeholder={t('form.destinationAccountPlaceholder')}
+                                    placeholder={t(
+                                        'form.destinationAccountPlaceholder',
+                                    )}
                                     menuLabel={t('form.destinationAccountMenu')}
-                                    emptyLabel={t('form.destinationAccountEmpty')}
+                                    emptyLabel={t(
+                                        'form.destinationAccountEmpty',
+                                    )}
                                     required
                                     density="comfortable"
                                     options={destinationOptions.map(
                                         (account) => ({
                                             value: String(account.id),
                                             label: account.name,
-                                            description:
-                                                t('form.destinationAccountHint', { currency: account.currency }),
+                                            description: t(
+                                                'form.destinationAccountHint',
+                                                { currency: account.currency },
+                                            ),
                                             metadata: account.currency,
                                             tone: 'violet',
                                             icon: <Wallet className="size-5" />,
@@ -904,28 +938,40 @@ export default function PersonalFinanceTransactions({
                             },
                             {
                                 value: 'income',
-                                label: translate(locale, 'personalFinance.overview.transactionType.income'),
+                                label: translate(
+                                    locale,
+                                    'personalFinance.overview.transactionType.income',
+                                ),
                                 description: t('ledger.incomeDescription'),
                                 tone: 'emerald',
                                 icon: <TrendingUp className="size-4" />,
                             },
                             {
                                 value: 'expense',
-                                label: translate(locale, 'personalFinance.overview.transactionType.expense'),
+                                label: translate(
+                                    locale,
+                                    'personalFinance.overview.transactionType.expense',
+                                ),
                                 description: t('ledger.expenseDescription'),
                                 tone: 'rose',
                                 icon: <TrendingDown className="size-4" />,
                             },
                             {
                                 value: 'transfer',
-                                label: translate(locale, 'personalFinance.overview.transactionType.transfer'),
+                                label: translate(
+                                    locale,
+                                    'personalFinance.overview.transactionType.transfer',
+                                ),
                                 description: t('ledger.transferDescription'),
                                 tone: 'sky',
                                 icon: <ArrowLeftRight className="size-4" />,
                             },
                             {
                                 value: 'reversal',
-                                label: translate(locale, 'personalFinance.overview.transactionType.reversal'),
+                                label: translate(
+                                    locale,
+                                    'personalFinance.overview.transactionType.reversal',
+                                ),
                                 description: t('ledger.reversalDescription'),
                                 tone: 'amber',
                             },
@@ -935,13 +981,19 @@ export default function PersonalFinanceTransactions({
                         type="date"
                         value={from}
                         onChange={(event) => setFrom(event.target.value)}
-                        aria-label={translate(locale, 'personalFinance.reports.filter.from')}
+                        aria-label={translate(
+                            locale,
+                            'personalFinance.reports.filter.from',
+                        )}
                     />
                     <PersianDateInput
                         type="date"
                         value={to}
                         onChange={(event) => setTo(event.target.value)}
-                        aria-label={translate(locale, 'personalFinance.reports.filter.to')}
+                        aria-label={translate(
+                            locale,
+                            'personalFinance.reports.filter.to',
+                        )}
                     />
                     <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
                         <Button type="submit" size="sm">
@@ -975,7 +1027,10 @@ export default function PersonalFinanceTransactions({
                                     <div className="min-w-0 space-y-2">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <TypeBadge
-                                                type={translate(locale, typeLabelKeys[entry.type])}
+                                                type={translate(
+                                                    locale,
+                                                    typeLabelKeys[entry.type],
+                                                )}
                                             />
                                             <span className="text-xs text-muted-foreground">
                                                 #{entry.id}
@@ -987,20 +1042,30 @@ export default function PersonalFinanceTransactions({
                                             )}
                                             {entry.reversalOfId && (
                                                 <span className="rounded-full bg-muted px-2 py-1 text-xs">
-                                                    {t('entry.reversalOf', { id: entry.reversalOfId })}
+                                                    {t('entry.reversalOf', {
+                                                        id: entry.reversalOfId,
+                                                    })}
                                                 </span>
                                             )}
                                         </div>
                                         <p className="font-medium">
-                                            {entry.description || t('entry.noDescription')}
+                                            {entry.description ||
+                                                t('entry.noDescription')}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             {[entry.category, ...entry.accounts]
                                                 .filter(Boolean)
                                                 .join(' · ') ||
-                                                translate(locale, 'personalFinance.overview.transactionCategoryUncategorized')}{' '}
+                                                translate(
+                                                    locale,
+                                                    'personalFinance.overview.transactionCategoryUncategorized',
+                                                )}{' '}
                                             ·{' '}
-                                            {entry.workspaceName ?? translate(locale, 'personalFinance.overview.transactionWorkspacePersonal')}
+                                            {entry.workspaceName ??
+                                                translate(
+                                                    locale,
+                                                    'personalFinance.overview.transactionWorkspacePersonal',
+                                                )}
                                             ·{' '}
                                             {formatDate(
                                                 entry.occurredAt,
@@ -1043,7 +1108,9 @@ export default function PersonalFinanceTransactions({
                                                         )
                                                     }
                                                     maxLength={255}
-                                                    placeholder={t('reverse.reasonPlaceholder')}
+                                                    placeholder={t(
+                                                        'reverse.reasonPlaceholder',
+                                                    )}
                                                 />
                                                 <Button
                                                     size="sm"
@@ -1100,9 +1167,7 @@ export default function PersonalFinanceTransactions({
                 ) : (
                     <div className="rounded-xl border border-dashed p-8 text-center">
                         <ArrowLeftRight className="mx-auto size-7 text-muted-foreground" />
-                        <p className="mt-3 font-medium">
-                            {t('empty.title')}
-                        </p>
+                        <p className="mt-3 font-medium">{t('empty.title')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {t('empty.description')}
                         </p>
