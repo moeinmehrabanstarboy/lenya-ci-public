@@ -23,7 +23,7 @@ type Item = {
     name: string;
     sku: string | null;
     barcode: string | null;
-    trackingMode: 'none' | 'lot' | 'serial' | string;
+    trackingMode: string;
     requiresExpiryDate: boolean;
     unitId: number | null;
     unitName: string | null;
