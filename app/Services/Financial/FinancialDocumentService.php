@@ -2207,8 +2207,13 @@ class FinancialDocumentService
         });
     }
 
-    public function payPayable(int $workspaceId, int $payableId, User $actor, array $data): int
-    {
+    public function payPayable(
+        int $workspaceId,
+        int $payableId,
+        User $actor,
+        array $data,
+        ?string $trustedFxEffectiveOn = null,
+    ): int {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
         $branchScope = $this->financialBranchScope(
             (int) $tenant->getKey(),
@@ -2221,7 +2226,7 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope, $trustedFxEffectiveOn): int {
             // Keep the global lock order consistent with period close, cash-shift
             // close and journal posting: Workspace before payable/account rows.
             Workspace::query()
@@ -2285,7 +2290,7 @@ class FinancialDocumentService
                 $organization,
                 $currency,
                 $data['exchange_rate'] ?? null,
-                substr($paymentOccurredAt['local'], 0, 10),
+                $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
             );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
@@ -4425,8 +4430,13 @@ class FinancialDocumentService
         });
     }
 
-    public function receiveReceivable(int $workspaceId, int $receivableId, User $actor, array $data): int
-    {
+    public function receiveReceivable(
+        int $workspaceId,
+        int $receivableId,
+        User $actor,
+        array $data,
+        ?string $trustedFxEffectiveOn = null,
+    ): int {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
         $branchScope = $this->financialBranchScope(
             (int) $tenant->getKey(),
@@ -4434,7 +4444,7 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope, $trustedFxEffectiveOn): int {
             // Keep the global lock order consistent with period close, cash-shift
             // close and journal posting: Workspace before receivable/account rows.
             Workspace::query()
@@ -4494,7 +4504,7 @@ class FinancialDocumentService
                 $organization,
                 $currency,
                 $data['exchange_rate'] ?? null,
-                substr($paymentOccurredAt['local'], 0, 10),
+                $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
             );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
