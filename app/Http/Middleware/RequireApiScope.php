@@ -28,6 +28,7 @@ final class RequireApiScope
 
         $role = (string) $request->attributes->get('api_workspace_role', '');
         $workspaceId = (int) $request->attributes->get('api_workspace_id', 0);
+        $tenantId = (int) $request->attributes->get('api_tenant_id', 0);
         $requiredPermission = match ($scope) {
             'parties:write', 'products:write', 'imports:write', 'webhooks:manage' => 'operations.manage',
             'sales:read' => 'finance.view',
@@ -47,7 +48,7 @@ final class RequireApiScope
         }
 
         try {
-            $this->permissions->assert($role, $requiredPermission, $workspaceId);
+            $this->permissions->assert($role, $requiredPermission, $workspaceId, $tenantId > 0 ? $tenantId : null);
         } catch (AuthorizationException) {
             return new JsonResponse([
                 'error' => [
