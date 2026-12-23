@@ -509,7 +509,6 @@ void test('payroll report GET filters use the Inertia Form component', () => {
     assert.doesNotMatch(payrollReports, /<form[\s\S]*?method="get"/);
 });
 
-
 void test('recent navigation preferences record successful rendered routes across navigation surfaces', () => {
     assert.ok(
         appTopNavigation.includes(
