@@ -84,6 +84,20 @@ class FinancialExchangeRateManagementTest extends TestCase
         } catch (QueryException) {
             $this->assertDatabaseHas('financial_exchange_rates', ['id' => $first]);
         }
+
+        try {
+            (require database_path('migrations/2026_12_21_133000_create_financial_exchange_rates.php'))->down();
+            $this->fail('Exchange-rate migration rollback must retain immutable rate history.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('financial_exchange_rates', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $first,
+            'rate' => '1.0800',
+        ]);
     }
 
     public function test_rate_resolver_uses_latest_revision_on_or_before_the_document_date(): void
