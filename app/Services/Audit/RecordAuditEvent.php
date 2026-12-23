@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -3263,7 +3264,7 @@ class RecordAuditEvent
             throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
         }
 
-        $allowed = app(\\App\\Support\\Workspaces\\WorkspacePermissionCatalog::class)
+        $allowed = app(WorkspacePermissionCatalog::class)
             ->assignableKeysForWorkspace((int) $tenant->getKey(), (int) $workspace->getKey());
         $normalized = [];
 
