@@ -26,6 +26,18 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
         Route::get('/reports/recycling-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportRecyclingOperationalEvidence'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.recycling-evidence.export');
+        Route::get('/reports/bakery-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportBakeryOperationalEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.bakery-evidence.export');
+        Route::get('/reports/wood-mdf-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportWoodMdfOperationalEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.wood-mdf-evidence.export');
+        Route::get('/reports/medical-administration.csv', [WorkspaceIndustryWorkflowController::class, 'exportMedicalAdministrativeEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.medical-administration.export');
+        Route::get('/reports/beauty-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportBeautyOperationalEvidence'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.beauty-evidence.export');
         Route::get('/reports/insurance-evidence.csv', [WorkspaceIndustryWorkflowController::class, 'exportInsuranceOperationalEvidence'])
             ->middleware('throttle:10,1')
             ->name('workspaces.industry-workflows.insurance-evidence.export');
