@@ -413,3 +413,10 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
 - `operations-mysql` run `51217946173`: in progress; container, checkout and PHP setup completed; Composer/application installation was in progress at the last poll. MySQL migration, full Laravel suite and rollback/reapply remain unreported.
 - `tests` / quality run `51217946133`: pending; no job result was available.
 - These results are for code HEAD `ce95381`. The branch's current tip may advance with documentation-only checkpoint commits; no app-code validation is inferred beyond the exact SHA above.
+
+#### CI progress — migration completion on code HEAD `ce95381eab58f4b9eda31999eebc01606c9da687`
+
+- `security-audit` run `51217946130`: success; Composer and npm dependency audits completed.
+- `operations-mysql` run `51217946173`: MySQL 8.4 migrations completed successfully, including migration `2026_12_23_120002_prevent_workspace_owner_insert_bypass.php`; the full Laravel MySQL suite is in progress; rollback/reapply is pending.
+- `tests` / quality run `51217946133`: still pending; no job result is available yet.
+- No full-suite or rollback/reapply success is claimed for this code HEAD. No local PHP/PHPUnit run was performed.
