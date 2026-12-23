@@ -46,6 +46,8 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $this->assertSame('finance.view', $catalog['financial_receivables']['permission']);
         $this->assertArrayHasKey('remaining_amount', $catalog['financial_payables']['columns']);
         $this->assertArrayHasKey('due_date', $catalog['financial_receivables']['columns']);
+    }
+
     public function test_financial_budgets_export_is_finance_only_and_obeys_branch_and_date_filters(): void
     {
         $owner = User::factory()->create();
