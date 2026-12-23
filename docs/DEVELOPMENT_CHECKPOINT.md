@@ -7317,3 +7317,21 @@ Six tests were added for:
 - This resolves a stale assertion introduced by the parallel Recent Items sidebar test after the usage-recording behavior moved from click time to successful Inertia route changes.
 - No application code changed in this correction. Exact-head tests and static quality remain required.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was created.
+
+
+---
+
+## Cross-database CSV decimal precision correction — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this fix: `ab1f4349d812991fb8d63ea90ae448574d273c74`.
+- Protected `main` observed before the write: `0339f608ea3055254128e7008210a1311838a14d`; no changes were made to `main`.
+- GitHub Actions SQLite run `51302016409` (base `d471b10d13b6b317835d98572b78896e3ccdfa06`) executed 1,928 PHPUnit tests and 23,293 assertions, with one failure in `ProjectAccountingWorkflowTest::test_selected_project_csv_export_is_workspace_scoped_and_contains_authorized_financial_values`.
+- Failure: SQLite returned a valid decimal amount as `1500` while the test expects the four-place `1500.0000` representation. The schema defines `DECIMAL(20,4)`; MySQL preserves the scale, SQLite may trim trailing zeroes.
+- Corrective change:
+  - `ProjectAccountingController::exportSelected` now normalizes non-null authorized budget values using `App\Support\Operations\Decimal::add(value, '0')`.
+  - This is exact string arithmetic, not float formatting; unauthorized/null financial values remain null and are still exported as blank cells.
+  - Existing regression assertion for `1500.0000` remains in place and now expresses a stable CSV contract across supported databases.
+- No local PHP runner is available in this GitHub-only environment. The exact-head PHPUnit, frontend/static, MySQL and security workflows must be re-run and verified after this commit.
+- No PR, merge, rebase or change to `main` was performed.

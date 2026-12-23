@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Projects\ProjectAccountingService;
+use App\Support\Operations\Decimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -71,6 +72,10 @@ final class ProjectAccountingController extends Controller
 
                 fputcsv($output, $headers, ',', '"', '');
                 foreach ($projects as $project) {
+                    $budgetAmount = $project->budget_amount === null
+                    ? null
+                    : Decimal::add((string) $project->budget_amount, '0');
+
                     fputcsv($output, array_map($safeCell, [
                         $project->code,
                         $project->title,
@@ -79,7 +84,7 @@ final class ProjectAccountingController extends Controller
                         $project->location,
                         $project->starts_on,
                         $project->ends_on,
-                        $project->budget_amount,
+                        $budgetAmount,
                         $project->currency,
                         $project->status,
                     ]), ',', '"', '');
