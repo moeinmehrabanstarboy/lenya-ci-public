@@ -626,3 +626,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Added Registry Unit regression for all 26 route names, actual Laravel route existence, the `workspace.profile:commercial,rental` middleware, report allowlist inclusion and 10-per-minute export throttles.
 - Updated the route/permission matrix and acceptance/gap inventory. This is capability metadata alignment; it does not add public booking, e-signature or policy-dependent financial actions.
 - Registry Unit source count is now 39. Tests remain authored pending the consolidated final run.
+
+
+## Complete module route contributions — Rental, Manufacturing, Projects — 2026-12-22
+
+- Reconciled three module registries against their real route files.
+- Rental now declares 26 routes and five report routes.
+- Manufacturing now declares 24 routes; no separate report route is declared because its route file currently exposes no standalone report endpoint.
+- Projects and Project Accounting each declare the complete 28-route project surface and the period report.
+- Added Registry Unit assertions for route allowlist inclusion, actual named-route existence and the expected profile middleware.
+- Registry Unit source count is now 41. No test result is implied until exact-head CI completes.
