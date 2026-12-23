@@ -315,7 +315,7 @@ final class PriceListImportAdapter implements BatchImportAdapter
 
             foreach ($rows as $row) {
                 $product = $products->get(trim((string) $row['product_sku']));
-                $operations->setPriceListItem(
+                $catalog->setPriceListItem(
                     $workspaceId,
                     (int) $duplicate->id,
                     (int) $product->id,
@@ -331,8 +331,8 @@ final class PriceListImportAdapter implements BatchImportAdapter
             ];
         }
 
-        $priceListId = app(\App\Services\Operations\StoreCatalogExtensionService::class)
-            ->createPriceList($workspaceId, $actor, [
+        $catalog = app(\App\Services\Operations\StoreCatalogExtensionService::class);
+        $priceListId = $catalog->createPriceList($workspaceId, $actor, [
                 'name' => $name,
                 'currency' => $currency,
                 'branch_id' => $branchId === null ? null : (int) $branchId,
@@ -344,7 +344,7 @@ final class PriceListImportAdapter implements BatchImportAdapter
 
         foreach ($rows as $row) {
             $product = $products->get(trim((string) $row['product_sku']));
-            $operations->setPriceListItem(
+            $catalog->setPriceListItem(
                 $workspaceId,
                 $priceListId,
                 (int) $product->id,
