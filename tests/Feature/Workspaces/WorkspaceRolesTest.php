@@ -12,6 +12,7 @@ use App\Services\Workspaces\ManageWorkspacePermissionDefinitions;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1196,6 +1197,73 @@ class WorkspaceRolesTest extends TestCase
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'code' => 'restricted_action',
+            ]);
+        }
+    }
+
+
+    public function test_workspace_custom_permission_is_enforced_by_the_backend_authorization_boundary(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $definition = app(ManageWorkspacePermissionDefinitions::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'inventory_reconcile',
+            'تطبیق موجودی',
+        );
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'کارشناس تطبیق موجودی',
+            [$definition->permission_key],
+        );
+
+        $roleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'کارشناس تطبیق موجودی')
+            ->value('role_key');
+
+        $grantee = $this->addMember($tenant, $workspace, 'custom-permission-grantee', 'member');
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $grantee->getKey())
+            ->update(['role' => $roleKey]);
+
+        $authorization = app(WorkspaceAuthorization::class);
+        $authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $grantee,
+            false,
+            $definition->permission_key,
+        );
+
+        $ordinaryMember = $this->addMember($tenant, $workspace, 'custom-permission-denied', 'member');
+
+        try {
+            $authorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $ordinaryMember,
+                false,
+                $definition->permission_key,
+            );
+
+            $this->fail('A member without the Workspace-specific grant must be denied by the backend boundary.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $ordinaryMember->getKey(),
+                'role' => 'member',
+                'status' => 'active',
             ]);
         }
     }
