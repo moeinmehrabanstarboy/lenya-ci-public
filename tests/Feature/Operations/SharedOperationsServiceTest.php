@@ -1383,6 +1383,11 @@ class SharedOperationsServiceTest extends TestCase
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
 
         $operations = app(SharedOperationsService::class);
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق تسویه دریافتنی مرجوعی',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
         $productId = $this->product($owner, $workspace, 'SALE-RETURN-IDEMPOTENCY-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SALE-RETURN-IDEMPOTENCY-WH');
         $operations->adjustInventory($workspace->getKey(), $owner, [
@@ -1473,6 +1478,51 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(1, AuditEvent::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'operations.sale.returned')
+            ->count());
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        try {
+            app(FinancialDocumentService::class)->recordReceivablePayment(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                $owner,
+                [
+                    'amount' => '3.0001',
+                    'financial_account_id' => $cashAccount->id,
+                    'idempotency_key' => 'sale-return-over-credit-pay-01',
+                ],
+            );
+            $this->fail('A receivable payment must not exceed the balance after customer credit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        app(FinancialDocumentService::class)->recordReceivablePayment(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            [
+                'amount' => '3.0000',
+                'financial_account_id' => $cashAccount->id,
+                'idempotency_key' => 'sale-return-credit-settle-0001',
+            ],
+        );
+        $settledReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $settledReceivable->received_amount));
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $settledReceivable->credited_amount));
+        $this->assertSame('paid', $settledReceivable->status);
+        $this->assertSame(1, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivable->id)
             ->count());
 
         try {
