@@ -38,8 +38,9 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
         },
         locale,
     );
-    const accountError = (deleteForm.errors as Record<string, string | undefined>)
-        .account;
+    const accountError = (
+        deleteForm.errors as Record<string, string | undefined>
+    ).account;
 
     function resetDeleteForm(): void {
         deleteForm.reset();
@@ -75,17 +76,28 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                 title={translate(locale, 'security.delete.title')}
                 description={
                     canDeleteAccount
-                        ? translate(locale, 'security.delete.descriptionAllowed')
-                        : translate(locale, 'security.delete.descriptionBlocked')
+                        ? translate(
+                              locale,
+                              'security.delete.descriptionAllowed',
+                          )
+                        : translate(
+                              locale,
+                              'security.delete.descriptionBlocked',
+                          )
                 }
             />
 
             {canDeleteAccount ? (
                 <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
                     <div className="lenya-account-delete-warning-copy relative space-y-0.5">
-                        <p className="font-medium">{translate(locale, 'security.delete.warningTitle')}</p>
+                        <p className="font-medium">
+                            {translate(locale, 'security.delete.warningTitle')}
+                        </p>
                         <p className="text-sm">
-                            {translate(locale, 'security.delete.warningDescription')}
+                            {translate(
+                                locale,
+                                'security.delete.warningDescription',
+                            )}
                         </p>
                     </div>
 
@@ -102,15 +114,24 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 variant="destructive"
                                 data-test="delete-user-button"
                             >
-{translate(locale, 'security.delete.action.open')}
+                                {translate(
+                                    locale,
+                                    'security.delete.action.open',
+                                )}
                             </Button>
                         </DialogTrigger>
                         <DialogContent>
                             <DialogTitle>
-{translate(locale, 'security.delete.dialog.title')}
+                                {translate(
+                                    locale,
+                                    'security.delete.dialog.title',
+                                )}
                             </DialogTitle>
                             <DialogDescription className="text-foreground">
-{translate(locale, 'security.delete.dialog.description')}
+                                {translate(
+                                    locale,
+                                    'security.delete.dialog.description',
+                                )}
                             </DialogDescription>
 
                             <form
@@ -137,7 +158,9 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 event.target.value,
                                             );
                                             deleteForm.clearErrors();
-                                            validation.clearFieldError('password');
+                                            validation.clearFieldError(
+                                                'password',
+                                            );
                                         }}
                                         onBlur={() =>
                                             validation.validateField('password')
@@ -158,7 +181,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                         )}
                                         aria-invalid={Boolean(
                                             deleteForm.errors.password ??
-                                                validation.errors.password,
+                                            validation.errors.password,
                                         )}
                                         aria-describedby={
                                             deleteForm.errors.password ||
@@ -183,9 +206,16 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 </div>
 
                                 {(Object.keys(deleteForm.errors).length > 0 ||
-                                    Object.keys(validation.errors).length > 0) && (
-                                    <p role="alert" className="text-sm text-destructive">
-                                        {translate(locale, 'forms.validation.summary')}
+                                    Object.keys(validation.errors).length >
+                                        0) && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'forms.validation.summary',
+                                        )}
                                     </p>
                                 )}
 
@@ -196,7 +226,8 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                             variant="secondary"
                                             disabled={deleteForm.processing}
                                             onClick={() => {
-                                                if (deleteForm.processing) return;
+                                                if (deleteForm.processing)
+                                                    return;
                                                 setDialogOpen(false);
                                                 resetDeleteForm();
                                             }}
@@ -227,10 +258,13 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
             ) : (
                 <div className="lenya-account-delete-blocked rounded-lg border p-4">
                     <p className="font-medium">
-{translate(locale, 'security.delete.blocked.title')}
+                        {translate(locale, 'security.delete.blocked.title')}
                     </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-{translate(locale, 'security.delete.blocked.description')}
+                        {translate(
+                            locale,
+                            'security.delete.blocked.description',
+                        )}
                     </p>
                 </div>
             )}
