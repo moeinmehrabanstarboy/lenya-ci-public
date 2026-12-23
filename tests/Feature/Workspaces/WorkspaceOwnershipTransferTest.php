@@ -113,6 +113,64 @@ class WorkspaceOwnershipTransferTest extends TestCase
         }
     }
 
+    public function test_mysql_rejects_accepting_a_transfer_before_recipient_promotion_and_owner_handoff(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL ownership-transfer state triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        try {
+            DB::table('workspace_ownership_transfers')
+                ->where('id', $transfer->getKey())
+                ->update([
+                    'status' => 'accepted',
+                    'accepted_at' => now(),
+                ]);
+            $this->fail('A transfer cannot be accepted before the recipient becomes the active Workspace owner.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'pending',
+                'accepted_at' => null,
+            ]);
+        }
+
+        try {
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update(['role' => 'manager']);
+            $this->fail('The current owner cannot be demoted while the transfer is merely pending.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+    }
+
     public function test_owner_requests_transfer_and_new_owner_must_accept_before_roles_change(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
