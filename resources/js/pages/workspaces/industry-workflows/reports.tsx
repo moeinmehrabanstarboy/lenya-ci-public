@@ -237,6 +237,11 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                 خروجی وزن و مدارک بازیافت (CSV)
                             </a>
                         )}
+                        {afterSalesAnalytics && (
+                            <a href={branchBase + '/reports/after-sales-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                                خروجی شاخص‌های خدمات پس از فروش (CSV)
+                            </a>
+                        )}
                         <Link href={branchBase} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             <ArrowRight className="ml-2 size-4" />بازگشت به گردش‌کار
                         </Link>
