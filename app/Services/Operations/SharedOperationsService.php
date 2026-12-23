@@ -6518,22 +6518,20 @@ class SharedOperationsService
                 ]);
             }
             if (isset($data['refund_amount'])) {
-                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
-
                 if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
-                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
+                    throw ValidationException::withMessages([
+                        'refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش تاریخی اقلام برگشتی باشد.',
+                    ]);
                 }
-                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
-                if (! $category) {
-                    throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
-                }
-                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
-                DB::table('operations_purchase_returns')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $returnId)
-                    ->update(['ledger_entry_id' => $ledger->id]);
-                $returnLedgerEntryId = (int) $ledger->id;
+
+                $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnCashRefund(
+                    (int) $workspace->getKey(),
+                    $orderId,
+                    $returnId,
+                    (int) $data['financial_account_id'],
+                    (string) $data['refund_amount'],
+                    $actor,
+                );
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),

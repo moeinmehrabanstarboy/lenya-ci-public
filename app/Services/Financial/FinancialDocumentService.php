@@ -863,7 +863,7 @@ class FinancialDocumentService
             $journalEntryId = $this->journals->execute($lockedWorkspace, $actor, [
                 'currency' => $baseCurrency,
                 'occurred_at' => $occurredAt,
-                'description' => 'بازپرداخت نقدی مرجوعی خرید '.$order->document_number,
+                'description' => 'بازپرداخت نقدی مرجوعی خرید '.$order->number,
                 'source_type' => 'purchase_return_cash_refund',
                 'source_id' => $purchaseReturnId,
                 'idempotency_key' => $journalIdempotencyKey,
