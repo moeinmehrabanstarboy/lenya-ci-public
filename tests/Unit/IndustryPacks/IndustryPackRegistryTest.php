@@ -274,6 +274,24 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function insurance_and_sports_report_exports_are_registered_and_throttled(): void
+    {
+        $contribution = IndustryPackContributionCatalog::forModules(['industry_workflows']);
+
+        foreach ([
+            'workspaces.industry-workflows.insurance-evidence.export',
+            'workspaces.industry-workflows.sports-evidence.export',
+        ] as $routeName) {
+            $this->assertContains($routeName, $contribution['routes']);
+            $this->assertContains($routeName, $contribution['reports']);
+            $route = Route::getRoutes()->getByName($routeName);
+            $this->assertNotNull($route, "Industry evidence route [{$routeName}] must exist.");
+            $this->assertContains('workspace.module:industry_workflows', $route->middleware());
+            $this->assertContains('throttle:10,1', $route->middleware());
+        }
+    }
+
+    #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
