@@ -18,6 +18,7 @@ final class CloseFinancialAccountingPeriod
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly FinancialAccountingPeriodSnapshotHash $snapshotHashes,
     ) {}
 
     public function pageData(Workspace $workspace, User $actor): array
@@ -261,17 +262,15 @@ final class CloseFinancialAccountingPeriod
                 }
             }
 
-            $snapshot = [
-                'tenant_id' => (int) $tenant->getKey(),
-                'workspace_id' => (int) $lockedWorkspace->getKey(),
-                'period_start' => $periodStart,
-                'period_end' => $periodEnd,
-                'entry_count' => $entryCount,
-                'line_count' => $lineCount,
-                'currency_totals' => $currencyTotals,
-            ];
-            $encodedSnapshot = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-            $snapshotHash = hash('sha256', $encodedSnapshot);
+            $snapshotHash = $this->snapshotHashes->make(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $periodStart,
+                $periodEnd,
+                $entryCount,
+                $lineCount,
+                $currencyTotals,
+            );
             $closedAt = now();
 
             $closureId = (int) DB::table('financial_accounting_period_closures')->insertGetId([
