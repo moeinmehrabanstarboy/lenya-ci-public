@@ -182,6 +182,95 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function manufacturing_contribution_exposes_all_operational_routes_under_profile_gate(): void
+    {
+        $contribution = IndustryPackContributionCatalog::forModules(['manufacturing']);
+
+        $routeNames = [
+            'workspaces.manufacturing.index',
+            'workspaces.manufacturing.costing-policy.approve',
+            'workspaces.manufacturing.ledger-account-mappings.store',
+            'workspaces.manufacturing.orders.show',
+            'workspaces.manufacturing.work-centers.store',
+            'workspaces.manufacturing.work-centers.weekly-calendar.update',
+            'workspaces.manufacturing.work-centers.date-overrides.store',
+            'workspaces.manufacturing.work-centers.date-overrides.clear',
+            'workspaces.manufacturing.work-stations.store',
+            'workspaces.manufacturing.boms.store',
+            'workspaces.manufacturing.boms.approve',
+            'workspaces.manufacturing.boms.operations.store',
+            'workspaces.manufacturing.bom-items.alternatives.store',
+            'workspaces.manufacturing.orders.store',
+            'workspaces.manufacturing.orders.reserve',
+            'workspaces.manufacturing.orders.schedule',
+            'workspaces.manufacturing.orders.schedule.clear',
+            'workspaces.manufacturing.orders.transition',
+            'workspaces.manufacturing.orders.materials.consume',
+            'workspaces.manufacturing.orders.outputs.store',
+            'workspaces.manufacturing.orders.wip-entries.reverse',
+            'workspaces.manufacturing.orders.operations.status',
+            'workspaces.manufacturing.orders.operations.time',
+            'workspaces.manufacturing.orders.direct-costs.store',
+        ];
+
+        foreach ($routeNames as $routeName) {
+            $this->assertContains($routeName, $contribution['routes']);
+            $route = Route::getRoutes()->getByName($routeName);
+            $this->assertNotNull($route, "Manufacturing route [{$routeName}] must exist.");
+            $this->assertContains('workspace.profile:industrial,manufacturing', $route->middleware());
+        }
+    }
+
+    #[Test]
+    public function project_accounting_contribution_exposes_all_project_routes_under_profile_gate(): void
+    {
+        $routeNames = [
+            'workspaces.projects.index',
+            'workspaces.projects.reports.period',
+            'workspaces.projects.show',
+            'workspaces.projects.store',
+            'workspaces.projects.contracts.store',
+            'workspaces.projects.contracts.revisions.store',
+            'workspaces.projects.contracts.revisions.approve',
+            'workspaces.projects.contracts.revisions.cancel',
+            'workspaces.projects.contracts.guarantees.store',
+            'workspaces.projects.guarantees.release',
+            'workspaces.projects.wbs-revisions.store',
+            'workspaces.projects.wbs-revisions.cancel',
+            'workspaces.projects.stages.store',
+            'workspaces.projects.stages.approve-weights',
+            'workspaces.projects.stages.update',
+            'workspaces.projects.progress.store',
+            'workspaces.projects.progress.approve',
+            'workspaces.projects.progress.reject',
+            'workspaces.projects.daily-logs.store',
+            'workspaces.projects.transactions.store',
+            'workspaces.projects.ledger-entries.allocate',
+            'workspaces.projects.valuations.store',
+            'workspaces.projects.valuations.approve',
+            'workspaces.projects.valuations.cancel',
+            'workspaces.projects.valuations.settlements.store',
+            'workspaces.projects.valuations.retention.release',
+            'workspaces.projects.documents.store',
+            'workspaces.projects.documents.download',
+        ];
+
+        foreach (['projects', 'project_accounting'] as $module) {
+            $contribution = IndustryPackContributionCatalog::forModules([$module]);
+
+            foreach ($routeNames as $routeName) {
+                $this->assertContains($routeName, $contribution['routes']);
+            }
+        }
+
+        foreach ($routeNames as $routeName) {
+            $route = Route::getRoutes()->getByName($routeName);
+            $this->assertNotNull($route, "Project Accounting route [{$routeName}] must exist.");
+            $this->assertContains('workspace.profile:contracting,projects', $route->middleware());
+        }
+    }
+
+    #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
