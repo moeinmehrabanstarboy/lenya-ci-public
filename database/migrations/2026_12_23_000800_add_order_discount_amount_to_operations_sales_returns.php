@@ -4,8 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
-
 return new class extends Migration
 {
     public function up(): void
@@ -25,7 +23,7 @@ return new class extends Migration
             && DB::table('operations_sales_returns')
                 ->where('order_discount_amount', '>', '0')
                 ->exists()) {
-            throw new RuntimeException(
+            throw new \RuntimeException(
                 'Allocated order-level discounts are part of immutable return evidence; retain or migrate them before rollback.',
             );
         }
