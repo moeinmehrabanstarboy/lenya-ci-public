@@ -430,6 +430,166 @@ final class ProjectAccountingService
         return $party;
     }
 
+    /**
+     * Return a permission-filtered index of projects and their documents for global search.
+     *
+     * @return array{projects: list<array{id: int, code: string, title: string, status: string}>, files: list<array{id: int, project_id: int, original_name: string, mime_type: string, project_title: string}>}
+     */
+    public function searchIndex(int $workspaceId, User $actor, string $search, int $limit = 5): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $tokens = preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $limit = max(1, min(10, $limit));
+
+        if ($tokens === []) {
+            return ['projects' => [], 'files' => []];
+        }
+
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = [];
+
+        if (! $canViewAllBranches) {
+            $branchMemberships = DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenantId)
+                ->where('memberships.workspace_id', $workspaceKey)
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'branches.organization_id',
+                ]);
+
+            $directBranchIds = $branchMemberships
+                ->filter(static fn (object $item): bool => in_array(
+                    $item->role,
+                    ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'],
+                    true,
+                ))
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $organizationIds = $branchMemberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($directBranchIds !== [] || $organizationIds !== []) {
+                $branchIds = DB::table('branches')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($directBranchIds, $organizationIds): void {
+                        if ($directBranchIds !== []) {
+                            $query->whereIn('id', $directBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
+
+        $applyBranchScope = static function ($query) use ($canViewAllBranches, $branchIds): void {
+            if (! $canViewAllBranches) {
+                $query->where(static function ($scope) use ($branchIds): void {
+                    $scope->whereNull('projects.branch_id')
+                        ->orWhereIn('projects.branch_id', $branchIds);
+                });
+            }
+        };
+        $applyTokenFilter = static function ($query, array $columns) use ($tokens): void {
+            foreach ($tokens as $token) {
+                $query->where(static function ($term) use ($columns, $token): void {
+                    foreach ($columns as $column) {
+                        $term->orWhere($column, 'like', '%'.$token.'%');
+                    }
+                });
+            }
+        };
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey);
+        $applyBranchScope($projects);
+        $applyTokenFilter($projects, ['projects.title', 'projects.code']);
+        $projectResults = $projects
+            ->orderBy('projects.title')
+            ->orderByDesc('projects.id')
+            ->limit($limit)
+            ->get([
+                'projects.id',
+                'projects.code',
+                'projects.title',
+                'projects.status',
+            ])
+            ->map(static fn (object $project): array => [
+                'id' => (int) $project->id,
+                'code' => mb_substr((string) $project->code, 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) $project->title, 0, 180, 'UTF-8'),
+                'status' => mb_substr((string) $project->status, 0, 20, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        $files = DB::table('project_accounting_documents as documents')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'documents.project_id')
+                    ->on('projects.tenant_id', '=', 'documents.tenant_id')
+                    ->on('projects.workspace_id', '=', 'documents.workspace_id');
+            })
+            ->where('documents.tenant_id', $tenantId)
+            ->where('documents.workspace_id', $workspaceKey);
+        $applyBranchScope($files);
+        $applyTokenFilter($files, [
+            'documents.original_name',
+            'projects.title',
+            'projects.code',
+        ]);
+        $fileResults = $files
+            ->orderByDesc('documents.created_at')
+            ->orderByDesc('documents.id')
+            ->limit($limit)
+            ->get([
+                'documents.id',
+                'documents.project_id',
+                'documents.original_name',
+                'documents.mime_type',
+                'projects.title as project_title',
+            ])
+            ->map(static fn (object $file): array => [
+                'id' => (int) $file->id,
+                'project_id' => (int) $file->project_id,
+                'original_name' => mb_substr((string) $file->original_name, 0, 255, 'UTF-8'),
+                'mime_type' => mb_substr((string) $file->mime_type, 0, 120, 'UTF-8'),
+                'project_title' => mb_substr((string) $file->project_title, 0, 180, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'projects' => $projectResults,
+            'files' => $fileResults,
+        ];
+    }
+
     public function pageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);

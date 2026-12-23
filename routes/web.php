@@ -28,6 +28,7 @@ use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Tenancy\TenantMembersController;
 use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\UserActivity\UserActivityController;
+use App\Http\Controllers\UnifiedSearchController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
@@ -73,6 +74,10 @@ if (config('auth.email_verification_required', true)) {
 }
 
 Route::middleware($dashboardMiddleware)->group(function () {
+    Route::get('/search', UnifiedSearchController::class)
+        ->middleware('throttle:60,1')
+        ->name('search.index');
+
     Route::get('/personal-account/open/{target}', OpenPersonalAccountPageController::class)
         ->where('target', '[A-Za-z0-9._-]{1,80}')
         ->middleware(['signed:relative', 'throttle:10,1'])
