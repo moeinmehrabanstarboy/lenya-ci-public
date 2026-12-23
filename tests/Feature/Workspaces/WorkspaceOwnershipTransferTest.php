@@ -410,9 +410,17 @@ class WorkspaceOwnershipTransferTest extends TestCase
 
         $this->assertDatabaseHas('workspace_ownership_transfers', [
             'id' => $transfer->getKey(),
-            'status' => 'pending',
+            'status' => 'cancelled',
             'from_user_id' => $owner->getKey(),
             'to_user_id' => $recipient->getKey(),
+        ]);
+        $this->assertNotNull($transfer->fresh()->cancelled_at);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.ownership_transfer.cancelled',
+            'subject_id' => $transfer->getKey(),
+            'actor_user_id' => $owner->getKey(),
         ]);
     }
 
