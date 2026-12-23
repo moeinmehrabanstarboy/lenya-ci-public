@@ -20,6 +20,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -88,7 +89,17 @@ final class WorkspaceOwnershipTransferSummaryReadToolTest extends TestCase
         try {
             // The expired row is transitioned by the official response service;
             // the stale pending row remains pending but is past its expiry.
-            app(RespondToWorkspaceOwnershipTransfer::class)->execute($expired, $tenant, $expiredRecipient, false);
+            try {
+                app(RespondToWorkspaceOwnershipTransfer::class)->execute($expired, $tenant, $expiredRecipient, false);
+                $this->fail('An expired ownership transfer must not be declined as a normal response.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('ownership', $exception->errors());
+            }
+
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $expired->getKey(),
+                'status' => 'expired',
+            ]);
 
             $context = $this->trustedContext($recipient, $tenant, $workspace);
             $registry = app(ToolRegistry::class);

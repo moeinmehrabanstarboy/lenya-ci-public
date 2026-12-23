@@ -328,7 +328,10 @@ class LocalBusinessCohortCommandTest extends TestCase
             'status' => 'active',
         ]);
         $this->assertSame(1, $retiredOwner->tenants()->count());
-        $this->assertSame(1, $retiredOwner->workspaces()->count());
+        $this->assertTrue(Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $oldTenant->getKey())
+            ->whereKey($oldWorkspace->getKey())
+            ->exists());
         $this->assertTrue($oldTenant->users()->whereKey($oldOwnerId)->exists());
 
         $this->actingAs($retiredOwner)

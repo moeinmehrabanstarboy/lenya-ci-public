@@ -1222,6 +1222,8 @@ class CoreChatApiTest extends TestCase
             'title' => 'Permission-bound Workspace Conversation',
         ]);
 
+        app(CurrentTenant::class)->set($tenant);
+
         app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus(
             $owner,
             $tenantMembershipRevoked,

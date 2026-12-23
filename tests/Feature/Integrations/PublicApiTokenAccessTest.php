@@ -153,6 +153,7 @@ final class PublicApiTokenAccessTest extends TestCase
                 ->where('canManage', true)
                 ->where('createdToken', 'owner-only-one-time-secret'));
 
+        app(CurrentTenant::class)->set($tenant);
         app(ManageWorkspaceMembers::class)->update(
             $workspace,
             $tenant,
@@ -299,6 +300,7 @@ final class PublicApiTokenAccessTest extends TestCase
             ['parties:read'],
             null,
         );
+        app(CurrentTenant::class)->set($tenant);
         app(ManageWorkspaceMembers::class)->update(
             $workspace,
             $tenant,
@@ -555,6 +557,7 @@ final class PublicApiTokenAccessTest extends TestCase
 
         // Token scopes are a ceiling, not a durable grant. The API middleware
         // must resolve the member's current role on every request.
+        app(CurrentTenant::class)->set($tenant);
         app(ManageWorkspaceMembers::class)->update(
             $workspace,
             $tenant,
