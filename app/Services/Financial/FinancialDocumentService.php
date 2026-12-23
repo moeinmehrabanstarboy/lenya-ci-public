@@ -3455,6 +3455,35 @@ class FinancialDocumentService
                 ])
                 ->groupBy('credit_note_id');
 
+        $creditNoteRefundsForHistory = $visibleCreditNoteIds->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->join('financial_accounts as accounts', function ($join): void {
+                    $join->on('accounts.id', '=', 'refunds.financial_account_id')
+                        ->on('accounts.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('accounts.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->whereIn('refunds.credit_note_id', $visibleCreditNoteIds)
+                ->orderBy('refunds.id')
+                ->limit(1500)
+                ->get([
+                    'refunds.id',
+                    'refunds.credit_note_id',
+                    'refunds.amount',
+                    'refunds.source_base_amount',
+                    'refunds.refund_base_amount',
+                    'refunds.fx_difference',
+                    'refunds.refund_exchange_rate',
+                    'refunds.currency',
+                    'refunds.reason',
+                    'refunds.journal_entry_id',
+                    'refunds.created_at',
+                    'accounts.name as financial_account_name',
+                ])
+                ->groupBy('credit_note_id');
+
         $sourceCreditNotes = DB::table('financial_receivable_credit_notes as notes')
             ->join('financial_receivables as source_receivables', function ($join): void {
                 $join->on('source_receivables.id', '=', 'notes.receivable_id')
@@ -3492,13 +3521,30 @@ class FinancialDocumentService
                 ->get(['credit_note_id', 'amount', 'source_base_amount'])
                 ->groupBy('credit_note_id');
 
-        $availableCredits = $sourceCreditNotes->map(function ($note) use ($creditNoteApplications, $organization): array {
+        $creditNoteRefunds = $sourceCreditNotes->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('credit_note_id', $sourceCreditNotes->pluck('id'))
+                ->orderBy('id')
+                ->get(['credit_note_id', 'amount', 'source_base_amount'])
+                ->groupBy('credit_note_id');
+
+        $availableCredits = $sourceCreditNotes->map(function ($note) use ($creditNoteApplications, $creditNoteRefunds, $organization): array {
             $appliedAmount = '0.0000';
             $appliedBaseAmount = '0.0000';
+            $refundedAmount = '0.0000';
+            $refundedBaseAmount = '0.0000';
 
             foreach ($creditNoteApplications->get($note->id, collect()) as $application) {
                 $appliedAmount = Decimal::add($appliedAmount, (string) $application->amount);
                 $appliedBaseAmount = Decimal::add($appliedBaseAmount, (string) $application->source_base_amount);
+            }
+
+            foreach ($creditNoteRefunds->get($note->id, collect()) as $refund) {
+                $refundedAmount = Decimal::add($refundedAmount, (string) $refund->amount);
+                $refundedBaseAmount = Decimal::add($refundedBaseAmount, (string) $refund->source_base_amount);
             }
 
             return [
@@ -3508,8 +3554,14 @@ class FinancialDocumentService
                 'number' => (string) $note->document_number,
                 'customerPartyId' => (int) $note->customer_party_id,
                 'currency' => strtoupper((string) $note->currency),
-                'availableAmount' => Decimal::subtract((string) $note->customer_credit_amount, $appliedAmount),
-                'availableBaseAmount' => Decimal::subtract((string) $note->customer_credit_base_amount, $appliedBaseAmount),
+                'availableAmount' => Decimal::subtract(
+                    Decimal::subtract((string) $note->customer_credit_amount, $appliedAmount),
+                    $refundedAmount,
+                ),
+                'availableBaseAmount' => Decimal::subtract(
+                    Decimal::subtract((string) $note->customer_credit_base_amount, $appliedBaseAmount),
+                    $refundedBaseAmount,
+                ),
                 'reason' => (string) $note->reason,
                 'createdAt' => CarbonImmutable::parse($note->created_at, 'UTC')
                     ->setTimezone($organization->timezone)
@@ -3600,15 +3652,21 @@ class FinancialDocumentService
                     'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
                     'reversalReason' => $payment->reversal_reason,
                 ])->values(),
-                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(function ($creditNote) use ($creditNoteApplicationsForHistory): array {
+                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(function ($creditNote) use ($creditNoteApplicationsForHistory, $creditNoteRefundsForHistory): array {
                     $applications = $creditNoteApplicationsForHistory->get($creditNote->id, collect());
+                    $refunds = $creditNoteRefundsForHistory->get($creditNote->id, collect());
                     $appliedToFutureInvoices = '0.0000';
+                    $paidOutToCustomer = '0.0000';
 
                     foreach ($applications as $application) {
                         $appliedToFutureInvoices = Decimal::add(
                             $appliedToFutureInvoices,
                             (string) $application->amount,
                         );
+                    }
+
+                    foreach ($refunds as $refund) {
+                        $paidOutToCustomer = Decimal::add($paidOutToCustomer, (string) $refund->amount);
                     }
 
                     return [
@@ -3619,8 +3677,8 @@ class FinancialDocumentService
                         'refundAmount' => (string) $creditNote->refund_amount,
                         'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
                         'availableCustomerCreditAmount' => Decimal::subtract(
-                            (string) $creditNote->customer_credit_amount,
-                            $appliedToFutureInvoices,
+                            Decimal::subtract((string) $creditNote->customer_credit_amount, $appliedToFutureInvoices),
+                            $paidOutToCustomer,
                         ),
                         'currency' => (string) $creditNote->currency,
                         'reason' => (string) $creditNote->reason,
@@ -3639,6 +3697,22 @@ class FinancialDocumentService
                             'reason' => (string) $application->reason,
                             'journalEntryId' => (int) $application->journal_entry_id,
                             'createdAt' => CarbonImmutable::parse($application->created_at, 'UTC')
+                                ->setTimezone($organization->timezone)
+                                ->format('Y-m-d H:i'),
+                        ])->values(),
+                        'refundedAmount' => $paidOutToCustomer,
+                        'refunds' => $refunds->map(fn ($refund): array => [
+                            'id' => (int) $refund->id,
+                            'amount' => (string) $refund->amount,
+                            'sourceBaseAmount' => (string) $refund->source_base_amount,
+                            'refundBaseAmount' => (string) $refund->refund_base_amount,
+                            'fxDifference' => (string) $refund->fx_difference,
+                            'exchangeRate' => (string) $refund->refund_exchange_rate,
+                            'currency' => (string) $refund->currency,
+                            'reason' => (string) $refund->reason,
+                            'financialAccountName' => (string) $refund->financial_account_name,
+                            'journalEntryId' => (int) $refund->journal_entry_id,
+                            'createdAt' => CarbonImmutable::parse($refund->created_at, 'UTC')
                                 ->setTimezone($organization->timezone)
                                 ->format('Y-m-d H:i'),
                         ])->values(),
