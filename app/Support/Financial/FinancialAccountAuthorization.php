@@ -198,6 +198,16 @@ class FinancialAccountAuthorization
             throw new AuthorizationException('Disabled accounts cannot access financial information.');
         }
 
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipIsActive) {
+            throw new AuthorizationException('An active Tenant membership is required to access financial information.');
+        }
+
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
             throw new AuthorizationException('Workspace does not belong to the active Tenant.');
         }
