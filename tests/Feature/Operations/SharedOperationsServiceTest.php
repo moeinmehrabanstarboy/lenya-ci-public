@@ -1954,6 +1954,32 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $creditNote->id,
             'reason' => 'بازپرداخت بخشی و اعتبار مازاد',
         ]);
+
+        try {
+            (require database_path('migrations/2026_12_23_000400_create_financial_receivable_credit_notes.php'))->down();
+            $this->fail('A migration rollback must not delete customer credit-note evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable', $exception->getMessage());
+        }
+
+        try {
+            (require database_path('migrations/2026_12_23_000300_add_credited_amount_to_financial_receivables.php'))->down();
+            $this->fail('A migration rollback must not remove applied receivable-credit balances.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('accounting state', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('financial_receivable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $creditNote->id,
+        ]);
+        $this->assertDatabaseHas('financial_receivables', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $receivable->id,
+            'credited_amount' => '2.0000',
+        ]);
     }
 
     public function test_duplicate_order_idempotency_key_is_rejected(): void
