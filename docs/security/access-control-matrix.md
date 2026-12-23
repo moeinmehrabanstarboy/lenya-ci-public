@@ -28,6 +28,7 @@ The active Tenant membership and enabled-account checks are also revalidated at 
 - Subscription plan changes and cancellation revalidate the enabled account and active Tenant-owner membership inside the Tenant/account lock transaction.
 - Tax invoice fiscal-memory, credential, assignment, provider-schema, snapshot, review and lifecycle-revision write services call `WorkspaceAuthorization::assertCanManage` with the exact `tax_invoices.manage` permission after resolving the locked Workspace. Credential registration performs the identity/entitlement check before calling the external key provider and repeats it after locking the Workspace.
 - Public API token authentication independently checks enabled account state, active Tenant and Workspace membership, Workspace-bound token, matching route Workspace, and token scope. The token Tenant ID is carried into `RequireApiScope`; scope authorization fails closed when the Tenant/Workspace context is missing or the active Tenant differs.
+- FinancialAccountAuthorization independently verifies the persisted account is enabled, the Tenant membership is active, and the Workspace membership is active before resolving finance permissions. An active lower-level Workspace pivot cannot bypass a suspended Tenant membership.
 
 These controls are defense in depth; they do not replace module-specific role, branch, plan entitlement, provider approval or business-state rules.
 
@@ -103,6 +104,7 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 4. Member deactivation or removal deactivates the member's active Branch memberships. Read-only workspaces still allow access reduction and revocation.
 5. Business Workspace, member, and Branch creation enforce the current plan quota inside a transaction with the relevant Workspace / Subscription row locks. Downgrade preserves existing records and makes over-quota business Workspaces read-only; it does not delete data.
 6. Invitation acceptance rechecks the email binding, invitation state, custom-role validity, write entitlement, and member quota inside the transaction. Only a token hash is stored.
+7. Workspace ownership is a separate authority boundary: built-in `owner` cannot be granted by normal member edits or invitations; a live transfer requires an enabled, active Tenant/Workspace recipient and the only active owner. Removing or suspending a pending recipient cancels and audits their request in the same transaction. MySQL/MariaDB triggers reject owner assignment outside a pending transfer and protect active owner membership from direct deactivation or deletion.
 
 ## 6. Regression evidence
 
