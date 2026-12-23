@@ -7,8 +7,8 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Git state
 
 - Branch was created from the exact \`origin/development\` HEAD \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
-- Latest source implementation head reviewed: `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. This checkpoint refresh is a documentation-only commit.
-- Latest observed `origin/development`: `5112431da904ebc620f5507902d0964e4d0d4e64`; current comparison: **69 commits ahead / 5 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Development advanced by five commits since branch creation; the only overlapping path is `docs/DEVELOPMENT_CHECKPOINT.md`. No product/code file overlap was found. Do not merge/rebase those commits.
+- Latest source implementation head reviewed: `72e37fd29af12920bdc9dd0165d2888984f5e28d`; this is the latest source code head before documentation refresh.
+- Latest observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; latest comparison: **84 commits ahead / 8 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Eight newer development commits exist; no merge/rebase/cherry-pick is authorized. Do not reconcile the overlap automatically.
 - \`origin/main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`, unchanged from mission start.
 - No merge, rebase, cherry-pick, PR, force push or write to \`main\`/\`development\` was performed. Existing v1-v4 identity branches were not edited.
 - Changes were committed remotely only on this dedicated v5 branch using sequential content updates.
@@ -16,6 +16,8 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Implemented
 
 ### Custom Workspace roles
+- Workspace ownership is not assignable. WorkspacePermission::isAssignableRole returns false for owner while the built-in owner permissions remain resolvable for the current owner. ManageWorkspaceMembers rejects owner for direct add/update; CreateWorkspaceInvitation and AcceptWorkspaceInvitation reject owner, including legacy or forged invitation records. Only the locked ownership-transfer acceptance workflow can promote a member to owner.
+
 - Expanded \`ManageWorkspaceRoles\` to create, update, copy and delete custom roles.
 - Role update/copy resolves the role only under the exact Tenant + Workspace + role key.
 - Unassigned role edits preserve the existing identity. For assigned roles, edit uses a new UUID and transactionally moves all membership/invitation references while respecting the database's immutable-assigned-role triggers; the previous row is retired only after it has no references. Copy receives a fresh UUID and copies no assignments.
@@ -111,31 +113,30 @@ The second migration uses explicit foreign-key name \`acct_del_req_event_request
 - \`WorkspaceRolesTest\`: 4 tests for assigned role re-key/reassignment, stable unassigned role identity, isolated role copy and reserved system names.
 - \`WorkspaceOwnershipTransferTest\`: 3 tests for disabled/inactive accounts and sender eligibility changing after a request.
 - \`AccountDeletionRequestTest\`: 7 tests for manual-review request, cancellation, unlinked-account behavior, admin workflow, allowlist/self-review rejection and append-only event behavior.
-- Total new/extended focused cases: **21** across custom roles (4), ownership transfer (3), account deletion review (7), disabled platform-admin guard (1), invitation acceptance (2), Workspace restore (2), and Public API token boundary (2).
+- Total new/extended focused cases: **24** across custom roles (6), ownership transfer (3), account deletion review (7), disabled platform-admin guard (1), invitation acceptance (3), Workspace restore (2), and Public API token boundary (2).
 
 ## Actual CI status
 
-### Historical failures and corrections
+### Historical exact-suite results
 
-- Earlier MySQL/SQLite runs failed before PHPunit execution because `WorkspaceInvitationTest.php` imported `AuthorizationException` twice. The duplicated import has been removed. The same test suite exposed duplicate imports in `WorkspaceArchiveLifecycleTest.php`; those are also removed, and the two restore methods now appear exactly once.
-- On the same earlier MySQL run, MySQL 8.4 migrations succeeded and the latest migration rollback/reapply step succeeded. The Full Laravel Suite itself stopped at the duplicate-import fatal error; it is not counted as a pass.
-- The previous role-update failure caused by the immutable-assigned-role DB triggers has been corrected: assigned roles are replaced transactionally while all membership/invitation references are preserved; unassigned roles retain their identity. No trigger was disabled or removed.
-- The previous disabled-platform-admin assertion mismatch was corrected to reflect the global account middleware's login redirect, while a direct Middleware test still asserts 403.
+- Last fully executed dual-engine source head: `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. SQLite: **1,952 passed, 13 skipped, 23,446 assertions**. MySQL 8.4: **1,950 passed, 2 skipped, 22,778 assertions**. The MySQL skips are engine-specific schema tests covered by the separate SQLite run; the SQLite run also completed purchase receipt, workflow regression and migration rollback/reapply steps. MySQL migration and rollback/reapply steps succeeded.
+- The c8 quality Job then failed only at static formatting/type checks, first on the RestoreBusinessWorkspace constructor format and then on a malformed account-deletion JSX translation expression. Both defects were corrected in later commits; the status UI was then switched to typed localized status/date helpers.
+- Security dependency audit has repeatedly succeeded on the latest source heads.
 
 ### Latest exact-code CI run
 
-For source implementation head `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`:
-- `security-audit` run `51348957909`: **success**.
-- `tests` run `51348958000`: **pending** at the last poll; no final SQLite/full-quality conclusion recorded.
-- `operations-mysql` run `51348957897`: **in progress** at the last poll; MySQL migration, full Laravel suite and rollback/reapply results are not yet final.
-- No PHPUnit, MySQL, PHPStan or frontend build was run locally in this remote-only session. Do not mark the suite green until the latest exact-code Jobs complete.
-- Runtime route snapshot at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`: 746 routes, 0 unresolved controller/method references (artifact 17668343509); 414 browser Workspace routes across 42 Controller classes (all `auth`, 361 `verified`); 71 had only the generic `web;auth;verified` middleware and were reviewed at Controller/Service boundaries; 27 versioned token API routes used `api.token` plus `api.scope`. No `routes/*` file changed after this snapshot.
+For source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`:
+- `security-audit` run `51353957468`: **success**.
+- `tests` run `51353957467`: queued/pending at last poll; its quality Job `158658889186` was queued. No final SQLite/static/frontend conclusion is recorded.
+- `operations-mysql` run `51353957313`: in progress. MySQL 8.4 migration step succeeded; complete Laravel suite is in progress; rollback/reapply has not yet started.
+- Do not infer the final exact-head PHPUnit or frontend results from the earlier c8 run. No local PHP/PHPUnit/MySQL/frontend build was run in this remote-only session.
+- Route inventory remains valid at source snapshot `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`, artifact `17668343509`: 746 runtime routes, 0 unresolved controller/method references; 414 browser Workspace routes/42 controllers (all auth, 361 verified); 71 generic web/auth/verified routes reviewed at service boundaries; 27 token API Workspace routes. No routes file changed after the snapshot.
 
 ## Remaining work / limitations
 
-1. Poll exact-head SQLite/quality and MySQL 8.4 full suite + rollback/reapply; fix confirmed failures without weakening assertions or broad auth protections.
-2. Complete CI static analysis, frontend build/type validation and relevant targeted regression checks.
-3. Re-run or retrieve a route inventory artifact if route definitions change; current snapshot remains valid because no routes file changed after the recorded inventory commit.
+1. Poll exact-head runs `51353957467` and `51353957313` through completion; fix only confirmed failures without weakening assertions.
+2. Confirm static analysis, frontend contract tests, public OpenAPI lint and frontend build on the exact current source SHA.
+3. Re-run route inventory only if any route definition changes; the c8 inventory remains current because subsequent commits changed no routes.
 4. The central Workspace Permission Catalog exposes a finite list of assignable keys. Workspace-scoped role grants are implemented, but arbitrary administrator-defined new Permission identifiers per Workspace are not implemented; such keys would need real action consumers and a catalog/schema/UI design.
 5. The permission resolver currently reads grants directly from the database, so there is no permission cache to invalidate.
 6. No account anonymization or automatic deletion of linked accounts is implemented. Legal/product retention decisions and shared-data ownership rules must be approved before any irreversible erasure workflow is added.
@@ -143,4 +144,4 @@ For source implementation head `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`:
 
 ## Exact next step
 
-Check Actions runs `51348958000`, `51348957897` and `51348957909` for source head `c8d5452a7d48e7c82cbdbd88827af1d6410e3339`. Fix only confirmed failures on this branch, then refresh both checkpoints with exact results. The branch is 5 commits behind current development; do not rebase or merge. Never integrate this branch without separate explicit Moein approval.
+Check Actions runs `51353957467` and `51353957313` for source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`. Security audit `51353957468` succeeded. The branch is 8 commits behind current development; do not rebase or merge. Never integrate without separate explicit Moein approval.
