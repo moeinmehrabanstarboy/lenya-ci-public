@@ -216,7 +216,7 @@ final class FinancialAccountImportAdapter implements ImportAdapter, PermissionAw
 
         $branch = $query->first();
         if ($branch === null) {
-            throw new \Illuminate\Validation\ValidationException([
+            throw \Illuminate\Validation\ValidationException::withMessages([
                 'branch_code' => ['شعبه پس از Dry Run غیرفعال یا از Workspace خارج شده است.'],
             ]);
         }
