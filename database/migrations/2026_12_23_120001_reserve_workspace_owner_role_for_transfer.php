@@ -13,6 +13,7 @@ return new class extends Migration
         'workspace_invitation_validate_role_update',
         'workspace_user_prevent_owner_delete',
         'workspace_ownership_transfer_validate_insert',
+        'tenant_user_prevent_pending_owner_recipient_suspend',
     ];
 
     public function up(): void
@@ -274,6 +275,26 @@ return new class extends Migration
                     ) THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Ownership transfers require one active owner and an enabled active Workspace recipient';
+                    END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER tenant_user_prevent_pending_owner_recipient_suspend
+                BEFORE UPDATE ON tenant_user
+                FOR EACH ROW
+                BEGIN
+                    IF OLD.status = 'active'
+                       AND NEW.status <> 'active'
+                       AND EXISTS (
+                            SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
+                            WHERE pending_recipient.tenant_id = OLD.tenant_id
+                              AND pending_recipient.to_user_id = OLD.user_id
+                              AND pending_recipient.status = 'pending'
+                              AND pending_recipient.expires_at > CURRENT_TIMESTAMP
+                       ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Cancel pending ownership transfers before suspending a Tenant recipient';
                     END IF;
                 END
             SQL);
