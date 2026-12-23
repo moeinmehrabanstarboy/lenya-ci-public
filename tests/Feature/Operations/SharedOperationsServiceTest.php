@@ -1145,6 +1145,30 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->where('idempotency_key', 'sale-return-0001')
             ->firstOrFail();
+        $saleReturnEntry = LedgerEntry::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->whereKey((int) $saleReturn->ledger_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $saleReturnEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند مرجوعی فروش',
+            );
+            $this->fail('A posted sales-return journal must remain linked to its return subledger.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->id,
+            'reversal_of_id' => $saleReturnEntry->getKey(),
+        ]);
+
         $returnCostLink = DB::table('operations_inventory_cost_journal_links')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->id)
