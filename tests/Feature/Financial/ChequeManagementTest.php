@@ -340,7 +340,7 @@ class ChequeManagementTest extends TestCase
         $this->assertSame('12.5000', Decimal::add('0.0000', (string) $receivable->base_total));
 
         $cheques = app(ChequeManagementService::class);
-        $chequeId = $cheques->register($workspace->getKey(), $owner, [
+        $chequePayload = [
             'direction' => 'incoming',
             'financial_account_id' => $account->getKey(),
             'branch_id' => $branch->getKey(),
@@ -354,7 +354,27 @@ class ChequeManagementTest extends TestCase
             'due_date' => now($timezone)->addDays(3)->toDateString(),
             'receivable_id' => $receivable->id,
             'idempotency_key' => 'cheque-fx-incoming-0001',
+        ];
+
+        try {
+            $cheques->register($workspace->getKey(), $owner, [
+                ...$chequePayload,
+                'cheque_number' => 'IN-CHQ-FX-INVALID',
+                'exchange_rate' => '1.6000',
+                'idempotency_key' => 'cheque-fx-incoming-invalid-0001',
+            ]);
+            $this->fail('A cheque must not override its Workspace rate for the issue date.');
+        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+            $this->assertArrayHasKey('exchange_rate', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('financial_cheques', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'cheque_number' => 'IN-CHQ-FX-INVALID',
         ]);
+
+        $chequeId = $cheques->register($workspace->getKey(), $owner, $chequePayload);
 
         $cheques->transition($workspace->getKey(), $chequeId, $owner, 'deposited');
         $paymentId = $cheques->settle(
