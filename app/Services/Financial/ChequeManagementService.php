@@ -2658,6 +2658,7 @@ final class ChequeManagementService
                 $entry,
                 $actor,
                 $reason,
+                allowFinancialDocumentPayment: true,
             );
 
             DB::table($paymentTable)
@@ -2855,6 +2856,7 @@ final class ChequeManagementService
                 $entry,
                 $actor,
                 $reason,
+                allowFinancialDocumentPayment: true,
             );
 
             DB::table($paymentTable)
