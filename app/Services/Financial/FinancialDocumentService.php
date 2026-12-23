@@ -3417,6 +3417,36 @@ class FinancialDocumentService
             ->get()
             ->groupBy('receivable_id');
 
+        $visibleCreditNoteIds = $creditNotes->flatten(1)->pluck('id');
+        $creditNoteApplicationsForHistory = $visibleCreditNoteIds->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_applications as applications')
+                ->join('financial_receivables as applied_to', function ($join): void {
+                    $join->on('applied_to.id', '=', 'applications.receivable_id')
+                        ->on('applied_to.tenant_id', '=', 'applications.tenant_id')
+                        ->on('applied_to.workspace_id', '=', 'applications.workspace_id');
+                })
+                ->where('applications.tenant_id', $tenant->getKey())
+                ->where('applications.workspace_id', $workspace->getKey())
+                ->whereIn('applications.credit_note_id', $visibleCreditNoteIds)
+                ->orderBy('applications.id')
+                ->limit(1500)
+                ->get([
+                    'applications.id',
+                    'applications.credit_note_id',
+                    'applications.receivable_id',
+                    'applications.amount',
+                    'applications.source_base_amount',
+                    'applications.receivable_base_amount',
+                    'applications.fx_difference',
+                    'applications.currency',
+                    'applications.reason',
+                    'applications.journal_entry_id',
+                    'applications.created_at',
+                    'applied_to.document_number as target_receivable_number',
+                ])
+                ->groupBy('credit_note_id');
+
         $sourceCreditNotes = DB::table('financial_receivable_credit_notes as notes')
             ->join('financial_receivables as source_receivables', function ($join): void {
                 $join->on('source_receivables.id', '=', 'notes.receivable_id')
@@ -3562,20 +3592,50 @@ class FinancialDocumentService
                     'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
                     'reversalReason' => $payment->reversal_reason,
                 ])->values(),
-                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(fn ($creditNote): array => [
-                    'id' => (int) $creditNote->id,
-                    'number' => (string) $creditNote->document_number,
-                    'amount' => (string) $creditNote->amount,
-                    'appliedAmount' => (string) $creditNote->applied_amount,
-                    'refundAmount' => (string) $creditNote->refund_amount,
-                    'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
-                    'currency' => (string) $creditNote->currency,
-                    'reason' => (string) $creditNote->reason,
-                    'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
-                        ->setTimezone($organization->timezone)
-                        ->format('Y-m-d H:i'),
-                    'journalEntryId' => (int) $creditNote->journal_entry_id,
-                ])->values(),
+                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(function ($creditNote) use ($creditNoteApplicationsForHistory): array {
+                    $applications = $creditNoteApplicationsForHistory->get($creditNote->id, collect());
+                    $appliedToFutureInvoices = '0.0000';
+
+                    foreach ($applications as $application) {
+                        $appliedToFutureInvoices = Decimal::add(
+                            $appliedToFutureInvoices,
+                            (string) $application->amount,
+                        );
+                    }
+
+                    return [
+                        'id' => (int) $creditNote->id,
+                        'number' => (string) $creditNote->document_number,
+                        'amount' => (string) $creditNote->amount,
+                        'appliedAmount' => (string) $creditNote->applied_amount,
+                        'refundAmount' => (string) $creditNote->refund_amount,
+                        'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
+                        'availableCustomerCreditAmount' => Decimal::subtract(
+                            (string) $creditNote->customer_credit_amount,
+                            $appliedToFutureInvoices,
+                        ),
+                        'currency' => (string) $creditNote->currency,
+                        'reason' => (string) $creditNote->reason,
+                        'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                        'journalEntryId' => (int) $creditNote->journal_entry_id,
+                        'applications' => $applications->map(fn ($application): array => [
+                            'id' => (int) $application->id,
+                            'targetReceivableNumber' => (string) $application->target_receivable_number,
+                            'amount' => (string) $application->amount,
+                            'sourceBaseAmount' => (string) $application->source_base_amount,
+                            'receivableBaseAmount' => (string) $application->receivable_base_amount,
+                            'fxDifference' => (string) $application->fx_difference,
+                            'currency' => (string) $application->currency,
+                            'reason' => (string) $application->reason,
+                            'journalEntryId' => (int) $application->journal_entry_id,
+                            'createdAt' => CarbonImmutable::parse($application->created_at, 'UTC')
+                                ->setTimezone($organization->timezone)
+                                ->format('Y-m-d H:i'),
+                        ])->values(),
+                    ];
+                })->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
