@@ -345,38 +345,54 @@ class FinancialDocumentService
     private function fxRate(object $organization, string $currency, mixed $rate, ?string $effectiveOn = null): string
     {
         $baseCurrency = strtoupper((string) $organization->currency);
+        $date = $effectiveOn
+            ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
+        $normalizedOverride = null;
+
+        if ($rate !== null && $rate !== '') {
+            if (! is_string($rate) && ! is_int($rate)) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست؛ مبلغ باید به‌صورت رشته عددی ارسال شود.',
+                ]);
+            }
+
+            $normalizedOverride = $this->currencyPolicy->normalize((string) $rate, 4);
+            if (Decimal::compare($normalizedOverride, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+        }
 
         if ($currency === $baseCurrency) {
+            if ($normalizedOverride !== null && Decimal::compare($normalizedOverride, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ ارز مبنای سازمان همیشه ۱ است و قابل override نیست.',
+                ]);
+            }
+
             return '1.0000';
         }
 
-        if ($rate === null || $rate === '') {
-            $date = $effectiveOn
-                ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
+        // Every non-base-currency posting uses the dated, Workspace-owned
+        // immutable rate register. A request value is only a consistency
+        // assertion; it can never bypass the effective-date resolver.
+        $registeredRate = $this->exchangeRateResolver->execute(
+            (int) $organization->tenant_id,
+            (int) $organization->workspace_id,
+            $baseCurrency,
+            $currency,
+            $date,
+        );
 
-            return $this->exchangeRateResolver->execute(
-                (int) $organization->tenant_id,
-                (int) $organization->workspace_id,
-                $baseCurrency,
-                $currency,
-                $date,
-            );
-        }
-
-        if (! is_string($rate) && ! is_int($rate)) {
+        if ($normalizedOverride !== null
+            && Decimal::compare($normalizedOverride, $registeredRate) !== 0) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست؛ مبلغ باید به‌صورت رشته عددی ارسال شود.',
+                'exchange_rate' => 'نرخ ارسالی با آخرین نرخ معتبر ثبت‌شده برای تاریخ مؤثر سند یکسان نیست؛ ابتدا revision نرخ Workspace را ثبت کنید.',
             ]);
         }
 
-        $normalized = $this->currencyPolicy->normalize((string) $rate, 4);
-        if (Decimal::compare($normalized, '0') <= 0) {
-            throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید بزرگ‌تر از صفر باشد.',
-            ]);
-        }
-
-        return $normalized;
+        return $registeredRate;
     }
 
     private function baseAmount(string $amount, string $rate, object $organization): string
@@ -2260,11 +2276,16 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب پرداخت باید با ارز سند یا ارز مبنای سازمان یکسان باشد.']);
             }
 
-            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
             $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
                 $data['paid_at'] ?? null,
                 (string) $organization->timezone,
                 'paid_at',
+            );
+            $rate = $this->fxRate(
+                $organization,
+                $currency,
+                $data['exchange_rate'] ?? null,
+                substr($paymentOccurredAt['local'], 0, 10),
             );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
@@ -2479,7 +2500,8 @@ class FinancialDocumentService
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = $this->currencyPolicy->assertCurrency((string) $order->currency);
-            $rate = $this->fxRate($organization, $currency, $exchangeRate);
+            $saleOccurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $rate = $this->fxRate($organization, $currency, $exchangeRate, substr($saleOccurredAt, 0, 10));
             $total = $this->normalizeAmount((string) $order->total_amount, $currency, $organization);
             $paid = $cashAmount === null ? '0.0000' : $this->normalizeAmount($cashAmount, $currency, $organization);
 
@@ -2544,7 +2566,6 @@ class FinancialDocumentService
 
             $lines[] = ['chart_account_id' => $this->accountId((int) $tenant->getKey(), (int) $workspace->getKey(), '4000'), 'side' => 'credit', 'amount' => $baseTotal];
 
-            $saleOccurredAt = now($organization->timezone)->toDateTimeString();
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
                 'occurred_at' => $saleOccurredAt,
@@ -4464,11 +4485,16 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب باید با ارز فاکتور یا ارز مبنای سازمان یکسان باشد.']);
             }
 
-            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
             $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
                 $data['received_at'] ?? null,
                 (string) $organization->timezone,
                 'received_at',
+            );
+            $rate = $this->fxRate(
+                $organization,
+                $currency,
+                $data['exchange_rate'] ?? null,
+                substr($paymentOccurredAt['local'], 0, 10),
             );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
