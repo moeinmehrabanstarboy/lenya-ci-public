@@ -159,6 +159,7 @@ void test('retail vertical routes resolve to live shared operations pages', () =
 
 void test('shared operations mutations use a single-flight request guard and visible processing state', () => {
     const content = source(componentPath);
+    const locale = source('resources/js/lib/locale.ts');
     assert.match(content, /useRef/);
     assert.match(content, /if \(!allowed \|\| processingRef\.current\) return/);
     assert.match(
@@ -168,19 +169,35 @@ void test('shared operations mutations use a single-flight request guard and vis
     assert.match(content, /processingRef\.current = true/);
     assert.match(content, /onFinish:/);
     assert.match(content, /setProcessing\(false\)/);
-    assert.match(content, /در حال ثبت عملیات/);
+    assert.match(
+        content,
+        /translate\(locale, 'operations\.result\.processing'\)/,
+    );
+    assert.equal(
+        (locale.match(/'operations\.result\.processing'\s*:/g) ?? []).length,
+        5,
+        'Processing feedback must be translated in all five locales.',
+    );
     assert.match(content, /disabled=\{!canManageInventory \|\| processing\}/);
     assert.match(content, /disabled=\{!canManageFinancials \|\| processing\}/);
 });
 
 void test('shared operations confirms high-impact inventory, sales and cash mutations', () => {
     const content = source(componentPath);
+    const locale = source('resources/js/lib/locale.ts');
     assert.ok(content.includes('const confirmAndSend'));
     assert.ok(content.includes('const confirmAndSend'));
     assert.ok(content.includes('window.confirm(message)'));
     assert.ok(content.includes('گردش موجودی ثبت شود'));
     assert.ok(content.includes('انتقال موجودی ثبت شود'));
-    assert.ok(content.includes('شیفت صندوق بسته شود'));
+    assert.ok(
+        content.includes("translate(locale, 'operations.cash.confirm.closeShift'"),
+    );
+    assert.equal(
+        (locale.match(/'operations\.cash\.confirm\.closeShift'\s*:/g) ?? []).length,
+        5,
+        'Cash-shift closure confirmation must be translated in all five locales.',
+    );
 });
 
 void test('purchase and sales returns require a user-entered reason', () => {

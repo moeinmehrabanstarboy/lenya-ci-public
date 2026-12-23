@@ -162,8 +162,20 @@ void test('personal finance monthly chart includes year and accessible bar label
         'Accessible chart labels must include the month.',
     );
     assert.ok(
-        source.includes('درآمد ') && source.includes('هزینه '),
-        'Both series need distinct accessible labels.',
+        source.includes("'chart.incomeAria'") &&
+            source.includes("'chart.expenseAria'"),
+        'Income and expense bars need separate localized accessible labels.',
+    );
+    const locale = read('resources/js/lib/locale.ts');
+    assert.equal(
+        (locale.match(/'personalFinance\.reports\.chart\.incomeAria'\s*:/g) ?? []).length,
+        5,
+        'Income chart labels must exist in all five locales.',
+    );
+    assert.equal(
+        (locale.match(/'personalFinance\.reports\.chart\.expenseAria'\s*:/g) ?? []).length,
+        5,
+        'Expense chart labels must exist in all five locales.',
     );
 });
 
@@ -247,8 +259,8 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
         /label=\{\s*line\.weight_method\s*\?\s*'مقدار خالص \(محاسبه سرور\)'\s*:\s*'تعداد \/ مقدار'\s*\}\s*type="number"\s*min=\{0\.0001\}\s*step="any"/,
     );
     assert.match(
-        source,
-        /<Field label="مقدار" type="number" min=\{0\.0001\} step="any"/,
+        normalizedSource,
+        /id="inventory-adjustment-quantity" label="مقدار" type="number" min=\{0\.0001\} step="any"/,
     );
     assert.match(
         source,

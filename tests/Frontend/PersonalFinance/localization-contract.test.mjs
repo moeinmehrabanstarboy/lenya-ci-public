@@ -315,7 +315,7 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
     );
 
     assert.match(calendar, /normalizeLocale\(usePage/);
-    assert.match(calendar, /calendar === 'fa'/);
+    assert.match(calendar, /locale === 'fa'/);
     assert.match(
         calendar,
         /calendar: locale === 'fa' \? 'persian' : 'gregory'/,

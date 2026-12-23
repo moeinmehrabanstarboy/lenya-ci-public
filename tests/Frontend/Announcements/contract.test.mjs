@@ -41,7 +41,7 @@ void test('platform announcement publishing is admin-gated and batched', async (
     assert.match(controller, /platform_announcement_user/);
     assert.match(migration, /unique\(\['announcement_id', 'user_id'\]\)/);
     assert.match(inertia, /Schema::hasTable\('platform_announcement_user'\)/);
-    assert.match(controller, /'setupRequired' => ! \$tablesReady/);
+    assert.match(controller, /'setupRequired' => ! \$ready/);
     assert.match(page, /php artisan migrate/);
 });
 
@@ -115,7 +115,7 @@ void test('announcement page payloads do not shadow the global notification prop
         /function AnnouncementsIndex\(\s*\{[\s\S]{0,80}\binbox,/,
     );
 
-    assert.match(adminController, /'announcementHistory' => \$tablesReady/);
+    assert.match(adminController, /'announcementHistory' => \$ready/);
     assert.doesNotMatch(adminController, /^\s{12}'announcements'\s*=>/m);
     assert.match(adminPage, /announcementHistory:\s*\{\s*data:/);
     assert.match(

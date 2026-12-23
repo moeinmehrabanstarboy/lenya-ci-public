@@ -137,7 +137,12 @@ await test('the personal finance calendar uses Persian months and ISO boundaries
     assert.match(page, /new Intl\.NumberFormat\('fa-IR'\)\.format\(year\)/);
     assert.match(page, /daysInPersianMonth/);
     assert.match(page, /persianToGregorianDate/);
-    assert.match(page, /shiftPersianMonth/);
+    assert.match(
+        page,
+        /function shiftMonth\(month: string, offset: number, locale: Locale\)/,
+    );
+    assert.match(page, /navigate\(shiftMonth\(month, -1, locale\)\)/);
+    assert.match(page, /navigate\(shiftMonth\(month, 1, locale\)\)/);
     assert.match(calendar, /fa_IR@calendar=persian/);
     assert.match(controller, /monthBoundsForKey/);
     assert.match(controller, /->utc\(\)/);
@@ -277,8 +282,8 @@ await test('Persian locale is the only locale that receives the Solar Hijri date
     const locale = read('resources/js/lib/locale.ts');
     const calendar = read('resources/js/lib/persian-calendar.js');
 
-    assert.match(picker, /if \\(locale !== 'fa'\\)/);
-    assert.match(picker, /lang=\\{locale\\}/);
+    assert.match(picker, /if \(locale !== 'fa'\)/);
+    assert.match(picker, /lang=\{locale\}/);
     assert.match(
         locale,
         /calendar: normalized === 'fa' \? 'persian' : 'gregory'/,
@@ -338,7 +343,7 @@ await test('operational report audit timestamps use the active locale and browse
         reports,
         /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| 'UTC'/,
     );
-    assert.match(reports, /formatEventDateTime\(\s*session\.endedAt\s*\)/);
-    assert.match(reports, /formatEventDateTime\(\s*event\.occurredAt\s*\)/);
+    assert.match(reports, /formatEventDateTime\(\s*session\.endedAt,?\s*\)/);
+    assert.match(reports, /formatEventDateTime\(\s*event\.occurredAt,?\s*\)/);
     assert.doesNotMatch(reports, /toLocaleString\(\s*'fa-IR'/);
 });

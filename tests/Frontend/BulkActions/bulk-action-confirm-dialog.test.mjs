@@ -75,7 +75,12 @@ void test('projects support permission-aware selection and a reviewed CSV export
     assert.ok(projectsPage.includes('BulkActionToolbar'));
     assert.ok(projectsPage.includes('BulkActionConfirmDialog'));
     assert.ok(projectsPage.includes('projects.bulk.export.title'));
-    assert.ok(projectsPage.includes('window.location.assign(exportUrl)'));
+    assert.ok(projectsPage.includes("document.createElement('a')"));
+    assert.ok(projectsPage.includes('downloadLink.href = exportUrl'));
+    assert.ok(projectsPage.includes("downloadLink.download = ''"));
+    assert.ok(projectsPage.includes('downloadLink.click()'));
+    assert.ok(projectsPage.includes('downloadLink.remove()'));
+    assert.ok(!projectsPage.includes('window.location.assign(exportUrl)'));
     assert.ok(projectsPage.includes('projects.bulk.selectAll'));
     assert.ok(projectsPage.includes('projects.bulk.selectItem'));
 
