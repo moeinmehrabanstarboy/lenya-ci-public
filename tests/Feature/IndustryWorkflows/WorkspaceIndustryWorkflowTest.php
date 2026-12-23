@@ -7747,6 +7747,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $report = $service->reportData($workspace, $branch, $owner);
         $analytics = $report['insuranceAnalytics'];
+        $this->assertSame([], $report['overdueItems']);
+        $this->assertSame([], $report['upcomingItems']);
 
         $this->assertSame(2, $analytics['totalPolicies']);
         $this->assertSame(1, $analytics['activePolicies']);
@@ -7906,6 +7908,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $report = $service->reportData($workspace, $branch, $owner);
         $analytics = $report['sportsAnalytics'];
+        $this->assertSame([], $report['overdueItems']);
+        $this->assertSame([], $report['upcomingItems']);
 
         $this->assertSame(2, $analytics['totalMemberships']);
         $this->assertSame(1, $analytics['activeMemberships']);
@@ -8153,7 +8157,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'domain_key' => 'bakery_grains',
             'record_type' => 'production_batch',
         ]);
-        $bakery = $service->reportData($bakeryWorkspace, $bakeryBranch, $bakeryOwner)['bakeryAnalytics'];
+        $bakeryReport = $service->reportData($bakeryWorkspace, $bakeryBranch, $bakeryOwner);
+        $bakery = $bakeryReport['bakeryAnalytics'];
+        $this->assertSame([], $bakeryReport['overdueItems']);
+        $this->assertSame([], $bakeryReport['upcomingItems']);
 
         $bakeryOtherBranch = app(CreateBranch::class)->execute($bakeryWorkspace, $bakeryOwner, [
             'name' => 'شعبه دیگر نانوایی',
@@ -8204,7 +8211,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
         DB::table('industry_workflow_items')->where('id', $job->getKey())->update(['status' => 'delivered']);
-        $wood = $service->reportData($woodWorkspace, $woodBranch, $woodOwner)['woodMdfAnalytics'];
+        $woodReport = $service->reportData($woodWorkspace, $woodBranch, $woodOwner);
+        $wood = $woodReport['woodMdfAnalytics'];
+        $this->assertSame([], $woodReport['overdueItems']);
+        $this->assertSame([], $woodReport['upcomingItems']);
         $this->assertSame(1, $wood['totalJobs']);
         $this->assertSame(1, $wood['deliveredJobs']);
         $this->assertSame(12, $wood['totalSheets']);
@@ -8237,7 +8247,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'confirmation_reference' => 'PRIVATE-MEDICAL-CONFIRMATION',
             ],
         ]);
-        $medicalAnalytics = $service->reportData($medicalWorkspace, $medicalBranch, $medicalOwner)['medicalAnalytics'];
+        $medicalReport = $service->reportData($medicalWorkspace, $medicalBranch, $medicalOwner);
+        $medicalAnalytics = $medicalReport['medicalAnalytics'];
+        $this->assertSame([], $medicalReport['overdueItems']);
+        $this->assertSame([], $medicalReport['upcomingItems']);
         $this->assertSame(1, $medicalAnalytics['totalAppointments']);
         $this->assertSame(1, $medicalAnalytics['scheduledAppointments']);
         $this->assertSame(1, $medicalAnalytics['overdueAppointments']);
@@ -8277,7 +8290,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'valid_until' => now()->addDays(15)->toDateString(),
             ],
         ]);
-        $beautyAnalytics = $service->reportData($beautyWorkspace, $beautyBranch, $beautyOwner)['beautyAnalytics'];
+        $beautyReport = $service->reportData($beautyWorkspace, $beautyBranch, $beautyOwner);
+        $beautyAnalytics = $beautyReport['beautyAnalytics'];
+        $this->assertSame([], $beautyReport['overdueItems']);
+        $this->assertSame([], $beautyReport['upcomingItems']);
         $this->assertSame(1, $beautyAnalytics['totalAppointments']);
         $this->assertSame(1, $beautyAnalytics['upcoming7Days']);
         $this->assertSame(1, $beautyAnalytics['totalPackages']);
