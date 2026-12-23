@@ -783,6 +783,8 @@ class WorkspaceMembersController extends Controller
         return match ($eventKey) {
             'workspace.archived' => 'فضای کاری بایگانی شد',
             'workspace.restored' => 'فضای کاری بازیابی شد',
+            'workspace.permission.created' => 'مجوز اختصاصی ایجاد شد',
+            'workspace.permission.deleted' => 'تعریف مجوز اختصاصی حذف شد',
             'workspace.member.added' => 'عضو جدید اضافه شد',
             'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
             'workspace.member.removed' => 'عضویت یک عضو حذف شد',
@@ -816,6 +818,13 @@ class WorkspaceMembersController extends Controller
     private function auditDetails(AuditEvent $event): ?string
     {
         $metadata = $event->metadata ?? [];
+
+        if (in_array($event->event_key, [
+            'workspace.permission.created',
+            'workspace.permission.deleted',
+        ], true)) {
+            return is_string($metadata['name'] ?? null) ? $metadata['name'] : null;
+        }
 
         if ($event->event_key === 'workspace.member.updated') {
             $before = $metadata['before'] ?? [];

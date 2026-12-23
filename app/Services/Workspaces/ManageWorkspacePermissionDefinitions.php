@@ -174,16 +174,40 @@ final class ManageWorkspacePermissionDefinitions
     {
         $this->authorization->assertCanManage($workspace, $tenant, $actor, true, 'members.manage');
 
-        $membership = DB::table('workspace_user')
+        // Match Workspace lifecycle lock order and recheck all mutable
+        // identity links after taking their locks to prevent stale grants.
+        $lockedActor = User::query()
+            ->whereKey($actor->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($lockedActor->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot manage Workspace permission definitions.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
+            ->where('user_id', $lockedActor->getKey())
             ->lockForUpdate()
             ->first();
 
-        if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
-            throw new AuthorizationException('Only a Workspace owner or administrator can manage permission definitions.');
+        if (! $tenantMembership || $tenantMembership->status !== 'active') {
+            throw new AuthorizationException('An active Tenant membership is required.');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            ! $membership
+            || $membership->status !== 'active'
+            || ! in_array($membership->role, ['owner', 'admin'], true)
+        ) {
+            throw new AuthorizationException('Only an active Workspace owner or administrator can manage permission definitions.');
         }
     }
 }

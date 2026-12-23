@@ -940,6 +940,29 @@ class WorkspaceRolesTest extends TestCase
             $definition->permission_key,
             (int) $workspace->getKey(),
         ));
+
+        app(ManageWorkspaceRoles::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $role->role_key,
+            'کارشناس تطبیق به‌روز',
+            [$definition->permission_key],
+        );
+
+        app(ManageWorkspaceRoles::class)->copy(
+            $workspace,
+            $tenant,
+            $owner,
+            $role->role_key,
+            'کپی کارشناس تطبیق',
+        );
+
+        $this->assertTrue(app(WorkspacePermission::class)->allows(
+            $role->role_key,
+            $definition->permission_key,
+            (int) $workspace->getKey(),
+        ));
         $this->assertFalse(app(WorkspacePermission::class)->allows(
             $role->role_key,
             $definition->permission_key,
@@ -1035,6 +1058,61 @@ class WorkspaceRolesTest extends TestCase
             'event_key' => 'workspace.permission.deleted',
             'subject_id' => $definition->getKey(),
         ]);
+    }
+
+    public function test_disabled_workspace_owner_cannot_create_a_workspace_permission_definition(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('users')->where('id', $owner->getKey())->update(['disabled_at' => now()]);
+
+        try {
+            app(ManageWorkspacePermissionDefinitions::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'restricted_action',
+                'عملیات محدود',
+            );
+
+            $this->fail('A disabled Workspace owner must not create permission definitions.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_permission_definitions', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'restricted_action',
+            ]);
+        }
+    }
+
+    public function test_inactive_tenant_owner_cannot_create_a_workspace_permission_definition(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(ManageWorkspacePermissionDefinitions::class)->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'restricted_action',
+                'عملیات محدود',
+            );
+
+            $this->fail('An inactive Tenant owner must not create permission definitions.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_permission_definitions', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'restricted_action',
+            ]);
+        }
     }
 
     public function test_workspace_member_cannot_create_a_workspace_permission_definition(): void

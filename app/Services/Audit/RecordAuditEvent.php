@@ -1000,6 +1000,22 @@ class RecordAuditEvent
             ];
         }
 
+        if (in_array($eventKey, ['workspace.permission.created', 'workspace.permission.deleted'], true)) {
+            $name = $metadata['name'] ?? null;
+            $permissionKey = $metadata['permission_key'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100
+                || ! is_string($permissionKey)
+                || ! preg_match('/\\Aworkspace\\.custom\\.[a-z][a-z0-9_]{2,39}\\z/D', $permissionKey)) {
+                throw new InvalidArgumentException('Invalid Workspace permission definition audit metadata.');
+            }
+
+            return [
+                'name' => trim($name),
+                'permission_key' => $permissionKey,
+            ];
+        }
+
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
             $name = $metadata['name'] ?? null;
 
@@ -1046,8 +1062,8 @@ class RecordAuditEvent
             return [
                 'name_before' => trim($beforeName),
                 'name_after' => trim($afterName),
-                'permissions_before' => $this->workspaceRolePermissions($beforePermissions),
-                'permissions_after' => $this->workspaceRolePermissions($afterPermissions),
+                'permissions_before' => $this->workspaceRolePermissions($beforePermissions, $tenant, $workspace),
+                'permissions_after' => $this->workspaceRolePermissions($afterPermissions, $tenant, $workspace),
                 'role_id_before' => $roleIdBefore,
                 'role_id_after' => $roleIdAfter,
                 'role_key_before' => $roleKeyBefore,
@@ -3238,13 +3254,17 @@ class RecordAuditEvent
     /**
      * @return list<string>
      */
-    private function workspaceRolePermissions(mixed $permissions): array
-    {
+    private function workspaceRolePermissions(
+        mixed $permissions,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): array {
         if (! is_array($permissions) || count($permissions) < 1 || count($permissions) > 63) {
             throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
         }
 
-        $allowed = app(\App\Support\Workspaces\WorkspacePermissionCatalog::class)->assignableKeys();
+        $allowed = app(\\App\\Support\\Workspaces\\WorkspacePermissionCatalog::class)
+            ->assignableKeysForWorkspace((int) $tenant->getKey(), (int) $workspace->getKey());
         $normalized = [];
 
         foreach ($permissions as $permission) {

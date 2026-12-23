@@ -985,7 +985,7 @@ export default function WorkspaceMembers({
                                 <div>
                                     <h3 className="font-medium">مجوزهای اختصاصی فضای کاری</h3>
                                     <p className="mt-1 text-sm text-muted-foreground">
-                                        این مجوزها فقط در همین فضای کاری قابل انتخاب‌اند و به‌صورت خودکار به نقش‌ها اعطا نمی‌شوند.
+                                        این مجوزها فقط در همین فضای کاری قابل انتخاب‌اند؛ نقش‌های سفارشی پس از انتخاب آن‌ها این دسترسی را دریافت می‌کنند. برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.
                                         برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.
                                     </p>
                                 </div>
@@ -1029,6 +1029,7 @@ export default function WorkspaceMembers({
                                             onChange={(event) => {
                                                 permissionDefinitionForm.setData('description', event.target.value);
                                                 permissionDefinitionForm.clearErrors('description');
+                                                permissionDefinitionValidation.clearFieldError('description');
                                             }}
                                             maxLength={500}
                                         />
