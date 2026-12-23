@@ -7458,3 +7458,23 @@ Six tests were added for:
 - The other 28 frontend failures are in unrelated Assistant4/POS, finance, Persian date controls, Settings and Shared Operations contracts. They remain open for their owning workstream; they were not edited in this UX-focused slice.
 - The remediated files have been prepared as blobs; exact-HEAD frontend contract/build, SQLite, MySQL and security validation remain pending after commit. No local test runner is available in this session.
 - Next: guarded commit to `development`, verify the new exact-HEAD CI and fix any remaining UX-scoped failure. Continue without touching `main`.
+
+
+## UX contract follow-up — final two scoped regressions — 2026-12-23
+
+- Active branch: `development`.
+- Base HEAD: `955dced78db8a5d6a9e2e3b959f2fb233798e6ce`.
+- Main observed and untouched: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD CI run `51339168158` completed with 593 passed / 31 failed of 624 frontend contracts. SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply all passed. Static Quality / TypeScript and OpenAPI lint passed. Build was skipped because frontend contracts failed.
+- Exact-HEAD MySQL 8.4 run `51339172483` passed, including full Laravel suite and migration rollback/reapply.
+- Exact-HEAD security audit `51339176346` passed. Frontend formatter succeeded.
+- The two remaining UX-scoped failures from this run were:
+  1. Announcement payload contract: two archive action error paths still used the global `announcements` error bag. Both are now renamed to the isolated `announcement_action` bag; the controller no longer returns `'announcements' =>`.
+  2. Personal dashboard contract test: it referenced `dashboardLayoutBuilder` without loading the file. The test now reads the real DashboardLayoutBuilder source before asserting its grid markup.
+- The other 29 failures in run `51339168158` remain in Assistant4/Store/POS, Auth, Financial, Persian Calendar/Personal Finance, SPA navigation, Settings, Shared Operations and WorkstreamThree contracts. They require separate evidence-based remediation and are not represented as fixed.
+- Files changed in this follow-up:
+  - `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
+  - This checkpoint.
+- Next: guarded commit to `development`, then rerun the full tests workflow. The new exact-HEAD contracts/build result remains pending until that run completes.
+- No changes to `main`, no PR, merge or rebase.

@@ -4,11 +4,15 @@ import test from 'node:test';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-const [dashboard, profileStyles, calendar] = await Promise.all([
-    read('../../../resources/js/pages/dashboard.tsx'),
-    read('../../../resources/css/dashboard-profile.css'),
-    read('../../../resources/js/components/UserActivityCalendar.tsx'),
-]);
+const [dashboard, profileStyles, calendar, dashboardLayoutBuilder] =
+    await Promise.all([
+        read('../../../resources/js/pages/dashboard.tsx'),
+        read('../../../resources/css/dashboard-profile.css'),
+        read('../../../resources/js/components/UserActivityCalendar.tsx'),
+        read(
+            '../../../resources/js/components/dashboard/dashboard-layout-builder.tsx',
+        ),
+    ]);
 
 void test('personal dashboard combines the authenticated profile with the original activity calendar', () => {
     assert.match(dashboard, /function PersonalProfileCard/);
