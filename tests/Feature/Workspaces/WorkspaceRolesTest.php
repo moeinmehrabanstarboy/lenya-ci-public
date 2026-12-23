@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 class WorkspaceRolesTest extends TestCase
@@ -727,7 +728,7 @@ class WorkspaceRolesTest extends TestCase
             );
 
             $this->fail('A role key from another Workspace must not be copied.');
-        } catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+        } catch (NotFoundHttpException) {
             $this->assertDatabaseMissing('workspace_roles', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $anotherWorkspace->getKey(),
