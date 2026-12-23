@@ -266,15 +266,6 @@ final class ManageTenantMembers
                 }
             }
 
-            DB::table('tenant_user')
-                ->where('id', $targetMembership->id)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $lockedMember->getKey())
-                ->update([
-                    'status' => $status,
-                    'updated_at' => now(),
-                ]);
-
             if ($status === 'inactive' && $pendingOwnershipTransfers->isNotEmpty()) {
                 $transferWorkspaceIds = $pendingOwnershipTransfers
                     ->pluck('workspace_id')
@@ -308,6 +299,15 @@ final class ManageTenantMembers
                     }
                 }
             }
+
+            DB::table('tenant_user')
+                ->where('id', $targetMembership->id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $lockedMember->getKey())
+                ->update([
+                    'status' => $status,
+                    'updated_at' => now(),
+                ]);
 
             $auditWorkspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
