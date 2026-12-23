@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\CarbonImmutable;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\RecordFinancialTransaction;
@@ -633,6 +634,9 @@ class OperationsConcurrencyTest extends TestCase
             ->update(['timezone' => 'UTC']);
 
         $periodDate = now('UTC')->subDay()->toDateString();
+        $periodEndExclusive = CarbonImmutable::createFromFormat('!Y-m-d', $periodDate, 'UTC')
+            ->addDay()
+            ->toDateTimeString();
         $occurredAt = $periodDate.' 12:00:00';
 
         // Seed an existing, balanced posting so both possible race outcomes
@@ -677,11 +681,8 @@ class OperationsConcurrencyTest extends TestCase
             ],
         );
 
-        $this->assertSame(
-            1,
-            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))),
-            'Exactly one concurrent worker may report the close-or-post success when the post loses:'.implode('---', $logs),
-        );
+        // The close must always succeed. The transaction may also succeed
+        // only when it acquires the shared Workspace lock before the close.
         $this->assertTrue(
             str_contains($logs[0], 'SUCCESS') || str_contains($logs[0], 'EXPECTED_CONFLICT'),
             'The posting worker must either commit before close or be rejected by the closed-period guard:'.implode('---', $logs),
@@ -705,7 +706,7 @@ class OperationsConcurrencyTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('occurred_at', '>=', $periodDate.' 00:00:00')
-            ->where('occurred_at', '<', now('UTC')->toDateString().' 00:00:00')
+            ->where('occurred_at', '<', $periodEndExclusive)
             ->count();
         $linesInPeriod = DB::table('ledger_lines')
             ->join('ledger_entries', function ($join): void {
@@ -716,7 +717,7 @@ class OperationsConcurrencyTest extends TestCase
             ->where('ledger_lines.tenant_id', $tenant->getKey())
             ->where('ledger_lines.workspace_id', $workspace->getKey())
             ->where('ledger_entries.occurred_at', '>=', $periodDate.' 00:00:00')
-            ->where('ledger_entries.occurred_at', '<', now('UTC')->toDateString().' 00:00:00')
+            ->where('ledger_entries.occurred_at', '<', $periodEndExclusive)
             ->count();
 
         $this->assertSame($entriesInPeriod, (int) $closure->entry_count);
