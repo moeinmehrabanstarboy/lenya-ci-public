@@ -6993,3 +6993,25 @@ Six tests were added for:
 - Next action: validate the corrected Unified Search commit and continue the final accessibility and responsive acceptance work. Stay exclusively on `development`; leave `main` unchanged and do not merge.
 
 
+
+
+---
+
+## Unified Search follow-up — formatter correction and active-member filtering — 2026-12-22
+
+- Base HEAD: `96849fedbd2f5c0e3c0434fdb0b4434eb8a56b1c`; this follow-up stays on `development`.
+- Formatter run `51211727792` correctly caught malformed nested quote escaping in the Unified Search frontend contract (first pass). The first correction resolved that error; the formatter then found escaped template literals in the same locale assertion block. Those assertions are now plain string concatenation to avoid nested escaping.
+- Deep-link behavior in `resources/js/components/ai/assistant-chat.tsx` now reads the reactive Inertia `page.url` and re-runs when navigation changes the conversation query parameter. IDs are restricted to positive numeric values of at most 15 digits.
+- Hardened `UnifiedSearchService::searchPeople()` to include only active Workspace memberships via `wherePivot('status', 'active')`; a test fixture now verifies inactive Workspace members are not returned.
+- Files changed in this follow-up:
+  - `tests/Frontend/DesignSystem/unified-search.test.mjs`
+  - `resources/js/components/ai/assistant-chat.tsx`
+  - `app/Services/Search/UnifiedSearchService.php`
+  - `tests/Feature/UnifiedSearchTest.php`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- CI:
+  - Security audit for base HEAD `ad7214751971b2daa375f205e2b7d9ad01578f11` succeeded (run `51211727498`).
+  - Formatter on base HEAD failed on the malformed nested quote / template literal assertions (runs `51211727792` and `51212007903`); this follow-up removes those syntax errors.
+  - Full tests on base HEAD were queued but cancelled on the next push (run `51211727829`); MySQL was still in progress at last observation (run `51211727509`).
+  - Exact current SHA must still pass formatter, full tests, MySQL and security before validation is complete.
+- Next action: confirm formatter and test results for this follow-up, then continue remaining accessibility and responsive acceptance. `main` remains unchanged; do not merge.

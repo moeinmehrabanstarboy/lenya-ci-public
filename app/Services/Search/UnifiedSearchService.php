@@ -191,6 +191,7 @@ final class UnifiedSearchService
 
         $members = $workspace->users()
             ->wherePivot('tenant_id', $tenantId)
+            ->wherePivot('status', 'active')
             ->whereNull('users.disabled_at')
             ->whereExists(function ($query) use ($tenantId): void {
                 $query->selectRaw('1')

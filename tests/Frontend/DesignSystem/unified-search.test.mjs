@@ -45,7 +45,9 @@ void test('AI page deep-links to a conversation through the existing protected s
 
     assert.ok(assistant.includes("navigationSection !== 'assistant'"));
     assert.ok(assistant.includes("variant !== 'page'"));
-    assert.ok(assistant.includes('new URLSearchParams(window.location.search)'));
+    assert.ok(assistant.includes('new URL(page.url, window.location.origin)'));
+    assert.ok(assistant.includes('page.url,'));
+    assert.ok(assistant.includes("/^[1-9][0-9]{0,14}$/.test(conversationId)"));
     assert.ok(assistant.includes(".get('conversation')"));
     assert.ok(assistant.includes('chat.selectConversation(conversationId)'));
     assert.ok(assistant.includes('handledInitialConversationRef'));
@@ -68,12 +70,12 @@ void test('unified search status and result types are translated in all supporte
     ];
 
     for (const language of languages) {
-        const start = locale.indexOf(\`    \${language}: {\`);
+        const start = locale.indexOf('    ' + language + ': {');
         assert.notEqual(start, -1, language + ' dictionary must exist');
 
         const nextLocale = languages
             .map((candidate) =>
-                locale.indexOf(\`    \${candidate}: {\`, start + 1),
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
             )
             .filter((index) => index > start)
             .sort((left, right) => left - right)[0] ?? locale.length;
@@ -81,7 +83,7 @@ void test('unified search status and result types are translated in all supporte
 
         for (const key of keys) {
             assert.ok(
-                dictionary.includes(\`'\${key}':\`),
+                dictionary.includes("'" + key + "':"),
                 language + ' must define ' + key,
             );
         }

@@ -99,6 +99,16 @@ class UnifiedSearchTest extends TestCase
             'status' => 'active',
         ]);
 
+        $inactiveMember = User::factory()->create([
+            'name' => 'GlobalSearchWorkspaceMarker Inactive Collaborator',
+        ]);
+        $tenant->users()->attach($inactiveMember->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($inactiveMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
         $results = app(UnifiedSearchService::class)->search(
             $owner,
             'GlobalSearchWorkspaceMarker',
@@ -118,6 +128,10 @@ class UnifiedSearchTest extends TestCase
         );
         $this->assertContains(
             'GlobalSearchWorkspaceMarker Collaborator',
+            array_column($results, 'title'),
+        );
+        $this->assertNotContains(
+            'GlobalSearchWorkspaceMarker Inactive Collaborator',
             array_column($results, 'title'),
         );
 
