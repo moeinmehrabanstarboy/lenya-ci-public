@@ -2779,6 +2779,8 @@ class SharedOperationsServiceTest extends TestCase
         $sourceAfterCard = collect($afterApplicationPage['receivables'])->firstWhere('id', (int) $receivable->id);
         $this->assertCount(1, $sourceAfterCard['creditNotes']);
         $this->assertSame('0.0000', $sourceAfterCard['creditNotes'][0]['availableCustomerCreditAmount']);
+        $this->assertSame('EUR', $sourceAfterCard['creditNotes'][0]['refundAccountCurrency']);
+        $this->assertSame('1.0000', $sourceAfterCard['creditNotes'][0]['refundAccountAmount']);
         $this->assertCount(1, $sourceAfterCard['creditNotes'][0]['applications']);
         $this->assertSame(
             (string) $targetReceivable->document_number,
