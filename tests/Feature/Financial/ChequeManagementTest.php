@@ -1392,14 +1392,14 @@ class ChequeManagementTest extends TestCase
         try {
             (require database_path('migrations/2026_12_05_280000_create_financial_cheque_settlement_allocations.php'))->down();
             $this->fail('A migration rollback must not delete cheque settlement allocation evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
         }
 
         try {
             (require database_path('migrations/2026_12_05_282000_create_financial_bank_cheque_reconciliations.php'))->down();
             $this->fail('A migration rollback must not delete bank-cheque reconciliation evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
         }
 
