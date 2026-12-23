@@ -157,7 +157,7 @@ final class FinancialChequesExportTest extends TestCase
         $this->assertCount(1, $branchRows);
         $this->assertSame('IN-1001', $branchRows[0]['cheque_number']);
         $this->assertSame('USD', $branchRows[0]['currency']);
-        $this->assertSame('CHQ', $branchRows[0]['branch_code']);
+        $this->assertSame((string) $branch->code, $branchRows[0]['branch_code']);
 
         $noBranchRows = iterator_to_array($adapter->rows(
             (int) $tenant->getKey(),
