@@ -12,6 +12,7 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -152,6 +153,91 @@ class WorkspaceInvitationTest extends TestCase
             'actor_user_id' => $invitee->getKey(),
             'event_key' => 'workspace.invitation.accepted',
             'subject_id' => $created['invitation']->getKey(),
+        ]);
+    }
+
+    public function test_disabled_account_cannot_accept_a_workspace_invitation_through_the_service(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create([
+            'email' => 'disabled-invitee@example.com',
+            'disabled_at' => now(),
+        ]);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A disabled account must not accept a Workspace invitation.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $created['invitation']->getKey(),
+                'accepted_at' => null,
+                'revoked_at' => null,
+            ]);
+        }
+
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+    }
+
+    public function test_suspended_tenant_membership_cannot_be_reactivated_by_accepting_a_workspace_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create([
+            'email' => 'suspended-invitee@example.com',
+        ]);
+        $tenant->users()->attach($invitee->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A Workspace invitation must not reactivate an inactive Tenant membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('invitation', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->getKey(),
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
         ]);
     }
 
