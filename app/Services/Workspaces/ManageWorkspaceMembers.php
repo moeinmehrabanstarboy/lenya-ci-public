@@ -439,7 +439,6 @@ class ManageWorkspaceMembers
                 $actor,
                 'workspace.ownership_transfer.cancelled',
                 (int) $transfer->getKey(),
-                ['reason' => 'recipient_membership_deactivated'],
             );
         }
     }
