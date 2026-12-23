@@ -865,6 +865,7 @@ final class PayrollRunCorrectionService
                 ->get([
                     'id',
                     'payroll_slip_id',
+                    'journal_entry_id',
                     'branch_id',
                     'currency',
                     'total_amount',
@@ -874,9 +875,12 @@ final class PayrollRunCorrectionService
                 ]);
 
             if ($payrollPayables->isNotEmpty()) {
-                if ($payrollPayables->count() !== $runSlips->count()) {
+                if ($payrollPayables->count() !== $runSlips->count()
+                    || $payrollPayables->contains(
+                        static fn (object $payable): bool => (int) $payable->journal_entry_id !== (int) $entry->getKey(),
+                    )) {
                     throw ValidationException::withMessages([
-                        'payroll_payables' => 'اتصال پرداختنی به فیش‌های این اجرا کامل نیست؛ اصلاحیه متوقف شد.',
+                        'payroll_payables' => 'اتصال پرداختنی‌ها به فیش‌ها یا سند دفترکل مؤثر کامل و سازگار نیست؛ اصلاحیه متوقف شد.',
                     ]);
                 }
 
