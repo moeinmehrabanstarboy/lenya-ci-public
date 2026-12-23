@@ -56,9 +56,17 @@ final class WorkspacePermission
         return self::ROLE_PERMISSIONS;
     }
 
-    public function allows(?string $role, string $permission, ?int $workspaceId = null): bool
-    {
-        return in_array($permission, $this->permissionsFor($role, $workspaceId), true);
+    public function allows(
+        ?string $role,
+        string $permission,
+        ?int $workspaceId = null,
+        ?int $tenantId = null,
+    ): bool {
+        return in_array(
+            $permission,
+            $this->permissionsFor($role, $workspaceId, $tenantId),
+            true,
+        );
     }
 
     /**

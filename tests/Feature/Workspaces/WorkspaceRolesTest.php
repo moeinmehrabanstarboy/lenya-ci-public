@@ -662,6 +662,18 @@ class WorkspaceRolesTest extends TestCase
         );
 
         $this->assertContains('payroll.compensation.view', $explicitTenantPermissions);
+        $this->assertTrue($resolver->allows(
+            (string) $roleKey,
+            'payroll.compensation.view',
+            (int) $workspaceA->getKey(),
+            (int) $tenantA->getKey(),
+        ));
+        $this->assertFalse($resolver->allows(
+            (string) $roleKey,
+            'payroll.compensation.view',
+            (int) $workspaceA->getKey(),
+            (int) $tenantB->getKey(),
+        ));
         $this->assertSame([], $implicitContextPermissions);
     }
 

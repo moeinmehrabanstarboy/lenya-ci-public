@@ -69,7 +69,12 @@ class WorkspaceAuthorization
             ->wherePivot('status', 'active')
             ->first();
 
-        if (! $membership || ! $this->permissions->allows($membership->pivot->role, $requiredPermission, (int) $workspace->getKey())) {
+        if (! $membership || ! $this->permissions->allows(
+            $membership->pivot->role,
+            $requiredPermission,
+            (int) $workspace->getKey(),
+            (int) $tenant->getKey(),
+        )) {
             throw new AuthorizationException(
                 'You are not authorized to perform this workspace operation.'
             );
