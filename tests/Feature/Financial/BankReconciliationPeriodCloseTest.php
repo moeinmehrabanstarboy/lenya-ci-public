@@ -11,6 +11,7 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -39,6 +40,16 @@ final class BankReconciliationPeriodCloseTest extends TestCase
         $periodEnd = now($timezone)->toDateString();
         $openingAt = CarbonImmutable::parse($periodStart, $timezone)->subDay()->setTime(10, 0);
         $movementAt = CarbonImmutable::parse($periodEnd, $timezone)->setTime(10, 0);
+
+        // Financial posting must use a dated, auditable Workspace FX rate when
+        // the bank account currency differs from the organization's base currency.
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '1.0000',
+            'effective_on' => $openingAt->toDateString(),
+            'expires_on' => $periodEnd,
+            'source' => 'manual',
+        ]);
 
         $category = app(CreateFinancialCategory::class)->execute(
             $workspace,
