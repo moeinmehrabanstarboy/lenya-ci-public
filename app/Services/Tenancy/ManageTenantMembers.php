@@ -105,21 +105,22 @@ final class ManageTenantMembers
         }
 
         return DB::transaction(function () use ($actor, $member, $status, $tenantId): bool {
-            $tenant = Tenant::query()
-                ->whereKey($tenantId)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            // Keep the lock order aligned with Workspace ownership transfer:
-            // Workspace rows -> User rows -> Tenant memberships -> Workspace memberships.
-            // This serializes account suspension against concurrent ownership transfer.
+            // Keep the lock order aligned with Workspace ownership transfer and
+            // membership lifecycle operations: Workspace rows -> Tenant row ->
+            // User rows -> Tenant memberships -> Workspace memberships.
+            // This serializes suspension against concurrent ownership changes.
             $workspaceIds = Workspace::withoutGlobalScopes()
-                ->where('tenant_id', $tenant->getKey())
+                ->where('tenant_id', $tenantId)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->pluck('id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
+
+            $tenant = Tenant::query()
+                ->whereKey($tenantId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $ownedWorkspaceIds = $status === 'inactive' && $workspaceIds !== []
                 ? DB::table('workspace_user')
