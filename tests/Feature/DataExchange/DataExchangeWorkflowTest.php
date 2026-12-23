@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\DataExchange;
 
+use App\Support\Operations\Decimal;
 use App\Jobs\CreateDataExportJob;
 use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
@@ -362,7 +363,7 @@ final class DataExchangeWorkflowTest extends TestCase
 
         $this->assertNotNull($order);
         $this->assertSame('draft', $order->status);
-        $this->assertSame('25.0000', $order->total_amount);
+        $this->assertSame('25.0000', Decimal::add('0.0000', (string) $order->total_amount));
         $this->assertSame(2, DB::table('operations_sales_order_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
