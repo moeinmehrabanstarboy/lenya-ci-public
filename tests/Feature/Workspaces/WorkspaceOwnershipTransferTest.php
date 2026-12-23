@@ -434,6 +434,55 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
     }
 
+    public function test_deactivating_a_transfer_recipient_cancels_the_pending_request(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+            'manager',
+            'inactive',
+        );
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertNotNull($transfer->fresh()->cancelled_at);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.ownership_transfer.cancelled',
+            'subject_id' => $transfer->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+    }
+
     public function test_archiving_workspace_cancels_pending_ownership_requests(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
