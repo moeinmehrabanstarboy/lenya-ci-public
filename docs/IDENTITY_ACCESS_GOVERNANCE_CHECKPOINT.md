@@ -480,3 +480,11 @@ Migration 120001 restores assigned-role update/delete guards on MySQL and MariaD
   - No exact-HEAD audit, full suite, migration or rollback/reapply result is claimed yet.
 - Latest observed `development`: `0f7a8228bbd15826e3c0fdcb80c0c4d7f576e372`; comparison at this update: `174 ahead / 165 behind` at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`. Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - No protected branch writes or integration actions were performed.
+
+#### Latest CI poll — corrected Tenant identity migration (code HEAD `dbe4c142223511a617ea87240df26fbec9eb278b`)
+
+- `security-audit` run `51219428674`: completed / success; Composer and npm dependency audits both passed.
+- `operations-mysql` run `51219428649`: MySQL 8.4 container/setup and Composer install completed; the migration step is still in progress. The full Laravel suite and rollback/reapply remain pending.
+- `tests` / quality run `51219428615`: pending; no jobs/results are available yet.
+- Do not infer the final Tenant trigger behavior from the earlier `ed90f` run. The corrected migration has not yet finished its exact-HEAD MySQL migration stage.
+- Branch tip at this checkpoint refresh is documentation-only; application code remains `dbe4c142223511a617ea87240df26fbec9eb278b`.
