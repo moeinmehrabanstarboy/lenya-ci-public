@@ -11,7 +11,9 @@ void test('feature discovery announces the currently filtered result count', () 
     assert.ok(page.includes('const visibleItemCount = visibleGroups.reduce('));
     assert.ok(page.includes('total + group.items.length'));
     assert.ok(page.includes('[groups, locale, searchTerm, selectedGroup]'));
-    assert.ok(page.includes("translate(locale, 'featureDiscovery.visibleCount'"));
+    assert.ok(
+        page.includes("translate(locale, 'featureDiscovery.visibleCount'"),
+    );
     assert.ok(page.includes('count: formattedVisibleItemCount'));
     assert.ok(page.includes('role="status"'));
     assert.ok(page.includes('aria-live="polite"'));
@@ -33,12 +35,13 @@ void test('feature discovery result count is localized in all supported language
         const start = locale.indexOf('    ' + language + ': {');
         assert.notEqual(start, -1, language + ' dictionary must exist');
 
-        const nextLocale = languages
-            .map((candidate) =>
-                locale.indexOf('    ' + candidate + ': {', start + 1),
-            )
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         assert.ok(
