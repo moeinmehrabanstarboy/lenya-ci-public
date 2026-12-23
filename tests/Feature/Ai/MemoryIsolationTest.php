@@ -396,40 +396,39 @@ class MemoryIsolationTest extends TestCase
     public function test_suspended_tenant_member_cannot_read_workspace_ai_memory_with_an_active_workspace_pivot(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $member = User::factory()->create();
+        $this->addMember($tenant, $workspace, $member, 'admin');
         $memories = app(MemoryService::class);
-        $memories->create($owner, 'workspace', $this->memoryInput('workspace memory'));
+        $memories->create($member, 'workspace', $this->memoryInput('workspace memory'));
 
         AiConversation::query()->create([
-            'user_id' => $owner->getKey(),
+            'user_id' => $member->getKey(),
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'scope' => 'workspace',
             'title' => 'Workspace conversation',
         ]);
         AiConversation::query()->create([
-            'user_id' => $owner->getKey(),
+            'user_id' => $member->getKey(),
             'scope' => 'private',
             'title' => 'Personal conversation',
         ]);
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'user_id' => $owner->getKey(),
+            'user_id' => $member->getKey(),
             'status' => 'active',
         ]);
 
         try {
-            $memories->list($owner, 'workspace');
+            $memories->list($member, 'workspace');
             $this->fail('A suspended Tenant membership must not access Workspace AI memory.');
         } catch (AuthorizationException) {
             $this->assertSame(['private'], app(ConversationAccess::class)
-                ->queryFor($owner)
+                ->queryFor($member)
                 ->orderBy('id')
                 ->pluck('scope')
                 ->all());

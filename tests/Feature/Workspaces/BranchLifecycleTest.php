@@ -13,6 +13,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Tenancy\ManageTenantMembers;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\DeleteBranch;
 use App\Services\Workspaces\UpdateBranch;
@@ -641,18 +642,26 @@ class BranchLifecycleTest extends TestCase
         ]);
     }
 
-    public function test_workspace_owner_without_active_tenant_membership_cannot_manage_branches(): void
+    public function test_workspace_member_without_active_tenant_membership_cannot_manage_branches(): void
     {
         [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
         $branch = $this->createBranch($workspace, $owner, 'شعبه اصلی', 'TENANT-OWNER-MEMBERSHIP', true);
 
-        $tenant->users()->detach($owner->getKey());
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $this->expectException(AuthorizationException::class);
 
         app(UpdateBranch::class)->execute(
             $branch,
-            $owner,
+            $member,
             ['name' => 'تغییر غیرمجاز پس از لغو عضویت Tenant'],
         );
     }

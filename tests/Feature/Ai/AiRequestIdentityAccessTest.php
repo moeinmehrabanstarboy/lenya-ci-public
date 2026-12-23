@@ -8,6 +8,7 @@ use App\Models\AiRequest;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Tenancy\ManageTenantMembers;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -23,12 +24,9 @@ final class AiRequestIdentityAccessTest extends TestCase
 
     public function test_suspended_tenant_member_cannot_read_or_cancel_existing_workspace_ai_request(): void
     {
-        [$user, $tenant, $workspace, $requestId] = $this->workspaceRequest();
+        [$user, $tenant, $workspace, $requestId, $tenantOwner] = $this->workspaceRequest();
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $user->getKey())
-            ->update(['status' => 'inactive']);
+        app(ManageTenantMembers::class)->updateStatus($tenantOwner, $user, 'inactive');
 
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
@@ -92,7 +90,7 @@ final class AiRequestIdentityAccessTest extends TestCase
     }
 
     /**
-     * @return array{User, Tenant, Workspace, string}
+     * @return array{User, Tenant, Workspace, string, User}
      */
     private function workspaceRequest(): array
     {
@@ -131,10 +129,29 @@ final class AiRequestIdentityAccessTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $member = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         app(CurrentWorkspace::class)->set($workspace);
 
         $conversation = AiConversation::query()->create([
-            'user_id' => $user->getKey(),
+            'user_id' => $member->getKey(),
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'scope' => 'workspace',
@@ -143,12 +160,12 @@ final class AiRequestIdentityAccessTest extends TestCase
 
         $request = AiRequest::query()->create([
             'conversation_id' => $conversation->getKey(),
-            'user_id' => $user->getKey(),
+            'user_id' => $member->getKey(),
             'client_request_id' => (string) Str::uuid(),
             'status' => 'processing',
             'started_at' => now(),
         ]);
 
-        return [$user, $tenant, $workspace, (string) $request->getKey()];
+        return [$member, $tenant, $workspace, (string) $request->getKey(), $user];
     }
 }

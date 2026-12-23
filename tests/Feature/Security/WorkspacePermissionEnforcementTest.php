@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Tenancy\ManageTenantMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -29,20 +30,23 @@ class WorkspacePermissionEnforcementTest extends TestCase
     public function test_inactive_tenant_membership_cannot_manage_workspace_with_stale_active_workspace_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('retail');
-
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
 
         app(CurrentTenant::class)->set($tenant);
+        app(ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $this->expectException(AuthorizationException::class);
 
         app(WorkspaceAuthorization::class)->assertCanManage(
             $workspace,
             $tenant,
-            $owner,
+            $member,
         );
     }
 

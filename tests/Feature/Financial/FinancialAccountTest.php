@@ -995,17 +995,21 @@ class FinancialAccountTest extends TestCase
     public function test_financial_access_rejects_inactive_tenant_membership_even_when_workspace_pivot_is_active(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Tenant suspension financial boundary');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
         app(CurrentTenant::class)->set($tenant);
 
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus($owner, $member, 'inactive');
 
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'user_id' => $owner->getKey(),
+            'user_id' => $member->getKey(),
             'status' => 'active',
         ]);
 
@@ -1013,7 +1017,7 @@ class FinancialAccountTest extends TestCase
             app(FinancialAccountAuthorization::class)->assertCanView(
                 $workspace,
                 $tenant,
-                $owner,
+                $member,
             );
             $this->fail('Financial authorization must require active Tenant membership, not only an active Workspace pivot.');
         } catch (AuthorizationException $exception) {
@@ -1021,7 +1025,7 @@ class FinancialAccountTest extends TestCase
         }
 
         try {
-            app(FinancialAccountAuthorization::class)->canManage($workspace, $tenant, $owner);
+            app(FinancialAccountAuthorization::class)->canManage($workspace, $tenant, $member);
             $this->fail('Financial management checks must reject inactive Tenant membership.');
         } catch (AuthorizationException $exception) {
             $this->assertStringContainsString('active Tenant membership', $exception->getMessage());
