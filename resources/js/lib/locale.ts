@@ -1704,7 +1704,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': 'حذف حساب در حال حاضر امکان‌پذیر نیست',
         'security.delete.blocked.description':
             'حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.',
-        'security.twoFactor.title': 'تأیید دومرحله‌ای',
+                'accountDeletion.review.title': "بررسی درخواست حذف حساب",
+        'accountDeletion.review.description': "اگر حساب سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.",
+        'accountDeletion.review.status.pending': "در انتظار بررسی",
+        'accountDeletion.review.status.in_review': "در حال بررسی",
+        'accountDeletion.review.status.approved': "تأیید برای رسیدگی دستی",
+        'accountDeletion.review.requestedAt': "تاریخ درخواست",
+        'accountDeletion.review.cancel': "لغو درخواست بررسی",
+        'accountDeletion.review.submit': "ثبت درخواست بررسی",
+        'accountDeletion.review.submitting': "در حال ثبت درخواست...",
+'security.twoFactor.title': 'تأیید دومرحله‌ای',
         'security.twoFactor.description':
             'تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید.',
         'security.twoFactor.enabledDescription':
@@ -4015,7 +4024,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Account deletion is currently unavailable',
         'security.delete.blocked.description':
             'Your account is connected to one or more workspaces. To protect their records, transfer ownership and resolve workspace memberships before requesting account deletion.',
-        'security.twoFactor.title': 'Two-factor authentication',
+                'accountDeletion.review.title': "Account deletion review",
+        'accountDeletion.review.description': "If the account has Tenant, Workspace, or Branch membership or ownership history, physical deletion remains blocked until shared records are reviewed. A request starts a manual review; it does not delete the account.",
+        'accountDeletion.review.status.pending': "Pending review",
+        'accountDeletion.review.status.in_review': "Under review",
+        'accountDeletion.review.status.approved': "Approved for manual processing",
+        'accountDeletion.review.requestedAt': "Requested",
+        'accountDeletion.review.cancel': "Cancel review request",
+        'accountDeletion.review.submit': "Request a review",
+        'accountDeletion.review.submitting': "Submitting request...",
+'security.twoFactor.title': 'Two-factor authentication',
         'security.twoFactor.description':
             'Manage two-factor sign-in settings for your account.',
         'security.twoFactor.enabledDescription':
@@ -6123,7 +6141,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': '目前无法删除账户',
         'security.delete.blocked.description':
             '您的账户仍连接到一个或多个工作区。为保护这些工作区的记录，请先转移所有权并处理工作区成员关系，然后再申请删除账户。',
-        'security.twoFactor.title': '双重身份验证',
+                'accountDeletion.review.title': "账户删除审核",
+        'accountDeletion.review.description': "如果账户具有 Tenant、工作区或分支成员关系或所有权记录，在共享记录完成审核前不会执行物理删除。提交请求仅启动人工审核，不会删除账户。",
+        'accountDeletion.review.status.pending': "待审核",
+        'accountDeletion.review.status.in_review': "审核中",
+        'accountDeletion.review.status.approved': "已批准进行人工处理",
+        'accountDeletion.review.requestedAt': "申请时间",
+        'accountDeletion.review.cancel': "取消审核申请",
+        'accountDeletion.review.submit': "申请审核",
+        'accountDeletion.review.submitting': "正在提交...",
+'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
             '登录时系统会要求您输入安全的一次性验证码。请在手机上兼容 TOTP 的身份验证应用中获取验证码。',
@@ -8461,7 +8488,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La suppression du compte est actuellement indisponible',
         'security.delete.blocked.description':
             'Votre compte est associé à un ou plusieurs espaces de travail. Pour protéger leurs données, transférez la propriété et réglez les adhésions aux espaces avant de demander la suppression du compte.',
-        'security.twoFactor.title': 'Authentification à deux facteurs',
+                'accountDeletion.review.title': "Examen de la demande de suppression",
+        'accountDeletion.review.description': "Si le compte possède un historique d’appartenance ou de propriété dans un Tenant, un espace de travail ou une branche, sa suppression physique reste bloquée jusqu’à l’examen des données partagées. La demande ouvre un examen manuel sans supprimer le compte.",
+        'accountDeletion.review.status.pending': "En attente d’examen",
+        'accountDeletion.review.status.in_review': "En cours d’examen",
+        'accountDeletion.review.status.approved': "Approuvée pour traitement manuel",
+        'accountDeletion.review.requestedAt': "Demandée le",
+        'accountDeletion.review.cancel': "Annuler la demande",
+        'accountDeletion.review.submit': "Demander un examen",
+        'accountDeletion.review.submitting': "Envoi de la demande...",
+'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
         'security.twoFactor.enabledDescription':
@@ -10853,7 +10889,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': 'Удаление аккаунта сейчас недоступно',
         'security.delete.blocked.description':
             'Ваш аккаунт связан с одним или несколькими рабочими пространствами. Чтобы сохранить их данные, сначала передайте владение и урегулируйте членство в пространствах, а затем запросите удаление аккаунта.',
-        'security.twoFactor.title': 'Двухфакторная аутентификация',
+                'accountDeletion.review.title': "Проверка запроса на удаление аккаунта",
+        'accountDeletion.review.description': "Если у аккаунта есть история членства или владения в Tenant, рабочем пространстве или филиале, физическое удаление заблокировано до проверки общих данных. Запрос запускает ручную проверку и не удаляет аккаунт.",
+        'accountDeletion.review.status.pending': "Ожидает проверки",
+        'accountDeletion.review.status.in_review': "На рассмотрении",
+        'accountDeletion.review.status.approved': "Одобрено для ручной обработки",
+        'accountDeletion.review.requestedAt': "Дата запроса",
+        'accountDeletion.review.cancel': "Отменить запрос",
+        'accountDeletion.review.submit': "Запросить проверку",
+        'accountDeletion.review.submitting': "Отправка запроса...",
+'security.twoFactor.title': 'Двухфакторная аутентификация',
         'security.twoFactor.description':
             'Управление настройками двухфакторного входа в аккаунт.',
         'security.twoFactor.enabledDescription':
