@@ -104,17 +104,22 @@ return new class extends Migration
                            )
                            AND NOT EXISTS (
                                 SELECT 1 FROM workspace_ownership_transfers transfer
-                                INNER JOIN workspace_user recipient_membership
-                                    ON recipient_membership.tenant_id = transfer.tenant_id
-                                   AND recipient_membership.workspace_id = transfer.workspace_id
-                                   AND recipient_membership.user_id = transfer.to_user_id
                                 WHERE transfer.tenant_id = OLD.tenant_id
                                   AND transfer.workspace_id = OLD.workspace_id
                                   AND transfer.from_user_id = OLD.user_id
                                   AND transfer.status = 'pending'
                                   AND transfer.expires_at > CURRENT_TIMESTAMP
-                                  AND recipient_membership.role = 'owner'
-                                  AND recipient_membership.status = 'active'
+                                  AND EXISTS (
+                                      SELECT 1 FROM tenant_user
+                                      WHERE tenant_id = transfer.tenant_id
+                                        AND user_id = transfer.to_user_id
+                                        AND status = 'active'
+                                  )
+                                  AND EXISTS (
+                                      SELECT 1 FROM users
+                                      WHERE id = transfer.to_user_id
+                                        AND disabled_at IS NULL
+                                  )
                            ) THEN
                             SIGNAL SQLSTATE '45000'
                                 SET MESSAGE_TEXT = 'An active Workspace owner can only be demoted through an accepted ownership transfer';
