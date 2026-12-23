@@ -98,7 +98,12 @@ function CurrentPasswordConfirmationForm({
     }
 
     return (
-        <form noValidate onSubmit={submit} className={className}>
+        <form
+            action={action}
+            noValidate
+            onSubmit={submit}
+            className={className}
+        >
             <Label htmlFor={id}>
                 {translate(locale, 'security.sessions.currentPassword')}
             </Label>
