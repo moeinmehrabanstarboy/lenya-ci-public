@@ -105,6 +105,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::hasTable('financial_bank_transaction_allocations')
+            && DB::table('financial_bank_transaction_allocations')->exists()) {
+            throw new RuntimeException(
+                'Bank transaction allocation records are immutable financial evidence; retain/export them before rollback.',
+            );
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
         Schema::dropIfExists('financial_bank_transaction_allocations');
