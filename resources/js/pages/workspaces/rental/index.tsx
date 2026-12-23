@@ -260,7 +260,8 @@ function AssetCard({
             serial_number: data.serial_number,
             location: data.location,
             notes: data.notes,
-        }).patch(`${branchBase}/assets/${asset.id}`, { preserveScroll: true, onSuccess: () => setExpanded(false) });
+        });
+        edit.patch(`${branchBase}/assets/${asset.id}`, { preserveScroll: true, onSuccess: () => setExpanded(false) });
     }
 
     function submitTransition(event: FormEvent<HTMLFormElement>) {
@@ -419,7 +420,7 @@ function AssetCard({
                                     </Button>
                                 </div>
                             </div>
-                            {transfer.errors.asset && <p role="alert" className="text-xs text-destructive">{transfer.errors.asset}</p>}
+                            {(transfer.errors as Record<string, string | undefined>).asset && <p role="alert" className="text-xs text-destructive">{(transfer.errors as Record<string, string | undefined>).asset}</p>}
                         </form>
                     )}
                 </div>
