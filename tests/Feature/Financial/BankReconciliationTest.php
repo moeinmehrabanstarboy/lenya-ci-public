@@ -198,6 +198,15 @@ class BankReconciliationTest extends TestCase
             'id' => $matchingBankTransactionId,
             'status' => 'matched',
         ]);
+
+        try {
+            (require database_path('migrations/2026_12_05_290000_create_financial_bank_transaction_allocations.php'))->down();
+            $this->fail('A migration rollback must not delete immutable bank allocation evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
     }
 
     public function test_a_ledger_entry_can_only_be_directly_matched_to_one_bank_transaction(): void
