@@ -2380,7 +2380,7 @@ final class WorkspaceIndustryWorkflowService
                     $medicalAnalytics['missingAttendanceReference']++;
                 }
 
-                if (in_array($status, ['completed', 'no_show', 'cancelled'], true) || $appointmentRow->scheduled_at === null) {
+                if (! in_array($status, ['scheduled', 'confirmed'], true) || $appointmentRow->scheduled_at === null) {
                     continue;
                 }
 
@@ -2464,7 +2464,7 @@ final class WorkspaceIndustryWorkflowService
                     $beautyAnalytics['missingCompletionReference']++;
                 }
 
-                if (in_array($status, ['completed', 'cancelled'], true) || $appointmentRow->scheduled_at === null) {
+                if (! in_array($status, ['scheduled', 'confirmed'], true) || $appointmentRow->scheduled_at === null) {
                     continue;
                 }
 
@@ -2744,7 +2744,7 @@ final class WorkspaceIndustryWorkflowService
                     $sportsAnalytics['missingAttendanceReference']++;
                 }
 
-                if (in_array($status, ['cancelled', 'completed'], true) || $bookingRow->scheduled_at === null) {
+                if (! in_array($status, ['booked', 'confirmed'], true) || $bookingRow->scheduled_at === null) {
                     continue;
                 }
 
