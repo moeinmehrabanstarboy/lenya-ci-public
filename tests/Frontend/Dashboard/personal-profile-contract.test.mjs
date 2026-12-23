@@ -46,7 +46,6 @@ void test('dashboard excludes GitHub README, repositories and project activity c
     );
 });
 
-
 const [
     dashboardLayoutBuilder,
     dashboardLayoutStyles,
@@ -55,17 +54,24 @@ const [
     dashboardLayoutRoutes,
     dashboardLocale,
 ] = await Promise.all([
-    read('../../../resources/js/components/dashboard/dashboard-layout-builder.tsx'),
+    read(
+        '../../../resources/js/components/dashboard/dashboard-layout-builder.tsx',
+    ),
     read('../../../resources/css/dashboard-experience.css'),
     read('../../../app/Services/UserPreferences/UserPreferenceService.php'),
-    read('../../../app/Http/Controllers/Settings/UpdateDashboardLayoutPreferenceController.php'),
+    read(
+        '../../../app/Http/Controllers/Settings/UpdateDashboardLayoutPreferenceController.php',
+    ),
     read('../../../routes/settings.php'),
     read('../../../resources/js/lib/locale.ts'),
 ]);
 
 void test('personal dashboard layout is persisted per account with keyboard alternatives', () => {
     assert.match(dashboard, /<DashboardLayoutBuilder/);
-    assert.match(dashboard, /initialLayout=\{uxPreferences\?\.dashboardLayout\}/);
+    assert.match(
+        dashboard,
+        /initialLayout=\{uxPreferences\?\.dashboardLayout\}/,
+    );
     assert.match(dashboardLayoutBuilder, /router\.patch\(/);
     assert.match(
         dashboardLayoutBuilder,
@@ -79,32 +85,17 @@ void test('personal dashboard layout is persisted per account with keyboard alte
         dashboardLayoutBuilder,
         /profile-card[\s\S]*?activity-calendar[\s\S]*?onboarding-checklist/,
     );
-    assert.match(
-        dashboardLayoutBuilder,
-        /normalizeDashboardLayout/,
-    );
-    assert.match(
-        dashboardLayoutBuilder,
-        /DEFAULT_DASHBOARD_LAYOUT/,
-    );
+    assert.match(dashboardLayoutBuilder, /normalizeDashboardLayout/);
+    assert.match(dashboardLayoutBuilder, /DEFAULT_DASHBOARD_LAYOUT/);
     assert.match(dashboardLayoutBuilder, /activeProfileId/);
     assert.match(dashboardLayoutBuilder, /addProfile/);
     assert.match(dashboardLayoutBuilder, /deleteActiveProfile/);
     assert.match(dashboardLayoutBuilder, /MAX_LAYOUT_PROFILES = 5/);
     assert.match(dashboardLayoutBuilder, /dashboard\.layout\.profileCreate/);
     assert.match(dashboardLayoutBuilder, /dashboard\.layout\.profileDelete/);
-    assert.match(
-        dashboardPreferences,
-        /DASHBOARD_LAYOUT_MAX_PROFILES = 5/,
-    );
-    assert.match(
-        dashboardPreferences,
-        /DASHBOARD_LAYOUT_WIDGETS/,
-    );
-    assert.match(
-        dashboardPreferences,
-        /DASHBOARD_LAYOUT_HIDEABLE_WIDGETS/,
-    );
+    assert.match(dashboardPreferences, /DASHBOARD_LAYOUT_MAX_PROFILES = 5/);
+    assert.match(dashboardPreferences, /DASHBOARD_LAYOUT_WIDGETS/);
+    assert.match(dashboardPreferences, /DASHBOARD_LAYOUT_HIDEABLE_WIDGETS/);
     assert.match(
         dashboardPreferences,
         /'dashboard_layout' => \$this->isValidDashboardLayout\(\$value\)/,
