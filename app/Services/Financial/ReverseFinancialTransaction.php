@@ -175,7 +175,7 @@ class ReverseFinancialTransaction
                 (int) $lockedWorkspace->getKey(),
                 $bankAccountIds,
                 $occurredAt,
-                (string) $organization->timezone,
+                $timezone,
             );
 
             $reversalId = (int) DB::table('ledger_entries')->insertGetId([
