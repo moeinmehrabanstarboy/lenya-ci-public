@@ -543,14 +543,13 @@ class LedgerTransactionTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('ledger_entry', $auditEvent->subject_type);
-        $this->assertSame(
-            ['type' => 'income', 'currency' => 'USD'],
-            $auditEvent->metadata,
-        );
-        $this->assertStringNotContainsString(
-            '125.5000',
-            json_encode($auditEvent->metadata, JSON_THROW_ON_ERROR),
-        );
+        $this->assertSame([
+            'type' => 'income',
+            'currency' => 'USD',
+            'base_currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'base_amount' => '125.5000',
+        ], $auditEvent->metadata);
     }
 
     public function test_expense_records_cost_center_on_the_debit_category_line(): void
