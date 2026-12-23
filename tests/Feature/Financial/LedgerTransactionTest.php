@@ -894,16 +894,15 @@ class LedgerTransactionTest extends TestCase
             ]],
         ]);
 
+        $receivableId = (int) DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
         $creditNote = DB::table('financial_receivable_credit_notes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('receivable_id', function ($query) use ($tenant, $workspace, $saleId): void {
-                $query->select('id')
-                    ->from('financial_receivables')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('sale_order_id', $saleId);
-            })
+            ->where('receivable_id', $receivableId)
             ->firstOrFail();
         $original = \App\Models\LedgerEntry::query()
             ->where('tenant_id', $tenant->getKey())
