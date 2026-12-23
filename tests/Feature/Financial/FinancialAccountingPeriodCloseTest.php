@@ -132,7 +132,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
 
     public function test_closed_period_rejects_backdated_transactions_journals_and_reversals(): void
     {
-        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
         $incomeCategory = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
@@ -418,6 +418,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'period_end' => $end,
             'idempotency_key' => 'accounting-close-test-0003',
         ]);
+        $secondPeriod = $this->completedPeriod($workspace);
 
         try {
             $service->execute($workspace, $owner, [
