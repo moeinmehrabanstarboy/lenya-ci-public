@@ -198,3 +198,9 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Sports: branch-scoped membership active/suspended/expired and 30-day expiry-risk counts; booking lifecycle/upcoming/overdue counts; present/late attendance totals. Member references, booking references, facility/instructor names and contact information are excluded.
 - Both profiles expose throttled, profile-guarded count-only CSV with private/no-store and nosniff headers. No billing, payroll, wager, medical, insurer or ledger side effect is performed.
 - Trusted Industry Pack version advanced to 1.26.25.
+
+
+## Insurance and Sports report UI wiring — 2026-12-22
+
+- The branch-scoped aggregate payloads now surface in the report page as typed Insurance and Sports panels. The page shows lifecycle and completeness counts only; no policy/claim values, premiums/commissions, member IDs, booking references or facility/instructor names are rendered.
+- Added one frontend contract suite covering data props, panel labels/metrics, branch-relative CSV links and privacy text; it is included in the repository's main frontend contract command.
