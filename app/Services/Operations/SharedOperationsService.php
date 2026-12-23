@@ -1220,6 +1220,38 @@ class SharedOperationsService
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
 
+        $supplierPayables = $section === 'purchasing' && $canViewFinancials && $orderIds !== []
+            ? DB::table('financial_payables as payables')
+                ->where('payables.tenant_id', $tenant->getKey())
+                ->where('payables.workspace_id', $workspace->getKey())
+                ->whereIn('payables.purchase_order_id', $orderIds)
+                ->whereNull('payables.payroll_slip_id')
+                ->whereNotNull('payables.journal_entry_id')
+                ->whereIn('payables.status', ['open', 'partially_paid'])
+                ->whereRaw('payables.total_amount > payables.paid_amount')
+                ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('payables.branch_id', $allowedBranchIds))
+                ->orderBy('payables.purchase_order_id')
+                ->orderByDesc('payables.id')
+                ->limit(400)
+                ->get([
+                    'payables.id',
+                    'payables.purchase_order_id',
+                    'payables.document_number',
+                    'payables.currency',
+                    'payables.total_amount',
+                    'payables.paid_amount',
+                    'payables.due_date',
+                ])
+                ->map(static fn (object $payable): array => [
+                    'id' => (int) $payable->id,
+                    'purchaseOrderId' => (int) $payable->purchase_order_id,
+                    'documentNumber' => (string) $payable->document_number,
+                    'currency' => (string) $payable->currency,
+                    'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                    'dueDate' => (string) $payable->due_date,
+                ])->values()
+            : collect();
+
         $discountApprovals = collect();
         $salesDiscountPolicy = null;
         if ($section === 'sales') {
@@ -1415,6 +1447,7 @@ class SharedOperationsService
                     ->where('status', 'active')
                     ->orderBy('name')
                     ->get(['id', 'name']),
+                'supplierPayables' => $supplierPayables,
                 'accounts' => $canViewFinancials
                     ? $scope(DB::table('financial_accounts'))
                         ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
@@ -6444,6 +6477,9 @@ class SharedOperationsService
             'supplier_credit_note_payable_id' => isset($data['supplier_credit_note_payable_id'])
                 ? (int) $data['supplier_credit_note_payable_id']
                 : null,
+            'supplier_credit_note_payable_id' => isset($data['supplier_credit_note_payable_id'])
+                ? (int) $data['supplier_credit_note_payable_id']
+                : null,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
@@ -6528,6 +6564,15 @@ class SharedOperationsService
                     $returnId,
                     (int) $data['financial_account_id'],
                     (string) $data['refund_amount'],
+                    $actor,
+                );
+            } else if (isset($data['supplier_credit_note_payable_id'])) {
+                $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnSupplierCreditNote(
+                    (int) $workspace->getKey(),
+                    $orderId,
+                    $returnId,
+                    (int) $data['supplier_credit_note_payable_id'],
+                    $reason,
                     $actor,
                 );
             } else if (isset($data['supplier_credit_note_payable_id'])) {

@@ -467,6 +467,15 @@ class SharedOperationsController extends Controller
         $rules = $this->returnRules();
         unset($rules['category_id']);
 
+        $rules['refund_amount'][] = 'prohibited_with:supplier_credit_note_payable_id';
+        $rules['financial_account_id'][] = 'prohibited_with:supplier_credit_note_payable_id';
+        $rules['supplier_credit_note_payable_id'] = [
+            'nullable',
+            'integer',
+            'min:1',
+            'prohibited_with:refund_amount,financial_account_id',
+        ];
+
         return $rules;
     }
 
