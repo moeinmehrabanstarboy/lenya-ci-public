@@ -7,8 +7,6 @@ use App\Data\Integrations\CommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperationResult;
 use App\Data\Integrations\IntegrationConnectionHealth;
 use App\Data\Integrations\IntegrationConnectionScope;
-use App\Data\Integrations\IntegrationConnectionHealth;
-use App\Data\Integrations\IntegrationConnectionScope;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\CommerceChannelOperationService;
@@ -163,6 +161,19 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'commerce.channel.operation_succeeded',
             'subject_id' => $operationId,
+        ]);
+
+        try {
+            (require database_path('migrations/2026_12_23_000700_create_commerce_channel_operations.php'))->down();
+            $this->fail('A migration rollback must retain persisted commerce channel operation history.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('operation history must be retained', $exception->getMessage());
+        }
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'succeeded',
         ]);
     }
 
