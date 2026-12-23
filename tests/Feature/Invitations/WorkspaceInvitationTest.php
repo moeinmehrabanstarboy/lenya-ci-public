@@ -659,4 +659,61 @@ class WorkspaceInvitationTest extends TestCase
     }
 
 
+
+    public function test_mysql_rejects_owner_role_workspace_invitations_at_database_layer(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MariaDB/MySQL invitation role triggers are vendor-specific.');
+        }
+
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $now = now();
+
+        try {
+            DB::table('workspace_invitations')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => 'owner-trigger-insert@example.test',
+                'role' => 'owner',
+                'token_hash' => hash('sha256', 'owner-trigger-insert-token'),
+                'expires_at' => $now->copy()->addDay(),
+                'invited_by' => $owner->getKey(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $this->fail('The database must reject invitations that grant Workspace ownership.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('workspace_invitations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => 'owner-trigger-insert@example.test',
+            ]);
+        }
+
+        $invitationId = DB::table('workspace_invitations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'owner-trigger-update@example.test',
+            'role' => 'member',
+            'token_hash' => hash('sha256', 'owner-trigger-update-token'),
+            'expires_at' => $now->copy()->addDay(),
+            'invited_by' => $owner->getKey(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        try {
+            DB::table('workspace_invitations')
+                ->where('id', $invitationId)
+                ->update(['role' => 'owner', 'updated_at' => now()]);
+            $this->fail('The database must reject changing an invitation role to Workspace owner.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $invitationId,
+                'role' => 'member',
+            ]);
+        }
+    }
+
+
 }
