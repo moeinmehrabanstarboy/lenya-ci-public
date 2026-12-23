@@ -266,7 +266,7 @@
 .lenya-app-skip-link {
     position: fixed;
     top: 0.75rem;
-    right: 0.75rem;
+    inset-inline-start: 0.75rem;
     z-index: 100;
     display: inline-flex;
     min-height: 2.75rem;

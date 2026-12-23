@@ -59,6 +59,24 @@ void test('the workspace shell inherits the selected locale direction instead of
     assert.match(legacyHeader, /direction === 'rtl' \? 'right' : 'left'/);
 });
 
+void test('skip-to-content links use the logical inline start in both workspace navigation shells', () => {
+    const skipLinkRule =
+        navigationCss.match(/\\.lenya-app-skip-link\\s*\\{([^}]*)\\}/s)?.[1] ?? '';
+
+    assert.match(skipLinkRule, /inset-inline-start:\\s*0\\.75rem/);
+    assert.doesNotMatch(skipLinkRule, /\\bright\\s*:/);
+    assert.match(topNavigation, /<header\\s+dir=\\{direction\\}/);
+    assert.match(
+        topNavigation,
+        /<a className="lenya-app-skip-link" href="#main-content">/,
+    );
+    assert.match(legacyHeader, /<header dir=\\{direction\\}/);
+    assert.match(
+        legacyHeader,
+        /<a className="lenya-app-skip-link" href="#main-content">/,
+    );
+});
+
 void test('workspace controls and mobile navigation use logical spacing and localized accessible labels', () => {
     assert.match(switcher, /ps-3 pe-8/);
     assert.match(switcher, /end-2/);
