@@ -2579,3 +2579,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Added throttled `reports/after-sales-evidence.csv` route and controller action. The export is available only for the After-sales profile and contains aggregate metrics, never case-level or customer data.
 - Added a report-page download link and expanded the branch-isolation regression method to check CSV labels, security headers and exclusion of private source strings.
 - Tests remain intentionally unexecuted pending implementation closure.
+
+
+## Checkpoint refresh — After-sales report CSV — 2026-12-22
+
+- Latest feature branch HEAD before this checkpoint update: `6b7081da11a18e0bf18b353d48db1a5026d18220`.
+- Added a throttled `reports/after-sales-evidence.csv` endpoint, profile guard, download link and regression assertions. CSV includes only aggregate operational/evidence counts; it excludes case/customer/product/serial/supplier identifiers, reference values, free text and financial fields. Response is UTF-8 BOM, `private, no-store`, `nosniff`.
+- Latest observed `development`: `3381650914e9aaafdb23ae489be5373f21352099`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Compare: 1,584 ahead / 2,830 behind, diverged. No protected branch was modified.
+- PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick or force update.
+- Implementation and regression sources are committed. No tests/build/audits have been run in this increment, per implementation-first sequencing. Final consolidated SQLite/PHPUnit, MySQL 8.4, PHP quality, OpenAPI/frontend contracts, Vite build, Composer/npm audit and owner WAMP/browser acceptance remain open.
