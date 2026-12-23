@@ -74,6 +74,22 @@ class PlatformAdminDashboardTest extends TestCase
             ->assertJsonPath('props.growth.isPlatformAdmin', true);
     }
 
+    public function test_disabled_allowlisted_platform_admin_cannot_access_platform_admin_pages(): void
+    {
+        $admin = User::factory()->create(['disabled_at' => now()]);
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertForbidden();
+
+        $this->get('/admin/account-deletion-requests')
+            ->assertForbidden();
+
+        $this->get('/admin/intelligence')
+            ->assertForbidden();
+    }
+
     public function test_regular_users_cannot_access_the_main_platform_admin_dashboard(): void
     {
         $user = User::factory()->create();
