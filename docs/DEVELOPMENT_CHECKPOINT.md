@@ -6854,3 +6854,11 @@ The identity/access branch work is tracked independently at `feature/lenya-ident
 - Security audit for app-code SHA 4a0d1da passed (run 51209211563). Tests workflow 51209211564 was pending with no jobs started; MySQL workflow 51209211575 was initializing. No full test or rollback result for that SHA yet.
 - Predecessor MySQL run on 606cbbe was cancelled after migrations passed and the full suite started; do not count it as current validation. Route inventory succeeded on 606cbbe (740 routes, zero unresolved controller methods); regenerate on final application-code HEAD.
 - See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for current details. Keep branches isolated and do not merge without explicit separate permission.
+
+
+## Identity/access governance latest refresh — 2026-12-23
+
+- Dedicated workstream branch `feature/lenya-identity-access-governance-v4` recorded at source HEAD `db23ad26dcb26007d2a92bb48b94825b34d3f9b7`; do not merge. Latest observed development `e6040c43bad70cbbc39256e4be0737fb428ef4bf` and main `0339f608ea3055254128e7008210a1311838a14d`; feature is diverged (137 ahead / 157 behind development at merge base `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`). No protected-branch writes or integration actions occurred.
+- Identity branch includes DB-backed Workspace owner transfer validation, immutable Workspace membership identity/scope, recipient cancellation before Tenant/Workspace membership suspension/removal, and audit-preserving transfer history. MySQL/MariaDB-specific DB triggers are scoped to that family; no vendor trigger parity is claimed for PostgreSQL/SQL Server.
+- Exact code HEAD `b4d9c5bc3004eb3e940eb73a2a2c98de6f6b78d4`: security audit success (run `51213824715`); SQLite PHPUnit run `51213824604` in progress; MySQL 8.4 migrations succeeded and full MySQL suite remains in progress (run `51213824629`). No full-suite, rollback/reapply or local test success is claimed yet. Route inventory generation/upload succeeded before the current full SQLite run.
+- See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for current implementation detail, tests, known boundaries and exact next steps. Keep `main` and `development` untouched; no merge without separate explicit approval.
