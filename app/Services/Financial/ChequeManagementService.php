@@ -359,7 +359,9 @@ final class ChequeManagementService
             return;
         }
 
-        if ((! is_string($rawRate) && ! is_int($rawRate)) || trim((string) $rawRate) === '') {
+        if ((! is_string($rawRate) && ! is_int($rawRate) && ! is_float($rawRate))
+            || ! is_finite((float) $rawRate)
+            || trim((string) $rawRate) === '') {
             throw ValidationException::withMessages([
                 'exchange_rate' => 'Snapshot نرخ تاریخی چک موجود نیست.',
             ]);
