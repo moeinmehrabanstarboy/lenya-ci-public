@@ -2209,7 +2209,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'projects.bulk.selectItem': 'انتخاب پروژه',
         'projects.bulk.export': 'دریافت خروجی',
         'projects.bulk.export.title': 'خروجی پروژه‌های انتخاب‌شده',
-        'projects.bulk.export.description': 'فقط اطلاعات پروژه‌هایی که در این فهرست و فضای کاری مجاز به مشاهده آن‌ها هستید، در فایل قرار می‌گیرند. اطلاعات مالی فقط با مجوز مشاهده مالی صادر می‌شود.',
+        'projects.bulk.export.description':
+            'فقط اطلاعات پروژه‌هایی که در این فهرست و فضای کاری مجاز به مشاهده آن‌ها هستید، در فایل قرار می‌گیرند. اطلاعات مالی فقط با مجوز مشاهده مالی صادر می‌شود.',
         'projects.bulk.export.confirm': 'ساخت فایل CSV',
         'projects.bulk.export.cancel': 'بازگشت',
         'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری',
@@ -4521,7 +4522,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'projects.bulk.selectItem': 'Select project',
         'projects.bulk.export': 'Export',
         'projects.bulk.export.title': 'Export selected projects',
-        'projects.bulk.export.description': 'Only projects you can access in this workspace are included. Financial values are included only when you have finance-view permission.',
+        'projects.bulk.export.description':
+            'Only projects you can access in this workspace are included. Financial values are included only when you have finance-view permission.',
         'projects.bulk.export.confirm': 'Create CSV file',
         'projects.bulk.export.cancel': 'Back',
         'projects.bulk.tableAria': 'Workspace projects',
@@ -6547,7 +6549,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'projects.bulk.selectItem': '选择项目',
         'projects.bulk.export': '导出',
         'projects.bulk.export.title': '导出所选项目',
-        'projects.bulk.export.description': '仅导出你在此工作区有权查看的项目。只有拥有财务查看权限时才会包含财务数据。',
+        'projects.bulk.export.description':
+            '仅导出你在此工作区有权查看的项目。只有拥有财务查看权限时才会包含财务数据。',
         'projects.bulk.export.confirm': '创建 CSV 文件',
         'projects.bulk.export.cancel': '返回',
         'projects.bulk.tableAria': '工作区项目',
@@ -8950,11 +8953,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'projects.bulk.total': '{count} projets sur cette page',
         'projects.bulk.clear': 'Effacer la sélection',
         'projects.bulk.aria': 'Actions groupées sur les projets',
-        'projects.bulk.selectAll': 'Sélectionner tous les projets de cette page',
+        'projects.bulk.selectAll':
+            'Sélectionner tous les projets de cette page',
         'projects.bulk.selectItem': 'Sélectionner le projet',
         'projects.bulk.export': 'Exporter',
         'projects.bulk.export.title': 'Exporter les projets sélectionnés',
-        'projects.bulk.export.description': 'Seuls les projets accessibles dans cet espace sont exportés. Les données financières sont incluses uniquement avec l’autorisation de consultation financière.',
+        'projects.bulk.export.description':
+            'Seuls les projets accessibles dans cet espace sont exportés. Les données financières sont incluses uniquement avec l’autorisation de consultation financière.',
         'projects.bulk.export.confirm': 'Créer le fichier CSV',
         'projects.bulk.export.cancel': 'Retour',
         'projects.bulk.tableAria': 'Projets de l’espace de travail',
@@ -11298,7 +11303,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'projects.bulk.selectItem': 'Выбрать проект',
         'projects.bulk.export': 'Экспорт',
         'projects.bulk.export.title': 'Экспорт выбранных проектов',
-        'projects.bulk.export.description': 'Экспортируются только проекты, доступные вам в этой рабочей области. Финансовые данные включаются только при наличии права на их просмотр.',
+        'projects.bulk.export.description':
+            'Экспортируются только проекты, доступные вам в этой рабочей области. Финансовые данные включаются только при наличии права на их просмотр.',
         'projects.bulk.export.confirm': 'Создать CSV-файл',
         'projects.bulk.export.cancel': 'Назад',
         'projects.bulk.tableAria': 'Проекты рабочей области',

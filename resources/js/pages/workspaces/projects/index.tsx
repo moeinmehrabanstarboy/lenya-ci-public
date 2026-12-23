@@ -958,9 +958,18 @@ export default function ProjectsIndex() {
                     open={bulkExportOpen}
                     onOpenChange={setBulkExportOpen}
                     title={translate(locale, 'projects.bulk.export.title')}
-                    description={translate(locale, 'projects.bulk.export.description')}
-                    confirmLabel={translate(locale, 'projects.bulk.export.confirm')}
-                    cancelLabel={translate(locale, 'projects.bulk.export.cancel')}
+                    description={translate(
+                        locale,
+                        'projects.bulk.export.description',
+                    )}
+                    confirmLabel={translate(
+                        locale,
+                        'projects.bulk.export.confirm',
+                    )}
+                    cancelLabel={translate(
+                        locale,
+                        'projects.bulk.export.cancel',
+                    )}
                     items={selectedProjectPreview}
                     direction={locale === 'fa' ? 'rtl' : 'ltr'}
                     numberLocale={locale === 'fa' ? 'fa-IR' : locale}
@@ -981,11 +990,15 @@ export default function ProjectsIndex() {
                         allSelected={projectSelection.allSelected}
                         onToggleAll={projectSelection.toggleAll}
                         onClear={projectSelection.clear}
-                        selectionLabel={translate(locale, 'projects.bulk.selection', {
-                            count: projectSelection.selectedCount.toLocaleString(
-                                locale === 'fa' ? 'fa-IR' : locale,
-                            ),
-                        })}
+                        selectionLabel={translate(
+                            locale,
+                            'projects.bulk.selection',
+                            {
+                                count: projectSelection.selectedCount.toLocaleString(
+                                    locale === 'fa' ? 'fa-IR' : locale,
+                                ),
+                            },
+                        )}
                         totalLabel={translate(locale, 'projects.bulk.total', {
                             count: projectIds.length.toLocaleString(
                                 locale === 'fa' ? 'fa-IR' : locale,
@@ -993,7 +1006,10 @@ export default function ProjectsIndex() {
                         })}
                         clearLabel={translate(locale, 'projects.bulk.clear')}
                         ariaLabel={translate(locale, 'projects.bulk.aria')}
-                        selectAllAriaLabel={translate(locale, 'projects.bulk.selectAll')}
+                        selectAllAriaLabel={translate(
+                            locale,
+                            'projects.bulk.selectAll',
+                        )}
                         limitReached={
                             projectSelection.selectionLimitReached &&
                             projectIds.length > projectSelection.selectedCount
@@ -1026,14 +1042,23 @@ export default function ProjectsIndex() {
                         ) : (
                             <div className="overflow-x-auto rounded-lg border">
                                 <table
-                                    aria-label={translate(locale, 'projects.bulk.tableAria')}
+                                    aria-label={translate(
+                                        locale,
+                                        'projects.bulk.tableAria',
+                                    )}
                                     className="w-full min-w-[860px] text-right text-sm"
                                 >
                                     <thead className="bg-muted/50">
                                         <tr>
-                                            <th scope="col" className="w-10 px-3 py-3">
+                                            <th
+                                                scope="col"
+                                                className="w-10 px-3 py-3"
+                                            >
                                                 <span className="sr-only">
-                                                    {translate(locale, 'projects.bulk.selectItem')}
+                                                    {translate(
+                                                        locale,
+                                                        'projects.bulk.selectItem',
+                                                    )}
                                                 </span>
                                             </th>
                                             {[
@@ -1063,12 +1088,23 @@ export default function ProjectsIndex() {
                                             <tr key={project.id}>
                                                 <td className="px-3 py-3">
                                                     <Checkbox
-                                                        checked={projectSelection.validSelectedIds.includes(project.id)}
-                                                        onCheckedChange={(checked) =>
-                                                            projectSelection.toggle(project.id, checked === true)
+                                                        checked={projectSelection.validSelectedIds.includes(
+                                                            project.id,
+                                                        )}
+                                                        onCheckedChange={(
+                                                            checked,
+                                                        ) =>
+                                                            projectSelection.toggle(
+                                                                project.id,
+                                                                checked ===
+                                                                    true,
+                                                            )
                                                         }
                                                         aria-label={
-                                                            translate(locale, 'projects.bulk.selectItem') +
+                                                            translate(
+                                                                locale,
+                                                                'projects.bulk.selectItem',
+                                                            ) +
                                                             ' ' +
                                                             project.code +
                                                             ' ' +
@@ -1076,7 +1112,10 @@ export default function ProjectsIndex() {
                                                         }
                                                     />
                                                 </td>
-                                                <th scope="row" className="px-3 py-3 text-right font-medium">
+                                                <th
+                                                    scope="row"
+                                                    className="px-3 py-3 text-right font-medium"
+                                                >
                                                     {project.code}
                                                 </th>
                                                 <td className="px-3 py-3">
