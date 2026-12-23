@@ -240,7 +240,7 @@ class RecordAuditEvent
         'branch.operation_transfer.completed' => [],
         'branch.operation_transfer.cancelled' => ['has_reason'],
         'financial.transaction.recorded' => ['type', 'currency', 'base_currency', 'exchange_rate', 'base_amount'],
-        'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'financial.transaction.reversed' => ['currency', 'base_currency', 'exchange_rate', 'base_amount', 'reversal_of_id'],
         'financial.exchange_rate.recorded' => ['base_currency', 'quote_currency', 'rate', 'effective_on', 'revision', 'source', 'has_source_reference'],
         'financial.accounting_period.closed' => ['period_start', 'period_end', 'entry_count', 'line_count', 'currency_count', 'snapshot_hash'],
         'financial.legacy_fx_snapshot.recorded' => ['ledger_entry_id', 'source_rate_id', 'base_currency', 'quote_currency', 'rate', 'base_amount', 'effective_on', 'revision', 'source', 'reason_length'],
@@ -493,6 +493,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_accounting_period_closure' => DB::table('financial_accounting_period_closures')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
