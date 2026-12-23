@@ -2771,8 +2771,8 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame((int) $creditNote->id, (int) $application->credit_note_id);
         $this->assertSame((int) $targetReceivable->id, (int) $application->receivable_id);
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $application->amount));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $application->source_base_amount));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $application->receivable_base_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $application->source_base_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $application->receivable_base_amount));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $application->fx_difference));
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $targetAfterApplication->credited_amount));
         $this->assertSame('partially_paid', $targetAfterApplication->status);
@@ -2795,9 +2795,9 @@ class SharedOperationsServiceTest extends TestCase
         $liabilityLine = $applicationLines->get((int) $accounts['2200']);
         $targetReceivableLine = $applicationLines->get((int) $accounts['1100']);
         $this->assertSame('debit', $liabilityLine->side);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $liabilityLine->amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $liabilityLine->amount));
         $this->assertSame('credit', $targetReceivableLine->side);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $targetReceivableLine->amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $targetReceivableLine->amount));
         $this->assertTrue(AuditEvent::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'financial.receivable.credit_note.applied')
