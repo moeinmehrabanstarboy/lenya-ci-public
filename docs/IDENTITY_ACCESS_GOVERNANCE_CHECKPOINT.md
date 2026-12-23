@@ -7,8 +7,8 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Git state
 
 - Branch was created from the exact \`origin/development\` HEAD \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
-- Last implementation commit observed before this checkpoint: \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\` (\`Remove arbitrary custom role count cap\`).
-- At the same observation, \`origin/development\` was \`955dced78db8a5d6a9e2e3b959f2fb233798e6ce\`; comparison: **41 commits ahead / 2 behind**, merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
+- Latest implementation commit: \`a2a1a38298908ca8662b066178824f11b562ec13\`; latest feature-branch documentation commit: \`dfc8ccaeebabf33b4a1b8b35071134a8302a086d\`.
+- Latest observed \`origin/development\`: \`3910f6049534b65a74ee5217e4c051202e8f9064\`; comparison at documentation checkpoint: **50 commits ahead / 3 behind**, merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
 - \`origin/main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`, unchanged from mission start.
 - No merge, rebase, cherry-pick, PR, force push or write to \`main\`/\`development\` was performed. Existing v1-v4 identity branches were not edited.
 - Changes were committed remotely only on this dedicated v5 branch using sequential content updates.
@@ -16,15 +16,15 @@ Repository: \`moeinmehrabanstarboy/lenya-ci-public\`
 ## Implemented
 
 ### Custom Workspace roles
-- Expanded \`ManageWorkspaceRoles\` to create, update in place, copy and delete custom roles.
+- Expanded \`ManageWorkspaceRoles\` to create, update, copy and delete custom roles.
 - Role update/copy resolves the role only under the exact Tenant + Workspace + role key.
-- Existing member/invitation references survive in-place updates; copy receives a fresh UUID and copies no assignments.
+- Unassigned role edits preserve the existing identity. For assigned roles, edit uses a new UUID and transactionally moves all membership/invitation references while respecting the database's immutable-assigned-role triggers; the previous row is retired only after it has no references. Copy receives a fresh UUID and copies no assignments.
 - Workspace Owner/Admin checks, active membership checks and actor-held permission delegation checks are enforced at the service boundary.
 - Reserved system role names are rejected; duplicate names are checked case-insensitively within the Workspace.
 - Removed the initially-added arbitrary 50-role cap; no custom-role quota was defined by the current entitlement catalog.
 - Added PATCH update and POST copy endpoints; removed duplicate POST/DELETE role route declarations.
 - Added UI controls for create/edit/cancel/copy and retained existing role display/delete flows.
-- Added audited role update/copy events with bounded before/after permission snapshots. The audit metadata allowlist, validator and payload size guard were updated consistently.
+- Added audited role update/copy events with bounded before/after permission snapshots and old/new role IDs and UUIDs. The audit metadata allowlist, validator and payload size guard were updated consistently.
 
 ### Workspace ownership transfer
 - Request and response services now lock/recheck account rows and Tenant membership rows in stable ID order.
@@ -90,20 +90,34 @@ The second migration uses explicit foreign-key name \`acct_del_req_event_request
 
 ## Added regression coverage
 
-- \`WorkspaceRolesTest\`: 3 tests for immediate role update resolution, isolated role copy and reserved system names.
+- \`WorkspaceRolesTest\`: 4 tests for assigned role re-key/reassignment, stable unassigned role identity, isolated role copy and reserved system names.
 - \`WorkspaceOwnershipTransferTest\`: 3 tests for disabled/inactive accounts and sender eligibility changing after a request.
 - \`AccountDeletionRequestTest\`: 7 tests for manual-review request, cancellation, unlinked-account behavior, admin workflow, allowlist/self-review rejection and append-only event behavior.
-- Total new/extended focused cases: 13.
+- Total new/extended focused cases: 14.
 
-## Actual CI status — latest code head
+## Actual CI status
 
-For code head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`:
-- \`tests\` run \`51341570775\`: pending at the last poll; no pass/fail result recorded.
-- \`operations-mysql\` run \`51341570719\`: MySQL job in progress at the last poll; no pass/fail result recorded.
-- \`security-audit\` run \`51341570817\`: in progress at the last poll; no result recorded.
-- Previous exact earlier runs exposed two concrete defects: a doubled namespace separator in one regression-test catch clause and an overlong generated MySQL FK name. Both were corrected in commits before the latest CI run.
-- Earlier security audit at code head \`c25851c0982f606e5ca7a816c80f60341920f230\` completed successfully. Its test/MySQL runs were superseded/cancelled by later changes, so that is not final validation.
-- No local PHP/PHPUnit/MySQL or frontend build was run in this remote-only session. Do not mark the suite green until the latest exact-head jobs complete.
+### Earlier failed run and fixes
+For the earlier implementation head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`:
+- \`operations-mysql\` run \`51341570719\`: **failed**, with 1,940 passed / 2 failed / 2 skipped / 22,732 assertions. MySQL migration and rollback/reapply steps passed.
+- \`tests\` run \`51341570775\`: **failed** after the added role tests; dependency security audit passed in \`51341570817\`.
+- Failure 1: the existing schema deliberately rejects updates to custom role definitions referenced by a membership or invitation. The first role update implementation violated this immutable-role guard.
+- Failure 2: the cross-Workspace role-copy test expected Eloquent \`ModelNotFoundException\`, but the service deliberately returns HTTP 404; the assertion was corrected to expect \`NotFoundHttpException\`.
+
+### Corrective implementation
+- Assigned-role updates now preserve the existing database guards. The service locks the Workspace and all member/invitation reference rows, temporarily reassigns only those locked references to the built-in \`member\` role inside the same transaction, deletes the now-unreferenced immutable role row, inserts the revised role with a new UUID, and restores every locked reference to that UUID. Any mismatch throws and rolls back the transaction. No trigger is disabled or removed.
+- Unassigned role updates retain their original ID and UUID.
+- Audit events retain old/new role IDs and UUIDs, names and bounded permission snapshots.
+- The regression test now covers both an assigned member and an invitation, verifies the old role is retired, verifies the new grants resolve, and checks audit identity metadata. A separate test checks stable identity for an unassigned role.
+
+### Latest exact-code CI run
+For implementation code head \`a2a1a38298908ca8662b066178824f11b562ec13\`:
+- \`security-audit\` run \`51343921130\`: **success**.
+- \`operations-mysql\` run \`51343921081\`: MySQL 8.4 migration step **success**; full Laravel suite was **in progress** at last poll; rollback/reapply had not started yet.
+- \`tests\` run \`51343921256\`: queued at last poll; no SQLite/full-quality conclusion was available yet.
+- Do not mark the suite green until those exact-code jobs complete and the logs show all tests and subsequent quality steps passed.
+- Runtime route inventory artifact from prior code head e528 reported 746 routes and 0 unresolved controller/method references. The 32 focused identity lifecycle routes all had \`auth\` middleware. The matrix now also records service-level authorization review of 71 Workspace page/read routes across the main controller families. This inventory does not imply every application route has a dedicated Permission middleware alias.
+- No local PHP/PHPUnit/MySQL or frontend build was run in this remote-only session.
 
 ## Remaining work / limitations
 
