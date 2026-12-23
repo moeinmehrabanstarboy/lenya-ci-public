@@ -2652,17 +2652,23 @@ final class ChequeManagementService
                 $entry,
                 $actor,
                 $reason,
+                allowFinancialDocumentPayment: true,
             );
 
             DB::table($paymentTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $paymentId)
-                ->update([
-                    'reversed_at' => now(),
-                    'reversal_journal_entry_id' => $reversal->getKey(),
-                    'updated_at' => now(),
-                ]);
+                ->update($this->paymentReversalAttributes(
+                    $chequeId,
+                    $settlementSequence,
+                    $paymentId,
+                    $cheque,
+                    $payment,
+                    (int) $reversal->getKey(),
+                    $actor,
+                    $reason,
+                ));
 
             $newStatus = Decimal::compare($newBalance, '0') === 0
                 ? 'open'
@@ -2734,6 +2740,51 @@ final class ChequeManagementService
 
             return $reversalId;
         });
+    }
+
+    /**
+     * Build immutable payment-level reversal metadata for the exact cheque
+     * settlement version and payment. The deterministic key makes duplicate
+     * reversal attempts identifiable without changing the original payment.
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentReversalAttributes(
+        int $chequeId,
+        int $settlementSequence,
+        int $paymentId,
+        object $cheque,
+        object $payment,
+        int $reversalJournalEntryId,
+        User $actor,
+        string $reason,
+    ): array {
+        $idempotencyKey = 'cheque:'.$chequeId.':settlement:'.$settlementSequence.':payment:'.$paymentId;
+        $payloadHash = hash('sha256', json_encode([
+            'cheque_id' => $chequeId,
+            'settlement_sequence' => $settlementSequence,
+            'payment_id' => $paymentId,
+            'document_id' => (int) ($payment->payable_id ?? $payment->receivable_id ?? 0),
+            'direction' => (string) $cheque->direction,
+            'original_journal_entry_id' => (int) $payment->journal_entry_id,
+            'reversal_journal_entry_id' => $reversalJournalEntryId,
+            'amount' => (string) $payment->amount,
+            'currency' => strtoupper((string) $payment->currency),
+            'actor_id' => (int) $actor->getKey(),
+            'reason' => $reason,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        $timestamp = now();
+
+        return [
+            'reversed_at' => $timestamp,
+            'reversal_journal_entry_id' => $reversalJournalEntryId,
+            'reversed_by' => $actor->getKey(),
+            'reversal_reason' => $reason,
+            'reversal_idempotency_key' => $idempotencyKey,
+            'reversal_payload_hash' => $payloadHash,
+            'updated_at' => $timestamp,
+        ];
     }
 
     /**
@@ -2849,17 +2900,23 @@ final class ChequeManagementService
                 $entry,
                 $actor,
                 $reason,
+                allowFinancialDocumentPayment: true,
             );
 
             DB::table($paymentTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $paymentId)
-                ->update([
-                    'reversed_at' => now(),
-                    'reversal_journal_entry_id' => $reversal->getKey(),
-                    'updated_at' => now(),
-                ]);
+                ->update($this->paymentReversalAttributes(
+                    $chequeId,
+                    $settlementSequence,
+                    $paymentId,
+                    $cheque,
+                    $payment,
+                    (int) $reversal->getKey(),
+                    $actor,
+                    $reason,
+                ));
 
             DB::table($documentTable)
                 ->where('tenant_id', $tenant->getKey())

@@ -24,7 +24,7 @@ return new class extends Migration
              */
             Schema::table($tableName, function (Blueprint $table) use ($prefix): void {
                 $table->unsignedBigInteger('reversed_by')->nullable();
-                $table->string('reversal_reason', 255)->nullable();
+                $table->string('reversal_reason', 500)->nullable();
                 $table->string('reversal_idempotency_key', 100)->nullable();
                 $table->char('reversal_payload_hash', 64)->nullable();
 

@@ -1182,6 +1182,25 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->whereNotNull('reversed_at')
             ->count());
+
+        $reversedPayments = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->whereNotNull('reversed_at')
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $reversedPayments);
+        foreach ($reversedPayments as $payment) {
+            $this->assertSame($owner->getKey(), (int) $payment->reversed_by);
+            $this->assertSame('برگشت آزمایشی تسویه چندسندی چک', $payment->reversal_reason);
+            $this->assertSame(
+                'cheque:'.$chequeId.':settlement:1:payment:'.$payment->id,
+                $payment->reversal_idempotency_key,
+            );
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $payment->reversal_payload_hash);
+        }
+
         $this->assertSame(2, DB::table('financial_cheque_settlement_reversals')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
