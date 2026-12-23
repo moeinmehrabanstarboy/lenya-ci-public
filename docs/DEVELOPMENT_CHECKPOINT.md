@@ -3580,3 +3580,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Registered all named routes currently implemented by Rental (26), Manufacturing (24) and Projects/Project Accounting (28) modules in the server-owned contribution catalogue.
 - Added route existence and expected profile-middleware regression assertions. Registry Unit source count: 41; workflow unit: 19; feature suite: 79 methods.
 - These source-level checks are authored; validation is pending on the latest feature head. No merge or branch reconciliation was performed.
+
+
+## Industry Pack progress — complete current module route maps — 2026-12-22
+
+- Expanded the contribution catalogue to reflect every named route in existing Operations, Store Catalog, Restaurant, Gaming, Hospitality, Advanced Finance and Payroll route files. The Store purchase-payment endpoints remain associated with the Store profile, not Finance.
+- Module route counts are captured in the Industry Platform route matrix and the module acceptance inventory. This is route metadata alignment only; controller/service authorization remains the actual permission boundary.
+- Current exact-head test/build/audit status remains to be verified after all implementation work is closed.
