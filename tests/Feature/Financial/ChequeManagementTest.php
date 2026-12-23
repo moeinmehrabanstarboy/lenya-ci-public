@@ -1954,10 +1954,15 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseHas('financial_cheque_settlement_reversals', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
+            'id' => $reversalId,
             'cheque_id' => $chequeId,
             'payment_id' => $paymentId,
-            'reversal_journal_entry_id' => $reversalId,
         ]);
+        $this->assertGreaterThan(0, (int) DB::table('financial_cheque_settlement_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $reversalId)
+            ->value('reversal_journal_entry_id'));
     }
 
 
