@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import {
     validateSmartForm,
     type SmartFormErrors,
+    type SmartFormFieldKey,
     type SmartFormSchema,
 } from '@/lib/smart-form-validation';
 
@@ -20,7 +21,7 @@ export function useSmartFormValidation<T extends Record<string, unknown>>(
     }, [locale, schema, values]);
 
     const isKnownField = useCallback(
-        (field: string): field is keyof T =>
+        (field: string): field is SmartFormFieldKey<T> =>
             Object.prototype.hasOwnProperty.call(schema, field) &&
             Object.prototype.hasOwnProperty.call(values, field),
         [schema, values],
@@ -52,7 +53,7 @@ export function useSmartFormValidation<T extends Record<string, unknown>>(
             }
 
             const next = { ...current };
-            delete next[field as keyof T];
+            delete next[field];
             return next;
         });
     }, []);

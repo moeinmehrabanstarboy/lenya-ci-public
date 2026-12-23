@@ -1496,7 +1496,8 @@ export default function OperationsLivePage({
             shiftId;
         cashMovementStorageKeyRef.current = storageKey;
 
-        let idempotencyKey = cashMovementAttemptsRef.current[storageKey];
+        let idempotencyKey: string | undefined =
+            cashMovementAttemptsRef.current[storageKey];
         if (!idempotencyKey && typeof window !== 'undefined') {
             try {
                 const stored = window.sessionStorage.getItem(storageKey);

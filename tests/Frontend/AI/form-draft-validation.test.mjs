@@ -20,6 +20,10 @@ const smartFormTypes = readFileSync(
     fromRoot('../../../resources/js/lib/smart-form-validation.ts'),
     'utf8',
 );
+const appTopNavigation = readFileSync(
+    fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
+    'utf8',
+);
 const featureDiscoveryPage = readFileSync(
     fromRoot('../../../resources/js/pages/features/index.tsx'),
     'utf8',
@@ -167,4 +171,30 @@ void test('feature discovery uses only supported Inertia reload options', () => 
     const options = featureDiscoveryPage.slice(start, end);
     assert.ok(options.includes("only: ['uxPreferences']"));
     assert.ok(!options.includes('preserveState'));
+});
+
+
+void test('shared Smart Form errors and schema use string-only keys', () => {
+    assert.ok(smartFormTypes.includes('keyof T,\n    string'));
+    assert.ok(
+        smartFormTypes.includes(
+            'Record<SmartFormFieldKey<T>, SmartFormFieldRule>',
+        ),
+    );
+    assert.ok(
+        smartFormTypes.includes('Record<SmartFormFieldKey<T>, string>'),
+    );
+});
+
+void test('command-center shortcut preferences use supported Inertia reload options', () => {
+    const start = appTopNavigation.indexOf('async function toggleShortcutPin');
+    const end = appTopNavigation.indexOf('function renderShortcutCard', start);
+    assert.ok(start >= 0 && end > start, 'shortcut pin handler should exist');
+    const handler = appTopNavigation.slice(start, end);
+    assert.ok(
+        handler.includes(
+            "router.reload({\n            only: ['uxPreferences'],\n        });",
+        ),
+    );
+    assert.ok(!handler.includes('preserveState'));
 });

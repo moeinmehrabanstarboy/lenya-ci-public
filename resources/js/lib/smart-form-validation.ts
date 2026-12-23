@@ -20,12 +20,17 @@ export type SmartFormFieldRule = {
     differentFrom?: string;
 };
 
+export type SmartFormFieldKey<T extends Record<string, unknown>> = Extract<
+    keyof T,
+    string
+>;
+
 export type SmartFormSchema<T extends Record<string, unknown>> = Partial<
-    Record<keyof T, SmartFormFieldRule>
+    Record<SmartFormFieldKey<T>, SmartFormFieldRule>
 >;
 
 export type SmartFormErrors<T extends Record<string, unknown>> = Partial<
-    Record<keyof T, string>
+    Record<SmartFormFieldKey<T>, string>
 > &
     Record<string, string | undefined>;
 
@@ -63,14 +68,15 @@ export function validateSmartForm<T extends Record<string, unknown>>(
     values: T,
     schema: SmartFormSchema<T>,
     locale: string,
-    onlyField?: keyof T,
+    onlyField?: SmartFormFieldKey<T>,
 ): SmartFormErrors<T> {
     const errors: SmartFormErrors<T> = {};
-    const fields =
-        onlyField === undefined ? Object.keys(schema) : [String(onlyField)];
+    const fields: SmartFormFieldKey<T>[] =
+        onlyField === undefined
+            ? (Object.keys(schema) as SmartFormFieldKey<T>[])
+            : [onlyField];
 
-    for (const rawField of fields) {
-        const field = rawField as keyof T;
+    for (const field of fields) {
         const rule = schema[field];
         if (!rule) continue;
 
@@ -259,7 +265,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         }
 
         if (rule.afterOrEqual) {
-            const otherValue = values[rule.afterOrEqual as keyof T];
+            const otherValue = values[rule.afterOrEqual as SmartFormFieldKey<T>];
             if (
                 !isEmpty(otherValue) &&
                 Date.parse(normalizedText) <
@@ -268,7 +274,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                 errors[field] = formatRuleMessage(locale, 'afterOrEqual', {
                     field: label,
                     other:
-                        schema[rule.afterOrEqual as keyof T]?.label ??
+                        schema[rule.afterOrEqual as SmartFormFieldKey<T>]?.label ??
                         rule.afterOrEqual,
                 });
                 continue;
@@ -276,23 +282,23 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         }
 
         if (rule.equals) {
-            const otherValue = values[rule.equals as keyof T];
+            const otherValue = values[rule.equals as SmartFormFieldKey<T>];
             if (String(value) !== String(otherValue)) {
                 errors[field] = formatRuleMessage(locale, 'matches', {
                     field: label,
-                    other: schema[rule.equals as keyof T]?.label ?? rule.equals,
+                    other: schema[rule.equals as SmartFormFieldKey<T>]?.label ?? rule.equals,
                 });
                 continue;
             }
         }
 
         if (rule.differentFrom) {
-            const otherValue = values[rule.differentFrom as keyof T];
+            const otherValue = values[rule.differentFrom as SmartFormFieldKey<T>];
             if (String(value) === String(otherValue)) {
                 errors[field] = formatRuleMessage(locale, 'different', {
                     field: label,
                     other:
-                        schema[rule.differentFrom as keyof T]?.label ??
+                        schema[rule.differentFrom as SmartFormFieldKey<T>]?.label ??
                         rule.differentFrom,
                 });
             }

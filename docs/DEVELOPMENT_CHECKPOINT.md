@@ -7188,3 +7188,34 @@ Six tests were added for:
   - `tests/Feature/Settings/UserPreferenceTest.php`
   - `docs/DEVELOPMENT_CHECKPOINT.md`
 - Next: run exact-HEAD formatter, Pint/static/type-check, frontend contracts/build, SQLite and MySQL. Keep working only on `development`; leave `main` untouched and do not merge.
+
+
+---
+
+## UX continuation — Smart Form type safety and exact-HEAD CI repair — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD before this slice: `46c7514015246b89a4749e55d403529398f89a18`.
+- Protected main observed immediately before the write: `0339f608ea3055254128e7008210a1311838a14d`; no main changes were made.
+- Evidence from GitHub Actions run `51220861869` on the base HEAD:
+  - Full SQLite PHPUnit suite passed.
+  - SQLite purchase-receipt integrity tests passed.
+  - SQLite workflow regression tests passed.
+  - Migration rollback and reapply passed.
+  - Static quality failed at `npm run types:check`.
+  - Compiler findings in this UX slice were an unsupported `preserveState` option in the Command Center shortcut pin handler and generic `keyof T` / error-map assignments in the shared Smart Form validator.
+  - A separate type annotation issue in the cash-movement idempotency fallback was also reported; the local variable is now explicitly `string | undefined`, with no runtime behavior change.
+  - Exact-head security audit passed (run `51220868918`); MySQL operations run `51220865136` passed.
+- Changes prepared for this development commit:
+  - `resources/js/hooks/use-smart-form-validation.ts`: use a string-only Smart Form field-key type guard.
+  - `resources/js/lib/smart-form-validation.ts`: restrict schema/error keys to `Extract<keyof T, string>`, and use this type for per-field validation.
+  - `resources/js/components/app-top-navigation.tsx`: remove unsupported `preserveState` from `router.reload`.
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`: make the optional idempotency key type explicit for the storage-failure path.
+  - `tests/Frontend/AI/form-draft-validation.test.mjs`: add regressions for string-only field keys and supported Command Center reload options.
+- No local PHP, Node, TypeScript, browser or visual test execution is available in this GitHub-only environment. The frontend contracts and build were skipped by CI because static quality stopped at TypeScript; they must run on the resulting exact HEAD.
+- Remaining:
+  - Verify the exact resulting HEAD with static quality, frontend contracts, build, SQLite, MySQL and security workflows.
+  - Fix only further evidence-backed failures, then resume WCAG 2.2 AA and remaining cross-product UX gaps from the roadmap below.
+  - Continue the comprehensive route/browser audit; do not infer completion from component existence alone.
+- No PR, merge, rebase or change to `main` was performed. All work remains on `development`.
