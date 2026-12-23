@@ -818,7 +818,96 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                     </section>
                 ) : null}
 
-                {insuranceAnalytics ? (
+                                {bakeryAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">عملکرد بچ‌های تولید نانوایی</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش فقط وضعیت بچ‌ها و مقدار برنامه‌ریزی‌شده، تولید واقعی و ضایعات همین شعبه را نشان می‌دهد؛ نام کالا، فرمول، تأمین‌کننده و مبلغ افشا نمی‌شود. مقادیر واحدهای متفاوت با هم جمع نمی‌شوند و این گزارش موجودی Store نیست.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل بچ‌ها" value={bakeryAnalytics.totalBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={bakeryAnalytics.plannedBatches} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="در حال آماده‌سازی" value={bakeryAnalytics.preparingBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تولیدشده" value={bakeryAnalytics.producedBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در انتظار کنترل کیفیت" value={bakeryAnalytics.qualityHoldBatches} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="آزاد برای فروش" value={bakeryAnalytics.releasedBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فروخته‌شده" value={bakeryAnalytics.soldBatches} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="لغوشده" value={bakeryAnalytics.cancelledBatches} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مقدار تولید واقعی" value={bakeryAnalytics.missingActualQuantity} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع کنترل کیفیت" value={bakeryAnalytics.missingQualityCheckReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد بهترین زمان مصرف" value={bakeryAnalytics.missingBestBefore} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="گذشته از بهترین زمان مصرف" value={bakeryAnalytics.expiredBatches} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بهترین زمان مصرف تا ۷ روز" value={bakeryAnalytics.expiresWithin7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="بهترین زمان مصرف ۸ تا ۳۰ روز" value={bakeryAnalytics.expiresWithin8To30Days} icon={<CalendarClock className="size-4" />} />
+                        </div>
+                        {bakeryAnalytics.totalsByUnit.length > 0 ? (
+                            <div className="overflow-x-auto rounded-xl border">
+                                <table className="w-full min-w-[38rem] text-sm">
+                                    <thead>
+                                        <tr className="border-b bg-muted/40 text-right text-muted-foreground">
+                                            <th className="px-3 py-2">واحد</th>
+                                            <th className="px-3 py-2">تعداد بچ</th>
+                                            <th className="px-3 py-2">مقدار برنامه</th>
+                                            <th className="px-3 py-2">تولید واقعی</th>
+                                            <th className="px-3 py-2">ضایعات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {bakeryAnalytics.totalsByUnit.map((row) => (
+                                            <tr key={row.unit} className="border-b last:border-0">
+                                                <td className="px-3 py-2 font-medium">{row.unit}</td>
+                                                <td className="px-3 py-2 tabular-nums">{row.batches.toLocaleString('fa-IR')}</td>
+                                                <td className="px-3 py-2 tabular-nums">{formatExactQuantity(row.plannedQuantity)}</td>
+                                                <td className="px-3 py-2 tabular-nums">{formatExactQuantity(row.actualQuantity)}</td>
+                                                <td className="px-3 py-2 tabular-nums">{formatExactQuantity(row.wasteQuantity)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">هنوز مقدار معتبری برای جمع‌بندی بچ‌های تولید ثبت نشده است.</p>
+                        )}
+                        {bakeryAnalytics.invalidBestBeforeDates > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {bakeryAnalytics.invalidBestBeforeDates.toLocaleString('fa-IR')} تاریخ بهترین زمان مصرف نامعتبر در سوابق قدیمی نادیده گرفته شده است.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {woodMdfAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت سفارش‌های ساخت MDF و چوب</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش به‌صورت تجمیعی و فقط برای همین شعبه است؛ نام مشتری، ابعاد فنی قطعه، مرجع خام، مبلغ و اطلاعات دستگاه نمایش داده نمی‌شود. تعداد ورق‌ها از مقدار ثبت‌شده می‌آید و به واحد دیگری تبدیل نمی‌شود.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سفارش‌های ساخت" value={woodMdfAnalytics.totalJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="پیش‌نویس" value={woodMdfAnalytics.draftJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="اندازه‌گیری‌شده" value={woodMdfAnalytics.measuredJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="برنامه‌ریزی‌شده" value={woodMdfAnalytics.plannedJobs} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="پیش‌فاکتور ثبت‌شده" value={woodMdfAnalytics.quotedJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تأییدشده" value={woodMdfAnalytics.approvedJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در حال ساخت" value={woodMdfAnalytics.inProductionJobs} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="مونتاژشده" value={woodMdfAnalytics.assembledJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="تحویل‌شده" value={woodMdfAnalytics.deliveredJobs} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="لغوشده" value={woodMdfAnalytics.cancelledJobs} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="مجموع ورق ثبت‌شده" value={woodMdfAnalytics.totalSheets} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="فاقد مرجع پیش‌فاکتور" value={woodMdfAnalytics.missingQuotationReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع تأیید مشتری" value={woodMdfAnalytics.missingCustomerApprovalReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع حواله مواد" value={woodMdfAnalytics.missingMaterialIssueReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مرجع کنترل کیفیت" value={woodMdfAnalytics.missingQualityCheckReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="فاقد مدرک تحویل" value={woodMdfAnalytics.missingDeliveryEvidence} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                    </section>
+                ) : null}
+
+{insuranceAnalytics ? (
                     <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
                         <div>
                             <h2 className="font-semibold">وضعیت اداری نمایندگی بیمه</h2>
