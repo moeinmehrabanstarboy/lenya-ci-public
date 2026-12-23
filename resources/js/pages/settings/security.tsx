@@ -125,7 +125,7 @@ function CurrentPasswordConfirmationForm({
                 hidePasswordLabel={translate(locale, 'security.password.hide')}
                 aria-invalid={Boolean(
                     form.errors.current_password ??
-                        validation.errors.current_password,
+                    validation.errors.current_password,
                 )}
                 aria-describedby={
                     form.errors.current_password ||
