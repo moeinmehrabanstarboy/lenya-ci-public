@@ -17,6 +17,7 @@ return new class extends Migration
         'workspace_ownership_transfer_prevent_delete',
         'workspaces_preserve_ownership_transfer_history',
         'tenant_user_prevent_pending_owner_recipient_suspend',
+        'tenant_user_prevent_pending_owner_recipient_delete',
     ];
 
     public function up(): void
@@ -473,6 +474,24 @@ return new class extends Migration
                        ) THEN
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Cancel pending ownership transfers before suspending a Tenant recipient';
+                    END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER tenant_user_prevent_pending_owner_recipient_delete
+                BEFORE DELETE ON tenant_user
+                FOR EACH ROW
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM workspace_ownership_transfers AS pending_recipient
+                        WHERE pending_recipient.tenant_id = OLD.tenant_id
+                          AND pending_recipient.to_user_id = OLD.user_id
+                          AND pending_recipient.status = 'pending'
+                          AND pending_recipient.expires_at > CURRENT_TIMESTAMP
+                    ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Cancel pending ownership transfers before deleting a Tenant recipient membership';
                     END IF;
                 END
             SQL);
