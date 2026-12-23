@@ -330,4 +330,90 @@ final class FinancialDocumentExportAdapterTest extends TestCase
         $this->assertArrayHasKey('branch_code', $invalid);
         $this->assertSame(1, DB::table('financial_budgets')->where('id', $budgetId)->count());
     }
+
+    public function test_receivables_export_subtracts_applied_customer_credit_notes_from_balance(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Receivable credit export workspace'],
+            ['name' => 'Receivable credit export organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری خروجی دریافتنی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'sku' => 'AR-CREDIT-EXPORT-01',
+            'name' => 'کالای خروجی دریافتنی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'AR-CREDIT-EXPORT-WH',
+            'name' => 'انبار خروجی دریافتنی',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'ar-credit-export-stock',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'ar-credit-export-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'ar-credit-export-return-0001',
+            'reason' => 'صدور اعتبار برای آزمون خروجی',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $adapter = app(ExportAdapterRegistry::class)->get('financial_receivables');
+        $rows = iterator_to_array($adapter->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            null,
+        ));
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('4.0000', $rows[0]['total_amount']);
+        $this->assertSame('0.0000', $rows[0]['received_amount']);
+        $this->assertSame('4.0000', $rows[0]['credited_amount']);
+        $this->assertSame('0.0000', $rows[0]['remaining_amount']);
+        $this->assertSame('USD', $rows[0]['base_currency']);
+        $this->assertSame('0.0000', $rows[0]['base_remaining_amount']);
+    }
+
 }
