@@ -56,6 +56,19 @@ type CreditNoteApplication = {
     journalEntryId: number;
     createdAt: string;
 };
+type CreditNoteRefund = {
+    id: number;
+    amount: string;
+    sourceBaseAmount: string;
+    refundBaseAmount: string;
+    fxDifference: string;
+    exchangeRate: string;
+    currency: string;
+    reason: string;
+    financialAccountName: string;
+    journalEntryId: number;
+    createdAt: string;
+};
 type CreditNote = {
     id: number;
     number: string;
@@ -64,7 +77,9 @@ type CreditNote = {
     refundAmount: string;
     customerCreditAmount: string;
     availableCustomerCreditAmount: string;
+    refundedAmount: string;
     applications: CreditNoteApplication[];
+    refunds: CreditNoteRefund[];
     currency: string;
     reason: string;
     createdAt: string;
@@ -138,6 +153,10 @@ export default function FinancialReceivablesPage() {
     const reversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
     const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
     const creditApplicationAttempts = useRef<Record<string, { signature: string; idempotencyKey: string }>>({});
+    const creditRefundAttempts = useRef<Record<string, { signature: string; idempotencyKey: string }>>({});
+    const [creditRefundAccounts, setCreditRefundAccounts] = useState<Record<number, string>>({});
+    const [creditRefundAmounts, setCreditRefundAmounts] = useState<Record<number, string>>({});
+    const [creditRefundReasons, setCreditRefundReasons] = useState<Record<number, string>>({});
     const [creditSelections, setCreditSelections] = useState<Record<number, string>>({});
     const [creditAmounts, setCreditAmounts] = useState<Record<number, string>>({});
     const [creditReasons, setCreditReasons] = useState<Record<number, string>>({});
@@ -222,6 +241,53 @@ export default function FinancialReceivablesPage() {
                     setNotice('اعتبار مشتری با فاکتور ' + item.number + ' تهاتر شد.');
                 },
                 onError: () => setNotice('تهاتر اعتبار انجام نشد؛ مانده اعتبار، مشتری و ارز فاکتور را بررسی کنید.'),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function refundCustomerCredit(item: Receivable, note: CreditNote) {
+        const accountId = creditRefundAccounts[note.id] ?? '';
+        const amount = (creditRefundAmounts[note.id] ?? note.availableCustomerCreditAmount).trim();
+        const reason = (creditRefundReasons[note.id] ?? '').trim();
+
+        if (!accountId || !amount || busy !== null) {
+            setNotice('مبلغ و حساب صندوق/بانک برای بازپرداخت اعتبار را انتخاب کنید.');
+            return;
+        }
+        if (reason.length > 500) {
+            setNotice('شرح بازپرداخت نباید بیش از ۵۰۰ نویسه باشد.');
+            return;
+        }
+
+        const attemptKey = String(note.id);
+        const signature = accountId + '|' + amount + '|' + reason;
+        const previous = creditRefundAttempts.current[attemptKey];
+        const idempotencyKey = previous?.signature === signature
+            ? previous.idempotencyKey
+            : key();
+        creditRefundAttempts.current[attemptKey] = { signature, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-receivables/' + item.id +
+                '/credit-notes/' + note.id + '/refund',
+            {
+                amount,
+                financial_account_id: Number(accountId),
+                reason,
+                idempotency_key: idempotencyKey,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete creditRefundAttempts.current[attemptKey];
+                    setCreditRefundAmounts((current) => ({ ...current, [note.id]: '' }));
+                    setCreditRefundReasons((current) => ({ ...current, [note.id]: '' }));
+                    setNotice('بازپرداخت اعتبار ' + note.number + ' ثبت و در دفترکل تسویه شد.');
+                },
+                onError: () => setNotice('بازپرداخت انجام نشد؛ مانده اعتبار، ارز و حساب صندوق/بانک را بررسی کنید.'),
                 onFinish: () => setBusy(null),
             },
         );
@@ -510,6 +576,97 @@ export default function FinancialReceivablesPage() {
                                                         اعتبار قابل استفاده: {note.availableCustomerCreditAmount} {note.currency}
                                                     </p>
                                                 )}
+                                                {note.refunds.length > 0 && (
+                                                    <details className="rounded-md bg-muted/40 p-2 text-xs">
+                                                        <summary className="cursor-pointer font-medium">
+                                                            سوابق بازپرداخت ({note.refunds.length})
+                                                        </summary>
+                                                        <ul className="mt-2 space-y-2">
+                                                            {note.refunds.map((refund) => (
+                                                                <li key={refund.id} className="border-t pt-2">
+                                                                    <p>
+                                                                        {refund.amount} {refund.currency}
+                                                                        {' · '}{refund.financialAccountName}
+                                                                    </p>
+                                                                    <p className="text-muted-foreground">
+                                                                        ارزش دفتری: {refund.sourceBaseAmount}
+                                                                        {' · '}مبلغ پرداخت‌شده مبنا: {refund.refundBaseAmount}
+                                                                        {' · '}اختلاف ارز: {refund.fxDifference}
+                                                                    </p>
+                                                                    <p className="text-muted-foreground">
+                                                                        {refund.reason} · سند دفترکل #{refund.journalEntryId}
+                                                                        {' · '}{formatPersianDateTime(refund.createdAt, props.policy.timezone)}
+                                                                    </p>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </details>
+                                                )}
+                                                {note.availableCustomerCreditAmount !== '0.0000' &&
+                                                    note.availableCustomerCreditAmount !== '0' &&
+                                                    props.canManage && (
+                                                        <div className="space-y-3 rounded-md border p-3">
+                                                            <div>
+                                                                <p className="text-sm font-medium">بازپرداخت اعتبار باقی‌مانده</p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    مبلغ تا سقف اعتبار باقی‌مانده قابل پرداخت است؛ کاهش بدهی مشتری و اختلاف تسعیر در دفترکل ثبت می‌شود.
+                                                                </p>
+                                                            </div>
+                                                            <div className="grid gap-3 md:grid-cols-3">
+                                                                <label className="space-y-1 text-xs">
+                                                                    حساب صندوق/بانک
+                                                                    <select
+                                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                        value={creditRefundAccounts[note.id] ?? ''}
+                                                                        onChange={(event) => setCreditRefundAccounts((current) => ({ ...current, [note.id]: event.target.value }))}
+                                                                    >
+                                                                        <option value="">انتخاب حساب</option>
+                                                                        {props.accounts
+                                                                            .filter((account) => [
+                                                                                note.currency.toUpperCase(),
+                                                                                props.policy.currency.toUpperCase(),
+                                                                            ].includes(account.currency.toUpperCase()))
+                                                                            .map((account) => (
+                                                                                <option key={account.id} value={account.id}>
+                                                                                    {account.name} · {account.currency}
+                                                                                </option>
+                                                                            ))}
+                                                                    </select>
+                                                                </label>
+                                                                <label className="space-y-1 text-xs">
+                                                                    مبلغ بازپرداخت
+                                                                    <MoneyInput
+                                                                        value={creditRefundAmounts[note.id] ?? note.availableCustomerCreditAmount}
+                                                                        onValueChange={(value) => setCreditRefundAmounts((current) => ({ ...current, [note.id]: value }))}
+                                                                        currency={note.currency}
+                                                                        min="0.0001"
+                                                                        max={note.availableCustomerCreditAmount}
+                                                                        density="compact"
+                                                                    />
+                                                                </label>
+                                                                <label className="space-y-1 text-xs">
+                                                                    شرح بازپرداخت
+                                                                    <input
+                                                                        maxLength={500}
+                                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                        value={creditRefundReasons[note.id] ?? ''}
+                                                                        onChange={(event) => setCreditRefundReasons((current) => ({ ...current, [note.id]: event.target.value }))}
+                                                                        placeholder="اختیاری"
+                                                                    />
+                                                                </label>
+                                                            </div>
+                                                            <div className="flex justify-end">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={busy !== null || !creditRefundAccounts[note.id]}
+                                                                    onClick={() => refundCustomerCredit(item, note)}
+                                                                    className="h-10 rounded-md border px-4 text-sm font-medium disabled:opacity-50"
+                                                                >
+                                                                    {busy === item.id ? 'در حال ثبت…' : 'ثبت بازپرداخت اعتبار'}
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                 {note.applications.length > 0 && (
                                                     <details className="rounded-md bg-muted/40 p-2 text-xs">
                                                         <summary className="cursor-pointer font-medium">
