@@ -265,6 +265,120 @@ final class WorkspaceIndustryWorkflowController extends Controller
         ]);
     }
 
+    public function exportInsuranceOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (
+            ($report['definition']['key'] ?? null) !== 'insurance_agency'
+            || ! is_array($report['insuranceAnalytics'] ?? null)
+        ) {
+            abort(404);
+        }
+
+        $analytics = $report['insuranceAnalytics'];
+
+        return response()->streamDownload(function () use ($analytics): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['بخش', 'شاخص', 'تعداد']);
+            $metrics = [
+                'totalPolicies' => 'کل بیمه‌نامه‌ها',
+                'activePolicies' => 'بیمه‌نامه فعال',
+                'renewalDuePolicies' => 'در انتظار تمدید',
+                'expiredPolicies' => 'منقضی در وضعیت ثبت‌شده',
+                'expiringWithin30Days' => 'پایان اعتبار تا ۳۰ روز',
+                'pastExpiryDate' => 'گذشته از تاریخ اعتبار',
+                'invalidPolicyDates' => 'تاریخ اعتبار نامعتبر',
+                'missingPolicyReference' => 'بدون مرجع بیمه‌نامه',
+                'missingInsurerQuoteReference' => 'بدون مرجع پیشنهاد بیمه‌گر',
+                'totalClaims' => 'کل پرونده‌های خسارت',
+                'openClaims' => 'پرونده‌های خسارت باز',
+                'submittedClaims' => 'ارسال‌شده به بیمه‌گر',
+                'underReviewClaims' => 'در حال بررسی بیمه‌گر',
+                'decisionRecordedClaims' => 'نتیجه ثبت‌شده',
+                'missingDocumentationReference' => 'فاقد مرجع مستندات',
+                'missingInsurerCaseReference' => 'فاقد مرجع پرونده بیمه‌گر',
+                'missingInsurerDecisionReference' => 'فاقد مرجع تصمیم بیمه‌گر',
+            ];
+
+            foreach ($metrics as $key => $label) {
+                fputcsv($stream, ['خلاصه', $label, (int) ($analytics[$key] ?? 0)]);
+            }
+
+            fclose($stream);
+        }, 'insurance-operational-evidence.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function exportSportsOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (
+            ($report['definition']['key'] ?? null) !== 'sports_facility'
+            || ! is_array($report['sportsAnalytics'] ?? null)
+        ) {
+            abort(404);
+        }
+
+        $analytics = $report['sportsAnalytics'];
+
+        return response()->streamDownload(function () use ($analytics): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['بخش', 'شاخص', 'تعداد']);
+            $metrics = [
+                'totalMemberships' => 'کل عضویت‌ها',
+                'activeMemberships' => 'عضویت فعال',
+                'suspendedMemberships' => 'عضویت متوقف',
+                'expiredMemberships' => 'عضویت منقضی',
+                'expiringWithin30Days' => 'پایان عضویت تا ۳۰ روز',
+                'missingMemberReference' => 'عضویت فعال بدون شناسه',
+                'totalBookings' => 'کل رزروها',
+                'confirmedBookings' => 'رزرو تأییدشده',
+                'checkedInBookings' => 'حضور ثبت‌شده در رزرو',
+                'completedBookings' => 'رزرو تکمیل‌شده',
+                'cancelledBookings' => 'رزرو لغوشده',
+                'overdueBookings' => 'رزرو عقب‌افتاده',
+                'upcoming7Days' => 'رزرو تا ۷ روز آینده',
+                'missingAttendanceReference' => 'رزرو بدون مرجع حضور',
+                'totalAttendanceEntries' => 'کل ثبت‌های حضور',
+                'presentEntries' => 'حاضر',
+                'lateEntries' => 'با تأخیر',
+            ];
+
+            foreach ($metrics as $key => $label) {
+                fputcsv($stream, ['خلاصه', $label, (int) ($analytics[$key] ?? 0)]);
+            }
+
+            fclose($stream);
+        }, 'sports-operational-evidence.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportAutoServiceOperationalEvidence(
         Request $request,
         Workspace $workspace,
