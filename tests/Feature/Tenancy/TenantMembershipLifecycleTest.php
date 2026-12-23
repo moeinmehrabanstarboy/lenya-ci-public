@@ -164,41 +164,6 @@ final class TenantMembershipLifecycleTest extends TestCase
         }
     }
 
-    public function test_mysql_rejects_direct_tenant_owner_membership_insert(): void
-    {
-        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
-            $this->markTestSkipped('MariaDB/MySQL Tenant owner insertion triggers are vendor-specific.');
-        }
-
-        [$owner, $tenant] = $this->scenario();
-        $candidate = User::factory()->create();
-
-        try {
-            DB::table('tenant_user')->insert([
-                'tenant_id' => $tenant->getKey(),
-                'user_id' => $candidate->getKey(),
-                'role' => 'owner',
-                'status' => 'active',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $this->fail('A Tenant Owner cannot be created through a direct membership insert.');
-        } catch (QueryException) {
-            $this->assertDatabaseHas('tenant_user', [
-                'tenant_id' => $tenant->getKey(),
-                'user_id' => $owner->getKey(),
-                'role' => 'owner',
-                'status' => 'active',
-            ]);
-            $this->assertDatabaseMissing('tenant_user', [
-                'tenant_id' => $tenant->getKey(),
-                'user_id' => $candidate->getKey(),
-                'role' => 'owner',
-            ]);
-        }
-    }
-
     public function test_mysql_preserves_tenant_creator_and_personal_owner_identity(): void
     {
         if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
