@@ -2514,7 +2514,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinFailed': 'Could not save this pin. Try again.',
         'featureDiscovery.copyLink': 'Copy internal link',
         'featureDiscovery.linkCopied': 'Internal link copied.',
-        'featureDiscovery.copyFailed': 'Could not copy the internal link. Try again.'
+        'featureDiscovery.copyFailed': 'Could not copy the internal link. Try again.',
         'featureDiscovery.emptyTitle': 'No features found',
         'featureDiscovery.emptyDescription':
             'Change the search text or selected section.',
@@ -4867,7 +4867,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinFailed': '无法保存固定设置，请重试。',
         'featureDiscovery.copyLink': '复制内部链接',
         'featureDiscovery.linkCopied': '内部链接已复制。',
-        'featureDiscovery.copyFailed': '无法复制内部链接，请重试。'
+        'featureDiscovery.copyFailed': '无法复制内部链接，请重试。',
         'featureDiscovery.emptyTitle': '未找到功能',
         'featureDiscovery.emptyDescription': '请更改搜索内容或所选模块。',
         'featureDiscovery.noWorkspace':
@@ -6953,7 +6953,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Impossible d’enregistrer cette épingle. Réessayez.',
         'featureDiscovery.copyLink': 'Copier le lien interne',
         'featureDiscovery.linkCopied': 'Lien interne copié.',
-        'featureDiscovery.copyFailed': 'Impossible de copier le lien interne. Réessayez.'
+        'featureDiscovery.copyFailed': 'Impossible de copier le lien interne. Réessayez.',
         'featureDiscovery.emptyTitle': 'Aucune fonctionnalité trouvée',
         'featureDiscovery.emptyDescription':
             'Modifiez la recherche ou la section sélectionnée.',
@@ -9406,7 +9406,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Не удалось сохранить закрепление. Повторите попытку.',
         'featureDiscovery.copyLink': 'Скопировать внутреннюю ссылку',
         'featureDiscovery.linkCopied': 'Внутренняя ссылка скопирована.',
-        'featureDiscovery.copyFailed': 'Не удалось скопировать внутреннюю ссылку. Повторите попытку.'
+        'featureDiscovery.copyFailed': 'Не удалось скопировать внутреннюю ссылку. Повторите попытку.',
         'featureDiscovery.emptyTitle': 'Функции не найдены',
         'featureDiscovery.emptyDescription':
             'Измените поисковый запрос или выбранный раздел.',
