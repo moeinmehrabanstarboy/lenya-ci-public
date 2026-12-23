@@ -115,6 +115,15 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         </DialogTrigger>
                         <DialogContent
                             onCloseAutoFocus={resetDeleteForm}
+                            onClickCapture={(event) => {
+                                if (
+                                    !deleteForm.processing &&
+                                    event.target instanceof HTMLElement &&
+                                    event.target.closest('[data-test="delete-account-cancel"]')
+                                ) {
+                                    setDialogOpen(false);
+                                }
+                            }}
                             onEscapeKeyDown={(event) => {
                                 if (deleteForm.processing)
                                     event.preventDefault();

@@ -7657,3 +7657,9 @@ Six tests were added for:
 - The dialog's `onOpenChange` directly owns `dialogOpen`; Escape and outside-pointer close remain blocked only while a deletion is processing, and Cancel is disabled during processing.
 - Re-run Settings browser/axe, frontend type/build/contracts, SQLite/MySQL and security on the new exact head. No acceptance or green result is claimed yet.
 - `main` untouched; no PR, merge or rebase.
+## Account deletion Cancel — capture-phase close fallback — 2026-12-23
+
+- Exact base HEAD: 01ee8c8358a48c8a91bc4e221b7dec7e8e0575e8; main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Settings browser run on `934d28a6afba512e28c13188f459869c954348d4` still failed 11/12; the cancel click did not hide the dialog even after moving Cancel outside the form and attaching Confirm through `form=delete-account-form`.
+- Added a DialogContent click-capture handler for the explicit cancel button target. It closes the controlled dialog before the target click handler / Radix close event and only when no deletion is processing. The Radix DialogClose remains as a keyboard/fallback close path.
+- Cancel is outside the form; the DELETE request remains reachable only through submitDeletion. This new behavior must pass exact-head Playwright and zero-mutation checks before acceptance.

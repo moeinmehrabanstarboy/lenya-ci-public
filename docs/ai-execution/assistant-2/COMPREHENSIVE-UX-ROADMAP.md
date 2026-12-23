@@ -325,3 +325,8 @@ This section records work performed after the original isolated-branch implement
 - Cancel and Confirm now live in DialogFooter outside the `<form>`. Cancel is a Radix `DialogClose` button; Confirm submits the isolated form by HTML `form` association. This keeps DELETE reachable only through the confirmation path and avoids form event handling around Cancel.
 - Processing state still disables Cancel and prevents Escape/outside dismissal while an active delete is underway.
 - Exact-head browser/axe and full CI remain required before acceptance.
+## Account deletion Cancel — capture-phase close fallback — 2026-12-23
+
+- Moving the Cancel footer outside the form did not resolve Playwright (11/12 on `934d28a6afba512e28c13188f459869c954348d4`).
+- Added capture-phase click handling at DialogContent, targeting only the explicit cancel button and closing controlled state before child event handlers. Processing guard remains; no destructive path is connected to Cancel.
+- Exact-head browser/axe verification remains required.
