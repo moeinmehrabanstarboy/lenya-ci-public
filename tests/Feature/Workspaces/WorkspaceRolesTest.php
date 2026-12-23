@@ -1089,6 +1089,30 @@ class WorkspaceRolesTest extends TestCase
                 'status' => 'active',
             ]);
         }
+
+        $replacementAccount = User::factory()->create();
+        $tenant->users()->attach($replacementAccount->getKey(), ['role' => 'member']);
+
+        try {
+            DB::table('workspace_user')
+                ->where('id', $ownerMembership->id)
+                ->update(['user_id' => $replacementAccount->getKey()]);
+            $this->fail('An active Workspace owner membership must not be rebound to another account.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'id' => $ownerMembership->id,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $replacementAccount->getKey(),
+            ]);
+        }
     }
 
 

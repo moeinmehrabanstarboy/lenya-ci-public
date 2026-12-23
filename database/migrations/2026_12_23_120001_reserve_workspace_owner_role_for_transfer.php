@@ -90,9 +90,14 @@ return new class extends Migration
                 FOR EACH ROW
                 BEGIN
                     IF (
-                        NEW.role <> OLD.role
+                        NEW.user_id <> OLD.user_id
                         OR NEW.tenant_id <> OLD.tenant_id
                         OR NEW.workspace_id <> OLD.workspace_id
+                    ) THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Workspace membership identity and scope are immutable';
+                    ELSEIF (
+                        NEW.role <> OLD.role
                         OR (OLD.role = 'owner' AND NEW.role = 'owner' AND NEW.status <> 'active')
                     ) THEN
                         IF OLD.role = 'owner'
