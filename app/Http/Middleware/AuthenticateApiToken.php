@@ -67,7 +67,10 @@ final class AuthenticateApiToken
                 ->whereKey((int) $token->workspace_id)
                 ->whereNull('archived_at')
                 ->first();
-            $user = User::query()->find((int) $token->user_id);
+            $user = User::query()
+                ->whereKey((int) $token->user_id)
+                ->whereNull('disabled_at')
+                ->first();
 
             if (! $workspace || ! $user) {
                 return new JsonResponse(['error' => ['code' => 'unauthenticated', 'message' => 'مالک یا فضای کاری توکن دیگر فعال نیست.']], 401);
@@ -76,6 +79,7 @@ final class AuthenticateApiToken
             $tenantMembership = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $user->getKey())
+                ->where('status', 'active')
                 ->exists();
             $workspaceMembership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
