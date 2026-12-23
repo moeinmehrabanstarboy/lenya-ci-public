@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Feature\\DataExchange;
+namespace Tests\Feature\DataExchange;
 
-use App\\Services\\DataExchange\\SpreadsheetWriter;
-use Tests\\TestCase;
+use App\Services\DataExchange\SpreadsheetWriter;
+use Tests\TestCase;
 
 final class SpreadsheetWriterSecurityTest extends TestCase
 {
@@ -22,7 +22,7 @@ final class SpreadsheetWriterSecurityTest extends TestCase
                     '+SUM(A1:A2)',
                     '-1+1',
                     '@SUM(A1:A2)',
-                    " \\t=1+1",
+                    " \t=1+1",
                     '-12.50',
                     '12345',
                     'SKU-123',
@@ -40,7 +40,7 @@ final class SpreadsheetWriterSecurityTest extends TestCase
                     "'+SUM(A1:A2)",
                     "'-1+1",
                     "'@SUM(A1:A2)",
-                    "' \\t=1+1",
+                    "' \t=1+1",
                     '-12.50',
                     '12345',
                     'SKU-123',
