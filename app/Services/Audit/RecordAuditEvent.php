@@ -59,6 +59,7 @@ class RecordAuditEvent
         'financial.transaction.reversed' => 'ledger_entry',
         'financial.exchange_rate.recorded' => 'financial_exchange_rate',
         'financial.accounting_period.closed' => 'financial_accounting_period_closure',
+        'financial.legacy_fx_snapshot.recorded' => 'financial_legacy_ledger_fx_snapshot',
         'payroll.employee.created' => 'payroll_employee',
         'payroll.employee.terminated' => 'payroll_employee',
         'payroll.employee.reactivated' => 'payroll_employee',
@@ -241,6 +242,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'financial.exchange_rate.recorded' => ['base_currency', 'quote_currency', 'rate', 'effective_on', 'revision', 'source', 'has_source_reference'],
+        'financial.legacy_fx_snapshot.recorded' => ['ledger_entry_id', 'source_rate_id', 'base_currency', 'quote_currency', 'rate', 'base_amount', 'effective_on', 'revision', 'source', 'reason_length'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
         'payroll.employee.reactivated' => ['employee_code', 'contract_id', 'starts_on'],
@@ -1539,6 +1541,37 @@ class RecordAuditEvent
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
                 'source' => $source,
                 'has_source_reference' => $this->boolean($metadata['has_source_reference'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.legacy_fx_snapshot.recorded') {
+            $baseCurrency = $this->currency($metadata['base_currency'] ?? null);
+            $quoteCurrency = $this->currency($metadata['quote_currency'] ?? null);
+            $rate = $this->auditDecimal($metadata['rate'] ?? null, 16);
+            $baseAmount = $this->auditDecimal($metadata['base_amount'] ?? null, 16);
+            $source = $metadata['source'] ?? null;
+
+            if ($baseCurrency === $quoteCurrency
+                || $rate === null
+                || Decimal::compare($rate, '0') <= 0
+                || $baseAmount === null
+                || Decimal::compare($baseAmount, '0') < 0
+                || ! is_string($source)
+                || ! in_array($source, ['manual', 'central_bank_reference', 'licensed_provider_reference', 'contractual_reference'], true)) {
+                throw new InvalidArgumentException('Invalid legacy financial FX snapshot audit metadata.');
+            }
+
+            return [
+                'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
+                'source_rate_id' => $this->positiveIdentifier($metadata['source_rate_id'] ?? null),
+                'base_currency' => $baseCurrency,
+                'quote_currency' => $quoteCurrency,
+                'rate' => $rate,
+                'base_amount' => $baseAmount,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'source' => $source,
+                'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 1, 255),
             ];
         }
 
