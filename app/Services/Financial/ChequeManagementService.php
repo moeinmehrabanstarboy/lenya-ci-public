@@ -1716,7 +1716,10 @@ final class ChequeManagementService
                 // A retry must reuse the originally booked cheque snapshot even
                 // if a newer Workspace revision for the same effective date
                 // has since been registered.
-                $exchangeRate = (string) $existing->exchange_rate;
+                $exchangeRate = $existing->exchange_rate === null
+                    && strtoupper((string) $existing->currency) === $baseCurrency
+                    ? '1.0000'
+                    : (string) $existing->exchange_rate;
                 $this->assertStoredChequeExchangeRate(
                     (string) $existing->currency,
                     $baseCurrency,
@@ -1732,7 +1735,7 @@ final class ChequeManagementService
 
                     try {
                         $requestedRate = $this->currencyPolicy->normalize((string) $data['exchange_rate'], 4, 'half_up');
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         throw ValidationException::withMessages([
                             'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
                         ]);
