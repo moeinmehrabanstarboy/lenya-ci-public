@@ -2952,6 +2952,7 @@ class FinancialDocumentService
 
             $this->chart->ensure($workspace, $actor);
 
+            $cashAccount = null;
             $cashChartId = null;
             if (Decimal::compare($refund, '0') > 0) {
                 if (! $cashAccountId) {
@@ -3148,6 +3149,9 @@ class FinancialDocumentService
                 'sale_return_id' => $saleReturnId,
                 'journal_entry_id' => $entryId,
                 'financial_account_id' => $cashAccountId,
+                'refund_account_currency' => $cashAccount === null
+                    ? null
+                    : strtoupper((string) $cashAccount->currency),
                 'document_number' => 'CR-AR-'.$saleReturnId,
                 'currency' => $currency,
                 'amount' => $amount,
@@ -5763,7 +5767,23 @@ class FinancialDocumentService
             ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, lines.amount)';
+        $immediateCreditNoteRefundRows = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('financial_account_id')
+            ->where('refund_amount', '>', '0')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'CASE WHEN UPPER(currency) = UPPER(COALESCE(refund_account_currency, currency)) THEN refund_amount ELSE refund_base_amount END AS account_amount',
+            );
+
+        $immediateCreditNoteRefundAccountMovements = DB::query()
+            ->fromSub($immediateCreditNoteRefundRows, 'immediate_credit_note_refund_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, immediate_credit_note_refund_account_movements.account_amount, lines.amount)';
         $query = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.id', '=', 'lines.ledger_entry_id')
@@ -5787,6 +5807,12 @@ class FinancialDocumentService
                     ->on('credit_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
                     ->on('credit_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
                     ->on('credit_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($immediateCreditNoteRefundAccountMovements, 'immediate_credit_note_refund_account_movements', function ($join): void {
+                $join->on('immediate_credit_note_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('immediate_credit_note_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('immediate_credit_note_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('immediate_credit_note_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
             })
             ->where('lines.tenant_id', $tenantId)
             ->where('lines.workspace_id', $workspaceId)
@@ -6599,11 +6625,26 @@ class FinancialDocumentService
                         'created_at as paid_at',
                     ])
                 : null;
+            $immediateCreditNoteRefund = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_receivable_credit_notes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->where('refund_amount', '>', '0')
+                    ->first([
+                        'currency',
+                        'refund_account_currency as account_currency',
+                        'refund_amount as amount',
+                        'refund_base_amount as base_amount',
+                        'created_at as paid_at',
+                    ])
+                : null;
 
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
             // decimal affinity on SQLite and reject numerically equal amounts.
             $paymentMatches = false;
-            foreach ([$payablePayment, $receivablePayment, $customerCreditRefund] as $payment) {
+            foreach ([$payablePayment, $receivablePayment, $customerCreditRefund, $immediateCreditNoteRefund] as $payment) {
                 if (! $payment) {
                     continue;
                 }
