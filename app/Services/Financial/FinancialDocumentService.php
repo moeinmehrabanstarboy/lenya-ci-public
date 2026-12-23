@@ -259,6 +259,38 @@ class FinancialDocumentService
         return [$tenant, $workspace];
     }
 
+    /**
+     * Normalize an optional AP/AR payment date into Workspace-local and UTC
+     * representations. The UTC instant is the idempotency contract; the local
+     * representation is passed to the journal service with the same timezone.
+     *
+     * @return array{local:string,utc:string}
+     */
+    private function normalizePaymentEffectiveAt(
+        mixed $value,
+        string $timezone,
+        string $field,
+    ): array {
+        try {
+            if ($value === null || $value === '') {
+                $occurredAt = CarbonImmutable::now($timezone);
+            } elseif (! is_string($value) || trim($value) === '' || mb_strlen($value) > 100) {
+                throw new \\InvalidArgumentException('Payment effective date is invalid.');
+            } else {
+                $occurredAt = CarbonImmutable::parse(trim($value), $timezone);
+            }
+
+            return [
+                'local' => $occurredAt->setTimezone($timezone)->toDateTimeString(),
+                'utc' => $occurredAt->utc()->toDateTimeString(),
+            ];
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ مؤثر پرداخت باید یک تاریخ و زمان معتبر باشد.',
+            ]);
+        }
+    }
+
     private function organization(int $tenantId, int $workspaceId): object
     {
         $organization = DB::table('organizations')
@@ -1401,6 +1433,11 @@ class FinancialDocumentService
             }
 
             $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
+                $data['paid_at'] ?? null,
+                (string) $organization->timezone,
+                'paid_at',
+            );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
@@ -1411,6 +1448,7 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => (int) $account->id,
                 'rate' => $rate,
+                'paid_at_utc' => $paymentOccurredAt['utc'],
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existingPayment = DB::table('financial_payable_payments')
@@ -1457,7 +1495,7 @@ class FinancialDocumentService
 
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
-                'occurred_at' => $data['paid_at'] ?? now($organization->timezone)->toDateTimeString(),
+                'occurred_at' => $paymentOccurredAt['local'],
                 'description' => $payable->payroll_slip_id !== null
                     ? 'پرداخت حقوق پرسنل '.$payable->document_number
                     : 'پرداخت بدهی تأمین‌کننده '.$payable->document_number,
@@ -1483,7 +1521,7 @@ class FinancialDocumentService
                 'payload_hash' => $payloadHash,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 'created_by' => $actor->getKey(),
-                'paid_at' => now(),
+                'paid_at' => $paymentOccurredAt['utc'],
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -2201,6 +2239,11 @@ class FinancialDocumentService
             }
 
             $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
+                $data['received_at'] ?? null,
+                (string) $organization->timezone,
+                'received_at',
+            );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
@@ -2211,6 +2254,7 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => (int) $account->id,
                 'rate' => $rate,
+                'received_at_utc' => $paymentOccurredAt['utc'],
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existingPayment = DB::table('financial_receivable_payments')
@@ -2258,7 +2302,7 @@ class FinancialDocumentService
 
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
-                'occurred_at' => $data['received_at'] ?? now($organization->timezone)->toDateTimeString(),
+                'occurred_at' => $paymentOccurredAt['local'],
                 'description' => 'دریافت از مشتری '.$invoice->document_number,
                 'source_type' => 'receivable_payment',
                 'source_id' => $receivableId,
@@ -2282,7 +2326,7 @@ class FinancialDocumentService
                 'payload_hash' => $payloadHash,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 'created_by' => $actor->getKey(),
-                'received_at' => now(),
+                'received_at' => $paymentOccurredAt['utc'],
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
