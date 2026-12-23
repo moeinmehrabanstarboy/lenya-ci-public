@@ -265,6 +265,55 @@ final class WorkspaceIndustryWorkflowController extends Controller
         ]);
     }
 
+    public function exportAfterSalesOperationalEvidence(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (
+            ($report['definition']['key'] ?? null) !== 'after_sales'
+            || ! is_array($report['afterSalesAnalytics'] ?? null)
+        ) {
+            abort(404);
+        }
+
+        $analytics = $report['afterSalesAnalytics'];
+
+        return response()->streamDownload(function () use ($analytics): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['بخش', 'شاخص', 'تعداد']);
+            $metrics = [
+                'totalCases' => 'کل درخواست‌ها',
+                'openCases' => 'پرونده‌های باز',
+                'awaitingParts' => 'در انتظار قطعه',
+                'inService' => 'در حال خدمت',
+                'readyForDelivery' => 'آماده تحویل',
+                'missingWarrantyReference' => 'پرونده باز بدون مرجع ضمانت',
+                'missingPurchaseReference' => 'پرونده باز بدون مرجع خرید',
+                'replacementCases' => 'پرونده تعویض باز',
+                'replacementMissingRmaReference' => 'تعویض باز بدون مرجع RMA',
+            ];
+
+            foreach ($metrics as $key => $label) {
+                fputcsv($stream, ['خلاصه', $label, (int) ($analytics[$key] ?? 0)]);
+            }
+
+            fclose($stream);
+        }, 'after-sales-operational-evidence.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportRecyclingOperationalEvidence(
         Request $request,
         Workspace $workspace,
