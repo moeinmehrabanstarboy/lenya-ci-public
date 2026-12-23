@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Contracts\\Integrations;
+namespace App\Contracts\Integrations;
 
-use App\\Data\\Integrations\\CommerceChannelOperation;
-use App\\Data\\Integrations\\CommerceChannelOperationResult;
-use App\\Data\\Integrations\\IntegrationConnectionHealth;
-use App\\Data\\Integrations\\IntegrationConnectionScope;
+use App\Data\Integrations\CommerceChannelOperation;
+use App\Data\Integrations\CommerceChannelOperationResult;
+use App\Data\Integrations\IntegrationConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionScope;
 
 interface CommerceChannelAdapter
 {
