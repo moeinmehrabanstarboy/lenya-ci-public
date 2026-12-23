@@ -10,8 +10,8 @@ This is the identity-focused route inventory verified from the current routes/we
 | PATCH /tenant/members/{member}/status | Suspend/reactivate a Tenant membership | Active Tenant owner; account and Tenant rows are rechecked under lock; cannot change own or another owner's membership; suspension is blocked while the member remains the last eligible active owner of any Workspace |
 | GET /workspaces/{workspace}/members | Read members, invitations, custom roles and audit activity | Active Tenant + Workspace membership; members.view |
 | POST /workspaces/{workspace}/members | Invite a member | members.manage; writable business Workspace; current member entitlement/quota; only a role the actor may delegate; `owner` is forbidden and ownership must use the two-party transfer flow |
-| PATCH /workspaces/{workspace}/members/{user} | Change a member's role/status | members.manage; enabled account; active Tenant membership; actor may not grant permissions above their own; only owner may grant/manage Admin |
-| DELETE /workspaces/{workspace}/members/{user} | Revoke Workspace membership | members.manage; cannot remove the last/only owner or bypass Tenant constraints |
+| PATCH /workspaces/{workspace}/members/{user} | Change a member's role/status | members.manage; enabled account; active Tenant membership; actor may not grant permissions above their own; only owner may grant/manage Admin; deactivating a pending ownership recipient cancels the request in the same transaction |
+| DELETE /workspaces/{workspace}/members/{user} | Revoke Workspace membership | members.manage; cannot remove the last/only owner or bypass Tenant constraints; pending ownership transfers addressed to the removed member are cancelled and audited in the same transaction |
 | POST /workspaces/{workspace}/members/bulk-status | Bulk member status changes | Same service authorization as a single-member update; each target is independently validated |
 | POST /workspaces/{workspace}/leave | Leave a Workspace | Enabled account; active Tenant and Workspace membership are rechecked under lock; owner cannot leave and must first transfer ownership |
 | POST /workspaces/{workspace}/roles | Create custom role | Active Workspace owner/Admin; members.manage; keys from the shared permission catalog; only actor-held permissions can be delegated |
@@ -57,7 +57,7 @@ The public API route group in routes/api.php uses api.token, SetUserLocale and a
 
 ## API token and module routes
 
-- The public API token middleware rejects disabled users, missing/inactive Tenant membership, inactive Workspace membership, Workspace mismatch and missing scopes. Account enabled-state and active Tenant membership are re-read for each request before the token owner is bound to the request. It binds the resolved Workspace ID and allowed Branch IDs to request attributes; controller input cannot replace this scope.
+- The public API token middleware rejects disabled users, missing/inactive Tenant membership, inactive Workspace membership, Workspace mismatch and missing scopes. Account enabled-state and active Tenant membership are re-read for each request before the token owner is bound to the request. It binds the resolved Workspace ID and allowed Branch IDs to request attributes; controller input cannot replace this scope. The token Tenant ID is carried to `RequireApiScope`, which fails closed without exact Tenant and Workspace scope and resolves custom permission grants in that Tenant.
 - API token management routes remain under authenticated Workspace authorization; they are not authorized merely by possession of a route ID.
 - Module routes in routes/*.php must continue to pass through the shared authenticated Tenant / Workspace context middleware and module-specific WorkspaceAuthorization, policy, Branch and entitlement checks. A route identifier or hidden Frontend control is never an authorization decision.
 
