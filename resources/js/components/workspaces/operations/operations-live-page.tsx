@@ -1715,7 +1715,10 @@ export default function OperationsLivePage({
                     : orders.filter(
                           (order) =>
                               String(order.status) === 'draft' &&
-                              scalarString(order.currency, props.workspace.currency).toUpperCase() !==
+                              scalarString(
+                                  order.currency,
+                                  props.workspace.currency,
+                              ).toUpperCase() !==
                                   String(
                                       props.workspace.currency,
                                   ).toUpperCase(),
@@ -2213,7 +2216,10 @@ export default function OperationsLivePage({
             : orders.filter(
                   (order) =>
                       String(order.status) === 'draft' &&
-                      scalarString(order.currency, props.workspace.currency).toUpperCase() !==
+                      scalarString(
+                          order.currency,
+                          props.workspace.currency,
+                      ).toUpperCase() !==
                           String(props.workspace.currency).toUpperCase(),
               )
         ).forEach((order) => {
@@ -7449,7 +7455,11 @@ export default function OperationsLivePage({
                                                         id={`sale-post-${row.id}-settings`}
                                                         className="grid gap-2"
                                                     >
-                                                        {scalarString(row.currency, props.workspace.currency).toUpperCase() !==
+                                                        {scalarString(
+                                                            row.currency,
+                                                            props.workspace
+                                                                .currency,
+                                                        ).toUpperCase() !==
                                                         String(
                                                             props.workspace
                                                                 .currency,
@@ -7509,7 +7519,12 @@ export default function OperationsLivePage({
                                                                     section ===
                                                                     'pos';
                                                                 const isForeignCurrency =
-                                                                    scalarString(row.currency, props.workspace.currency).toUpperCase() !==
+                                                                    scalarString(
+                                                                        row.currency,
+                                                                        props
+                                                                            .workspace
+                                                                            .currency,
+                                                                    ).toUpperCase() !==
                                                                     String(
                                                                         props
                                                                             .workspace
