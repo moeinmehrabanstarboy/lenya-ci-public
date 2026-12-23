@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `30dbecb38f95f6e15df1903f05d951a7c0c291f2`
-- Current observed `development` HEAD: `7a3eb0192a6e35a883a13a0677dcedf6b877352b`
+- Latest implementation commit before this checkpoint update: `01246815b2e425d2fab70e5f024f46ae0b449bff`
+- Current observed `development` HEAD: `04fdea6535af415259ae90285947a9f98d39acf8`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 637 / behind 524; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 646 / behind 527; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 68% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, general Workspace accounting-period closure with immutable per-currency snapshots, overlap/idempotency controls and period guards on ledger posts/journals/reversals, cash-shift reconciliation, FX snapshots, base-currency P&L/category summaries, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
-| Commercial operations | 40% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation at award and purchase-order conversion implemented; authored MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase return replay and cash-movement versus shift-close serialization; cross-module reconciliation and remaining approval/concurrency edges remain |
-| External integrations | 63% | Stripe/Vandar billing callbacks, incomplete Stripe event replay with durable-completion acknowledgement, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and privacy-safe finance-domain imports/exports implemented; finance-domain imports require finance.manage and finance exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
+| Financial platform | 70% | AP/AR ageing and payments at original document FX, immutable bank reconciliation periods, general Workspace accounting-period closure with canonical SHA-256 snapshots, branch-safe close history, verified snapshot Export, Workspace-first AP/AR payment locks and ledger-period guards, cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Commercial operations | 41% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
+| External integrations | 64% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -127,7 +127,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 ## Remaining implementation — next actions
 
 1. Financial: general accounting-period closure and ledger/reversal guards are now implemented with immutable per-currency snapshots; continue bank/cheque edge cases, legacy FX migration strategy and currency-safe/statutory reporting policy. Do not activate depreciation, revaluation, impairment or disposal journal formulas without approved accounting policy.
-2. Commercial: policy, stock locking, margin controls, returns and cash-shift ledger snapshots exist. New source-level regression coverage covers sale posting, purchase receipt, exact sale/purchase-return replay, cash close against direct cash movements and advanced journal lines, and the race between shift close and a new cash movement. Continue the cross-module reconciliation matrix for sale/POS receivable and COGS, purchase receipt/payable, supplier refund and cash-shift count/ledger consistency.
+2. Commercial: policy, stock locking, margin controls, returns and cash-shift ledger snapshots exist. MySQL concurrency regressions now cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, payable payment versus cash-shift close and payable payment versus accounting-period close. Continue the cross-module reconciliation matrix for sale/POS receivable and COGS, purchase receipt/payable, supplier refund and cash-shift count/ledger consistency.
 3. Integrations: Stripe duplicate-event acknowledgement now requires a durable `processed_at` marker; pre-existing incomplete records remain retryable after DB errors. Continue only provider contracts with verifiable official specifications and genuine sandbox/configuration evidence. OTA/marketplace adapters and live email/SMS delivery verification remain unimplemented/unverified; current mailer checks report configuration only.
 4. Platform: subscription lifecycle/capacity, storage quotas, archive lifecycle, Growth retention observability and aggregate payment/Webhook health are present. Complete the isolated backup/restore rehearsal and finalize retention/archival decisions only with approved legal/product policy.
 5. After implementation is complete, run the consolidated PHPUnit/Pest, PHP lint/format, migration, MySQL 8.4 + SQLite, authorization/tenant isolation, concurrency, API, TypeScript/frontend build, browser and defensive-security matrix; record actual results and resolve every failure.
@@ -1536,3 +1536,31 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current feature HEAD before this checkpoint update was `30dbecb38f95f6e15df1903f05d951a7c0c291f2`; `development` was `7a3eb0192a6e35a883a13a0677dcedf6b877352b`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Compare before checkpoint commit: 637 ahead / 524 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: continue cross-module sale/purchase/cash/ledger reconciliation and remaining integration/platform lifecycle work before final validation and an explicit merge-approval request.
+
+
+## Accounting snapshot integrity, AP/AR lock order and terminal Export failures — 2026-12-22
+
+### Accounting-period snapshot integrity
+- Added `FinancialAccountingPeriodSnapshotHash` with a canonical SHA-256 contract over Tenant/Workspace IDs, period dates, entry/line counts and sorted currency totals. Currency totals are normalized to uppercase three-letter codes, integer counters and fixed four-decimal debit/credit strings.
+- `CloseFinancialAccountingPeriod` now uses the shared hash service when persisting a close. The close history read model verifies every saved snapshot before showing totals; if verification fails, the UI receives `integrityValid=false` and an empty currency-total collection.
+- `FinancialAccountingPeriodsExportAdapter` verifies each stored snapshot before yielding any row; a mismatch raises a permanent ValidationException and prevents corrupted close data from being exported.
+- Extended `FinancialAccountingPeriodsExportTest` to seed a deliberately mismatched hash, assert close history hides its totals and assert Export rejects the corrupted row.
+- Files changed: `app/Services/Financial/FinancialAccountingPeriodSnapshotHash.php`, `app/Services/Financial/CloseFinancialAccountingPeriod.php`, `app/Services/DataExchange/FinancialAccountingPeriodsExportAdapter.php`, `resources/js/pages/workspaces/financial-periods/index.tsx`, `tests/Feature/DataExchange/FinancialAccountingPeriodsExportTest.php`, `docs/integrations/financial-accounting-period-export.md`.
+
+### AP/AR payment lock ordering and concurrency
+- `FinancialDocumentService::payPayable` and `receiveReceivable` now lock the Tenant-scoped Workspace row before payable/receivable, financial-account and journal rows. This matches the global order used by accounting close, cash-shift close and journal posting and avoids reverse lock acquisition around payment operations.
+- Added a concurrent worker dispatch for payable payments. Regression coverage races payable payment against cash-shift close and against accounting-period close. For the accounting-period race, the payment carries an explicit `paid_at` inside the prior closed-date candidate: either the payment commits first and appears in the immutable currency snapshot, or the close commits first and the payment is rejected with no payment/ledger row.
+- Existing accounting-close-versus-ledger-posting test now asserts the closure snapshot's currency totals remain balanced and that the observed worker outcome matches whether the transaction record exists.
+- Files changed: `app/Services/Financial/FinancialDocumentService.php`, `tests/Support/OperationsMutationWorker.php`, `tests/Feature/Operations/OperationsConcurrencyTest.php`.
+
+### Permanent data-export validation failures
+- `DataExportService::build` now classifies both AuthorizationException and ValidationException as terminal failures. It removes any partial output file, marks the owned export row failed, clears the processing lease and does not enqueue a retry. Unexpected operational exceptions retain the existing retry/recovery path.
+- Added `test_permanent_snapshot_validation_failure_marks_export_failed_and_removes_partial_file`, using an adapter that emits one partial row and then raises ValidationException. It asserts the persisted Export is failed, no processing lease or file path remains, partial Storage output is removed and a failure Audit event is present.
+- Files changed: `app/Services/DataExchange/DataExportService.php`, `tests/Feature/DataExchange/DataExportPermanentFailureTest.php`.
+
+### Validation status and branch coordination
+- Source inspection only: verified canonical snapshot generation and verifier usage in close, history and Export; branch-only snapshot suppression; Workspace-first payment locks; worker dispatch and assertions for both AP/AR concurrency races; and the terminal-validation versus transient-error branch in DataExportService.
+- No PHPUnit/Pest, PHP lint/Pint, migration, MySQL 8.4/SQLite, TypeScript/build, browser test or CI run has been executed. The new and existing regressions remain pending final consolidated validation.
+- Latest feature HEAD before this checkpoint update: `01246815b2e425d2fab70e5f024f46ae0b449bff`. Current observed `development`: `04fdea6535af415259ae90285947a9f98d39acf8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 646 ahead / 527 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Next: continue cross-module payment/refund/reconciliation coverage, then complete all remaining integration/platform operations, run the consolidated test matrix and perform a final divergence/merge-readiness review before requesting explicit owner permission.
