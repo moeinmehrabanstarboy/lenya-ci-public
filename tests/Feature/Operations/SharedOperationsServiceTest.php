@@ -1814,7 +1814,7 @@ class SharedOperationsServiceTest extends TestCase
 
         // The source sale and credit note keep their original 1.1000 rate;
         // later settlement uses a new dated revision at 1.2000.
-        app(\\App\\Services\\Financial\\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.2000',
             'effective_on' => '2026-01-01',
