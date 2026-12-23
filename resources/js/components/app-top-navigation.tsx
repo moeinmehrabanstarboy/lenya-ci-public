@@ -2096,7 +2096,10 @@ export function AppTopNavigation({
                                 </h3>
 
                                 {globalSearchStatus === 'loading' ? (
-                                    <p className="text-sm text-muted-foreground" role="status">
+                                    <p
+                                        className="text-sm text-muted-foreground"
+                                        role="status"
+                                    >
                                         {translate(
                                             locale,
                                             'navigation.globalSearchLoading',
@@ -2105,7 +2108,10 @@ export function AppTopNavigation({
                                 ) : null}
 
                                 {globalSearchStatus === 'error' ? (
-                                    <p className="text-sm text-destructive" role="status">
+                                    <p
+                                        className="text-sm text-destructive"
+                                        role="status"
+                                    >
                                         {translate(
                                             locale,
                                             'navigation.globalSearchError',
@@ -2135,34 +2141,46 @@ export function AppTopNavigation({
                                             {translate(
                                                 locale,
                                                 'navigation.globalSearchCount',
-                                                { count: formattedGlobalSearchCount },
+                                                {
+                                                    count: formattedGlobalSearchCount,
+                                                },
                                             )}
                                         </p>
                                         <div className="grid gap-2 sm:grid-cols-2">
-                                            {globalSearchResults.map((result) => (
-                                                <Link
-                                                    key={result.type + ':' + result.href}
-                                                    href={result.href}
-                                                    onClick={closeCommandCenter}
-                                                    className="group rounded-xl border bg-card px-3 py-3 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                                >
-                                                    <span className="text-[11px] font-semibold text-muted-foreground">
-                                                        {translate(
-                                                            locale,
-                                                            'navigation.globalSearchType.' +
-                                                                result.type,
-                                                        )}
-                                                    </span>
-                                                    <span className="mt-1 block truncate text-sm font-bold">
-                                                        {result.title}
-                                                    </span>
-                                                    {result.description ? (
-                                                        <span className="mt-1 block line-clamp-2 text-xs text-muted-foreground">
-                                                            {result.description}
+                                            {globalSearchResults.map(
+                                                (result) => (
+                                                    <Link
+                                                        key={
+                                                            result.type +
+                                                            ':' +
+                                                            result.href
+                                                        }
+                                                        href={result.href}
+                                                        onClick={
+                                                            closeCommandCenter
+                                                        }
+                                                        className="group rounded-xl border bg-card px-3 py-3 text-start transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                    >
+                                                        <span className="text-[11px] font-semibold text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'navigation.globalSearchType.' +
+                                                                    result.type,
+                                                            )}
                                                         </span>
-                                                    ) : null}
-                                                </Link>
-                                            ))}
+                                                        <span className="mt-1 block truncate text-sm font-bold">
+                                                            {result.title}
+                                                        </span>
+                                                        {result.description ? (
+                                                            <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
+                                                                {
+                                                                    result.description
+                                                                }
+                                                            </span>
+                                                        ) : null}
+                                                    </Link>
+                                                ),
+                                            )}
                                         </div>
                                     </>
                                 ) : null}
@@ -2266,7 +2284,9 @@ export function AppTopNavigation({
                             </div>
                         ) : search.trim().length >= 2 &&
                           globalSearchStatus !== 'ready' &&
-                          globalSearchStatus !== 'error' ? null : globalSearchResults.length > 0 ? null : (
+                          globalSearchStatus !==
+                              'error' ? null : globalSearchResults.length >
+                          0 ? null : (
                             <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
                                 <Search className="mx-auto size-8 text-muted-foreground/60" />
                                 <p className="mt-3 font-bold">

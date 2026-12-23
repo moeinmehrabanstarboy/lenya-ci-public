@@ -2479,8 +2479,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.searchResultCount': '{count} shortcut results',
         'navigation.globalSearchResults': 'Global search results',
         'navigation.globalSearchLoading': 'Searching accessible content...',
-        'navigation.globalSearchError': 'Global search is temporarily unavailable.',
-        'navigation.globalSearchEmpty': 'No matching accessible content was found.',
+        'navigation.globalSearchError':
+            'Global search is temporarily unavailable.',
+        'navigation.globalSearchEmpty':
+            'No matching accessible content was found.',
         'navigation.globalSearchCount': '{count} accessible results',
         'navigation.globalSearchType.documentation': 'Guide',
         'navigation.globalSearchType.project': 'Project',
@@ -5417,7 +5419,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.branchDialog.description':
             '使用此业务工作区至少需要一个启用的分支。尚未提交进入仪表板的请求。',
         'workspace.branchDialog.noBranches': '此工作区尚未创建分支。',
-        'workspace.branchDialog.featureContext': '请先启用一个分支，然后继续：{feature}',
+        'workspace.branchDialog.featureContext':
+            '请先启用一个分支，然后继续：{feature}',
         'workspace.branchDialog.noActiveBranches':
             '此工作区没有启用的分支；您可以启用现有分支。',
         'workspace.branchDialog.step.open': '打开分支管理。',
@@ -6783,9 +6786,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Rechercher une fonction, une section ou une action…',
         'navigation.searchResultCount': '{count} raccourcis trouvés',
         'navigation.globalSearchResults': 'Résultats de recherche globale',
-        'navigation.globalSearchLoading': 'Recherche dans les contenus accessibles…',
-        'navigation.globalSearchError': 'La recherche globale est temporairement indisponible.',
-        'navigation.globalSearchEmpty': 'Aucun contenu accessible correspondant.',
+        'navigation.globalSearchLoading':
+            'Recherche dans les contenus accessibles…',
+        'navigation.globalSearchError':
+            'La recherche globale est temporairement indisponible.',
+        'navigation.globalSearchEmpty':
+            'Aucun contenu accessible correspondant.',
         'navigation.globalSearchCount': '{count} résultats accessibles',
         'navigation.globalSearchType.documentation': 'Guide',
         'navigation.globalSearchType.project': 'Projet',
@@ -9161,7 +9167,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.globalSearchResults': 'Результаты глобального поиска',
         'navigation.globalSearchLoading': 'Поиск по доступному содержимому…',
         'navigation.globalSearchError': 'Глобальный поиск временно недоступен.',
-        'navigation.globalSearchEmpty': 'Совпадений в доступном содержимом не найдено.',
+        'navigation.globalSearchEmpty':
+            'Совпадений в доступном содержимом не найдено.',
         'navigation.globalSearchCount': 'Доступных результатов: {count}',
         'navigation.globalSearchType.documentation': 'Руководство',
         'navigation.globalSearchType.project': 'Проект',

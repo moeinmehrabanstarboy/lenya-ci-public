@@ -184,7 +184,9 @@ export function AppWorkspaceNavigation({
     const availableShortcutsByHref = useMemo(
         () =>
             new Map(
-                availableShortcutItems.map((item) => [item.href, item] as const),
+                availableShortcutItems.map(
+                    (item) => [item.href, item] as const,
+                ),
             ),
         [availableShortcutItems],
     );
@@ -505,16 +507,24 @@ export function AppWorkspaceNavigation({
                 {pinnedShortcuts.length > 0 ? (
                     <section
                         className="lenya-workspace-pinned-section"
-                        aria-label={translate(locale, 'navigation.pinnedShortcuts')}
+                        aria-label={translate(
+                            locale,
+                            'navigation.pinnedShortcuts',
+                        )}
                     >
                         {!collapsed ? (
                             <div className="lenya-workspace-pinned-heading">
                                 <strong>
                                     <Pin aria-hidden="true" />
-                                    {translate(locale, 'navigation.pinnedShortcuts')}
+                                    {translate(
+                                        locale,
+                                        'navigation.pinnedShortcuts',
+                                    )}
                                 </strong>
                                 <span>
-                                    {pinnedShortcuts.length.toLocaleString(locale)}
+                                    {pinnedShortcuts.length.toLocaleString(
+                                        locale,
+                                    )}
                                 </span>
                             </div>
                         ) : null}
@@ -527,15 +537,22 @@ export function AppWorkspaceNavigation({
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        aria-current={active ? 'page' : undefined}
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
                                         aria-label={item.title}
-                                        title={collapsed ? item.title : undefined}
+                                        title={
+                                            collapsed ? item.title : undefined
+                                        }
                                         className={
                                             'lenya-workspace-nav-item lenya-workspace-pinned-item' +
                                             (active ? ' is-active' : '')
                                         }
                                         onClick={(event) =>
-                                            handlePinnedShortcutClick(event, item)
+                                            handlePinnedShortcutClick(
+                                                event,
+                                                item,
+                                            )
                                         }
                                     >
                                         <Icon
@@ -827,7 +844,9 @@ export function AppWorkspaceNavigation({
                                                     (active ? ' is-active' : '')
                                                 }
                                                 onClick={() =>
-                                                    recordNavigationShortcutUse(item.href)
+                                                    recordNavigationShortcutUse(
+                                                        item.href,
+                                                    )
                                                 }
                                             >
                                                 <Icon
