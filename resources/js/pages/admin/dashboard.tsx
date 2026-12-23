@@ -131,9 +131,9 @@ export default function PlatformAdminDashboard({
                             ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.
                         </p>
                         <div
-                    className="admin-console-hero-actions"
-                    data-lenya-tour-target="admin-shortcuts"
-                >
+                            className="admin-console-hero-actions"
+                            data-lenya-tour-target="admin-shortcuts"
+                        >
                             <Link
                                 href="/admin/intelligence"
                                 className="admin-console-primary-action"

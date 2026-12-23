@@ -89,7 +89,11 @@ export default function WorkspaceDirectory() {
                         data-lenya-tour-target="workspace-actions"
                     >
                         <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
-                            <span>{workspaces.length.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}</span>
+                            <span>
+                                {workspaces.length.toLocaleString(
+                                    locale === 'fa' ? 'fa-IR' : locale,
+                                )}
+                            </span>
                             <span>فضای در دسترس</span>
                         </div>
                         {props.tenancy?.isTenantOwner && (
