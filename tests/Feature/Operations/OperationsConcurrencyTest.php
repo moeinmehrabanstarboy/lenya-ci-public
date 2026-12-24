@@ -801,9 +801,11 @@ class OperationsConcurrencyTest extends TestCase
             ->first();
         $this->assertNotNull($paymentEntry);
 
-        $this->assertContains((string) $shift->expected_closing_amount, ['0.0000', '2.0000']);
+        // The shift opens with 2.00; a customer receivable payment adds
+        // another 2.00 to the cash account when it commits before the close.
+        $this->assertContains((string) $shift->expected_closing_amount, ['2.0000', '4.0000']);
         if ((string) $paymentEntry->created_at < (string) $shift->closed_at) {
-            $this->assertSame('0.0000', (string) $shift->expected_closing_amount);
+            $this->assertSame('4.0000', (string) $shift->expected_closing_amount);
         } elseif ((string) $paymentEntry->created_at > (string) $shift->closed_at) {
             $this->assertSame('2.0000', (string) $shift->expected_closing_amount);
         }
@@ -846,8 +848,10 @@ class OperationsConcurrencyTest extends TestCase
             ],
         );
 
-        $this->assertSame(1, count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))));
-        $this->assertSame(1, count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))));
+        // An identical idempotent replay is acknowledged as success by the
+        // service; the unique source movement and journal are still posted once.
+        $this->assertSame(2, count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))));
+        $this->assertSame(0, count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))));
         $this->assertSame(1, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
         $this->assertSame(1, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(2, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
