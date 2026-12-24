@@ -16,6 +16,7 @@
 7. The existing resolver reads custom-role permissions from the database for the current Tenant and Workspace. There is no custom-role permission cache in this implementation, so updates become effective on the next resolver call; no cache invalidation mechanism is required.
 8. Tenant membership, Workspace membership and Branch membership status are independent. Inactive/removed lower-level memberships retain history and do not provide access.
 9. Workspace-specific permission definitions are assignable grant identifiers, not automatic route grants. A concrete backend operation is protected only when its service calls the authoritative Workspace authorization boundary with the exact `workspace.custom.<code>` key. The frontend and the permission resolver alone do not secure a business action; the new regression test exercises this backend boundary for a granted custom role and a denied ordinary member.
+10. Workspace role and member mutations revalidate the acting account, active Tenant membership and active Workspace membership under row locks after the optimistic authorization check. Member-management mutations also recheck the exact `members.manage` grant under those locks, so concurrent account disablement, Tenant suspension or Workspace membership revocation cannot reuse a stale authorization result.
 
 ## Identity and Workspace routes
 
