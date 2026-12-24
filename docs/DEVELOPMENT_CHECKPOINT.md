@@ -7691,3 +7691,12 @@ Keep working only on this feature branch. Do not integrate without separate expl
 
 
 - Custom permission keys do not encode read/write semantics. Any future mutating service that consumes `workspace.custom.{code}` must call `WorkspaceAuthorization::assertCanManage(..., forWrite: true, requiredPermission: $customKey)`; `WorkspacePermission::assert()` alone is not the write-entitlement boundary for these keys.
+
+
+## Assistant 3 — live identity governance refresh (2026-12-24)
+
+- Latest observed refs before checkpoint-only refresh: feature `fb8b3bc214cbbcdcf6bacb03663d8c70ec90e6b9`, development `b60f3521d32763beb023669ca9e39fd13d446035`, main `0339f608ea3055254128e7008210a1311838a14d`. Compare: **181 ahead / 164 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`; 11 paths overlap.
+- Re-reviewed the overlapping route files: identity permission/account-deletion route additions and development announcement/notification additions occupy separate route entries. `resources/js/pages/settings/privacy.tsx` contains a same-component export-action markup divergence; both variants preserve user confirmation and download, but coordinator reconciliation is needed. No code was copied from development.
+- Development tests run `51607746174` remained in progress at review; its full SQLite PHPUnit step had passed. Development Security Audit `51607746212` and frontend format `51607746199` passed. The previous exact identity source run `51561049907` recorded 590/627 Frontend contracts with 37 failures in other workstreams; identity RBAC contracts passed 3/3.
+- Identity application source remains validated at `fea39a911f37c4e3c8495d006a62bff993a5d514`; MySQL `51561049871`, Security Audit `51561049802`, and static diagnostics/build/RBAC `51561049882` succeeded. This refresh only updates documentation.
+- No PR, merge, rebase, cherry-pick, or write to `development`/`main`. Keep other assistants' 37 failing frontend tests in their ownership branches. Detailed breakdown and caveats are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
