@@ -6802,6 +6802,24 @@ class FinancialDocumentService
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
                 'CASE WHEN UPPER(currency) = UPPER(COALESCE(refund_account_currency, currency)) THEN refund_amount ELSE refund_base_amount END AS account_amount',
+            )
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_reversals as reversals')
+                    ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                        $join->on('notes.id', '=', 'reversals.credit_note_id')
+                            ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->whereNotNull('notes.financial_account_id')
+                    ->where('notes.refund_amount', '>', '0')
+                    ->select('notes.tenant_id', 'notes.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('notes.financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(notes.currency) = UPPER(COALESCE(notes.refund_account_currency, notes.currency)) THEN notes.refund_amount ELSE notes.refund_base_amount END AS account_amount',
+                    ),
             );
 
         $immediateCreditNoteRefundAccountMovements = DB::query()
@@ -7733,6 +7751,26 @@ class FinancialDocumentService
                         'created_at as paid_at',
                     ])
                 : null;
+            $immediateCreditNoteRefundReversal = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_receivable_credit_note_reversals as reversals')
+                    ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                        $join->on('notes.id', '=', 'reversals.credit_note_id')
+                            ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenant->getKey())
+                    ->where('reversals.workspace_id', $workspace->getKey())
+                    ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                    ->where('notes.financial_account_id', $bank->financial_account_id)
+                    ->where('notes.refund_amount', '>', '0')
+                    ->first([
+                        'notes.currency',
+                        'notes.refund_account_currency as account_currency',
+                        'notes.refund_amount as amount',
+                        'notes.refund_base_amount as base_amount',
+                        'reversals.created_at as paid_at',
+                    ])
+                : null;
             $customerCreditRefundReversal = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')
                     ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
@@ -7796,6 +7834,7 @@ class FinancialDocumentService
                 $receivablePaymentReversal,
                 $customerCreditRefund,
                 $immediateCreditNoteRefund,
+                $immediateCreditNoteRefundReversal,
                 $customerCreditRefundReversal,
                 $purchaseReturnRefund,
                 $purchaseReturnRefundReversal,
@@ -8148,6 +8187,27 @@ class FinancialDocumentService
                             'created_at as paid_at',
                         ])
                     : null;
+                $immediateCreditNoteRefundReversal = $accountLineSide === 'debit'
+                    ? DB::table('financial_receivable_credit_note_reversals as reversals')
+                        ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                            $join->on('notes.id', '=', 'reversals.credit_note_id')
+                                ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                                ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                        })
+                        ->where('reversals.tenant_id', $tenant->getKey())
+                        ->where('reversals.workspace_id', $workspace->getKey())
+                        ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                        ->where('notes.financial_account_id', $bank->financial_account_id)
+                        ->where('notes.refund_amount', '>', '0')
+                        ->first([
+                            'notes.currency',
+                            'notes.refund_account_currency as account_currency',
+                            'notes.refund_amount as amount',
+                            'notes.refund_base_amount as base_amount',
+                            'reversals.created_at as paid_at',
+                        ])
+                    : null;
+
 
                 $customerCreditRefundReversal = $accountLineSide === 'debit'
                     ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')
@@ -8212,6 +8272,7 @@ class FinancialDocumentService
                     $receivablePaymentReversal,
                     $customerCreditRefund,
                     $immediateCreditNoteRefund,
+                    $immediateCreditNoteRefundReversal,
                     $customerCreditRefundReversal,
                     $purchaseReturnRefund,
                     $purchaseReturnRefundReversal,

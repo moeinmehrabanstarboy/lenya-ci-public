@@ -363,6 +363,187 @@ class BankReconciliationTest extends TestCase
         ]);
     }
 
+    public function test_immediate_customer_refund_reversal_matches_bank_inflow_in_account_currency(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBankWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+                'timezone' => 'UTC',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => now('UTC')->subDay()->toDateString(),
+            'source' => 'manual',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'bank-credit-reversal-product-0001',
+            'sku' => 'BANK-CREDIT-REVERSAL',
+            'name' => 'کالای برگشت اعتبار مشتری',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BANK-CREDIT-REVERSAL-WH',
+            'name' => 'انبار برگشت اعتبار مشتری',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری برگشت اعتبار بانکی',
+            'type' => 'customer',
+        ]);
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یورویی برگشت اعتبار',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'bank-credit-reversal-stock-0001',
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'EUR',
+            'idempotency_key' => 'bank-credit-reversal-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'bank-credit-reversal-return-0001',
+            'reason' => 'بازپرداخت فوری برای آزمون برگشت اعتبار مشتری',
+            'refund_amount' => '1.0000',
+            'financial_account_id' => $bankAccount->id,
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $returnId = (int) DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_return_id', $returnId)
+            ->firstOrFail();
+        $this->assertSame('1.0000', (string) $creditNote->refund_amount);
+        $this->assertSame('EUR', strtoupper((string) $creditNote->refund_account_currency));
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        $documents = app(FinancialDocumentService::class);
+        $reversalJournalId = $documents->reverseCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            (int) $creditNote->id,
+            $owner,
+            [
+                'reason' => 'اصلاح مرجوعی فروش دارای بازپرداخت فوری',
+                'idempotency_key' => 'bank-credit-reversal-credit-note-0001',
+            ],
+        );
+
+        $bankDate = now('UTC')->toDateString();
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',-1.0000,EUR,بازپرداخت اولیه اعتبار,REF-IMMEDIATE-CREDIT-REFUND',
+            $bankDate.',1.0000,EUR,برگشت بازپرداخت اعتبار,REF-IMMEDIATE-CREDIT-REVERSAL',
+        ]);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('immediate-credit-refund-reversal.csv', $csv),
+            (int) $bankAccount->id,
+        );
+        $bankRows = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->get()
+            ->keyBy('description');
+        $originalRow = $bankRows->get('بازپرداخت اولیه اعتبار');
+        $reversalRow = $bankRows->get('برگشت بازپرداخت اعتبار');
+        $this->assertNotNull($originalRow);
+        $this->assertNotNull($reversalRow);
+
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $originalRow->id,
+            (int) $creditNote->journal_entry_id,
+            $owner,
+        );
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $reversalRow->id,
+            $reversalJournalId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $originalRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $creditNote->journal_entry_id,
+        ]);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $reversalRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $reversalJournalId,
+        ]);
+
+        $reconciliationRunId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $bankAccount->id,
+                'period_start' => $bankDate,
+                'period_end' => $bankDate,
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '0.0000',
+                'idempotency_key' => 'bank-credit-reversal-period-0001',
+            ],
+        );
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'id' => $reconciliationRunId,
+            'status' => 'closed_balanced',
+            'statement_movement' => '0.0000',
+            'ledger_balance' => '0.0000',
+            'statement_difference' => '0.0000',
+            'ledger_difference' => '0.0000',
+            'matched_count' => 2,
+            'unmatched_count' => 0,
+        ]);
+    }
+
     public function test_multiple_supplier_cash_refunds_can_be_allocated_to_one_bank_transaction(): void
     {
         [$owner, $tenant, $workspace, $branch, $bankAccount] = $this->createBankWorkspace();
