@@ -475,6 +475,15 @@ export default function LenyaIntelligenceCenter({
 }: Props) {
     const isOverview = section === 'overview' || section === 'reports';
     const isBehavior = section === 'behavior' || section === 'trends';
+    const selectedLocale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const localizedSection = isOverview || section === 'customers';
+    const locale = localizedSection ? selectedLocale : 'fa';
+    const localizedSectionLabel = localizedCenterValue(
+        locale,
+        'section',
+        section,
+        sectionLabel,
+    );
     const action =
         section === 'overview'
             ? '/admin/intelligence'
@@ -487,28 +496,34 @@ export default function LenyaIntelligenceCenter({
 
     return (
         <>
-            <Head title={sectionLabel + ' · مرکز هوشمندی لنیا'} />
-            <main className="lenya-intelligence" dir="rtl">
+            <Head
+                title={
+                    localizedSectionLabel +
+                    ' · ' +
+                    translate(locale, 'adminIntelligence.index.title')
+                }
+            />
+            <main
+                className="lenya-intelligence"
+                dir={localeDirection(locale)}
+                lang={locale}
+            >
                 <header className="intelligence-hero">
                     <div className="intelligence-hero-copy">
                         <span className="intelligence-eyebrow">
                             <Sparkles aria-hidden="true" /> LENYA INTELLIGENCE
                             CENTER
                         </span>
-                        <h1>مرکز هوشمندی لنیا</h1>
+                        <h1>{translate(locale, 'adminIntelligence.index.title')}</h1>
                         <p>
-                            شناخت مبتنی بر داده از مشتریان، رفتار محصول و
-                            فرصت‌های رشد؛ بدون حدس، داده نمایشی یا ورود به محتوای
-                            خصوصی کاربران.
+                            {translate(locale, 'adminIntelligence.index.description')}
                         </p>
                         <div className="intelligence-hero-meta">
                             <span>
-                                <ShieldCheck aria-hidden="true" /> دسترسی مدیریت
-                                پلتفرم
+                                <ShieldCheck aria-hidden="true" /> {translate(locale, 'adminIntelligence.index.platformAccess')}
                             </span>
                             <span>
-                                <Clock3 aria-hidden="true" /> به‌روزرسانی{' '}
-                                {formatDate(generatedAt)}
+                                <Clock3 aria-hidden="true" /> {translate(locale, 'adminIntelligence.index.updatedAt', { date: formatDate(generatedAt, locale) })}
                             </span>
                         </div>
                     </div>
@@ -527,11 +542,11 @@ export default function LenyaIntelligenceCenter({
                 <div className="intelligence-layout">
                     <aside
                         className="intelligence-sidebar"
-                        aria-label="بخش‌های مرکز هوشمندی"
+                        aria-label={translate(locale, 'adminIntelligence.index.navigationLabel')}
                     >
                         <div className="intelligence-sidebar-heading">
                             <span>INTELLIGENCE</span>
-                            <strong>ناوبری تحلیلی</strong>
+                            <strong>{translate(locale, 'adminIntelligence.index.analyticsNavigation')}</strong>
                         </div>
                         <nav className="intelligence-nav">
                             {navigation.map((item) => (
@@ -554,7 +569,7 @@ export default function LenyaIntelligenceCenter({
                                             : undefined
                                     }
                                 >
-                                    <span>{item.label}</span>
+                                    <span>{localizedCenterValue(locale, 'section', item.key, item.label)}</span>
                                     <ArrowDownLeft aria-hidden="true" />
                                 </Link>
                             ))}
@@ -562,9 +577,7 @@ export default function LenyaIntelligenceCenter({
                         <div className="intelligence-privacy-note">
                             <LockKeyhole aria-hidden="true" />
                             <p>
-                                فقط داده‌های ضروری و ساختاریافته ذخیره می‌شوند.
-                                متن مکالمات شعله و محتوای آزاد کاربران وارد
-                                تحلیل بازاریابی نمی‌شود.
+                                {translate(locale, 'adminIntelligence.index.privacyNotice')}
                             </p>
                         </div>
                     </aside>
@@ -575,7 +588,7 @@ export default function LenyaIntelligenceCenter({
                                 <span className="intelligence-kicker">
                                     PLATFORM INTELLIGENCE
                                 </span>
-                                <h2>{sectionLabel}</h2>
+                                <h2>{localizedSectionLabel}</h2>
                             </div>
                             <StatusLine status={data.status} />
                         </div>
@@ -592,13 +605,13 @@ export default function LenyaIntelligenceCenter({
                                         name="search"
                                         type="search"
                                         defaultValue={filters.search}
-                                        placeholder="جست‌وجوی نام یا ایمیل مشتری"
+                                        placeholder={translate(locale, 'adminIntelligence.index.customerSearch')}
                                     />
                                 </label>
                             ) : (
                                 <div className="intelligence-date-filters">
                                     <label>
-                                        <span>از تاریخ</span>
+                                        <span>{translate(locale, 'adminIntelligence.index.fromDate')}</span>
                                         <Input
                                             name="from"
                                             type="date"
@@ -606,7 +619,7 @@ export default function LenyaIntelligenceCenter({
                                         />
                                     </label>
                                     <label>
-                                        <span>تا تاریخ</span>
+                                        <span>{translate(locale, 'adminIntelligence.index.toDate')}</span>
                                         <Input
                                             name="to"
                                             type="date"
@@ -615,18 +628,18 @@ export default function LenyaIntelligenceCenter({
                                     </label>
                                 </div>
                             )}
-                            <button type="submit">اعمال فیلتر</button>
+                            <button type="submit">{translate(locale, 'adminIntelligence.index.applyFilters')}</button>
                             {section !== 'customers' &&
                                 section !== 'privacy' && (
                                     <a
                                         href={exportHref}
                                         download
                                         className="intelligence-export-button"
-                                        aria-label="دریافت خروجی تجمیعی CSV"
-                                        title="خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است."
+                                        aria-label={translate(locale, 'adminIntelligence.index.downloadCsv')}
+                                        title={translate(locale, 'adminIntelligence.index.csvPrivacy')}
                                     >
                                         <Download aria-hidden="true" />
-                                        دریافت CSV
+                                        {translate(locale, 'adminIntelligence.index.downloadCsv')}
                                     </a>
                                 )}
                         </form>
@@ -640,6 +653,7 @@ export default function LenyaIntelligenceCenter({
                                         note="حساب‌های فعال موجود در سامانه"
                                         icon={<Users />}
                                         tone="blue"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="فضاهای کاری فعال"
@@ -647,6 +661,7 @@ export default function LenyaIntelligenceCenter({
                                         note="فضاهای بایگانی‌نشده"
                                         icon={<Layers3 />}
                                         tone="mint"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="سازمان‌ها"
@@ -654,6 +669,7 @@ export default function LenyaIntelligenceCenter({
                                         note="Tenantهای ثبت‌شده"
                                         icon={<Building2 />}
                                         tone="violet"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="رویدادهای رفتاری"
@@ -661,6 +677,7 @@ export default function LenyaIntelligenceCenter({
                                         note="در بازه انتخاب‌شده"
                                         icon={<Activity />}
                                         tone="amber"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="اشتراک‌ها"
@@ -668,6 +685,7 @@ export default function LenyaIntelligenceCenter({
                                         note="رکوردهای اشتراک موجود"
                                         icon={<ChartNoAxesCombined />}
                                         tone="slate"
+                                        locale={locale}
                                     />
                                 </div>
                                 <div className="intelligence-panel-grid">
@@ -805,6 +823,7 @@ export default function LenyaIntelligenceCenter({
                                         note="از جدول اصلی کاربران"
                                         icon={<Users />}
                                         tone="blue"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="کاربران دارای رویداد"
@@ -812,6 +831,7 @@ export default function LenyaIntelligenceCenter({
                                         note="فقط بر اساس رویدادهای ثبت‌شده"
                                         icon={<Activity />}
                                         tone="mint"
+                                        locale={locale}
                                     />
                                 </div>
                                 <article className="intelligence-panel">
