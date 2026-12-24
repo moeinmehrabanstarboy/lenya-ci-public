@@ -2136,3 +2136,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Updated progress estimate: Financial **87%**, Commercial **48%**, Integrations **70%**, Platform **36%**, overall **60%**. The increase reflects the dedicated customer-credit refund reversal path only; supplier purchase-return refund compensation remains a separate open item.
 - Git protection: current `development` HEAD observed as `eb0106222a9d41042275a789f0174855bdecc7c2`; `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`. Feature branch remains diverged (ahead **1074**, behind **735**) from `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR; neither protected branch was modified.
 - Next: collect the pending SQLite/MySQL workflow results for the new reversal path, fix any exact-head regressions, then continue supplier refund/credit compensation and remaining branch settlement cases. Preserve the final broad test stage until the four implementation areas are otherwise complete.
+
+
+## Bank reconciliation for customer-credit refund reversals — 2026-12-24
+
+- Follow-up commit: `07a1aa7bda356509a4f91e551042c4df28124459`.
+- Bank statement matching now recognizes the positive cash movement from a customer-credit refund reversal by joining the immutable reversal evidence to its original refund. Matching validates account currency, exact account-currency/base amount, local transaction date, Workspace and branch through the existing bank matching guards.
+- The reversal journal remains a normal balanced reversal entry; the bank balance snapshot reads its reversed debit line while the original refund keeps its original immutable cash-out movement. The feature test now exercises matching both the original refund and its reversal.
+- Current CI for candidate `07a1aa7`: MySQL workflow `51580369925` in progress (container initialization); SQLite/full tests `51580369876` pending; security audit `51580369951` failed on the same published medium advisory for `spomky-labs/pki-framework 1.6.4`. No test pass is claimed yet.
+- Current feature implementation commit: `07a1aa7bda356509a4f91e551042c4df28124459`. Current observed `development` HEAD remains `eb0106222a9d41042275a789f0174855bdecc7c2`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Feature branch is ahead **1076**, behind **735**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Protected branches remain untouched.
+- Next: collect the exact-head CI result for the bank-reversal matcher, then proceed to supplier-return/credit compensation and remaining financial/commercial integration gaps. Do not treat the current candidate as fully tested.
