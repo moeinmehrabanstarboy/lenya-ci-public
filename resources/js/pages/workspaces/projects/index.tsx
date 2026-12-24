@@ -120,9 +120,7 @@ function projectDateRange(project: Project, locale: string): string {
         start: project.starts_on
             ? formatLocaleDate(project.starts_on, locale)
             : '—',
-        end: project.ends_on
-            ? formatLocaleDate(project.ends_on, locale)
-            : '—',
+        end: project.ends_on ? formatLocaleDate(project.ends_on, locale) : '—',
     });
 }
 
@@ -1229,108 +1227,204 @@ export default function ProjectsIndex() {
                         ) : (
                             <>
                                 <div className="hidden overflow-x-auto rounded-lg border md:block">
-                                <table
+                                    <table
+                                        aria-label={translate(
+                                            locale,
+                                            'projects.bulk.tableAria',
+                                        )}
+                                        className="w-full min-w-[860px] text-start text-sm"
+                                    >
+                                        <thead className="bg-muted/50">
+                                            <tr>
+                                                <th
+                                                    scope="col"
+                                                    className="w-10 px-3 py-3"
+                                                >
+                                                    <span className="sr-only">
+                                                        {translate(
+                                                            locale,
+                                                            'projects.bulk.selectItem',
+                                                        )}
+                                                    </span>
+                                                </th>
+                                                {[
+                                                    'code',
+                                                    'title',
+                                                    'client',
+                                                    'contractor',
+                                                    'dateRange',
+                                                    ...(props.canViewFinance
+                                                        ? ['budget']
+                                                        : []),
+                                                    'status',
+                                                    'actions',
+                                                ].map((column) => (
+                                                    <th
+                                                        key={column}
+                                                        scope="col"
+                                                        className="px-3 py-3 text-start font-medium text-muted-foreground"
+                                                    >
+                                                        {translate(
+                                                            locale,
+                                                            'projects.directory.column.' +
+                                                                column,
+                                                        )}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y">
+                                            {props.projects.data.map(
+                                                (project) => (
+                                                    <tr key={project.id}>
+                                                        <td className="px-3 py-3">
+                                                            <Checkbox
+                                                                checked={projectSelection.validSelectedIds.includes(
+                                                                    project.id,
+                                                                )}
+                                                                onCheckedChange={(
+                                                                    checked,
+                                                                ) =>
+                                                                    projectSelection.toggle(
+                                                                        project.id,
+                                                                        checked ===
+                                                                            true,
+                                                                    )
+                                                                }
+                                                                aria-label={
+                                                                    translate(
+                                                                        locale,
+                                                                        'projects.bulk.selectItem',
+                                                                    ) +
+                                                                    ' ' +
+                                                                    project.code +
+                                                                    ' ' +
+                                                                    project.title
+                                                                }
+                                                            />
+                                                        </td>
+                                                        <th
+                                                            scope="row"
+                                                            className="px-3 py-3 text-start font-medium"
+                                                        >
+                                                            {project.code}
+                                                        </th>
+                                                        <td className="px-3 py-3">
+                                                            {project.title}
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            {project.client_name ??
+                                                                '—'}
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            {project.contractor_name ??
+                                                                '—'}
+                                                        </td>
+                                                        <td className="px-3 py-3 text-xs">
+                                                            {projectDateRange(
+                                                                project,
+                                                                locale,
+                                                            )}
+                                                        </td>
+                                                        {props.canViewFinance && (
+                                                            <td className="px-3 py-3 tabular-nums">
+                                                                {project.budget_amount ??
+                                                                    '—'}{' '}
+                                                                {project.currency ??
+                                                                    ''}
+                                                            </td>
+                                                        )}
+                                                        <td className="px-3 py-3">
+                                                            <Badge
+                                                                variant={
+                                                                    project.status ===
+                                                                    'completed'
+                                                                        ? 'default'
+                                                                        : 'secondary'
+                                                                }
+                                                            >
+                                                                {projectStatusLabel(
+                                                                    project.status,
+                                                                    locale,
+                                                                )}
+                                                            </Badge>
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            <Button
+                                                                asChild
+                                                                variant="outline"
+                                                                size="sm"
+                                                            >
+                                                                <Link
+                                                                    href={
+                                                                        base +
+                                                                        '/' +
+                                                                        project.id
+                                                                    }
+                                                                >
+                                                                    {translate(
+                                                                        locale,
+                                                                        'projects.directory.details',
+                                                                    )}
+                                                                </Link>
+                                                            </Button>
+                                                        </td>
+                                                    </tr>
+                                                ),
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <ul
+                                    className="space-y-3 md:hidden"
                                     aria-label={translate(
                                         locale,
                                         'projects.bulk.tableAria',
                                     )}
-                                    className="w-full min-w-[860px] text-start text-sm"
                                 >
-                                    <thead className="bg-muted/50">
-                                        <tr>
-                                            <th
-                                                scope="col"
-                                                className="w-10 px-3 py-3"
-                                            >
-                                                <span className="sr-only">
-                                                    {translate(
-                                                        locale,
-                                                        'projects.bulk.selectItem',
-                                                    )}
-                                                </span>
-                                            </th>
-                                            {[
-                                                'code',
-                                                'title',
-                                                'client',
-                                                'contractor',
-                                                'dateRange',
-                                                ...(props.canViewFinance
-                                                    ? ['budget']
-                                                    : []),
-                                                'status',
-                                                'actions',
-                                            ].map((column) => (
-                                                <th
-                                                    key={column}
-                                                    scope="col"
-                                                    className="px-3 py-3 text-start font-medium text-muted-foreground"
-                                                >
-                                                    {translate(
-                                                        locale,
-                                                        'projects.directory.column.' +
-                                                            column,
-                                                    )}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y">
-                                        {props.projects.data.map((project) => (
-                                            <tr key={project.id}>
-                                                <td className="px-3 py-3">
-                                                    <Checkbox
-                                                        checked={projectSelection.validSelectedIds.includes(
-                                                            project.id,
-                                                        )}
-                                                        onCheckedChange={(
-                                                            checked,
-                                                        ) =>
-                                                            projectSelection.toggle(
+                                    {props.projects.data.map((project) => (
+                                        <li key={project.id}>
+                                            <article className="rounded-xl border bg-card p-4">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex min-w-0 items-start gap-3">
+                                                        <Checkbox
+                                                            checked={projectSelection.validSelectedIds.includes(
                                                                 project.id,
-                                                                checked ===
-                                                                    true,
-                                                            )
-                                                        }
-                                                        aria-label={
-                                                            translate(
-                                                                locale,
-                                                                'projects.bulk.selectItem',
-                                                            ) +
-                                                            ' ' +
-                                                            project.code +
-                                                            ' ' +
-                                                            project.title
-                                                        }
-                                                    />
-                                                </td>
-                                                <th
-                                                    scope="row"
-                                                    className="px-3 py-3 text-start font-medium"
-                                                >
-                                                    {project.code}
-                                                </th>
-                                                <td className="px-3 py-3">
-                                                    {project.title}
-                                                </td>
-                                                <td className="px-3 py-3">
-                                                    {project.client_name ?? '—'}
-                                                </td>
-                                                <td className="px-3 py-3">
-                                                    {project.contractor_name ??
-                                                        '—'}
-                                                </td>
-                                                <td className="px-3 py-3 text-xs">
-                                                    {projectDateRange(project, locale)}
-                                                </td>
-                                                {props.canViewFinance && (
-                                                    <td className="px-3 py-3 tabular-nums">
-                                                        {project.budget_amount ??
-                                                            '—'}{' '}
-                                                        {project.currency ?? ''}
-                                                    </td>
-                                                )}
-                                                <td className="px-3 py-3">
+                                                            )}
+                                                            onCheckedChange={(
+                                                                checked,
+                                                            ) =>
+                                                                projectSelection.toggle(
+                                                                    project.id,
+                                                                    checked ===
+                                                                        true,
+                                                                )
+                                                            }
+                                                            aria-label={
+                                                                translate(
+                                                                    locale,
+                                                                    'projects.bulk.selectItem',
+                                                                ) +
+                                                                ' ' +
+                                                                project.code +
+                                                                ' ' +
+                                                                project.title
+                                                            }
+                                                            className="mt-1 shrink-0"
+                                                        />
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {translate(
+                                                                    locale,
+                                                                    'projects.directory.column.code',
+                                                                )}{' '}
+                                                                · {project.code}
+                                                            </p>
+                                                            <h3 className="mt-1 leading-6 font-semibold break-words">
+                                                                {project.title}
+                                                            </h3>
+                                                        </div>
+                                                    </div>
                                                     <Badge
                                                         variant={
                                                             project.status ===
@@ -1338,14 +1432,73 @@ export default function ProjectsIndex() {
                                                                 ? 'default'
                                                                 : 'secondary'
                                                         }
+                                                        className="shrink-0"
                                                     >
                                                         {projectStatusLabel(
                                                             project.status,
                                                             locale,
                                                         )}
                                                     </Badge>
-                                                </td>
-                                                <td className="px-3 py-3">
+                                                </div>
+
+                                                <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.column.client',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 font-medium break-words">
+                                                            {project.client_name ??
+                                                                '—'}
+                                                        </dd>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.column.contractor',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 font-medium break-words">
+                                                            {project.contractor_name ??
+                                                                '—'}
+                                                        </dd>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.column.dateRange',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words">
+                                                            {projectDateRange(
+                                                                project,
+                                                                locale,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    {props.canViewFinance && (
+                                                        <div className="min-w-0">
+                                                            <dt className="text-xs text-muted-foreground">
+                                                                {translate(
+                                                                    locale,
+                                                                    'projects.directory.column.budget',
+                                                                )}
+                                                            </dt>
+                                                            <dd className="mt-1 font-medium break-words tabular-nums">
+                                                                {project.budget_amount ??
+                                                                    '—'}{' '}
+                                                                {project.currency ??
+                                                                    ''}
+                                                            </dd>
+                                                        </div>
+                                                    )}
+                                                </dl>
+
+                                                <div className="mt-4 flex justify-end border-t pt-3">
                                                     <Button
                                                         asChild
                                                         variant="outline"
@@ -1364,144 +1517,11 @@ export default function ProjectsIndex() {
                                                             )}
                                                         </Link>
                                                     </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <ul
-                                className="space-y-3 md:hidden"
-                                aria-label={translate(
-                                    locale,
-                                    'projects.bulk.tableAria',
-                                )}
-                            >
-                                {props.projects.data.map((project) => (
-                                    <li key={project.id}>
-                                        <article className="rounded-xl border bg-card p-4">
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="flex min-w-0 items-start gap-3">
-                                                    <Checkbox
-                                                        checked={projectSelection.validSelectedIds.includes(
-                                                            project.id,
-                                                        )}
-                                                        onCheckedChange={(checked) =>
-                                                            projectSelection.toggle(
-                                                                project.id,
-                                                                checked === true,
-                                                            )
-                                                        }
-                                                        aria-label={
-                                                            translate(
-                                                                locale,
-                                                                'projects.bulk.selectItem',
-                                                            ) +
-                                                            ' ' +
-                                                            project.code +
-                                                            ' ' +
-                                                            project.title
-                                                        }
-                                                        className="mt-1 shrink-0"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {translate(
-                                                                locale,
-                                                                'projects.directory.column.code',
-                                                            )}{' '}
-                                                            · {project.code}
-                                                        </p>
-                                                        <h3 className="mt-1 break-words font-semibold leading-6">
-                                                            {project.title}
-                                                        </h3>
-                                                    </div>
                                                 </div>
-                                                <Badge
-                                                    variant={
-                                                        project.status === 'completed'
-                                                            ? 'default'
-                                                            : 'secondary'
-                                                    }
-                                                    className="shrink-0"
-                                                >
-                                                    {projectStatusLabel(
-                                                        project.status,
-                                                        locale,
-                                                    )}
-                                                </Badge>
-                                            </div>
-
-                                            <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                                                <div className="min-w-0">
-                                                    <dt className="text-xs text-muted-foreground">
-                                                        {translate(
-                                                            locale,
-                                                            'projects.directory.column.client',
-                                                        )}
-                                                    </dt>
-                                                    <dd className="mt-1 break-words font-medium">
-                                                        {project.client_name ?? '—'}
-                                                    </dd>
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <dt className="text-xs text-muted-foreground">
-                                                        {translate(
-                                                            locale,
-                                                            'projects.directory.column.contractor',
-                                                        )}
-                                                    </dt>
-                                                    <dd className="mt-1 break-words font-medium">
-                                                        {project.contractor_name ?? '—'}
-                                                    </dd>
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <dt className="text-xs text-muted-foreground">
-                                                        {translate(
-                                                            locale,
-                                                            'projects.directory.column.dateRange',
-                                                        )}
-                                                    </dt>
-                                                    <dd className="mt-1 break-words">
-                                                        {projectDateRange(project, locale)}
-                                                    </dd>
-                                                </div>
-                                                {props.canViewFinance && (
-                                                    <div className="min-w-0">
-                                                        <dt className="text-xs text-muted-foreground">
-                                                            {translate(
-                                                                locale,
-                                                                'projects.directory.column.budget',
-                                                            )}
-                                                        </dt>
-                                                        <dd className="mt-1 break-words font-medium tabular-nums">
-                                                            {project.budget_amount ?? '—'}{' '}
-                                                            {project.currency ?? ''}
-                                                        </dd>
-                                                    </div>
-                                                )}
-                                            </dl>
-
-                                            <div className="mt-4 flex justify-end border-t pt-3">
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="sm"
-                                                >
-                                                    <Link
-                                                        href={base + '/' + project.id}
-                                                    >
-                                                        {translate(
-                                                            locale,
-                                                            'projects.directory.details',
-                                                        )}
-                                                    </Link>
-                                                </Button>
-                                            </div>
-                                        </article>
-                                    </li>
-                                ))}
-                            </ul>
+                                            </article>
+                                        </li>
+                                    ))}
+                                </ul>
                             </>
                         )}
                         <p className="mt-3 text-xs text-muted-foreground">
