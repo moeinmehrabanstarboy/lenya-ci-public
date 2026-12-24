@@ -2107,3 +2107,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature vs development after implementation commits: ahead **1057**, behind **729**, status `diverged`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR. `main` and `development` were not modified.
 - Validation limitation: no local PHP/MySQL/Node runtime is available in this GitHub-only environment. Only GitHub Actions provides executable test evidence.
 - Next: verify current feature HEAD, then continue remaining supplier/customer-credit compensation, branch-level bank/cheque settlement and sale/purchase/stock reconciliation. Keep the final broad test matrix deferred until implementation scope is complete; run targeted CI after this confirmed concurrency repair. Keep the Composer advisory visible until an audited stable fix is available.
+
+
+## Lock-order hardening follow-up — 2026-12-24
+
+- Follow-up commit: `69eb1671c13ac51233ab06dea90f3708abe7b5f0`.
+- The first concurrency patch identified the stale MySQL consistent-read view but did not yet put the Workspace lock ahead of every read in the close path. The final correction centralizes `lockWorkspaceForFinanceOperation` and applies it before permission/membership and branch reads in `openShift`, `cashMovement`, and `closeShift`.
+- The finance permission lookup uses a locking read after the Workspace lock. This keeps a single lock order — Workspace, membership/permission, shift, then account — and avoids introducing a membership-first/workspace-second inversion against sale posting and other Workspace-first writers.
+- `closeShift` now waits for the Workspace serialization lock before its first consistent read. When a concurrent movement commits first, the subsequent branch lookup and direct movement snapshot are read from a current transaction view; when close wins first, the movement observes the closed shift and is rejected.
+- This is an implementation correction based on the exact MySQL failure, not a verified test pass. Re-run the unchanged `OperationsConcurrencyTest::test_cash_shift_close_serializes_with_a_concurrent_cash_movement` on MySQL 8.4 and SQLite at the new exact head.
+- Latest implementation commit: `69eb1671c13ac51233ab06dea90f3708abe7b5f0`. The checkpoint itself is updated in the following documentation commit.
