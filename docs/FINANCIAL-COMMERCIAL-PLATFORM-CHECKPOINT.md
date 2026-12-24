@@ -3101,3 +3101,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact implementation-head CI (`65da5d0`): Security Audit `51677936898` completed **success** (Composer and npm audit steps both passed). MySQL 8.4 `51677936897` completed container, checkout, PHP setup and dependency install; migrations were still running at last poll; full suite and rollback/reapply remain pending. Tests `51677936925` remained pending with no job output published. No PHPUnit, migration or MySQL-suite pass is claimed yet.
 - Current branch comparison remains against the same merge base `abdd55484c8502d63508554e6a93f324cce50d04`; at the observation immediately before this note, feature was 1,348 ahead / 1,049 behind, `development` `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, `main` `0339f608ea3055254128e7008210a1311838a14d`.
 - No protected branch was changed and no history integration was performed.
+
+## Delayed sale return preserves original cost snapshot after WAC changes — 2026-12-24
+
+- Extended `SharedOperationsServiceTest::test_sale_finalization_is_single_use_and_sale_return_restores_stock`.
+- After posting a 2-unit sale from stock valued at 2.00 USD/unit, the test adds one new unit at 10.00 USD, moving current WAC to 4.00 USD. It then deactivates the product and returns one unit from the historical sale.
+- Assertions verify return COGS remains the original sale snapshot of 2.00 USD (not the newer 4.00 USD WAC), original inventory/cost ledger accounts remain paired, on-hand quantity becomes 5, and the remaining stock WAC becomes 3.60 USD from the mathematically weighted value (16 + 2) / 5.
+- Test commits: initial delayed-return scenario `4fd5dd8b9f788455a2dfe3dba7146cc5fb28e74d`; corrected four-decimal WAC expectation `46dba45ae403c5187a9712a3a718ecbafcb472c4`.
+- Exact-head CI for `46dba45`: Tests `51678327222` pending; MySQL 8.4 `51678327207` in progress; Security Audit `51678327212` in progress. No suite or migration pass is claimed yet. Previous test-only candidate was canceled by the corrected expectation commit.
+- Latest observed feature tip: `46dba45ae403c5187a9712a3a718ecbafcb472c4`. Comparison against `development`: 1,352 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
