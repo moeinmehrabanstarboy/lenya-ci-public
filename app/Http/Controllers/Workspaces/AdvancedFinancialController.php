@@ -180,6 +180,29 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'برگشت بازپرداخت اعتبار مشتری در دفترکل ثبت شد و مانده اعتبار بازیابی شد.');
     }
 
+    public function reverseSupplierCreditNote(
+        Workspace $workspace,
+        int $payable,
+        int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $documents->reverseSupplierCreditNote(
+            (int) $workspace->getKey(),
+            $payable,
+            $creditNote,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'برگشت اعتبار تأمین‌کننده ثبت شد و مانده پرداختنی بازیابی شد.');
+    }
+
     public function reversePayablePayment(
         Workspace $workspace,
         int $payable,
