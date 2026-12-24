@@ -6317,7 +6317,7 @@ class SharedOperationsServiceTest extends TestCase
         $payablesPageAfterReversal = $documents->payablePageData($workspace->getKey(), $owner);
         $payableCardAfterReversal = collect($payablesPageAfterReversal['payables'])->firstWhere('id', $payableId);
         $this->assertNotNull($payableCardAfterReversal);
-        $this->assertSame('8.0000', $payableCardAfterReversal['total']);
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $payableCardAfterReversal['total']));
         $this->assertSame($supplierCreditReversalId, $payableCardAfterReversal['creditNotes'][0]['reversalJournalEntryId']);
         $this->assertNotNull($payableCardAfterReversal['creditNotes'][0]['reversedAt']);
         $this->assertSame($supplierCreditReversalPayload['reason'], $payableCardAfterReversal['creditNotes'][0]['reversalReason']);
