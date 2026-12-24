@@ -400,7 +400,10 @@ export default function ProjectsIndex() {
         ? {
               client: {
                   title: translate(locale, 'projects.guide.clientTitle'),
-                  destination: translate(locale, 'projects.guide.partiesDestination'),
+                  destination: translate(
+                      locale,
+                      'projects.guide.partiesDestination',
+                  ),
                   href: '/workspaces/' + workspace.id + '/operations/parties',
                   action: translate(locale, 'projects.guide.partiesAction'),
                   intro: translate(locale, 'projects.guide.clientIntro'),
@@ -411,7 +414,10 @@ export default function ProjectsIndex() {
               },
               contractor: {
                   title: translate(locale, 'projects.guide.contractorTitle'),
-                  destination: translate(locale, 'projects.guide.partiesDestination'),
+                  destination: translate(
+                      locale,
+                      'projects.guide.partiesDestination',
+                  ),
                   href: '/workspaces/' + workspace.id + '/operations/parties',
                   action: translate(locale, 'projects.guide.partiesAction'),
                   intro: translate(locale, 'projects.guide.contractorIntro'),
@@ -422,14 +428,20 @@ export default function ProjectsIndex() {
               },
               cost_center: {
                   title: translate(locale, 'projects.guide.costCenterTitle'),
-                  destination: translate(locale, 'projects.guide.ledgerDestination'),
+                  destination: translate(
+                      locale,
+                      'projects.guide.ledgerDestination',
+                  ),
                   href: '/workspaces/' + workspace.id + '/ledger#cost-centers',
                   action: translate(locale, 'projects.guide.ledgerAction'),
                   intro: translate(locale, 'projects.guide.costCenterIntro'),
                   create: translate(locale, 'projects.guide.costCenterCreate'),
                   permission:
                       !props.canManageFinance || !props.canViewFinance
-                          ? translate(locale, 'projects.guide.financePermission')
+                          ? translate(
+                                locale,
+                                'projects.guide.financePermission',
+                            )
                           : '',
               },
           }[setupDialog]
@@ -884,7 +896,10 @@ export default function ProjectsIndex() {
                                         </div>
                                         <div className="space-y-1">
                                             <p className="text-xs font-semibold tracking-wide text-primary">
-                                                {translate(locale, 'projects.guide.eyebrow')}
+                                                {translate(
+                                                    locale,
+                                                    'projects.guide.eyebrow',
+                                                )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {workspace.name}
@@ -893,7 +908,11 @@ export default function ProjectsIndex() {
                                     </div>
                                     <DialogHeader className="mt-5 gap-3 text-start">
                                         <DialogTitle className="text-xl leading-8 font-bold sm:text-2xl">
-                                            {translate(locale, 'projects.guide.title', { name: setupGuide.title })}
+                                            {translate(
+                                                locale,
+                                                'projects.guide.title',
+                                                { name: setupGuide.title },
+                                            )}
                                         </DialogTitle>
                                         <DialogDescription className="text-sm leading-7">
                                             {setupGuide.intro}
@@ -916,29 +935,53 @@ export default function ProjectsIndex() {
                                         <div className="rounded-xl border bg-muted/25 p-4 sm:p-5">
                                             <div className="mb-4 flex items-center gap-2 font-semibold">
                                                 <ClipboardList className="size-4 text-primary" />
-                                                <span>{translate(locale, 'projects.guide.steps')}</span>
+                                                <span>
+                                                    {translate(
+                                                        locale,
+                                                        'projects.guide.steps',
+                                                    )}
+                                                </span>
                                             </div>
                                             <ol className="space-y-4">
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        {translate(locale, 'projects.guide.number1')}
+                                                        {translate(
+                                                            locale,
+                                                            'projects.guide.number1',
+                                                        )}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            {translate(locale, 'projects.guide.step1')}
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step1',
+                                                            )}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            {translate(locale, 'projects.guide.step1Description', { destination: setupGuide.destination })}
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step1Description',
+                                                                {
+                                                                    destination:
+                                                                        setupGuide.destination,
+                                                                },
+                                                            )}
                                                         </p>
                                                     </div>
                                                 </li>
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        {translate(locale, 'projects.guide.number2')}
+                                                        {translate(
+                                                            locale,
+                                                            'projects.guide.number2',
+                                                        )}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            {translate(locale, 'projects.guide.step2')}
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step2',
+                                                            )}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
                                                             {setupGuide.create}
@@ -947,14 +990,23 @@ export default function ProjectsIndex() {
                                                 </li>
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        {translate(locale, 'projects.guide.number3')}
+                                                        {translate(
+                                                            locale,
+                                                            'projects.guide.number3',
+                                                        )}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            {translate(locale, 'projects.guide.step3')}
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step3',
+                                                            )}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            {translate(locale, 'projects.guide.step3Description')}
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step3Description',
+                                                            )}
                                                         </p>
                                                     </div>
                                                 </li>
@@ -963,7 +1015,10 @@ export default function ProjectsIndex() {
                                         <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
                                             <Building2 className="mt-0.5 size-5 shrink-0 text-primary" />
                                             <p>
-                                                {translate(locale, 'projects.guide.privacy')}
+                                                {translate(
+                                                    locale,
+                                                    'projects.guide.privacy',
+                                                )}
                                             </p>
                                         </div>
                                     </>
@@ -988,7 +1043,10 @@ export default function ProjectsIndex() {
                                             setRefreshFeedback('');
                                         }}
                                     >
-                                        {translate(locale, 'projects.guide.back')}
+                                        {translate(
+                                            locale,
+                                            'projects.guide.back',
+                                        )}
                                     </Button>
                                     {setupGuide.permission ? null : (
                                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -1008,8 +1066,14 @@ export default function ProjectsIndex() {
                                                     }
                                                 />
                                                 {refreshingReferences
-                                                    ? translate(locale, 'projects.guide.refreshing')
-                                                    : translate(locale, 'projects.guide.refresh')}
+                                                    ? translate(
+                                                          locale,
+                                                          'projects.guide.refreshing',
+                                                      )
+                                                    : translate(
+                                                          locale,
+                                                          'projects.guide.refresh',
+                                                      )}
                                             </Button>
                                             <Button asChild>
                                                 <a
