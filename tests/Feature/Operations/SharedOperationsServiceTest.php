@@ -2033,6 +2033,22 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($cashAccount->id, (int) $refund->financial_account_id);
         $this->assertSame('USD', strtoupper((string) $refund->account_currency));
 
+        try {
+            $documents->reverseCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $sourceReceivable->id,
+                (int) $creditNote->id,
+                $owner,
+                [
+                    'reason' => 'تلاش برای برگشت اعتبار با بازپرداخت فعال',
+                    'idempotency_key' => 'customer-credit-note-reversal-block-refund',
+                ],
+            );
+            $this->fail('A customer credit note cannot be reversed while a cash refund remains active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
+
         $accounts = DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2282,6 +2298,22 @@ class SharedOperationsServiceTest extends TestCase
             ],
         );
         $this->assertGreaterThan(0, $applicationId);
+
+        try {
+            $documents->reverseCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $sourceReceivable->id,
+                (int) $creditNote->id,
+                $owner,
+                [
+                    'reason' => 'تلاش برای برگشت اعتبار دارای تهاتر',
+                    'idempotency_key' => 'customer-credit-note-reversal-block-application',
+                ],
+            );
+            $this->fail('A customer credit note cannot be reversed while an application remains active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
 
         $application = DB::table('financial_receivable_credit_note_applications')
             ->where('tenant_id', $tenant->getKey())
