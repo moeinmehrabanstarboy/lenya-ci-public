@@ -87,6 +87,68 @@ final class ReservationChannelOperationServiceTest extends TestCase
         );
     }
 
+    public function test_idempotency_key_is_bound_to_operation_type_and_branch(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createWorkspace();
+        $this->registerAdapter();
+        Queue::fake();
+
+        $service = app(ReservationChannelOperationService::class);
+        $payload = ['date' => '2026-12-24', 'available' => 3];
+        $idempotencyKey = 'reservation-scope-idempotency-0001';
+        $firstId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_reservations',
+            ReservationChannelOperation::PUSH_AVAILABILITY,
+            $idempotencyKey,
+            $payload,
+        );
+
+        try {
+            $service->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $owner,
+                'test_reservations',
+                ReservationChannelOperation::PUSH_RATES,
+                $idempotencyKey,
+                $payload,
+            );
+            $this->fail('A reservation idempotency key cannot be reused for a different operation type.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم رزروها',
+            'status' => 'active',
+        ]);
+
+        try {
+            $service->submit(
+                (int) $workspace->getKey(),
+                (int) $secondBranch->getKey(),
+                $owner,
+                'test_reservations',
+                ReservationChannelOperation::PUSH_AVAILABILITY,
+                $idempotencyKey,
+                $payload,
+            );
+            $this->fail('A reservation idempotency key cannot be reused for another branch.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('reservation_channel_operations')
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($firstId, (int) DB::table('reservation_channel_operations')
+            ->where('workspace_id', $workspace->getKey())
+            ->value('id'));
+    }
+
     public function test_worker_rechecks_membership_before_calling_provider(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
