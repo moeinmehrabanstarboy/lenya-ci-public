@@ -28,6 +28,7 @@ type Overview = {
     workspaces: {
         total: number;
         active: number;
+        archived: number;
         business: number;
         personal: number;
     };
@@ -322,6 +323,13 @@ export default function PlatformAdminDashboard({
                             }
                             icon={<Layers3 aria-hidden="true" />}
                             tone="mint"
+                        />
+                        <MetricCard
+                            label="فضاهای آرشیوشده"
+                            value={overview.workspaces.archived}
+                            detail="در شمار ظرفیت مصرف‌شده باقی می‌مانند"
+                            icon={<Layers3 aria-hidden="true" />}
+                            tone="slate"
                         />
                         <MetricCard
                             label="شعب ثبت‌شده"
