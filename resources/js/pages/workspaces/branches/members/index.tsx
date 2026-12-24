@@ -20,7 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
@@ -78,12 +78,12 @@ type Props = {
     filters: { search: string; status: 'active' | 'inactive' | 'all' };
 };
 
-const roles: { value: Role; label: string }[] = [
-    { value: 'organization_manager', label: 'مدیر سازمان' },
-    { value: 'branch_manager', label: 'مدیر شعبه' },
-    { value: 'supervisor', label: 'سرپرست شعبه' },
-    { value: 'employee', label: 'کارمند' },
-    { value: 'viewer', label: 'مشاهده‌گر' },
+const roles: { value: Role; labelKey: string }[] = [
+    { value: 'organization_manager', labelKey: 'branchMembers.roleOrganizationManager' },
+    { value: 'branch_manager', labelKey: 'branchMembers.roleBranchManager' },
+    { value: 'supervisor', labelKey: 'branchMembers.roleSupervisor' },
+    { value: 'employee', labelKey: 'branchMembers.roleEmployee' },
+    { value: 'viewer', labelKey: 'branchMembers.roleViewer' },
 ];
 
 export default function BranchMembersPage({
@@ -107,9 +107,22 @@ export default function BranchMembersPage({
         userIds: number[];
     } | null>(null);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const numberFormatter = new Intl.NumberFormat(
         locale === 'fa' ? 'fa-IR' : locale,
     );
+    const formatNumber = (value: number) => numberFormatter.format(value);
+    const roleLabel = (role: Role) => {
+        const roleKeys: Record<Role, string> = {
+            organization_manager: 'branchMembers.roleOrganizationManager',
+            branch_manager: 'branchMembers.roleBranchManager',
+            supervisor: 'branchMembers.roleSupervisor',
+            employee: 'branchMembers.roleEmployee',
+            viewer: 'branchMembers.roleViewer',
+        };
+
+        return translate(locale, roleKeys[role]);
+    };
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const addValidation = useSmartFormValidation(
         addForm.data,
@@ -186,12 +199,12 @@ export default function BranchMembersPage({
                     );
                     clearSelectedMembers();
                     setNotice(
-                        'عملیات گروهی انجام شد؛ نتیجه هر عضو در گزارش زیر آمده است.',
+                        translate(locale, 'branchMembers.noticeBulkDone'),
                     );
                 },
                 onError: () =>
                     setNotice(
-                        'ثبت عملیات گروهی انجام نشد؛ انتخاب‌ها و مجوزها را بررسی کنید.',
+                        translate(locale, 'branchMembers.noticeBulkFailed'),
                     ),
                 onFinish: () => setBulkProcessing(false),
             },
@@ -230,7 +243,7 @@ export default function BranchMembersPage({
             onSuccess: () => {
                 addForm.reset();
                 addValidation.clearErrors();
-                setNotice('کارمند با موفقیت به شعبه افزوده شد.');
+                setNotice(translate(locale, 'branchMembers.noticeAddSuccess'));
             },
         });
     }
@@ -244,10 +257,10 @@ export default function BranchMembersPage({
             },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('نقش کارمند به‌روزرسانی شد.'),
+                onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeRoleUpdated')),
                 onError: () =>
                     setNotice(
-                        'تغییر نقش انجام نشد؛ سطح دسترسی یا عضویت را بررسی کنید.',
+                        translate(locale, 'branchMembers.noticeRoleFailed'),
                     ),
             },
         );
@@ -268,10 +281,10 @@ export default function BranchMembersPage({
                 onSuccess: () =>
                     setNotice(
                         nextStatus === 'active'
-                            ? 'عضویت کارمند فعال شد.'
-                            : 'عضویت کارمند غیرفعال شد.',
+                            ? translate(locale, 'branchMembers.noticeActivated')
+                            : translate(locale, 'branchMembers.noticeDeactivated'),
                     ),
-                onError: () => setNotice('تغییر وضعیت عضویت انجام نشد.'),
+                onError: () => setNotice(translate(locale, 'branchMembers.noticeStatusFailed')),
             },
         );
     }
@@ -286,8 +299,8 @@ export default function BranchMembersPage({
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('شعبه پیش‌فرض کارمند تغییر کرد.'),
-                onError: () => setNotice('تغییر شعبه پیش‌فرض انجام نشد.'),
+                onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeDefaultChanged')),
+                onError: () => setNotice(translate(locale, 'branchMembers.noticeDefaultFailed')),
             },
         );
     }
@@ -295,14 +308,14 @@ export default function BranchMembersPage({
     function deactivateMember(member: Member) {
         if (
             !window.confirm(
-                'عضویت «' + member.name + '» در این شعبه غیرفعال شود؟',
+                translate(locale, 'branchMembers.confirmDeactivate', { name: member.name })',
             )
         )
             return;
         router.delete('/branches/' + branch.id + '/members/' + member.user_id, {
             preserveScroll: true,
-            onSuccess: () => setNotice('عضویت کارمند در این شعبه غیرفعال شد.'),
-            onError: () => setNotice('غیرفعال‌سازی عضویت انجام نشد.'),
+            onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeDeactivateSuccess')),
+            onError: () => setNotice(translate(locale, 'branchMembers.noticeDeactivateFailed')),
         });
     }
 
@@ -314,13 +327,11 @@ export default function BranchMembersPage({
         if (
             !destination ||
             !window.confirm(
-                'عضویت «' +
-                    member.name +
-                    '» از «' +
-                    branch.name +
-                    '» به «' +
-                    destination.name +
-                    '» منتقل شود؟',
+                translate(locale, 'branchMembers.confirmTransfer', {
+                    name: member.name,
+                    source: branch.name,
+                    destination: destination.name,
+                })',
             )
         )
             return;
@@ -336,10 +347,10 @@ export default function BranchMembersPage({
             },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('انتقال عضویت کارمند ثبت شد.'),
+                onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeTransferSuccess')),
                 onError: () =>
                     setNotice(
-                        'انتقال کارمند انجام نشد؛ دسترسی هر دو شعبه را بررسی کنید.',
+                        translate(locale, 'branchMembers.noticeTransferFailed'),
                     ),
             },
         );
@@ -347,9 +358,9 @@ export default function BranchMembersPage({
 
     return (
         <>
-            <Head title={'کارکنان ' + branch.name} />
+            <Head title={translate(locale, 'branchMembers.pageTitle', { branch: branch.name })} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="workspace-branch-members-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -359,17 +370,16 @@ export default function BranchMembersPage({
                             className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                         >
                             <ArrowRight aria-hidden="true" className="size-4" />
-                            بازگشت به داشبورد
+                            {translate(locale, 'branchMembers.backDashboard')}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                            شعبه {branch.code}
+                            {translate(locale, 'branchMembers.branchCode', { code: branch.code })}
                         </p>
                         <h1 className="text-2xl font-bold">
-                            مدیریت کارکنان شعبه {branch.name}
+                            {translate(locale, 'branchMembers.heading', { branch: branch.name })}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            عضویت شعبه‌ای روی هویت و عضویت اصلی Workspace قرار
-                            می‌گیرد و مالکیت یا نقش سراسری ایجاد نمی‌کند.
+                            {translate(locale, 'branchMembers.description')}
                         </p>
                     </div>
                     <Button type="button" variant="outline" asChild>
@@ -381,7 +391,7 @@ export default function BranchMembersPage({
                             }
                         >
                             <Users aria-hidden="true" className="ml-2 size-4" />
-                            بازگشت به فهرست شعب
+                            {translate(locale, 'branchMembers.backBranches')}
                         </Link>
                     </Button>
                 </header>
@@ -389,8 +399,8 @@ export default function BranchMembersPage({
                 {canManage && (
                     <BusinessTaskSection
                         className="workspace-branch-members-panel"
-                        title="افزودن کارمند به شعبه"
-                        description="فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند."
+                        title={translate(locale, 'branchMembers.addTitle')}
+                        description={translate(locale, 'branchMembers.addDescription')}
                     >
                         <form
                             onSubmit={addMember}
@@ -398,7 +408,7 @@ export default function BranchMembersPage({
                         >
                             <div className="space-y-2">
                                 <Label htmlFor="branch-member-user">
-                                    کاربر Workspace
+                                    {translate(locale, 'branchMembers.workspaceUser')}
                                 </Label>
                                 <select
                                     id="branch-member-user"
@@ -428,7 +438,7 @@ export default function BranchMembersPage({
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     required
                                 >
-                                    <option value="">انتخاب کاربر</option>
+                                    <option value="">{translate(locale, 'branchMembers.selectUser')}</option>
                                     {availableMembers.map((user) => (
                                         <option key={user.id} value={user.id}>
                                             {user.name} — {user.email}
@@ -444,14 +454,13 @@ export default function BranchMembersPage({
                                 />
                                 {availableMembers.length === 0 && (
                                     <p className="text-xs text-muted-foreground">
-                                        کاربر واجد شرایط دیگری برای افزودن وجود
-                                        ندارد.
+                                        {translate(locale, 'branchMembers.noEligibleUsers')}
                                     </p>
                                 )}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="branch-member-role">
-                                    نقش شعبه‌ای
+                                    {translate(locale, 'branchMembers.branchRole')}
                                 </Label>
                                 <select
                                     id="branch-member-role"
@@ -483,7 +492,7 @@ export default function BranchMembersPage({
                                             key={item.value}
                                             value={item.value}
                                         >
-                                            {item.label}
+                                            {translate(locale, item.labelKey)}
                                         </option>
                                     ))}
                                 </select>
@@ -507,8 +516,8 @@ export default function BranchMembersPage({
                                     className="ml-2 size-4"
                                 />
                                 {addForm.processing
-                                    ? 'در حال افزودن…'
-                                    : 'افزودن کارمند'}
+                                    ? translate(locale, 'branchMembers.adding')
+                                    : translate(locale, 'branchMembers.addMember')}}
                             </Button>
                         </form>
                         {notice && (
@@ -526,7 +535,7 @@ export default function BranchMembersPage({
                             >
                                 {addForm.errors.user_id ??
                                     addForm.errors.role ??
-                                    'افزودن کارمند انجام نشد.'}
+                                    translate(locale, 'branchMembers.addError')}
                             </p>
                         )}
                     </BusinessTaskSection>
@@ -536,31 +545,32 @@ export default function BranchMembersPage({
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
-                                فهرست کارکنان (
-                                {members.total.toLocaleString('fa-IR')})
+                                {translate(locale, 'branchMembers.listTitle', {
+                                    total: formatNumber(members.total),
+                                })}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                مدیریت نقش، وضعیت، شعبه پیش‌فرض و انتقال کارکنان.
+                                {translate(locale, 'branchMembers.listDescription')}
                             </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
                                 <Search
                                     aria-hidden="true"
-                                    className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="absolute top-1/2 end-3 size-4 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
-                                    aria-label="جست‌وجوی کارکنان"
-                                    placeholder="نام یا ایمیل"
+                                    aria-label={translate(locale, 'branchMembers.searchLabel')}
+                                    placeholder={translate(locale, 'branchMembers.searchPlaceholder')}
                                     value={search}
                                     onChange={(event) =>
                                         setSearch(event.target.value)
                                     }
-                                    className="pr-9"
+                                    className="pe-9"
                                 />
                             </div>
                             <select
-                                aria-label="وضعیت عضویت"
+                                aria-label={translate(locale, 'branchMembers.statusLabel')}
                                 value={status}
                                 onChange={(event) =>
                                     setStatus(
@@ -569,16 +579,16 @@ export default function BranchMembersPage({
                                 }
                                 className="h-10 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="active">فعال</option>
-                                <option value="inactive">غیرفعال</option>
-                                <option value="all">همه</option>
+                                <option value="active">{translate(locale, 'branchMembers.active')}</option>
+                                <option value="inactive">{translate(locale, 'branchMembers.inactive')}</option>
+                                <option value="all">{translate(locale, 'branchMembers.all')}</option>
                             </select>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={applyFilters}
                             >
-                                اعمال فیلتر
+                                {translate(locale, 'branchMembers.applyFilter')}
                             </Button>
                         </div>
                     </div>
@@ -586,7 +596,7 @@ export default function BranchMembersPage({
                     {canManage && availableBranches.length > 0 && (
                         <div className="rounded-xl border bg-card p-4 sm:p-5">
                             <Label htmlFor="staff-transfer-destination">
-                                شعبه مقصد برای انتقال کارکنان
+                                {translate(locale, 'branchMembers.transferDestinationLabel')}
                             </Label>
                             <select
                                 id="staff-transfer-destination"
@@ -596,7 +606,7 @@ export default function BranchMembersPage({
                                 }
                                 className="mt-2 h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="">انتخاب شعبه مقصد</option>
+                                <option value="">{translate(locale, 'branchMembers.selectDestination')}</option>
                                 {availableBranches.map((item) => (
                                     <option key={item.id} value={item.id}>
                                         {item.name}
@@ -627,15 +637,15 @@ export default function BranchMembersPage({
                                 },
                             )}
                             selectionLabel={
-                                selectedCount.toLocaleString('fa-IR') +
-                                ' عضو انتخاب شده'
+                                formatNumber(selectedCount)
                             }
                             totalLabel={
-                                selectableMemberIds.length.toLocaleString(
-                                    'fa-IR',
-                                ) + ' عضو قابل مدیریت در این صفحه · سقف ۵۰ مورد'
+                                translate(locale, 'branchMembers.selectionTotal', {
+                                    count: formatNumber(selectableMemberIds.length),
+                                    limit: formatNumber(branchMaxSelection),
+                                })
                             }
-                            clearLabel="پاک‌کردن انتخاب"
+                            clearLabel={translate(locale, 'branchMembers.clearSelection')}
                         >
                             <Button
                                 type="button"
@@ -649,9 +659,9 @@ export default function BranchMembersPage({
                             >
                                 <UserCheck
                                     aria-hidden="true"
-                                    className="ml-1 size-4"
+                                    className="me-1 size-4"
                                 />
-                                فعال‌سازی
+                                {translate(locale, 'branchMembers.bulkActivate')}
                             </Button>
                             <Button
                                 type="button"
@@ -665,9 +675,9 @@ export default function BranchMembersPage({
                             >
                                 <UserX
                                     aria-hidden="true"
-                                    className="ml-1 size-4"
+                                    className="me-1 size-4"
                                 />
-                                غیرفعال‌سازی
+                                {translate(locale, 'branchMembers.bulkDeactivate')}
                             </Button>
                         </BulkActionToolbar>
                     ) : null}
@@ -684,29 +694,26 @@ export default function BranchMembersPage({
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="font-semibold">
-                                    نتیجه عملیات گروهی
+                                    {translate(locale, 'branchMembers.bulkResultTitle')}
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {bulkResult.requested.toLocaleString(
-                                        'fa-IR',
-                                    )}{' '}
-                                    مورد بررسی شد
+                                    {translate(locale, 'branchMembers.reviewedCount', {
+                                        count: formatNumber(bulkResult.requested),
+                                    })}
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
                                 <span>
-                                    موفق:{' '}
-                                    {bulkResult.updated.toLocaleString('fa-IR')}
+                                    {translate(locale, 'branchMembers.success')}:{' '}
+                                    {formatNumber(bulkResult.updated)}
                                 </span>
                                 <span>
-                                    بدون تغییر:{' '}
-                                    {bulkResult.unchanged.toLocaleString(
-                                        'fa-IR',
-                                    )}
+                                    {translate(locale, 'branchMembers.unchanged')}:{' '}
+                                    {formatNumber(bulkResult.unchanged)}
                                 </span>
                                 <span>
-                                    ناموفق:{' '}
-                                    {bulkResult.failed.toLocaleString('fa-IR')}
+                                    {translate(locale, 'branchMembers.failed')}:{' '}
+                                    {formatNumber(bulkResult.failed)}
                                 </span>
                             </div>
                             <ul className="mt-3 grid gap-2 text-sm">
@@ -734,11 +741,10 @@ export default function BranchMembersPage({
                                 className="mx-auto size-8 text-muted-foreground"
                             />
                             <p className="mt-3 font-medium">
-                                کارمندی برای این فیلتر پیدا نشد
+                                {translate(locale, 'branchMembers.emptyTitle')}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                فیلترها را تغییر دهید یا یک عضو فعال Workspace
-                                را اضافه کنید.
+                                {translate(locale, 'branchMembers.emptyDescription')}
                             </p>
                         </div>
                     ) : (
@@ -771,7 +777,7 @@ export default function BranchMembersPage({
                                                     )
                                                 }
                                                 aria-label={
-                                                    'انتخاب ' + member.name
+                                                    translate(locale, 'branchMembers.selectMember', { name: member.name })
                                                 }
                                                 className="mt-1"
                                             />
@@ -782,14 +788,13 @@ export default function BranchMembersPage({
                                                     </h3>
                                                     {member.is_default && (
                                                         <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
-                                                            شعبه پیش‌فرض
+                                                            {translate(locale, 'branchMembers.defaultBranch')}
                                                         </span>
                                                     )}
                                                     <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-                                                        {member.status ===
-                                                        'active'
-                                                            ? 'فعال'
-                                                            : 'غیرفعال'}
+                                                        {member.status === 'active'
+                                                            ? translate(locale, 'branchMembers.active')
+                                                            : translate(locale, 'branchMembers.inactive')}
                                                     </span>
                                                 </div>
                                                 <p
@@ -810,7 +815,7 @@ export default function BranchMembersPage({
                                                                 member.user_id
                                                             }
                                                         >
-                                                            نقش
+                                                            {translate(locale, 'branchMembers.memberRole')}
                                                         </Label>
                                                         <select
                                                             id={
@@ -838,7 +843,7 @@ export default function BranchMembersPage({
                                                                         }
                                                                     >
                                                                         {
-                                                                            item.label
+                                                                            translate(locale, item.labelKey)
                                                                         }
                                                                     </option>
                                                                 ),
@@ -861,9 +866,9 @@ export default function BranchMembersPage({
                                                                 >
                                                                     <Star
                                                                         aria-hidden="true"
-                                                                        className="ml-2 size-4"
+                                                                        className="me-2 size-4"
                                                                     />
-                                                                    شعبه پیش‌فرض
+                                                                    {translate(locale, 'branchMembers.defaultBranch')}
                                                                 </Button>
                                                             )}
                                                             <Button
@@ -881,9 +886,9 @@ export default function BranchMembersPage({
                                                             >
                                                                 <ArrowLeftRight
                                                                     aria-hidden="true"
-                                                                    className="ml-2 size-4"
+                                                                    className="me-2 size-4"
                                                                 />
-                                                                انتقال
+                                                                {translate(locale, 'branchMembers.actionTransfer')}
                                                             </Button>
                                                             <Button
                                                                 type="button"
@@ -896,9 +901,9 @@ export default function BranchMembersPage({
                                                             >
                                                                 <UserX
                                                                     aria-hidden="true"
-                                                                    className="ml-2 size-4"
+                                                                    className="me-2 size-4"
                                                                 />
-                                                                غیرفعال‌سازی
+                                                                {translate(locale, 'branchMembers.actionDeactivate')}
                                                             </Button>
                                                         </>
                                                     ) : (
@@ -912,15 +917,13 @@ export default function BranchMembersPage({
                                                                 )
                                                             }
                                                         >
-                                                            فعال‌سازی
+                                                            {translate(locale, 'branchMembers.actionActivate')}
                                                         </Button>
                                                     )}
                                                 </>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">
-                                                    برای تغییر این عضویت، دسترسی
-                                                    مدیر سازمان یا مدیر
-                                                    Workspace لازم است.
+                                                    {translate(locale, 'branchMembers.permissionRequired')}
                                                 </span>
                                             )}
                                         </div>
@@ -933,9 +936,10 @@ export default function BranchMembersPage({
                     {members.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
                             <p className="text-sm text-muted-foreground">
-                                صفحه{' '}
-                                {members.current_page.toLocaleString('fa-IR')}{' '}
-                                از {members.last_page.toLocaleString('fa-IR')}
+                                {translate(locale, 'branchMembers.pagination', {
+                                    current: formatNumber(members.current_page),
+                                    last: formatNumber(members.last_page),
+                                })}
                             </p>
                             <div className="flex gap-2">
                                 {members.prev_page_url && (
@@ -944,7 +948,7 @@ export default function BranchMembersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه قبل
+                                        {translate(locale, 'branchMembers.previous')}
                                     </Link>
                                 )}
                                 {members.next_page_url && (
@@ -953,7 +957,7 @@ export default function BranchMembersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه بعد
+                                        {translate(locale, 'branchMembers.next')}
                                     </Link>
                                 )}
                             </div>
@@ -968,16 +972,16 @@ export default function BranchMembersPage({
                 }}
                 title={
                     bulkActionPreview?.status === 'active'
-                        ? 'تأیید فعال‌سازی گروهی کارکنان'
-                        : 'تأیید غیرفعال‌سازی گروهی کارکنان'
+                        ? translate(locale, 'branchMembers.bulkConfirmActivateTitle')
+                        : translate(locale, 'branchMembers.bulkConfirmDeactivateTitle')
                 }
-                description="وضعیت هر عضو به‌صورت جداگانه در شعبه انتخاب‌شده بررسی می‌شود؛ فقط مجوزهای معتبر و عضویت فعال Workspace پذیرفته خواهد شد."
+                description={translate(locale, 'branchMembers.bulkConfirmDescription')}
                 confirmLabel={
                     bulkActionPreview?.status === 'active'
-                        ? 'فعال‌سازی کارکنان'
-                        : 'غیرفعال‌سازی کارکنان'
+                        ? translate(locale, 'branchMembers.bulkConfirmActivateLabel')
+                        : translate(locale, 'branchMembers.bulkConfirmDeactivateLabel')
                 }
-                cancelLabel="بازگشت"
+                cancelLabel={translate(locale, 'branchMembers.bulkConfirmCancel')}
                 items={
                     bulkActionPreview
                         ? members.data
@@ -990,18 +994,18 @@ export default function BranchMembersPage({
                                   id: member.user_id,
                                   label: member.name,
                                   description:
-                                      member.role +
+                                      roleLabel(member.role) +
                                       ' · ' +
                                       (member.is_default
-                                          ? 'شعبه پیش‌فرض'
-                                          : 'عضویت عادی'),
+                                          ? translate(locale, 'branchMembers.bulkRoleDefault')
+                                          : translate(locale, 'branchMembers.bulkRoleRegular')),
                               }))
                         : []
                 }
                 warning={
                     bulkActionPreview?.status === 'inactive'
-                        ? 'اگر عضویت پیش‌فرض کارمند غیرفعال شود، سامانه در صورت وجود عضویت فعال دیگر، شعبه پیش‌فرض را منتقل می‌کند.'
-                        : 'فعال‌سازی به فعال بودن عضویت Workspace، سازمان و شعبه وابسته است.'
+                        ? translate(locale, 'branchMembers.bulkWarningDeactivate')
+                        : translate(locale, 'branchMembers.bulkWarningActivate')
                 }
                 pending={bulkProcessing}
                 onConfirm={confirmBulkUpdateStatus}

@@ -34,6 +34,10 @@ const branchTransfers = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/branches/transfers/index.tsx'),
     'utf8',
 );
+const branchMembers = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branches/members/index.tsx'),
+    'utf8',
+);
 const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
@@ -405,6 +409,120 @@ void test('branch transfers page localizes workflow actions, inventory form, his
     assert.match(branchTransfers, /duplicateItemIndex >= 0/);
     assert.match(branchTransfers, /window\.prompt/);
     assert.match(branchTransfers, /window\.confirm/);
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const later = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .filter((index) => index > start);
+        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const dictionary = locale.slice(start, end);
+
+        for (const key of keys) {
+            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+        }
+    }
+});
+
+
+void test('branch members page localizes roles, membership operations and bulk controls in five locales', () => {
+    const keys = [
+        'branchMembers.pageTitle',
+        'branchMembers.backDashboard',
+        'branchMembers.branchCode',
+        'branchMembers.heading',
+        'branchMembers.description',
+        'branchMembers.backBranches',
+        'branchMembers.addTitle',
+        'branchMembers.addDescription',
+        'branchMembers.workspaceUser',
+        'branchMembers.selectUser',
+        'branchMembers.noEligibleUsers',
+        'branchMembers.branchRole',
+        'branchMembers.adding',
+        'branchMembers.addMember',
+        'branchMembers.addError',
+        'branchMembers.roleOrganizationManager',
+        'branchMembers.roleBranchManager',
+        'branchMembers.roleSupervisor',
+        'branchMembers.roleEmployee',
+        'branchMembers.roleViewer',
+        'branchMembers.noticeBulkDone',
+        'branchMembers.noticeBulkFailed',
+        'branchMembers.noticeAddSuccess',
+        'branchMembers.noticeRoleUpdated',
+        'branchMembers.noticeRoleFailed',
+        'branchMembers.noticeActivated',
+        'branchMembers.noticeDeactivated',
+        'branchMembers.noticeStatusFailed',
+        'branchMembers.noticeDefaultChanged',
+        'branchMembers.noticeDefaultFailed',
+        'branchMembers.confirmDeactivate',
+        'branchMembers.noticeDeactivateSuccess',
+        'branchMembers.noticeDeactivateFailed',
+        'branchMembers.confirmTransfer',
+        'branchMembers.noticeTransferSuccess',
+        'branchMembers.noticeTransferFailed',
+        'branchMembers.listTitle',
+        'branchMembers.listDescription',
+        'branchMembers.searchLabel',
+        'branchMembers.searchPlaceholder',
+        'branchMembers.statusLabel',
+        'branchMembers.active',
+        'branchMembers.inactive',
+        'branchMembers.all',
+        'branchMembers.applyFilter',
+        'branchMembers.transferDestinationLabel',
+        'branchMembers.selectDestination',
+        'branchMembers.selectionLabel',
+        'branchMembers.selectionTotal',
+        'branchMembers.clearSelection',
+        'branchMembers.bulkActivate',
+        'branchMembers.bulkDeactivate',
+        'branchMembers.bulkResultTitle',
+        'branchMembers.reviewedCount',
+        'branchMembers.success',
+        'branchMembers.unchanged',
+        'branchMembers.failed',
+        'branchMembers.emptyTitle',
+        'branchMembers.emptyDescription',
+        'branchMembers.selectMember',
+        'branchMembers.defaultBranch',
+        'branchMembers.memberRole',
+        'branchMembers.actionTransfer',
+        'branchMembers.actionDeactivate',
+        'branchMembers.actionActivate',
+        'branchMembers.permissionRequired',
+        'branchMembers.pagination',
+        'branchMembers.previous',
+        'branchMembers.next',
+        'branchMembers.bulkConfirmActivateTitle',
+        'branchMembers.bulkConfirmDeactivateTitle',
+        'branchMembers.bulkConfirmDescription',
+        'branchMembers.bulkConfirmActivateLabel',
+        'branchMembers.bulkConfirmDeactivateLabel',
+        'branchMembers.bulkConfirmCancel',
+        'branchMembers.bulkRoleDefault',
+        'branchMembers.bulkRoleRegular',
+        'branchMembers.bulkWarningDeactivate',
+        'branchMembers.bulkWarningActivate'
+    ];
+
+    assert.match(branchMembers, /localeDirection\(locale\)/);
+    assert.match(branchMembers, /dir=\{direction\}/);
+    assert.match(branchMembers, /numberFormatter\.format\(value\)/);
+    assert.doesNotMatch(branchMembers, /[\u0600-\u06FF]/);
+    assert.match(branchMembers, /canManageMember/);
+    assert.match(branchMembers, /canAssignElevatedRoles/);
+    assert.match(branchMembers, /validSelectedIds/);
+    assert.match(branchMembers, /bulk-status/);
+    assert.match(branchMembers, /destination_branch_id/);
+    assert.match(branchMembers, /window\.confirm/);
+    assert.match(branchMembers, /recordPlatformFeatureUse/);
+
+    for (const key of keys) {
+        assert.ok(branchMembers.includes("'" + key + "'"), 'members page must use ' + key);
+    }
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
