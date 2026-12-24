@@ -236,3 +236,35 @@ Exact source SHA `fea39a911f37c4e3c8495d006a62bff993a5d514`:
 ### Final disposition
 
 The identity-specific implementation and its backend/MySQL/security/static/build validation are complete. The branch is **not marked ready to merge** while the 37 cross-workstream frontend failures and 153-commit development divergence remain unresolved. Keep all work on this feature branch; do not merge, rebase or cherry-pick.
+
+
+
+## Continuation review — 2026-12-24 (latest GitHub verification)
+
+### Verified branch references
+- Workstream branch at start of this continuation: `d266667af52733aa72903baeb6ff6d7245dbe46f` (documentation/diagnostics-cleanup commit; no application-code changes after validated source `fea39a911f37c4e3c8495d006a62bff993a5d514`).
+- Latest `development`: `87ccc61f4bcbd6d82d56509c2615be65af158e83`.
+- Latest `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare against latest development: **175 ahead / 162 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- Changed-path intersection since merge base remains **11 paths**: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/lib/locale.ts`, `resources/js/pages/admin/dashboard.tsx`, `resources/js/pages/settings/privacy.tsx`, `routes/settings.php`, `routes/web.php`, `tests/Frontend/Auth/auth-localization.test.mjs`, `tests/Frontend/Settings/security-localization.test.mjs`, `tests/Frontend/Settings/settings-localization.test.mjs`.
+- No PR is open. No rebase, merge, cherry-pick, branch rewrite or change to `development`/`main` was performed.
+
+### Full CI failure ownership check
+Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
+- Tests workflow `51561049907`: SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality and OpenAPI lint all succeeded. Frontend contracts: **590/627 passed; 37 failed**. The build step was skipped because the global frontend contract step failed.
+- The 37 failures group by parallel owner/test area: Announcements **2**; Assistant4 **3**; CoreWorkspace **1**; Dashboard **5**; DesignSystem **6**; Financial **2**; PersianCalendar **6**; PersonalFinance **3**; SPA **1**; SharedOperations **5**; WorkstreamThree **3**.
+- Log review confirms these failures are in the listed external test files and do not include the three identity-owned Workspace RBAC frontend contract cases (test cases 602–604), which all passed. Representative causes include stale selector/source-shape assertions, missing Dashboard/PersonalFinance contract implementation, a DesignSystem test's undefined `read` helper, and a missing PersonalFinance controller file. These fixes belong to the owning workstreams; no unrelated files were edited here.
+- MySQL 8.4 full Laravel suite and migration rollback/reapply: **success**, run `51561049871`.
+- Dependency security audit: **success**, run `51561049802`.
+- Identity diagnostics: **success**, run `51561049882` — changed-PHP formatting, frontend lint, Oxfmt, TypeScript, RBAC contracts **3/3**, and standalone production build **23.89s**. Build includes a non-blocking large locale-chunk warning.
+
+### Additional audit correction
+- Corrected `docs/security/identity-route-permission-matrix.md`: it previously retained an obsolete statement that dynamic permission definitions were not implemented and an incorrect “40 definitions per Workspace” limit. The current service/test allow more than 40 definitions; only each `code` identifier is capped at 40 characters.
+- Added explicit matrix entries for creating and deleting Workspace-specific permission definitions, including owner/Admin authorization, entitlement, exact scope, audit and reference-protection behavior.
+- Reconfirmed the central limitation: defining or assigning a custom key does not automatically protect an unrelated business operation; the consuming backend service must enforce that exact key.
+
+### Remaining blockers and next action
+1. The 37 global Frontend contract failures are owned by parallel workstreams. They must be fixed in their assigned branches and the whole test workflow rerun by their owners/coordinator; this identity branch must not take over those files.
+2. The 162-commit development divergence and 11 overlapping paths require coordinator reconciliation. The branch assignment forbids integration without a separate explicit authorization; do not rebase, merge or cherry-pick.
+3. Identity code validation remains tied to source `fea39a9`; the later `d266667` commit changed only checkpoints and removed temporary diagnostics. No local WAMP commands were executed in this session.
+4. Linked-account anonymization/erasure and permanent Workspace deletion remain blocked pending approved product/legal retention rules.
