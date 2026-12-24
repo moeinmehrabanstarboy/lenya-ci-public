@@ -428,7 +428,18 @@ class BankReconciliationTest extends TestCase
                 'unit_price' => '4.0000',
             ]],
         ]);
-        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+        $incomeCategory = app(\App\Services\Financial\CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت فروش آزمون برگشت اعتبار',
+        );
+        $operations->postSale($workspace->getKey(), $saleId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $bankAccount->id,
+            'category_id' => $incomeCategory->id,
+            'exchange_rate' => '1.1000',
+        ]);
 
         $itemId = (int) DB::table('operations_sales_order_items')
             ->where('tenant_id', $tenant->getKey())
@@ -461,6 +472,13 @@ class BankReconciliationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('sale_order_id', $saleId)
             ->firstOrFail();
+        $initialPayment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivable->id)
+            ->where('financial_account_id', $bankAccount->id)
+            ->firstOrFail();
+        $this->assertSame('2.0000', (string) $initialPayment->amount);
         $documents = app(FinancialDocumentService::class);
         $reversalJournalId = $documents->reverseCustomerCreditNote(
             (int) $workspace->getKey(),
@@ -476,6 +494,7 @@ class BankReconciliationTest extends TestCase
         $bankDate = now('UTC')->toDateString();
         $csv = implode("\n", [
             'date,amount,currency,description,reference',
+            $bankDate.',2.0000,EUR,دریافت اولیه فروش,REF-INITIAL-SALE-RECEIPT',
             $bankDate.',-1.0000,EUR,بازپرداخت اولیه اعتبار,REF-IMMEDIATE-CREDIT-REFUND',
             $bankDate.',1.0000,EUR,برگشت بازپرداخت اعتبار,REF-IMMEDIATE-CREDIT-REVERSAL',
         ]);
@@ -491,11 +510,19 @@ class BankReconciliationTest extends TestCase
             ->where('import_id', $import['importId'])
             ->get()
             ->keyBy('description');
+        $paymentRow = $bankRows->get('دریافت اولیه فروش');
         $originalRow = $bankRows->get('بازپرداخت اولیه اعتبار');
         $reversalRow = $bankRows->get('برگشت بازپرداخت اعتبار');
+        $this->assertNotNull($paymentRow);
         $this->assertNotNull($originalRow);
         $this->assertNotNull($reversalRow);
 
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $paymentRow->id,
+            (int) $initialPayment->journal_entry_id,
+            $owner,
+        );
         $documents->matchBankTransaction(
             (int) $workspace->getKey(),
             (int) $originalRow->id,
@@ -509,6 +536,11 @@ class BankReconciliationTest extends TestCase
             $owner,
         );
 
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $paymentRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $initialPayment->journal_entry_id,
+        ]);
         $this->assertDatabaseHas('financial_bank_transactions', [
             'id' => $originalRow->id,
             'status' => 'matched',
@@ -528,18 +560,19 @@ class BankReconciliationTest extends TestCase
                 'period_start' => $bankDate,
                 'period_end' => $bankDate,
                 'opening_statement_balance' => '0.0000',
-                'closing_statement_balance' => '0.0000',
+                'closing_statement_balance' => '2.0000',
                 'idempotency_key' => 'bank-credit-reversal-period-0001',
             ],
         );
         $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
             'id' => $reconciliationRunId,
             'status' => 'closed_balanced',
-            'statement_movement' => '0.0000',
-            'ledger_balance' => '0.0000',
+            'statement_movement' => '2.0000',
+            'closing_statement_balance' => '2.0000',
+            'ledger_balance' => '2.0000',
             'statement_difference' => '0.0000',
             'ledger_difference' => '0.0000',
-            'matched_count' => 2,
+            'matched_count' => 3,
             'unmatched_count' => 0,
         ]);
     }
