@@ -7839,3 +7839,18 @@ Six tests were added for:
 - Exact-head MySQL workflow `51476355832` was in progress at migration stage; Tests workflow `51476355732` was still in progress with no completed job result available. No pass is claimed for bulk archive.
 - Next: Oxfmt exact-head pass, frontend contract + TS/build, AnnouncementInboxTest, full SQLite/MySQL and browser QA.
 - No PR, merge, rebase or change to main.
+
+
+## Assistant 2 continuation — Customer 360 localization and bulk-selection contract repair — 2026-12-24
+
+- Active branch: `development`; current checkpoint base HEAD before this documentation commit: `b9c53056cea0934c388a38eab49bf4eb19bd95f0`.
+- Protected `main` was re-read as `0339f608ea3055254128e7008210a1311838a14d`; no change was made to it.
+- Customer 360 account view localization is now wired through the central locale registry: UI copy, tenant/workspace roles, subscription states, known module/event labels, empty states and adoption summary labels are localized in fa/en/zh/fr/ru. Page direction/lang and date/date-time formatting follow the selected account locale. Added 80 shared Customer 360 locale keys per language and extended the focused contract to require coverage in all five dictionaries.
+- Added/extended `tests/Frontend/PlatformIntelligence/customer-localization.test.mjs`, `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs` and registered the focused contract in `test:frontend:contracts`. The report still intentionally treats unobserved features as unknown rather than proof of non-use; telemetry remains consent-gated.
+- New bulk-selection limit feedback uses a shared status region with `role=status`, polite live announcement and only appears when eligible items remain beyond the selection cap.
+- Exact-head CI on predecessor `14fa754cf32fc5326d52be223f5f9b9ebbef020d`: full SQLite PHPUnit, purchase-receipt integrity, workflow regression, migration rollback/reapply and static-quality checks passed; frontend contracts were 636/637. The sole failure was a stale source assertion expecting `unreadAnnouncementIds.length > selectedCount`; the actual eligible-set identifier is `bulkSelectableAnnouncementIds`. Frontend build was skipped because the contract step failed.
+- Exact-head MySQL 8.4 workflow `51477243539` succeeded, including full Laravel suite and migration rollback/reapply.
+- Exact-head Security Audit `51477246860` failed at Composer audit due medium advisory `PKSA-5fcg-ymjr-sx1z` affecting transitive `spomky-labs/pki-framework 1.6.4` (affected range `>=1.6.2,<1.6.5`). npm audit did not run because Composer audit failed. Do not suppress the advisory or use an unverified development dependency; verify a stable patched upstream release first.
+- Fixed only the stale contract identifier in `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`; commit `b9c53056cea0934c388a38eab49bf4eb19bd95f0`. Current exact-head formatter/tests/security/MySQL workflows were queued when this checkpoint was prepared; their results are not yet known.
+- Remaining: collect exact-head tests/formatter/MySQL/security results; repair only evidence-backed failures; finish browser/keyboard/screen-reader/responsive acceptance for Customer 360, bulk actions and the notification inbox; continue remaining 38-mission gaps.
+- No PR, merge, rebase or change to `main`.
