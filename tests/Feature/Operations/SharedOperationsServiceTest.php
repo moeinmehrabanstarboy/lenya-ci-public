@@ -110,6 +110,148 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_sales_discount_requires_two_distinct_approvals_before_posting(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('گردش تأیید چندمرحله‌ای تخفیف فروش');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $productId = $this->product($owner, $workspace, 'DISCOUNT-APPROVAL-SKU');
+        $warehouseId = $this->warehouse($owner, $workspace, 'DISCOUNT-APPROVAL-WH');
+        $operations = app(SharedOperationsService::class);
+        $operations->updateSalesDiscountPolicy($workspace->getKey(), $owner, [
+            'max_discount_percent' => '50.00',
+            'approval_level_1_threshold_percent' => '10.00',
+            'approval_level_2_threshold_percent' => '25.00',
+            'minimum_margin_percent' => '0.00',
+        ]);
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '4.0000',
+            '10.0000',
+            'discount-approval-stock',
+        );
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری سفارش تخفیف‌دار',
+            'type' => 'customer',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'discount-approval-sale-order',
+            'discount_reason' => 'تخفیف قراردادی نیازمند تأیید چندمرحله‌ای',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '100.0000',
+                'discount_percent' => '30.00',
+            ]],
+        ]);
+
+        $order = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $saleId)
+            ->firstOrFail();
+        $this->assertSame(2, (int) $order->discount_approval_required_level);
+        $this->assertSame(0, (int) $order->discount_approval_completed_level);
+        $this->assertSame('pending', $order->discount_approval_status);
+
+        try {
+            $operations->approveSaleOrderDiscount($workspace->getKey(), $saleId, $owner, [
+                'reason' => 'تأیید توسط ثبت‌کننده سفارش',
+            ]);
+            $this->fail('The sale creator must not approve their own discount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('discount_approval', $exception->errors());
+        }
+
+        try {
+            $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+            $this->fail('A sale with pending discount approvals must not be posted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('discount_approval', $exception->errors());
+        }
+
+        $levelOneApprover = User::factory()->create();
+        $tenant->users()->attach($levelOneApprover->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($levelOneApprover->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $levelTwoApprover = User::factory()->create();
+        $tenant->users()->attach($levelTwoApprover->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($levelTwoApprover->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        $operations->approveSaleOrderDiscount($workspace->getKey(), $saleId, $levelOneApprover, [
+            'reason' => 'تأیید مرحله اول توسط مدیر عملیات',
+        ]);
+
+        $orderAfterLevelOne = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $saleId)
+            ->firstOrFail();
+        $this->assertSame(1, (int) $orderAfterLevelOne->discount_approval_completed_level);
+        $this->assertSame('pending', $orderAfterLevelOne->discount_approval_status);
+
+        try {
+            $operations->approveSaleOrderDiscount($workspace->getKey(), $saleId, $levelOneApprover, [
+                'reason' => 'تلاش همان مدیر برای تأیید مرحله دوم',
+            ]);
+            $this->fail('The second discount approval must be made by a different finance manager.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('discount_approval', $exception->errors());
+        }
+
+        try {
+            $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+            $this->fail('A sale must remain blocked until the finance approval is recorded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('discount_approval', $exception->errors());
+        }
+
+        $operations->approveSaleOrderDiscount($workspace->getKey(), $saleId, $levelTwoApprover, [
+            'reason' => 'تأیید نهایی توسط مدیر مالی مستقل',
+        ]);
+
+        $finalOrder = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $saleId)
+            ->firstOrFail();
+        $this->assertSame(2, (int) $finalOrder->discount_approval_completed_level);
+        $this->assertSame('approved', $finalOrder->discount_approval_status);
+        $this->assertSame('draft', $finalOrder->status);
+
+        $approvals = DB::table('operations_sales_order_discount_approvals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->orderBy('approval_level')
+            ->get();
+        $this->assertCount(2, $approvals);
+        $this->assertSame([1, 2], $approvals->pluck('approval_level')->map(fn ($level): int => (int) $level)->all());
+        $this->assertNotSame((int) $approvals[0]->approved_by, (int) $approvals[1]->approved_by);
+        $this->assertTrue(AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.sales.discount_approved')
+            ->count() === 2);
+    }
+
     public function test_minimum_sales_margin_rejects_below_margin_draft_without_changing_inventory(): void
     {
         [$owner, $tenant, $workspace] = $this->business('کنترل حداقل حاشیه سود فروش');
