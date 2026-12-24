@@ -7950,3 +7950,12 @@ Six tests were added for:
 - Added a frontend source contract asserting all five Settings routes are allow-listed and the workflow actually starts the router. No production Settings routes or destructive behavior were changed.
 - Existing browser results: 11/12 on parent `a45a547`; axe serious/critical check for Profile, Appearance and Security passed. Re-run the exact-head Settings browser suite and current full SQLite/MySQL tests after this fix.
 - No PR, merge, rebase or change to main.
+
+
+## Customer 360 contract static-quality correction — 2026-12-24
+
+- Active branch: development; base HEAD: 37d9ae7278a8a6ce8395ae38a316ab14e353906a. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- The previous exact-head SQLite workflow completed the PHP suite, receipt integrity, workflow regression and migration rollback/reapply stages successfully, then failed `npm run check -- --no-fmt` because `controller`, `metrics` and `css` were declared in the preceding localization test callback but referenced by the separate Customer 360 cohort test callback. This is a test-scope issue, not a production failure.
+- Moved those source reads into the cohort test's own scope and removed the unused declarations from the localization test. The regression continues to check cohort validation, date-bounded consented events, aggregate counts and responsive UI contracts.
+- Settings browser router fix is on the current branch; exact-head Settings browser run passed after the fixture server was started with `tests/Browser/Settings/router.php`.
+- Re-run exact-head SQLite quality, frontend contracts/build, MySQL and security after this correction. No PR, merge, rebase or change to main.

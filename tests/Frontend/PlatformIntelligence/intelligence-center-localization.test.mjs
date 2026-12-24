@@ -37,13 +37,6 @@ void test('Intelligence Center overview and customers use the selected account l
 void test('Intelligence Center shell, overview, customers and navigation labels exist in all five central dictionaries', () => {
     const page = read('resources/js/pages/admin/intelligence/index.tsx');
     const locale = read('resources/js/lib/locale.ts');
-    const controller = read(
-        'app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php',
-    );
-    const metrics = read(
-        'app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php',
-    );
-    const css = read('resources/css/lenya-intelligence.css');
     const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
     const sectionKeys = [
         'overview',
@@ -105,6 +98,15 @@ void test('Unmigrated Intelligence Center sections retain their Persian RTL fall
 });
 
 void test('Customer 360 cohort filters are bounded, consent-aware and expose aggregate-only counts', () => {
+    const page = read('resources/js/pages/admin/intelligence/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php',
+    );
+    const metrics = read(
+        'app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php',
+    );
+    const css = read('resources/css/lenya-intelligence.css');
+
     assert.ok(
         controller.includes(
             "'cohort' => ['nullable', 'in:all,new,active,consented']",
