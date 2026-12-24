@@ -195,6 +195,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/financial-payables/{payable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reversePayablePayment'])
             ->whereNumber('payable')->whereNumber('payment')->middleware('throttle:5,1')
             ->name('workspaces.financial-payables.payments.reverse');
+        Route::post('/financial-payables/{payable}/credit-notes/{creditNote}/reverse', [AdvancedFinancialController::class, 'reverseSupplierCreditNote'])
+            ->whereNumber('payable')->whereNumber('creditNote')->middleware('throttle:5,1')
+            ->name('workspaces.financial-payables.credit-notes.reverse');
 
         Route::get('/financial-receivables', [AdvancedFinancialController::class, 'receivables'])
             ->name('workspaces.financial-receivables.index');
