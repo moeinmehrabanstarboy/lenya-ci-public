@@ -60,7 +60,7 @@ void test('the workspace directory localizes its content and follows the selecte
 });
 
 void test('workspace directory actions meet the 44px touch target', () => {
-    const buttons = [...page.matchAll(/<Button\\b[^>]*>/g)].map(
+    const buttons = [...page.matchAll(/<Button\b[^>]*>/g)].map(
         (match) => match[0],
     );
 
@@ -71,6 +71,6 @@ void test('workspace directory actions meet the 44px touch target', () => {
 
     assert.match(
         page,
-        /if \\(workspaces\\.length > 0\\)[\\s\\S]*markOnboardingStepCompleted\\('workspace'\\)/,
+        /if \(workspaces\.length > 0\)[\s\S]*markOnboardingStepCompleted\('workspace'\)/,
     );
 });
