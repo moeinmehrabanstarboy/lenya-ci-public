@@ -27,8 +27,8 @@ void test('Intelligence Center overview and customers use the selected account l
     assert.ok(page.includes('formatLocaleDate(value, locale)'));
     assert.ok(page.includes('formatLocaleDateTime(value, locale)'));
     assert.ok(page.includes('new Intl.NumberFormat(locale ==='));
-    assert.ok(page.includes("localizedCenterValue(locale, 'module'"));
-    assert.ok(page.includes("localizedCenterValue(locale, 'event'"));
+    assert.match(page, /localizedCenterValue\(\s*locale,\s*'module',/);
+    assert.match(page, /localizedCenterValue\(\s*locale,\s*'event',\s*item\.event_name,/);
     assert.equal(page.includes("toLocaleString('fa-IR')"), false);
     assert.equal(page.includes('formatPersianDate'), false);
     assert.equal(page.includes('formatPersianDateTime'), false);

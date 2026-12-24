@@ -7959,3 +7959,15 @@ Six tests were added for:
 - Moved those source reads into the cohort test's own scope and removed the unused declarations from the localization test. The regression continues to check cohort validation, date-bounded consented events, aggregate counts and responsive UI contracts.
 - Settings browser router fix is on the current branch; exact-head Settings browser run passed after the fixture server was started with `tests/Browser/Settings/router.php`.
 - Re-run exact-head SQLite quality, frontend contracts/build, MySQL and security after this correction. No PR, merge, rebase or change to main.
+
+
+## Assistant 2 — Intelligence Center event localization and contract resilience — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `4df708536053c194cbe4ce9e8aeec3c5b2d1ca27`. Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Root-cause evidence from Tests workflow `51566588865`: 642/643 frontend contracts passed. The sole failure was a source assertion requiring the single-line substring `localizedCenterValue(locale, 'module'`, while the existing, valid `ModuleList` call is formatted across multiple lines. The event assertion was not reached.
+- Corrected the contract to use whitespace-tolerant regular expressions for the module and event localization calls.
+- Fixed a real UI gap at the same time: event labels in Intelligence Center activity, event breakdown and public-funnel rows now pass through `localizedCenterValue(locale, 'event', ...)`, using the existing Persian event label as a safe fallback. This makes the overview/customer locale context authoritative without removing legacy fallback behavior on sections that have not yet migrated.
+- Files changed: `resources/js/pages/admin/intelligence/index.tsx`, `tests/Frontend/PlatformIntelligence/intelligence-center-localization.test.mjs`, and this checkpoint.
+- Exact-base CI: formatter `51566588842` succeeded; MySQL 8.4 `51566588846` succeeded; Security Audit `51566588862` succeeded; Tests `51566588865` failed only at the brittle locale source assertion (642 passed, 1 failed). The new candidate must receive fresh exact-head CI before any pass is claimed.
+- No local browser/build/test run is claimed from this GitHub-only editing session. Next: collect exact-head formatter, Tests, MySQL and security results; repair only confirmed regressions; continue the remaining Admin Intelligence localization, mobile/keyboard/screen-reader review and mission-wide UX coverage.
+- No PR, merge, rebase or change to `main`.

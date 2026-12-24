@@ -934,11 +934,12 @@ export default function LenyaIntelligenceCenter({
                                                             <span className="intelligence-activity-dot" />
                                                             <div>
                                                                 <strong>
-                                                                    {eventLabels[
-                                                                        item
-                                                                            .event_name
-                                                                    ] ??
-                                                                        item.event_name}
+                                                                    {localizedCenterValue(
+                                                                locale,
+                                                                'event',
+                                                                item.event_name,
+                                                                eventLabels[item.event_name],
+                                                            )}
                                                                 </strong>
                                                                 <span>
                                                                     {item.module
@@ -1226,10 +1227,12 @@ export default function LenyaIntelligenceCenter({
                                                 (item) => (
                                                     <div key={item.event_name}>
                                                         <span>
-                                                            {eventLabels[
-                                                                item.event_name
-                                                            ] ??
-                                                                item.event_name}
+                                                            {localizedCenterValue(
+                                                                locale,
+                                                                'event',
+                                                                item.event_name,
+                                                                eventLabels[item.event_name],
+                                                            )}
                                                         </span>
                                                         <strong>
                                                             {formatNumber(
@@ -2057,11 +2060,12 @@ export default function LenyaIntelligenceCenter({
                                                             }
                                                         >
                                                             <span>
-                                                                {eventLabels[
-                                                                    item
-                                                                        .event_name
-                                                                ] ??
-                                                                    item.event_name}{' '}
+                                                                {localizedCenterValue(
+                                                                locale,
+                                                                'event',
+                                                                item.event_name,
+                                                                eventLabels[item.event_name],
+                                                            )}{' '}
                                                                 ·{' '}
                                                                 {formatNumber(
                                                                     item.unique_visitors,
