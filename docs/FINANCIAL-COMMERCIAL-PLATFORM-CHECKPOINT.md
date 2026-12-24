@@ -2423,3 +2423,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The failed run on `d113ea6` exposed only the PHPUnit parse error during suite bootstrap; migration rollback/reapply and the Node AI-load tooling checks passed. Full PHP assertions have not yet been rerun successfully after this correction.
 - Integration architecture review confirms the commerce channel already has a durable operation service with encrypted payload, scoped authorization revalidation, idempotency, retry limits and worker fencing. Reservation channels currently have a registry/adapter contract but no equivalent persisted operation lifecycle. Avoid duplicating provider execution machinery without extracting shared primitives; next implementation should reuse the established commerce lifecycle patterns while preserving the separate reservation contract.
 - No changes to `main` or `development`; no PR, merge, rebase or cherry-pick.
+
+
+## Reservation registry CI assertion correction — 2026-12-24
+
+- Exact CI for code candidate `7b93d0d81989af22a31949019f15fc02f6145ab1` completed with Security Audit **success**, SQLite Tests **failure**, and MySQL 8.4 **failure**.
+- Both database jobs reached the PHP suite; the only reported failure was `ReservationChannelRegistryTest::test_empty_provider_configuration_does_not_claim_any_channel_is_connected`. The test expected `LogicException`, but `ReservationChannelRegistry::get()` intentionally throws the domain exception `ReservationChannelNotConfigured` (which extends RuntimeException).
+- Corrected the assertion to expect the already-imported `ReservationChannelNotConfigured::class`; no production behavior was changed. Correction commit: `cfa0b8002588d524d5786cc23032ded47bf1cce9`.
+- The prior jobs reported SQLite: 2,054 tests / 24,853 assertions / 1 failure / 22 skipped; MySQL: 2,050 passed / 1 failed / 3 skipped. No suite is marked green until exact-head CI for `cfa0b800` completes.
+- Security audit `51616791886` succeeded. The failed test and MySQL job were `51616791799` and `51616791855` respectively.
+- Current compare after correction: feature **1148 ahead / 762 behind** `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`; observed development base SHA `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`. This is a material divergence and has not been reconciled because no rebase/merge/cherry-pick authorization exists.
+- No changes to `main` or `development`; no PR, merge, rebase or cherry-pick.
+- Next: collect CI for `cfa0b800`; continue the reservation durable operation lifecycle and the remaining commercial reconciliation/platform gaps. The application test suite remains pending.
