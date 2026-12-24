@@ -2204,3 +2204,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest implementation commit: `77f95cdd6a3fc6d6afa84cfd679054a7f8c76cbe`; current `development` HEAD `c0a8d6dea7ec45fb08408ee22372f93c4a2cf4fe`; current `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1097**, behind **739**. Main and development remain untouched.
 - The sales discount approval feature test added after the earlier MySQL candidate still awaits an exact-head test run.
 - Next: verify MySQL concurrency regression fix; if green, run/review the full current-head quality and test matrix, then continue remaining supplier refund, platform account lifecycle and support SLA gaps.
+
+
+## Regression test assertion correction — 2026-12-24
+
+- Latest completed CI for the preceding candidate `77f95cdd6a3fc6d6afa84cfd679054a7f8c76cbe`:
+  - SQLite full suite: **2050 tests, 24,794 assertions, 1 failure, 22 skipped**.
+  - The sole failure was `SharedOperationsServiceTest::test_purchase_return_supplier_credit_note_reduces_the_matching_payable_and_posts_wac_journal_once`, at the payable-card serialization assertion. The API card serializes its total as `"8"`, while the test incorrectly expected `"8.0000"`; persisted database amount/base total assertions remain fixed-scale and are unchanged.
+  - Corrected only the card serialization expectation to `"8"` in commit `7c0fea6c3d155d6a3582f168f66c4ade2667ef82`. No production behavior was changed for this test-only mismatch.
+  - MySQL 8.4 run `51584801302`: migrations passed; rollback/reapply passed; full suite was cancelled by a newer push before completion. It is not a pass.
+  - Security audit `51584801293` failed on the previously recorded Composer advisory `PKSA-5fcg-ymjr-sx1z`; no suppression or unsafe dependency change was made.
+- Latest implementation commit: `7c0fea6c3d155d6a3582f168f66c4ade2667ef82`. Latest observed `development` HEAD: `87ccc61f4bcbd6d82d56509c2615be65af158e83`; feature ahead **1100**, behind **742**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. `main` was not modified. No merge/rebase/cherry-pick/PR.
+- Validation for `7c0fea6`: workflow run has not appeared in the Actions listing at checkpoint update time; no passing result is claimed.
+- Next: verify CI for `7c0fea6` including the full SQLite and MySQL suites, then continue remaining supplier cash-refund compensation and integration/platform gaps. Preserve the existing failing advisory as an explicit release blocker until resolved safely.
