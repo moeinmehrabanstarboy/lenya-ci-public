@@ -7657,3 +7657,12 @@ Keep working only on this feature branch. Do not integrate without separate expl
 - Tests `51404411300`: full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded. Frontend contracts: 587/624 pass / 37 fail, all in other workstreams. Auth/Settings mission-owned test contracts pass.
 - Main tests workflow skipped its build because the Frontend contracts are not globally green. A standalone exact source frontend build run `51407759260` succeeded: npm ci, Wayfinder generation and `npm run build`; Vite reported `built in 32.95s`.
 - Oxfmt passed and temporary formatter/build-probe workflows were removed. Protected branches remain unchanged.
+
+
+## Assistant 3 — identity/access governance update (2026-12-24)
+
+- Branch: `feature/lenya-identity-access-governance-v5`; source head before this checkpoint: `4f88b4639231cdf562fd380180982f0566fa421d`.
+- Development: `e7a2f6a7262a1b2f5e37ae0320c839f340fc66b3`; main: `0339f608ea3055254128e7008210a1311838a14d`. Feature comparison: 144 ahead / 108 behind; merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches unchanged; no merge/rebase.
+- Reauthorized exact branch and scope in repository governance docs. Locked/rechecked identity state for Workspace role and member mutations. Added regression tests. Removed undocumented cap on custom permission definitions. Patched `spomky-labs/pki-framework` 1.6.4 → 1.6.5 in Composer lock.
+- CI: security audit passed on exact current code run `51537227072`; MySQL run `51537227002` and Tests run `51537227013` were pending/in progress at checkpoint time. Prior MySQL run `51450493953` succeeded; prior latest tests stopped at test formatting, subsequently corrected. Historical full frontend suite at `d75d624`: 587/624 pass, 37 unrelated parallel-workstream failures.
+- Continue only on this feature branch. Await exact-head CI, fix identity-owned failures, do not absorb unrelated UI changes, do not rebase/merge. Linked-account deletion/anonymization requires approved retention policy.
