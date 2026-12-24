@@ -3116,9 +3116,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'مدیریت دارایی‌ها، رزرو، تحویل و بازگشت کالا',
         'workspace.rbac.permission.reports.view': 'مشاهده گزارش‌ها',
     },
-
-
-    },
     en: {
         'pwa.offline.message':
             'Your device appears to be offline. Displayed information may be out of date; actions that need the server will be available after you reconnect.',
@@ -6375,9 +6372,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Manage assets, bookings, handover and returns',
         'workspace.rbac.permission.reports.view': 'View reports',
     },
-
-
-    },
     zh: {
         'pwa.offline.message':
             '当前设备似乎处于离线状态。显示的信息可能不是最新内容；需要服务器的操作将在重新连接后恢复。',
@@ -9250,9 +9244,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': '查看资产、预订和租赁合同',
         'workspace.rbac.permission.rental.manage': '管理资产、预订、交付和归还',
         'workspace.rbac.permission.reports.view': '查看报表',
-    },
-
-
     },
     fr: {
         'pwa.offline.message':
@@ -12663,9 +12654,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Gérer les actifs, réservations, remises et retours',
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
-    },
-
-
     },
     ru: {
         'pwa.offline.message':
