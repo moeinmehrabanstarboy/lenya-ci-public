@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -121,6 +122,44 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'settlement_reference' => 'SETTLEMENT-TEST-0001',
             'net_payout' => '-1.0000',
         ]);
+    }
+
+    public function test_settlement_overview_requires_finance_view_for_active_workspace_members(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $member = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(WorkspaceCommerceSettlementService::class)->overview(
+                (int) $workspace->getKey(),
+                $member,
+            );
+            $this->fail('A Workspace member without finance.view must not read settlement evidence.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
     }
 
     public function test_sale_line_matches_by_source_reference_and_bank_payout_requires_exact_account_currency_amount(): void

@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { ArrowLeft, Banknote, CalendarDays, CheckCircle2, Clock3, FileText, Link2, ReceiptText } from 'lucide-react';
 
 type Batch = {
@@ -40,7 +41,7 @@ function Amount({ value, currency }: { value: string; currency: string }) {
     return <span className="font-semibold tabular-nums" dir="ltr">{value} <span className="text-xs font-normal text-muted-foreground">{currency}</span></span>;
 }
 
-function Metric({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
     return (
         <div className="rounded-2xl border bg-card p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">{icon}{label}</div>
