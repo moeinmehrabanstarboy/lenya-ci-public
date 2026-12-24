@@ -2242,3 +2242,21 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Progress estimate: Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**. Remaining major work includes bank/branch settlement edge cases, commercial purchase/sales concurrency and approval coverage, integration recovery/configuration gaps, and platform lifecycle/retention/support gaps.
 - Git state before checkpoint commit: `development` HEAD `b60f3521d32763beb023669ca9e39fd13d446035`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1113**, behind **744**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Only the dedicated feature branch was changed; no merge/rebase/cherry-pick/PR.
 - Next: collect the exact-head SQLite, MySQL and frontend results; fix any regressions. Then continue the remaining commercial and integration/platform work. Keep the Composer advisory visible as a release blocker until a compatible patched dependency resolution is verified.
+
+
+## Bank-linked purchase refund reversal guard and dependency advisory closure — 2026-12-24
+
+- Implementation candidate: `97289981199e75613f3ab1d511784da8356c0f33`.
+- The first SQLite execution of the new purchase-return cash refund compensation test identified one more immutable reference: `financial_bank_transactions.matched_ledger_entry_id`. The dedicated compensation path now preserves that original bank-statement match without rewriting it, while recording a separate reversal journal and immutable compensation evidence. Generic reversal remains blocked.
+- Removed the temporary diagnostic detail from the generic reversal validation message.
+- Corrected the supplier-credit payable-card amount assertion to compare numeric decimal equality, avoiding backend-specific serialization differences (`8` versus `8.0000`).
+- Dependency security fix:
+  - Official `spomky-labs/pki-framework` tag `1.6.5` is signature-verified and is outside the advisory's affected range `>=1.6.2,<1.6.5`.
+  - Updated only the package metadata/reference in `composer.lock` to signed release commit `4f6f5a392a0175e7a2dd90c040325b669bbcfd1f`. Its new `symfony/polyfill-intl-normalizer ^1.20` requirement is already present in the lockfile at `v1.43.0`; dependent constraints `^1.6.2` and `^1.0` accept 1.6.5.
+  - Security audit `51609860113` passed both Composer and npm dependency audit steps on candidate `9728998`. No advisory suppression was used.
+- CI:
+  - On candidate `82db2f4`, the full SQLite suite is still running in workflow `51609817089`; its previous candidate `b006800` reported the missing bank-transaction guard before this fix. No pass is claimed yet.
+  - On candidate `9728998`, MySQL 8.4 migrations passed in workflow `51609860035`; full MySQL suite is running. The exact-head general tests workflow `51609860068` is pending.
+  - Migration rollback/reapply and frontend/static checks still require exact-head completion.
+- Latest observed Git state: `development` HEAD `ec5be7c45d51b31f9507259f443c72db13dfd275`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1118**, behind **745**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Main/development remain untouched; no merge/rebase/cherry-pick/PR.
+- Progress estimate unchanged: Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**. Next: finish exact-head SQLite/MySQL/frontend validation and resolve any new failures, then continue remaining commercial, integration and platform gaps.
