@@ -864,14 +864,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.disabledOverride': 'استثنای تقویم غیرفعال شد.',
         'cheques.calendar.disableFailed':
             'غیرفعال‌سازی استثنا انجام نشد؛ وضعیت آن را دوباره بررسی کنید.',
-                'branchTransferPage.pageTitle': 'انتقال عملیات {branch}',
+        'branchTransferPage.pageTitle': 'انتقال عملیات {branch}',
         'branchTransferPage.back': 'بازگشت',
         'branchTransferPage.branchCode': 'شعبه {code}',
         'branchTransferPage.heading': 'انتقال موجودی بین شعب',
-        'branchTransferPage.subtitle': '{branch} · گردش‌کار ثبت، تأیید، ارسال، دریافت و تکمیل موجودی',
+        'branchTransferPage.subtitle':
+            '{branch} · گردش‌کار ثبت، تأیید، ارسال، دریافت و تکمیل موجودی',
         'branchTransferPage.branches': 'فهرست شعب',
         'branchTransferPage.createTitle': 'ایجاد پیش‌نویس انتقال موجودی',
-        'branchTransferPage.createDescription': 'انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد.',
+        'branchTransferPage.createDescription':
+            'انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد.',
         'branchTransferPage.statusDraft': 'پیش‌نویس',
         'branchTransferPage.statusRequested': 'در انتظار تأیید مقصد',
         'branchTransferPage.statusApproved': 'تأییدشده برای ارسال',
@@ -888,9 +890,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.confirmComplete': 'انتقال تکمیل نهایی شود؟',
         'branchTransferPage.promptCancel': 'علت لغو درخواست را وارد کنید:',
         'branchTransferPage.noticeDraftSaved': 'پیش‌نویس انتقال ثبت شد.',
-        'branchTransferPage.noticeCreateFailed': 'ثبت انتقال انجام نشد؛ اطلاعات کالا، انبار و مقدار را بررسی کنید.',
-        'branchTransferPage.noticeActionUpdated': 'وضعیت انتقال «{reference}» به‌روزرسانی شد.',
-        'branchTransferPage.noticeActionFailed': 'تغییر وضعیت انتقال انجام نشد؛ وضعیت فعلی و مجوز این شعبه را بررسی کنید.',
+        'branchTransferPage.noticeCreateFailed':
+            'ثبت انتقال انجام نشد؛ اطلاعات کالا، انبار و مقدار را بررسی کنید.',
+        'branchTransferPage.noticeActionUpdated':
+            'وضعیت انتقال «{reference}» به‌روزرسانی شد.',
+        'branchTransferPage.noticeActionFailed':
+            'تغییر وضعیت انتقال انجام نشد؛ وضعیت فعلی و مجوز این شعبه را بررسی کنید.',
         'branchTransferPage.actionRequest': 'ارسال برای تأیید',
         'branchTransferPage.actionCancel': 'لغو',
         'branchTransferPage.actionApprove': 'تأیید',
@@ -909,14 +914,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.submitting': 'در حال ثبت…',
         'branchTransferPage.submitDraft': 'ثبت پیش‌نویس انتقال',
         'branchTransferPage.historyTitle': 'تاریخچه انتقال‌ها ({total})',
-        'branchTransferPage.historyDescription': 'نمایش انتقال‌هایی که این شعبه مبدأ یا مقصد آن‌هاست.',
+        'branchTransferPage.historyDescription':
+            'نمایش انتقال‌هایی که این شعبه مبدأ یا مقصد آن‌هاست.',
         'branchTransferPage.searchLabel': 'جست‌وجوی انتقال',
         'branchTransferPage.searchPlaceholder': 'شماره یا علت انتقال',
         'branchTransferPage.statusLabel': 'وضعیت انتقال',
         'branchTransferPage.allStatuses': 'همه وضعیت‌ها',
         'branchTransferPage.applyFilters': 'اعمال فیلتر',
         'branchTransferPage.emptyTitle': 'انتقالی برای نمایش وجود ندارد',
-        'branchTransferPage.emptyDescription': 'با ثبت یک پیش‌نویس، گردش‌کار انتقال بین شعب آغاز می‌شود.',
+        'branchTransferPage.emptyDescription':
+            'با ثبت یک پیش‌نویس، گردش‌کار انتقال بین شعب آغاز می‌شود.',
         'branchTransferPage.tableProduct': 'کالا',
         'branchTransferPage.tableSource': 'انبار مبدأ',
         'branchTransferPage.tableDestination': 'انبار مقصد',
@@ -928,13 +935,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.backDashboard': 'بازگشت به داشبورد',
         'branchMembers.branchCode': 'شعبه {code}',
         'branchMembers.heading': 'مدیریت کارکنان شعبه {branch}',
-        'branchMembers.description': 'عضویت شعبه‌ای روی هویت و عضویت اصلی Workspace قرار می‌گیرد و مالکیت یا نقش سراسری ایجاد نمی‌کند.',
+        'branchMembers.description':
+            'عضویت شعبه‌ای روی هویت و عضویت اصلی Workspace قرار می‌گیرد و مالکیت یا نقش سراسری ایجاد نمی‌کند.',
         'branchMembers.backBranches': 'بازگشت به فهرست شعب',
         'branchMembers.addTitle': 'افزودن کارمند به شعبه',
-        'branchMembers.addDescription': 'فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند.',
+        'branchMembers.addDescription':
+            'فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند.',
         'branchMembers.workspaceUser': 'کاربر Workspace',
         'branchMembers.selectUser': 'انتخاب کاربر',
-        'branchMembers.noEligibleUsers': 'کاربر واجد شرایط دیگری برای افزودن وجود ندارد.',
+        'branchMembers.noEligibleUsers':
+            'کاربر واجد شرایط دیگری برای افزودن وجود ندارد.',
         'branchMembers.branchRole': 'نقش شعبه‌ای',
         'branchMembers.adding': 'در حال افزودن…',
         'branchMembers.addMember': 'افزودن کارمند',
@@ -944,24 +954,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.roleSupervisor': 'سرپرست شعبه',
         'branchMembers.roleEmployee': 'کارمند',
         'branchMembers.roleViewer': 'مشاهده‌گر',
-        'branchMembers.noticeBulkDone': 'عملیات گروهی انجام شد؛ نتیجه هر عضو در گزارش زیر آمده است.',
-        'branchMembers.noticeBulkFailed': 'ثبت عملیات گروهی انجام نشد؛ انتخاب‌ها و مجوزها را بررسی کنید.',
+        'branchMembers.noticeBulkDone':
+            'عملیات گروهی انجام شد؛ نتیجه هر عضو در گزارش زیر آمده است.',
+        'branchMembers.noticeBulkFailed':
+            'ثبت عملیات گروهی انجام نشد؛ انتخاب‌ها و مجوزها را بررسی کنید.',
         'branchMembers.noticeAddSuccess': 'کارمند با موفقیت به شعبه افزوده شد.',
         'branchMembers.noticeRoleUpdated': 'نقش کارمند به‌روزرسانی شد.',
-        'branchMembers.noticeRoleFailed': 'تغییر نقش انجام نشد؛ سطح دسترسی یا عضویت را بررسی کنید.',
+        'branchMembers.noticeRoleFailed':
+            'تغییر نقش انجام نشد؛ سطح دسترسی یا عضویت را بررسی کنید.',
         'branchMembers.noticeActivated': 'عضویت کارمند فعال شد.',
         'branchMembers.noticeDeactivated': 'عضویت کارمند غیرفعال شد.',
         'branchMembers.noticeStatusFailed': 'تغییر وضعیت عضویت انجام نشد.',
         'branchMembers.noticeDefaultChanged': 'شعبه پیش‌فرض کارمند تغییر کرد.',
         'branchMembers.noticeDefaultFailed': 'تغییر شعبه پیش‌فرض انجام نشد.',
-        'branchMembers.confirmDeactivate': 'عضویت «{name}» در این شعبه غیرفعال شود؟',
-        'branchMembers.noticeDeactivateSuccess': 'عضویت کارمند در این شعبه غیرفعال شد.',
+        'branchMembers.confirmDeactivate':
+            'عضویت «{name}» در این شعبه غیرفعال شود؟',
+        'branchMembers.noticeDeactivateSuccess':
+            'عضویت کارمند در این شعبه غیرفعال شد.',
         'branchMembers.noticeDeactivateFailed': 'غیرفعال‌سازی عضویت انجام نشد.',
-        'branchMembers.confirmTransfer': 'عضویت «{name}» از «{source}» به «{destination}» منتقل شود؟',
+        'branchMembers.confirmTransfer':
+            'عضویت «{name}» از «{source}» به «{destination}» منتقل شود؟',
         'branchMembers.noticeTransferSuccess': 'انتقال عضویت کارمند ثبت شد.',
-        'branchMembers.noticeTransferFailed': 'انتقال کارمند انجام نشد؛ دسترسی هر دو شعبه را بررسی کنید.',
+        'branchMembers.noticeTransferFailed':
+            'انتقال کارمند انجام نشد؛ دسترسی هر دو شعبه را بررسی کنید.',
         'branchMembers.listTitle': 'فهرست کارکنان ({total})',
-        'branchMembers.listDescription': 'مدیریت نقش، وضعیت، شعبه پیش‌فرض و انتقال کارکنان.',
+        'branchMembers.listDescription':
+            'مدیریت نقش، وضعیت، شعبه پیش‌فرض و انتقال کارکنان.',
         'branchMembers.searchLabel': 'جست‌وجوی کارکنان',
         'branchMembers.searchPlaceholder': 'نام یا ایمیل',
         'branchMembers.statusLabel': 'وضعیت عضویت',
@@ -969,10 +987,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.inactive': 'غیرفعال',
         'branchMembers.all': 'همه',
         'branchMembers.applyFilter': 'اعمال فیلتر',
-        'branchMembers.transferDestinationLabel': 'شعبه مقصد برای انتقال کارکنان',
+        'branchMembers.transferDestinationLabel':
+            'شعبه مقصد برای انتقال کارکنان',
         'branchMembers.selectDestination': 'انتخاب شعبه مقصد',
         'branchMembers.selectionLabel': '{count} عضو انتخاب شده',
-        'branchMembers.selectionTotal': '{count} عضو قابل مدیریت در این صفحه · سقف {limit} مورد',
+        'branchMembers.selectionTotal':
+            '{count} عضو قابل مدیریت در این صفحه · سقف {limit} مورد',
         'branchMembers.clearSelection': 'پاک‌کردن انتخاب',
         'branchMembers.bulkActivate': 'فعال‌سازی',
         'branchMembers.bulkDeactivate': 'غیرفعال‌سازی',
@@ -982,28 +1002,35 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.unchanged': 'بدون تغییر',
         'branchMembers.failed': 'ناموفق',
         'branchMembers.emptyTitle': 'کارمندی برای این فیلتر پیدا نشد',
-        'branchMembers.emptyDescription': 'فیلترها را تغییر دهید یا یک عضو فعال Workspace را اضافه کنید.',
+        'branchMembers.emptyDescription':
+            'فیلترها را تغییر دهید یا یک عضو فعال Workspace را اضافه کنید.',
         'branchMembers.selectMember': 'انتخاب {name}',
         'branchMembers.defaultBranch': 'شعبه پیش‌فرض',
         'branchMembers.memberRole': 'نقش',
         'branchMembers.actionTransfer': 'انتقال',
         'branchMembers.actionDeactivate': 'غیرفعال‌سازی',
         'branchMembers.actionActivate': 'فعال‌سازی',
-        'branchMembers.permissionRequired': 'برای تغییر این عضویت، دسترسی مدیر سازمان یا مدیر Workspace لازم است.',
+        'branchMembers.permissionRequired':
+            'برای تغییر این عضویت، دسترسی مدیر سازمان یا مدیر Workspace لازم است.',
         'branchMembers.pagination': 'صفحه {current} از {last}',
         'branchMembers.previous': 'صفحه قبل',
         'branchMembers.next': 'صفحه بعد',
-        'branchMembers.bulkConfirmActivateTitle': 'تأیید فعال‌سازی گروهی کارکنان',
-        'branchMembers.bulkConfirmDeactivateTitle': 'تأیید غیرفعال‌سازی گروهی کارکنان',
-        'branchMembers.bulkConfirmDescription': 'وضعیت هر عضو به‌صورت جداگانه در شعبه انتخاب‌شده بررسی می‌شود؛ فقط مجوزهای معتبر و عضویت فعال Workspace پذیرفته خواهد شد.',
+        'branchMembers.bulkConfirmActivateTitle':
+            'تأیید فعال‌سازی گروهی کارکنان',
+        'branchMembers.bulkConfirmDeactivateTitle':
+            'تأیید غیرفعال‌سازی گروهی کارکنان',
+        'branchMembers.bulkConfirmDescription':
+            'وضعیت هر عضو به‌صورت جداگانه در شعبه انتخاب‌شده بررسی می‌شود؛ فقط مجوزهای معتبر و عضویت فعال Workspace پذیرفته خواهد شد.',
         'branchMembers.bulkConfirmActivateLabel': 'فعال‌سازی کارکنان',
         'branchMembers.bulkConfirmDeactivateLabel': 'غیرفعال‌سازی کارکنان',
         'branchMembers.bulkConfirmCancel': 'بازگشت',
         'branchMembers.bulkRoleDefault': 'شعبه پیش‌فرض',
         'branchMembers.bulkRoleRegular': 'عضویت عادی',
-        'branchMembers.bulkWarningDeactivate': 'اگر عضویت پیش‌فرض کارمند غیرفعال شود، سامانه در صورت وجود عضویت فعال دیگر، شعبه پیش‌فرض را منتقل می‌کند.',
-        'branchMembers.bulkWarningActivate': 'فعال‌سازی به فعال بودن عضویت Workspace، سازمان و شعبه وابسته است.',
-'branchTransfers.field.destinationBranch': 'شعبه مقصد',
+        'branchMembers.bulkWarningDeactivate':
+            'اگر عضویت پیش‌فرض کارمند غیرفعال شود، سامانه در صورت وجود عضویت فعال دیگر، شعبه پیش‌فرض را منتقل می‌کند.',
+        'branchMembers.bulkWarningActivate':
+            'فعال‌سازی به فعال بودن عضویت Workspace، سازمان و شعبه وابسته است.',
+        'branchTransfers.field.destinationBranch': 'شعبه مقصد',
         'branchTransfers.field.reason': 'علت انتقال',
         'branchTransfers.field.notes': 'توضیحات تکمیلی',
         'branchTransfers.field.items': 'اقلام انتقال',
@@ -1624,18 +1651,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.completed': 'تکمیل‌شده',
         'branch.report.rejected': 'ردشده',
         'branch.report.cancelled': 'لغوشده',
-        'branch.report.grossSalesByCurrency': 'مبلغ ناخالص اسناد فروش به تفکیک ارز',
-        'branch.report.noFinalizedSales': 'سند فروش نهایی‌شده‌ای برای این فیلتر وجود ندارد.',
+        'branch.report.grossSalesByCurrency':
+            'مبلغ ناخالص اسناد فروش به تفکیک ارز',
+        'branch.report.noFinalizedSales':
+            'سند فروش نهایی‌شده‌ای برای این فیلتر وجود ندارد.',
         'branch.report.recordedDocument': 'سند ثبت‌شده',
         'branch.report.ledgerByCurrency': 'دفترکل به تفکیک ارز',
-        'branch.report.noBranchFinancials': 'ثبت مالی شعبه‌ای برای این فیلتر وجود ندارد.',
+        'branch.report.noBranchFinancials':
+            'ثبت مالی شعبه‌ای برای این فیلتر وجود ندارد.',
         'branch.report.income': 'درآمد',
         'branch.report.expense': 'هزینه',
         'branch.report.net': 'خالص',
         'branch.report.comparePerformance': 'مقایسه عملکرد شعب',
-        'branch.report.resultsRange': 'نمایش {from} تا {to} از {total} شعبه مجاز',
+        'branch.report.resultsRange':
+            'نمایش {from} تا {to} از {total} شعبه مجاز',
         'branch.report.noBranchResults': 'شعبه‌ای برای نمایش پیدا نشد.',
-        'branch.report.checkFiltersAccess': 'فیلترها یا محدوده دسترسی را بررسی کنید.',
+        'branch.report.checkFiltersAccess':
+            'فیلترها یا محدوده دسترسی را بررسی کنید.',
         'branch.report.mainBranch': 'شعبه اصلی',
         'branch.report.branchCode': 'کد شعبه: {code}',
         'branch.report.branchStaff': 'کارکنان شعبه',
@@ -1655,7 +1687,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'صفحه {current} از {last}',
         'branch.report.previous': 'صفحه قبل',
         'branch.report.next': 'صفحه بعد',
-        'branch.report.financeDisclaimer': 'مبالغ فقط برای نقش‌های دارای مجوز مالی نمایش داده می‌شوند؛ ارزهای متفاوت جدا نگه داشته شده‌اند. مبلغ اسناد فروش، ناخالص و پیش از مرجوعی است؛ مانده خالص مالی از دفترکل محاسبه می‌شود. سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها به‌عنوان هزینه قطعی تلقی نشده است.',
+        'branch.report.financeDisclaimer':
+            'مبالغ فقط برای نقش‌های دارای مجوز مالی نمایش داده می‌شوند؛ ارزهای متفاوت جدا نگه داشته شده‌اند. مبلغ اسناد فروش، ناخالص و پیش از مرجوعی است؛ مانده خالص مالی از دفترکل محاسبه می‌شود. سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها به‌عنوان هزینه قطعی تلقی نشده است.',
         'branch.management.pageTitle': 'مدیریت شعب',
         'branch.management.backToDashboard': 'بازگشت به داشبورد',
         'branch.management.reports': 'گزارش و مقایسه شعب',
@@ -4509,14 +4542,17 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.disabledOverride': 'Calendar exception disabled.',
         'cheques.calendar.disableFailed':
             'The exception could not be disabled. Refresh the calendar and try again.',
-                'branchTransferPage.pageTitle': 'Branch operations transfers — {branch}',
+        'branchTransferPage.pageTitle':
+            'Branch operations transfers — {branch}',
         'branchTransferPage.back': 'Back',
         'branchTransferPage.branchCode': 'Branch {code}',
         'branchTransferPage.heading': 'Inter-branch inventory transfers',
-        'branchTransferPage.subtitle': '{branch} · Create, approve, ship, receive and complete inventory transfers',
+        'branchTransferPage.subtitle':
+            '{branch} · Create, approve, ship, receive and complete inventory transfers',
         'branchTransferPage.branches': 'Branch list',
         'branchTransferPage.createTitle': 'Create inventory transfer draft',
-        'branchTransferPage.createDescription': 'The source warehouse must belong to this branch, and the destination warehouse must belong to the selected branch.',
+        'branchTransferPage.createDescription':
+            'The source warehouse must belong to this branch, and the destination warehouse must belong to the selected branch.',
         'branchTransferPage.statusDraft': 'Draft',
         'branchTransferPage.statusRequested': 'Awaiting destination approval',
         'branchTransferPage.statusApproved': 'Approved for shipment',
@@ -4527,15 +4563,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.statusCancelled': 'Cancelled',
         'branchTransferPage.confirmRequest': 'Submit this transfer request?',
         'branchTransferPage.confirmApprove': 'Approve this transfer request?',
-        'branchTransferPage.promptReject': 'Enter a reason for rejecting this request:',
-        'branchTransferPage.confirmShip': 'Record shipment from the source branch?',
-        'branchTransferPage.confirmReceive': 'Record receipt at the destination branch?',
+        'branchTransferPage.promptReject':
+            'Enter a reason for rejecting this request:',
+        'branchTransferPage.confirmShip':
+            'Record shipment from the source branch?',
+        'branchTransferPage.confirmReceive':
+            'Record receipt at the destination branch?',
         'branchTransferPage.confirmComplete': 'Finalize this transfer?',
-        'branchTransferPage.promptCancel': 'Enter a reason for cancelling this request:',
-        'branchTransferPage.noticeDraftSaved': 'Transfer draft created successfully.',
-        'branchTransferPage.noticeCreateFailed': 'The transfer could not be created. Review the product, warehouse and quantity details.',
-        'branchTransferPage.noticeActionUpdated': 'Transfer {reference} was updated.',
-        'branchTransferPage.noticeActionFailed': 'The transfer status could not be changed. Check its current state and your branch permissions.',
+        'branchTransferPage.promptCancel':
+            'Enter a reason for cancelling this request:',
+        'branchTransferPage.noticeDraftSaved':
+            'Transfer draft created successfully.',
+        'branchTransferPage.noticeCreateFailed':
+            'The transfer could not be created. Review the product, warehouse and quantity details.',
+        'branchTransferPage.noticeActionUpdated':
+            'Transfer {reference} was updated.',
+        'branchTransferPage.noticeActionFailed':
+            'The transfer status could not be changed. Check its current state and your branch permissions.',
         'branchTransferPage.actionRequest': 'Request approval',
         'branchTransferPage.actionCancel': 'Cancel',
         'branchTransferPage.actionApprove': 'Approve',
@@ -4554,14 +4598,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.submitting': 'Submitting…',
         'branchTransferPage.submitDraft': 'Save transfer draft',
         'branchTransferPage.historyTitle': 'Transfer history ({total})',
-        'branchTransferPage.historyDescription': 'Transfers where this branch is the source or destination.',
+        'branchTransferPage.historyDescription':
+            'Transfers where this branch is the source or destination.',
         'branchTransferPage.searchLabel': 'Search transfers',
         'branchTransferPage.searchPlaceholder': 'Reference or transfer reason',
         'branchTransferPage.statusLabel': 'Transfer status',
         'branchTransferPage.allStatuses': 'All statuses',
         'branchTransferPage.applyFilters': 'Apply filters',
         'branchTransferPage.emptyTitle': 'No transfers to display',
-        'branchTransferPage.emptyDescription': 'Create a draft to start an inter-branch transfer workflow.',
+        'branchTransferPage.emptyDescription':
+            'Create a draft to start an inter-branch transfer workflow.',
         'branchTransferPage.tableProduct': 'Product',
         'branchTransferPage.tableSource': 'Source warehouse',
         'branchTransferPage.tableDestination': 'Destination warehouse',
@@ -4573,13 +4619,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.backDashboard': 'Back to dashboard',
         'branchMembers.branchCode': 'Branch {code}',
         'branchMembers.heading': 'Manage employees at {branch}',
-        'branchMembers.description': 'Branch membership is layered on the existing Workspace identity and membership. It does not create global ownership or a global role.',
+        'branchMembers.description':
+            'Branch membership is layered on the existing Workspace identity and membership. It does not create global ownership or a global role.',
         'branchMembers.backBranches': 'Back to branch list',
         'branchMembers.addTitle': 'Add an employee to this branch',
-        'branchMembers.addDescription': 'Only users with an active membership in this Tenant and Workspace can be added.',
+        'branchMembers.addDescription':
+            'Only users with an active membership in this Tenant and Workspace can be added.',
         'branchMembers.workspaceUser': 'Workspace user',
         'branchMembers.selectUser': 'Select a user',
-        'branchMembers.noEligibleUsers': 'There are no other eligible users to add.',
+        'branchMembers.noEligibleUsers':
+            'There are no other eligible users to add.',
         'branchMembers.branchRole': 'Branch role',
         'branchMembers.adding': 'Adding…',
         'branchMembers.addMember': 'Add employee',
@@ -4589,24 +4638,38 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.roleSupervisor': 'Branch supervisor',
         'branchMembers.roleEmployee': 'Employee',
         'branchMembers.roleViewer': 'Viewer',
-        'branchMembers.noticeBulkDone': 'The bulk operation completed. Each member result is listed below.',
-        'branchMembers.noticeBulkFailed': 'The bulk operation could not be submitted. Review your selection and permissions.',
-        'branchMembers.noticeAddSuccess': 'The employee was added to the branch.',
+        'branchMembers.noticeBulkDone':
+            'The bulk operation completed. Each member result is listed below.',
+        'branchMembers.noticeBulkFailed':
+            'The bulk operation could not be submitted. Review your selection and permissions.',
+        'branchMembers.noticeAddSuccess':
+            'The employee was added to the branch.',
         'branchMembers.noticeRoleUpdated': 'The employee role was updated.',
-        'branchMembers.noticeRoleFailed': 'The role could not be changed. Check permissions or membership.',
+        'branchMembers.noticeRoleFailed':
+            'The role could not be changed. Check permissions or membership.',
         'branchMembers.noticeActivated': 'Employee membership activated.',
         'branchMembers.noticeDeactivated': 'Employee membership deactivated.',
-        'branchMembers.noticeStatusFailed': 'The membership status could not be changed.',
-        'branchMembers.noticeDefaultChanged': 'The employee default branch was changed.',
-        'branchMembers.noticeDefaultFailed': 'The default branch could not be changed.',
-        'branchMembers.confirmDeactivate': 'Deactivate {name}’s membership in this branch?',
-        'branchMembers.noticeDeactivateSuccess': 'The employee membership in this branch was deactivated.',
-        'branchMembers.noticeDeactivateFailed': 'The membership could not be deactivated.',
-        'branchMembers.confirmTransfer': 'Transfer {name}’s membership from {source} to {destination}?',
-        'branchMembers.noticeTransferSuccess': 'Employee membership transfer recorded.',
-        'branchMembers.noticeTransferFailed': 'The employee could not be transferred. Check access to both branches.',
+        'branchMembers.noticeStatusFailed':
+            'The membership status could not be changed.',
+        'branchMembers.noticeDefaultChanged':
+            'The employee default branch was changed.',
+        'branchMembers.noticeDefaultFailed':
+            'The default branch could not be changed.',
+        'branchMembers.confirmDeactivate':
+            'Deactivate {name}’s membership in this branch?',
+        'branchMembers.noticeDeactivateSuccess':
+            'The employee membership in this branch was deactivated.',
+        'branchMembers.noticeDeactivateFailed':
+            'The membership could not be deactivated.',
+        'branchMembers.confirmTransfer':
+            'Transfer {name}’s membership from {source} to {destination}?',
+        'branchMembers.noticeTransferSuccess':
+            'Employee membership transfer recorded.',
+        'branchMembers.noticeTransferFailed':
+            'The employee could not be transferred. Check access to both branches.',
         'branchMembers.listTitle': 'Employees ({total})',
-        'branchMembers.listDescription': 'Manage employee roles, membership status, default branch and transfers.',
+        'branchMembers.listDescription':
+            'Manage employee roles, membership status, default branch and transfers.',
         'branchMembers.searchLabel': 'Search employees',
         'branchMembers.searchPlaceholder': 'Name or email',
         'branchMembers.statusLabel': 'Membership status',
@@ -4614,10 +4677,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.inactive': 'Inactive',
         'branchMembers.all': 'All',
         'branchMembers.applyFilter': 'Apply filter',
-        'branchMembers.transferDestinationLabel': 'Destination branch for employee transfers',
+        'branchMembers.transferDestinationLabel':
+            'Destination branch for employee transfers',
         'branchMembers.selectDestination': 'Select destination branch',
         'branchMembers.selectionLabel': '{count} selected members',
-        'branchMembers.selectionTotal': '{count} manageable members on this page · limit {limit}',
+        'branchMembers.selectionTotal':
+            '{count} manageable members on this page · limit {limit}',
         'branchMembers.clearSelection': 'Clear selection',
         'branchMembers.bulkActivate': 'Activate',
         'branchMembers.bulkDeactivate': 'Deactivate',
@@ -4627,28 +4692,35 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.unchanged': 'Unchanged',
         'branchMembers.failed': 'Failed',
         'branchMembers.emptyTitle': 'No employees match this filter',
-        'branchMembers.emptyDescription': 'Change the filters or add an active Workspace member.',
+        'branchMembers.emptyDescription':
+            'Change the filters or add an active Workspace member.',
         'branchMembers.selectMember': 'Select {name}',
         'branchMembers.defaultBranch': 'Default branch',
         'branchMembers.memberRole': 'Role',
         'branchMembers.actionTransfer': 'Transfer',
         'branchMembers.actionDeactivate': 'Deactivate',
         'branchMembers.actionActivate': 'Activate',
-        'branchMembers.permissionRequired': 'Organization manager or Workspace manager access is required to change this membership.',
+        'branchMembers.permissionRequired':
+            'Organization manager or Workspace manager access is required to change this membership.',
         'branchMembers.pagination': 'Page {current} of {last}',
         'branchMembers.previous': 'Previous page',
         'branchMembers.next': 'Next page',
-        'branchMembers.bulkConfirmActivateTitle': 'Confirm bulk employee activation',
-        'branchMembers.bulkConfirmDeactivateTitle': 'Confirm bulk employee deactivation',
-        'branchMembers.bulkConfirmDescription': 'Each member’s status is checked separately in the selected branch. Only valid permissions and active Workspace memberships are accepted.',
+        'branchMembers.bulkConfirmActivateTitle':
+            'Confirm bulk employee activation',
+        'branchMembers.bulkConfirmDeactivateTitle':
+            'Confirm bulk employee deactivation',
+        'branchMembers.bulkConfirmDescription':
+            'Each member’s status is checked separately in the selected branch. Only valid permissions and active Workspace memberships are accepted.',
         'branchMembers.bulkConfirmActivateLabel': 'Activate employees',
         'branchMembers.bulkConfirmDeactivateLabel': 'Deactivate employees',
         'branchMembers.bulkConfirmCancel': 'Back',
         'branchMembers.bulkRoleDefault': 'Default branch',
         'branchMembers.bulkRoleRegular': 'Regular membership',
-        'branchMembers.bulkWarningDeactivate': 'When a default employee membership is deactivated, the system moves the default branch if another active membership is available.',
-        'branchMembers.bulkWarningActivate': 'Activation requires an active Workspace, organization and branch membership.',
-'branchTransfers.field.destinationBranch': 'Destination branch',
+        'branchMembers.bulkWarningDeactivate':
+            'When a default employee membership is deactivated, the system moves the default branch if another active membership is available.',
+        'branchMembers.bulkWarningActivate':
+            'Activation requires an active Workspace, organization and branch membership.',
+        'branchTransfers.field.destinationBranch': 'Destination branch',
         'branchTransfers.field.reason': 'Transfer reason',
         'branchTransfers.field.notes': 'Additional notes',
         'branchTransfers.field.items': 'Transfer items',
@@ -5272,7 +5344,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.apply': 'Apply filters',
         'branch.report.clear': 'Clear',
         'branch.report.manageBranches': 'Manage branches',
-        'branch.report.organizationSummary': 'Organization summary for the selected range',
+        'branch.report.organizationSummary':
+            'Organization summary for the selected range',
         'branch.report.metricTotalBranches': 'Total branches',
         'branch.report.metricActiveBranches': 'Active branches',
         'branch.report.metricInactiveBranches': 'Inactive branches',
@@ -5291,18 +5364,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.completed': 'Completed',
         'branch.report.rejected': 'Rejected',
         'branch.report.cancelled': 'Cancelled',
-        'branch.report.grossSalesByCurrency': 'Gross sales documents by currency',
-        'branch.report.noFinalizedSales': 'No finalized sales documents match these filters.',
+        'branch.report.grossSalesByCurrency':
+            'Gross sales documents by currency',
+        'branch.report.noFinalizedSales':
+            'No finalized sales documents match these filters.',
         'branch.report.recordedDocument': 'Recorded document',
         'branch.report.ledgerByCurrency': 'Ledger by currency',
-        'branch.report.noBranchFinancials': 'No branch financial entries match these filters.',
+        'branch.report.noBranchFinancials':
+            'No branch financial entries match these filters.',
         'branch.report.income': 'Income',
         'branch.report.expense': 'Expense',
         'branch.report.net': 'Net',
         'branch.report.comparePerformance': 'Branch performance comparison',
-        'branch.report.resultsRange': 'Showing {from} to {to} of {total} permitted branches',
+        'branch.report.resultsRange':
+            'Showing {from} to {to} of {total} permitted branches',
         'branch.report.noBranchResults': 'No branches found to display.',
-        'branch.report.checkFiltersAccess': 'Review the filters or your access scope.',
+        'branch.report.checkFiltersAccess':
+            'Review the filters or your access scope.',
         'branch.report.mainBranch': 'Main branch',
         'branch.report.branchCode': 'Branch code: {code}',
         'branch.report.branchStaff': 'Branch staff',
@@ -5322,7 +5400,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Page {current} of {last}',
         'branch.report.previous': 'Previous page',
         'branch.report.next': 'Next page',
-        'branch.report.financeDisclaimer': 'Amounts are visible only to roles with financial permission. Currencies remain separate. Sales documents are gross and before returns; net financial balances come from the ledger. Purchase orders are reported by count and status and are not treated as finalized expenses.',
+        'branch.report.financeDisclaimer':
+            'Amounts are visible only to roles with financial permission. Currencies remain separate. Sales documents are gross and before returns; net financial balances come from the ledger. Purchase orders are reported by count and status and are not treated as finalized expenses.',
         'branch.management.pageTitle': 'Branch management',
         'branch.management.backToDashboard': 'Back to dashboard',
         'branch.management.reports': 'Branch reports and comparison',
@@ -8221,14 +8300,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.savedOverride': '已保存日历例外。',
         'cheques.calendar.disabledOverride': '已停用日历例外。',
         'cheques.calendar.disableFailed': '无法停用该例外。请刷新日历后重试。',
-                'branchTransferPage.pageTitle': '分支库存调拨 — {branch}',
+        'branchTransferPage.pageTitle': '分支库存调拨 — {branch}',
         'branchTransferPage.back': '返回',
         'branchTransferPage.branchCode': '分支 {code}',
         'branchTransferPage.heading': '分支间库存调拨',
-        'branchTransferPage.subtitle': '{branch} · 创建、审批、发货、收货并完成库存调拨',
+        'branchTransferPage.subtitle':
+            '{branch} · 创建、审批、发货、收货并完成库存调拨',
         'branchTransferPage.branches': '分支列表',
         'branchTransferPage.createTitle': '创建库存调拨草稿',
-        'branchTransferPage.createDescription': '源仓库必须属于当前分支，目标仓库必须属于所选分支。',
+        'branchTransferPage.createDescription':
+            '源仓库必须属于当前分支，目标仓库必须属于所选分支。',
         'branchTransferPage.statusDraft': '草稿',
         'branchTransferPage.statusRequested': '等待目标分支审批',
         'branchTransferPage.statusApproved': '已批准发货',
@@ -8245,9 +8326,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.confirmComplete': '完成此调拨？',
         'branchTransferPage.promptCancel': '请输入取消此申请的原因：',
         'branchTransferPage.noticeDraftSaved': '调拨草稿已创建。',
-        'branchTransferPage.noticeCreateFailed': '无法创建调拨。请检查商品、仓库和数量信息。',
+        'branchTransferPage.noticeCreateFailed':
+            '无法创建调拨。请检查商品、仓库和数量信息。',
         'branchTransferPage.noticeActionUpdated': '调拨 {reference} 已更新。',
-        'branchTransferPage.noticeActionFailed': '无法更改调拨状态。请检查当前状态和分支权限。',
+        'branchTransferPage.noticeActionFailed':
+            '无法更改调拨状态。请检查当前状态和分支权限。',
         'branchTransferPage.actionRequest': '提交审批',
         'branchTransferPage.actionCancel': '取消',
         'branchTransferPage.actionApprove': '批准',
@@ -8266,14 +8349,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.submitting': '正在提交…',
         'branchTransferPage.submitDraft': '保存调拨草稿',
         'branchTransferPage.historyTitle': '调拨历史（{total}）',
-        'branchTransferPage.historyDescription': '显示当前分支作为源分支或目标分支的调拨记录。',
+        'branchTransferPage.historyDescription':
+            '显示当前分支作为源分支或目标分支的调拨记录。',
         'branchTransferPage.searchLabel': '搜索调拨',
         'branchTransferPage.searchPlaceholder': '编号或调拨原因',
         'branchTransferPage.statusLabel': '调拨状态',
         'branchTransferPage.allStatuses': '全部状态',
         'branchTransferPage.applyFilters': '应用筛选',
         'branchTransferPage.emptyTitle': '没有可显示的调拨',
-        'branchTransferPage.emptyDescription': '创建草稿即可开始分支间调拨流程。',
+        'branchTransferPage.emptyDescription':
+            '创建草稿即可开始分支间调拨流程。',
         'branchTransferPage.tableProduct': '商品',
         'branchTransferPage.tableSource': '源仓库',
         'branchTransferPage.tableDestination': '目标仓库',
@@ -8285,10 +8370,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.backDashboard': '返回仪表板',
         'branchMembers.branchCode': '分支 {code}',
         'branchMembers.heading': '管理 {branch} 的员工',
-        'branchMembers.description': '分支成员关系基于现有 Workspace 身份和成员关系，不会创建全局所有权或全局角色。',
+        'branchMembers.description':
+            '分支成员关系基于现有 Workspace 身份和成员关系，不会创建全局所有权或全局角色。',
         'branchMembers.backBranches': '返回分支列表',
         'branchMembers.addTitle': '向此分支添加员工',
-        'branchMembers.addDescription': '只有在此 Tenant 和 Workspace 中拥有有效成员关系的用户才能添加。',
+        'branchMembers.addDescription':
+            '只有在此 Tenant 和 Workspace 中拥有有效成员关系的用户才能添加。',
         'branchMembers.workspaceUser': 'Workspace 用户',
         'branchMembers.selectUser': '选择用户',
         'branchMembers.noEligibleUsers': '没有其他符合条件的用户可添加。',
@@ -8301,24 +8388,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.roleSupervisor': '分支主管',
         'branchMembers.roleEmployee': '员工',
         'branchMembers.roleViewer': '查看者',
-        'branchMembers.noticeBulkDone': '批量操作已完成。下方列出每位成员的处理结果。',
-        'branchMembers.noticeBulkFailed': '无法提交批量操作，请检查所选成员和权限。',
+        'branchMembers.noticeBulkDone':
+            '批量操作已完成。下方列出每位成员的处理结果。',
+        'branchMembers.noticeBulkFailed':
+            '无法提交批量操作，请检查所选成员和权限。',
         'branchMembers.noticeAddSuccess': '员工已添加到分支。',
         'branchMembers.noticeRoleUpdated': '员工角色已更新。',
-        'branchMembers.noticeRoleFailed': '无法更改角色，请检查权限或成员关系。',
+        'branchMembers.noticeRoleFailed':
+            '无法更改角色，请检查权限或成员关系。',
         'branchMembers.noticeActivated': '员工成员关系已启用。',
         'branchMembers.noticeDeactivated': '员工成员关系已停用。',
         'branchMembers.noticeStatusFailed': '无法更改成员关系状态。',
         'branchMembers.noticeDefaultChanged': '员工默认分支已更改。',
         'branchMembers.noticeDefaultFailed': '无法更改默认分支。',
-        'branchMembers.confirmDeactivate': '确定要停用 {name} 在此分支的成员关系吗？',
-        'branchMembers.noticeDeactivateSuccess': '此分支中的员工成员关系已停用。',
+        'branchMembers.confirmDeactivate':
+            '确定要停用 {name} 在此分支的成员关系吗？',
+        'branchMembers.noticeDeactivateSuccess':
+            '此分支中的员工成员关系已停用。',
         'branchMembers.noticeDeactivateFailed': '无法停用成员关系。',
-        'branchMembers.confirmTransfer': '确定将 {name} 的成员关系从 {source} 转移到 {destination} 吗？',
+        'branchMembers.confirmTransfer':
+            '确定将 {name} 的成员关系从 {source} 转移到 {destination} 吗？',
         'branchMembers.noticeTransferSuccess': '员工成员关系转移已记录。',
-        'branchMembers.noticeTransferFailed': '无法转移员工，请检查两个分支的访问权限。',
+        'branchMembers.noticeTransferFailed':
+            '无法转移员工，请检查两个分支的访问权限。',
         'branchMembers.listTitle': '员工列表（{total}）',
-        'branchMembers.listDescription': '管理员工角色、成员状态、默认分支和转移。',
+        'branchMembers.listDescription':
+            '管理员工角色、成员状态、默认分支和转移。',
         'branchMembers.searchLabel': '搜索员工',
         'branchMembers.searchPlaceholder': '姓名或电子邮件',
         'branchMembers.statusLabel': '成员状态',
@@ -8329,7 +8424,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.transferDestinationLabel': '员工转移的目标分支',
         'branchMembers.selectDestination': '选择目标分支',
         'branchMembers.selectionLabel': '已选择 {count} 名成员',
-        'branchMembers.selectionTotal': '此页可管理 {count} 名成员 · 上限 {limit}',
+        'branchMembers.selectionTotal':
+            '此页可管理 {count} 名成员 · 上限 {limit}',
         'branchMembers.clearSelection': '清除选择',
         'branchMembers.bulkActivate': '启用',
         'branchMembers.bulkDeactivate': '停用',
@@ -8339,28 +8435,33 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.unchanged': '未更改',
         'branchMembers.failed': '失败',
         'branchMembers.emptyTitle': '没有符合此筛选条件的员工',
-        'branchMembers.emptyDescription': '请更改筛选条件或添加有效的 Workspace 成员。',
+        'branchMembers.emptyDescription':
+            '请更改筛选条件或添加有效的 Workspace 成员。',
         'branchMembers.selectMember': '选择 {name}',
         'branchMembers.defaultBranch': '默认分支',
         'branchMembers.memberRole': '角色',
         'branchMembers.actionTransfer': '转移',
         'branchMembers.actionDeactivate': '停用',
         'branchMembers.actionActivate': '启用',
-        'branchMembers.permissionRequired': '更改此成员关系需要组织管理员或 Workspace 管理员权限。',
+        'branchMembers.permissionRequired':
+            '更改此成员关系需要组织管理员或 Workspace 管理员权限。',
         'branchMembers.pagination': '第 {current} / {last} 页',
         'branchMembers.previous': '上一页',
         'branchMembers.next': '下一页',
         'branchMembers.bulkConfirmActivateTitle': '确认批量启用员工',
         'branchMembers.bulkConfirmDeactivateTitle': '确认批量停用员工',
-        'branchMembers.bulkConfirmDescription': '系统会分别检查所选分支中每位成员的状态；仅接受有效权限和活跃的 Workspace 成员关系。',
+        'branchMembers.bulkConfirmDescription':
+            '系统会分别检查所选分支中每位成员的状态；仅接受有效权限和活跃的 Workspace 成员关系。',
         'branchMembers.bulkConfirmActivateLabel': '启用员工',
         'branchMembers.bulkConfirmDeactivateLabel': '停用员工',
         'branchMembers.bulkConfirmCancel': '返回',
         'branchMembers.bulkRoleDefault': '默认分支',
         'branchMembers.bulkRoleRegular': '普通成员关系',
-        'branchMembers.bulkWarningDeactivate': '停用默认员工成员关系时，如果还有其他有效成员关系，系统会自动转移默认分支。',
-        'branchMembers.bulkWarningActivate': '启用需要 Workspace、组织和分支成员关系均处于有效状态。',
-'branchTransfers.field.destinationBranch': '目标分支',
+        'branchMembers.bulkWarningDeactivate':
+            '停用默认员工成员关系时，如果还有其他有效成员关系，系统会自动转移默认分支。',
+        'branchMembers.bulkWarningActivate':
+            '启用需要 Workspace、组织和分支成员关系均处于有效状态。',
+        'branchTransfers.field.destinationBranch': '目标分支',
         'branchTransfers.field.reason': '转移原因',
         'branchTransfers.field.notes': '补充说明',
         'branchTransfers.field.items': '转移项目',
@@ -8950,7 +9051,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.rejected': '已拒绝',
         'branch.report.cancelled': '已取消',
         'branch.report.grossSalesByCurrency': '按币种统计的销售单据总额',
-        'branch.report.noFinalizedSales': '当前筛选条件下没有已完成的销售单据。',
+        'branch.report.noFinalizedSales':
+            '当前筛选条件下没有已完成的销售单据。',
         'branch.report.recordedDocument': '已记录单据',
         'branch.report.ledgerByCurrency': '按币种查看总账',
         'branch.report.noBranchFinancials': '当前筛选条件下没有分支财务记录。',
@@ -8958,7 +9060,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.expense': '支出',
         'branch.report.net': '净额',
         'branch.report.comparePerformance': '分支业绩比较',
-        'branch.report.resultsRange': '显示第 {from}–{to} 个，共 {total} 个有权限的分支',
+        'branch.report.resultsRange':
+            '显示第 {from}–{to} 个，共 {total} 个有权限的分支',
         'branch.report.noBranchResults': '没有可显示的分支。',
         'branch.report.checkFiltersAccess': '请检查筛选条件或访问范围。',
         'branch.report.mainBranch': '主分支',
@@ -8980,7 +9083,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': '第 {current} / {last} 页',
         'branch.report.previous': '上一页',
         'branch.report.next': '下一页',
-        'branch.report.financeDisclaimer': '仅具有财务权限的角色可以查看金额。不同币种分别列示。销售单据金额为退货前总额；财务净余额取自总账。采购订单按数量和状态报告，不视为已确认费用。',
+        'branch.report.financeDisclaimer':
+            '仅具有财务权限的角色可以查看金额。不同币种分别列示。销售单据金额为退货前总额；财务净余额取自总账。采购订单按数量和状态报告，不视为已确认费用。',
         'branch.management.pageTitle': '分支管理',
         'branch.management.backToDashboard': '返回仪表板',
         'branch.management.reports': '分支报告与比较',
@@ -11697,33 +11801,47 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Exception du calendrier désactivée.',
         'cheques.calendar.disableFailed':
             'Impossible de désactiver l’exception. Actualisez le calendrier puis réessayez.',
-                'branchTransferPage.pageTitle': 'Transferts inter-succursales — {branch}',
+        'branchTransferPage.pageTitle':
+            'Transferts inter-succursales — {branch}',
         'branchTransferPage.back': 'Retour',
         'branchTransferPage.branchCode': 'Succursale {code}',
         'branchTransferPage.heading': 'Transferts de stock entre succursales',
-        'branchTransferPage.subtitle': '{branch} · Création, approbation, expédition, réception et clôture des transferts',
+        'branchTransferPage.subtitle':
+            '{branch} · Création, approbation, expédition, réception et clôture des transferts',
         'branchTransferPage.branches': 'Liste des succursales',
-        'branchTransferPage.createTitle': 'Créer un brouillon de transfert de stock',
-        'branchTransferPage.createDescription': 'L’entrepôt source doit appartenir à cette succursale et l’entrepôt destinataire à la succursale sélectionnée.',
+        'branchTransferPage.createTitle':
+            'Créer un brouillon de transfert de stock',
+        'branchTransferPage.createDescription':
+            'L’entrepôt source doit appartenir à cette succursale et l’entrepôt destinataire à la succursale sélectionnée.',
         'branchTransferPage.statusDraft': 'Brouillon',
-        'branchTransferPage.statusRequested': 'En attente d’approbation de destination',
+        'branchTransferPage.statusRequested':
+            'En attente d’approbation de destination',
         'branchTransferPage.statusApproved': 'Approuvé pour expédition',
         'branchTransferPage.statusInTransit': 'En transit',
         'branchTransferPage.statusReceived': 'Reçu',
         'branchTransferPage.statusCompleted': 'Terminé',
         'branchTransferPage.statusRejected': 'Refusé',
         'branchTransferPage.statusCancelled': 'Annulé',
-        'branchTransferPage.confirmRequest': 'Envoyer cette demande de transfert ?',
-        'branchTransferPage.confirmApprove': 'Approuver cette demande de transfert ?',
+        'branchTransferPage.confirmRequest':
+            'Envoyer cette demande de transfert ?',
+        'branchTransferPage.confirmApprove':
+            'Approuver cette demande de transfert ?',
         'branchTransferPage.promptReject': 'Saisissez le motif du refus :',
-        'branchTransferPage.confirmShip': 'Confirmer l’expédition depuis la succursale source ?',
-        'branchTransferPage.confirmReceive': 'Confirmer la réception dans la succursale destinataire ?',
+        'branchTransferPage.confirmShip':
+            'Confirmer l’expédition depuis la succursale source ?',
+        'branchTransferPage.confirmReceive':
+            'Confirmer la réception dans la succursale destinataire ?',
         'branchTransferPage.confirmComplete': 'Finaliser ce transfert ?',
-        'branchTransferPage.promptCancel': 'Saisissez le motif de l’annulation :',
-        'branchTransferPage.noticeDraftSaved': 'Le brouillon de transfert a été créé.',
-        'branchTransferPage.noticeCreateFailed': 'Impossible de créer le transfert. Vérifiez le produit, les entrepôts et la quantité.',
-        'branchTransferPage.noticeActionUpdated': 'Le transfert {reference} a été mis à jour.',
-        'branchTransferPage.noticeActionFailed': 'Impossible de modifier le statut du transfert. Vérifiez son état et vos autorisations.',
+        'branchTransferPage.promptCancel':
+            'Saisissez le motif de l’annulation :',
+        'branchTransferPage.noticeDraftSaved':
+            'Le brouillon de transfert a été créé.',
+        'branchTransferPage.noticeCreateFailed':
+            'Impossible de créer le transfert. Vérifiez le produit, les entrepôts et la quantité.',
+        'branchTransferPage.noticeActionUpdated':
+            'Le transfert {reference} a été mis à jour.',
+        'branchTransferPage.noticeActionFailed':
+            'Impossible de modifier le statut du transfert. Vérifiez son état et vos autorisations.',
         'branchTransferPage.actionRequest': 'Demander l’approbation',
         'branchTransferPage.actionCancel': 'Annuler',
         'branchTransferPage.actionApprove': 'Approuver',
@@ -11735,21 +11853,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.removeItem': 'Supprimer l’article',
         'branchTransferPage.itemLabel': 'Article {number}',
         'branchTransferPage.itemAriaLabel': 'Article du transfert {number}',
-        'branchTransferPage.selectDestination': 'Sélectionner la succursale destinataire',
+        'branchTransferPage.selectDestination':
+            'Sélectionner la succursale destinataire',
         'branchTransferPage.selectProduct': 'Sélectionner un produit',
         'branchTransferPage.selectWarehouse': 'Sélectionner un entrepôt',
         'branchTransferPage.quantityPlaceholder': 'Ex. 12.5000',
         'branchTransferPage.submitting': 'Envoi…',
         'branchTransferPage.submitDraft': 'Enregistrer le brouillon',
-        'branchTransferPage.historyTitle': 'Historique des transferts ({total})',
-        'branchTransferPage.historyDescription': 'Transferts dont cette succursale est l’origine ou la destination.',
+        'branchTransferPage.historyTitle':
+            'Historique des transferts ({total})',
+        'branchTransferPage.historyDescription':
+            'Transferts dont cette succursale est l’origine ou la destination.',
         'branchTransferPage.searchLabel': 'Rechercher des transferts',
-        'branchTransferPage.searchPlaceholder': 'Référence ou motif du transfert',
+        'branchTransferPage.searchPlaceholder':
+            'Référence ou motif du transfert',
         'branchTransferPage.statusLabel': 'Statut du transfert',
         'branchTransferPage.allStatuses': 'Tous les statuts',
         'branchTransferPage.applyFilters': 'Appliquer les filtres',
         'branchTransferPage.emptyTitle': 'Aucun transfert à afficher',
-        'branchTransferPage.emptyDescription': 'Créez un brouillon pour démarrer un transfert entre succursales.',
+        'branchTransferPage.emptyDescription':
+            'Créez un brouillon pour démarrer un transfert entre succursales.',
         'branchTransferPage.tableProduct': 'Produit',
         'branchTransferPage.tableSource': 'Entrepôt source',
         'branchTransferPage.tableDestination': 'Entrepôt destinataire',
@@ -11761,40 +11884,59 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.backDashboard': 'Retour au tableau de bord',
         'branchMembers.branchCode': 'Succursale {code}',
         'branchMembers.heading': 'Gérer les employés de {branch}',
-        'branchMembers.description': 'L’appartenance à une succursale s’appuie sur l’identité et l’adhésion Workspace existantes. Elle ne crée ni propriété globale ni rôle global.',
+        'branchMembers.description':
+            'L’appartenance à une succursale s’appuie sur l’identité et l’adhésion Workspace existantes. Elle ne crée ni propriété globale ni rôle global.',
         'branchMembers.backBranches': 'Retour à la liste des succursales',
         'branchMembers.addTitle': 'Ajouter un employé à cette succursale',
-        'branchMembers.addDescription': 'Seuls les utilisateurs ayant une adhésion active dans ce Tenant et ce Workspace peuvent être ajoutés.',
+        'branchMembers.addDescription':
+            'Seuls les utilisateurs ayant une adhésion active dans ce Tenant et ce Workspace peuvent être ajoutés.',
         'branchMembers.workspaceUser': 'Utilisateur Workspace',
         'branchMembers.selectUser': 'Sélectionner un utilisateur',
-        'branchMembers.noEligibleUsers': 'Aucun autre utilisateur éligible à ajouter.',
+        'branchMembers.noEligibleUsers':
+            'Aucun autre utilisateur éligible à ajouter.',
         'branchMembers.branchRole': 'Rôle dans la succursale',
         'branchMembers.adding': 'Ajout…',
         'branchMembers.addMember': 'Ajouter l’employé',
         'branchMembers.addError': 'Impossible d’ajouter l’employé.',
-        'branchMembers.roleOrganizationManager': 'Responsable de l’organisation',
+        'branchMembers.roleOrganizationManager':
+            'Responsable de l’organisation',
         'branchMembers.roleBranchManager': 'Responsable de succursale',
         'branchMembers.roleSupervisor': 'Superviseur de succursale',
         'branchMembers.roleEmployee': 'Employé',
         'branchMembers.roleViewer': 'Lecteur',
-        'branchMembers.noticeBulkDone': 'L’opération groupée est terminée. Le résultat de chaque membre figure ci-dessous.',
-        'branchMembers.noticeBulkFailed': 'Impossible d’envoyer l’opération groupée. Vérifiez la sélection et les autorisations.',
-        'branchMembers.noticeAddSuccess': 'L’employé a été ajouté à la succursale.',
-        'branchMembers.noticeRoleUpdated': 'Le rôle de l’employé a été mis à jour.',
-        'branchMembers.noticeRoleFailed': 'Impossible de modifier le rôle. Vérifiez les autorisations ou l’adhésion.',
+        'branchMembers.noticeBulkDone':
+            'L’opération groupée est terminée. Le résultat de chaque membre figure ci-dessous.',
+        'branchMembers.noticeBulkFailed':
+            'Impossible d’envoyer l’opération groupée. Vérifiez la sélection et les autorisations.',
+        'branchMembers.noticeAddSuccess':
+            'L’employé a été ajouté à la succursale.',
+        'branchMembers.noticeRoleUpdated':
+            'Le rôle de l’employé a été mis à jour.',
+        'branchMembers.noticeRoleFailed':
+            'Impossible de modifier le rôle. Vérifiez les autorisations ou l’adhésion.',
         'branchMembers.noticeActivated': 'Adhésion de l’employé activée.',
         'branchMembers.noticeDeactivated': 'Adhésion de l’employé désactivée.',
-        'branchMembers.noticeStatusFailed': 'Impossible de modifier le statut de l’adhésion.',
-        'branchMembers.noticeDefaultChanged': 'La succursale par défaut de l’employé a été modifiée.',
-        'branchMembers.noticeDefaultFailed': 'Impossible de modifier la succursale par défaut.',
-        'branchMembers.confirmDeactivate': 'Désactiver l’adhésion de {name} dans cette succursale ?',
-        'branchMembers.noticeDeactivateSuccess': 'L’adhésion de l’employé dans cette succursale a été désactivée.',
-        'branchMembers.noticeDeactivateFailed': 'Impossible de désactiver l’adhésion.',
-        'branchMembers.confirmTransfer': 'Transférer l’adhésion de {name} de {source} vers {destination} ?',
-        'branchMembers.noticeTransferSuccess': 'Le transfert d’adhésion de l’employé a été enregistré.',
-        'branchMembers.noticeTransferFailed': 'Impossible de transférer l’employé. Vérifiez les accès aux deux succursales.',
+        'branchMembers.noticeStatusFailed':
+            'Impossible de modifier le statut de l’adhésion.',
+        'branchMembers.noticeDefaultChanged':
+            'La succursale par défaut de l’employé a été modifiée.',
+        'branchMembers.noticeDefaultFailed':
+            'Impossible de modifier la succursale par défaut.',
+        'branchMembers.confirmDeactivate':
+            'Désactiver l’adhésion de {name} dans cette succursale ?',
+        'branchMembers.noticeDeactivateSuccess':
+            'L’adhésion de l’employé dans cette succursale a été désactivée.',
+        'branchMembers.noticeDeactivateFailed':
+            'Impossible de désactiver l’adhésion.',
+        'branchMembers.confirmTransfer':
+            'Transférer l’adhésion de {name} de {source} vers {destination} ?',
+        'branchMembers.noticeTransferSuccess':
+            'Le transfert d’adhésion de l’employé a été enregistré.',
+        'branchMembers.noticeTransferFailed':
+            'Impossible de transférer l’employé. Vérifiez les accès aux deux succursales.',
         'branchMembers.listTitle': 'Employés ({total})',
-        'branchMembers.listDescription': 'Gérer les rôles, le statut d’adhésion, la succursale par défaut et les transferts.',
+        'branchMembers.listDescription':
+            'Gérer les rôles, le statut d’adhésion, la succursale par défaut et les transferts.',
         'branchMembers.searchLabel': 'Rechercher des employés',
         'branchMembers.searchPlaceholder': 'Nom ou e-mail',
         'branchMembers.statusLabel': 'Statut de l’adhésion',
@@ -11802,10 +11944,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.inactive': 'Inactive',
         'branchMembers.all': 'Toutes',
         'branchMembers.applyFilter': 'Appliquer le filtre',
-        'branchMembers.transferDestinationLabel': 'Succursale de destination pour les transferts',
-        'branchMembers.selectDestination': 'Sélectionner la succursale de destination',
+        'branchMembers.transferDestinationLabel':
+            'Succursale de destination pour les transferts',
+        'branchMembers.selectDestination':
+            'Sélectionner la succursale de destination',
         'branchMembers.selectionLabel': '{count} membres sélectionnés',
-        'branchMembers.selectionTotal': '{count} membres gérables sur cette page · limite {limit}',
+        'branchMembers.selectionTotal':
+            '{count} membres gérables sur cette page · limite {limit}',
         'branchMembers.clearSelection': 'Effacer la sélection',
         'branchMembers.bulkActivate': 'Activer',
         'branchMembers.bulkDeactivate': 'Désactiver',
@@ -11815,28 +11960,35 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.unchanged': 'Inchangés',
         'branchMembers.failed': 'Échecs',
         'branchMembers.emptyTitle': 'Aucun employé ne correspond à ce filtre',
-        'branchMembers.emptyDescription': 'Modifiez les filtres ou ajoutez un membre Workspace actif.',
+        'branchMembers.emptyDescription':
+            'Modifiez les filtres ou ajoutez un membre Workspace actif.',
         'branchMembers.selectMember': 'Sélectionner {name}',
         'branchMembers.defaultBranch': 'Succursale par défaut',
         'branchMembers.memberRole': 'Rôle',
         'branchMembers.actionTransfer': 'Transférer',
         'branchMembers.actionDeactivate': 'Désactiver',
         'branchMembers.actionActivate': 'Activer',
-        'branchMembers.permissionRequired': 'L’accès de responsable d’organisation ou de responsable Workspace est nécessaire pour modifier cette adhésion.',
+        'branchMembers.permissionRequired':
+            'L’accès de responsable d’organisation ou de responsable Workspace est nécessaire pour modifier cette adhésion.',
         'branchMembers.pagination': 'Page {current} sur {last}',
         'branchMembers.previous': 'Page précédente',
         'branchMembers.next': 'Page suivante',
-        'branchMembers.bulkConfirmActivateTitle': 'Confirmer l’activation groupée des employés',
-        'branchMembers.bulkConfirmDeactivateTitle': 'Confirmer la désactivation groupée des employés',
-        'branchMembers.bulkConfirmDescription': 'Le statut de chaque membre est vérifié séparément dans la succursale sélectionnée. Seules les autorisations valides et les adhésions Workspace actives sont acceptées.',
+        'branchMembers.bulkConfirmActivateTitle':
+            'Confirmer l’activation groupée des employés',
+        'branchMembers.bulkConfirmDeactivateTitle':
+            'Confirmer la désactivation groupée des employés',
+        'branchMembers.bulkConfirmDescription':
+            'Le statut de chaque membre est vérifié séparément dans la succursale sélectionnée. Seules les autorisations valides et les adhésions Workspace actives sont acceptées.',
         'branchMembers.bulkConfirmActivateLabel': 'Activer les employés',
         'branchMembers.bulkConfirmDeactivateLabel': 'Désactiver les employés',
         'branchMembers.bulkConfirmCancel': 'Retour',
         'branchMembers.bulkRoleDefault': 'Succursale par défaut',
         'branchMembers.bulkRoleRegular': 'Adhésion ordinaire',
-        'branchMembers.bulkWarningDeactivate': 'Si l’adhésion par défaut d’un employé est désactivée, le système déplace la succursale par défaut lorsqu’une autre adhésion active existe.',
-        'branchMembers.bulkWarningActivate': 'L’activation dépend d’une adhésion active au Workspace, à l’organisation et à la succursale.',
-'branchTransfers.field.destinationBranch': 'Agence de destination',
+        'branchMembers.bulkWarningDeactivate':
+            'Si l’adhésion par défaut d’un employé est désactivée, le système déplace la succursale par défaut lorsqu’une autre adhésion active existe.',
+        'branchMembers.bulkWarningActivate':
+            'L’activation dépend d’une adhésion active au Workspace, à l’organisation et à la succursale.',
+        'branchTransfers.field.destinationBranch': 'Agence de destination',
         'branchTransfers.field.reason': 'Motif du transfert',
         'branchTransfers.field.notes': 'Notes complémentaires',
         'branchTransfers.field.items': 'Articles à transférer',
@@ -12483,7 +12635,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.apply': 'Appliquer les filtres',
         'branch.report.clear': 'Effacer',
         'branch.report.manageBranches': 'Gérer les succursales',
-        'branch.report.organizationSummary': 'Résumé de l’organisation pour la période choisie',
+        'branch.report.organizationSummary':
+            'Résumé de l’organisation pour la période choisie',
         'branch.report.metricTotalBranches': 'Total des succursales',
         'branch.report.metricActiveBranches': 'Succursales actives',
         'branch.report.metricInactiveBranches': 'Succursales inactives',
@@ -12502,25 +12655,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.completed': 'Terminé',
         'branch.report.rejected': 'Refusé',
         'branch.report.cancelled': 'Annulé',
-        'branch.report.grossSalesByCurrency': 'Montant brut des ventes par devise',
-        'branch.report.noFinalizedSales': 'Aucun document de vente finalisé ne correspond à ces filtres.',
+        'branch.report.grossSalesByCurrency':
+            'Montant brut des ventes par devise',
+        'branch.report.noFinalizedSales':
+            'Aucun document de vente finalisé ne correspond à ces filtres.',
         'branch.report.recordedDocument': 'Document enregistré',
         'branch.report.ledgerByCurrency': 'Grand livre par devise',
-        'branch.report.noBranchFinancials': 'Aucune écriture financière de succursale ne correspond à ces filtres.',
+        'branch.report.noBranchFinancials':
+            'Aucune écriture financière de succursale ne correspond à ces filtres.',
         'branch.report.income': 'Revenu',
         'branch.report.expense': 'Dépense',
         'branch.report.net': 'Net',
-        'branch.report.comparePerformance': 'Comparaison des performances des succursales',
-        'branch.report.resultsRange': 'Affichage de {from} à {to} sur {total} succursales autorisées',
+        'branch.report.comparePerformance':
+            'Comparaison des performances des succursales',
+        'branch.report.resultsRange':
+            'Affichage de {from} à {to} sur {total} succursales autorisées',
         'branch.report.noBranchResults': 'Aucune succursale à afficher.',
-        'branch.report.checkFiltersAccess': 'Vérifiez les filtres ou votre périmètre d’accès.',
+        'branch.report.checkFiltersAccess':
+            'Vérifiez les filtres ou votre périmètre d’accès.',
         'branch.report.mainBranch': 'Succursale principale',
         'branch.report.branchCode': 'Code de succursale : {code}',
         'branch.report.branchStaff': 'Personnel de la succursale',
         'branch.report.branchTransfers': 'Transferts',
         'branch.report.activeStaff': 'Personnel actif',
         'branch.report.activeMemberships': 'Affectations actives',
-        'branch.report.grossSalesBeforeReturns': 'Ventes brutes (avant retours)',
+        'branch.report.grossSalesBeforeReturns':
+            'Ventes brutes (avant retours)',
         'branch.report.purchaseOrder': 'Commandes d’achat',
         'branch.report.restaurantOrder': 'Commandes du restaurant',
         'branch.report.gamingSession': 'Sessions de jeu',
@@ -12533,7 +12693,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Page {current} sur {last}',
         'branch.report.previous': 'Page précédente',
         'branch.report.next': 'Page suivante',
-        'branch.report.financeDisclaimer': 'Les montants sont visibles uniquement pour les rôles disposant des droits financiers. Les devises restent séparées. Les ventes sont brutes et avant retours ; les soldes nets proviennent du grand livre. Les commandes d’achat sont présentées par quantité et statut et ne sont pas considérées comme des dépenses définitives.',
+        'branch.report.financeDisclaimer':
+            'Les montants sont visibles uniquement pour les rôles disposant des droits financiers. Les devises restent séparées. Les ventes sont brutes et avant retours ; les soldes nets proviennent du grand livre. Les commandes d’achat sont présentées par quantité et statut et ne sont pas considérées comme des dépenses définitives.',
         'branch.management.pageTitle': 'Gestion des succursales',
         'branch.management.backToDashboard': 'Retour au tableau de bord',
         'branch.management.reports': 'Rapports et comparaison des succursales',
@@ -15627,16 +15788,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.calendar.disabledOverride': 'Исключение календаря отключено.',
         'cheques.calendar.disableFailed':
             'Не удалось отключить исключение. Обновите календарь и повторите попытку.',
-                'branchTransferPage.pageTitle': 'Перемещения между филиалами — {branch}',
+        'branchTransferPage.pageTitle':
+            'Перемещения между филиалами — {branch}',
         'branchTransferPage.back': 'Назад',
         'branchTransferPage.branchCode': 'Филиал {code}',
         'branchTransferPage.heading': 'Перемещение запасов между филиалами',
-        'branchTransferPage.subtitle': '{branch} · Создание, согласование, отправка, получение и завершение перемещения',
+        'branchTransferPage.subtitle':
+            '{branch} · Создание, согласование, отправка, получение и завершение перемещения',
         'branchTransferPage.branches': 'Список филиалов',
-        'branchTransferPage.createTitle': 'Создать черновик перемещения запасов',
-        'branchTransferPage.createDescription': 'Склад отправления должен относиться к этому филиалу, а склад получения — к выбранному филиалу.',
+        'branchTransferPage.createTitle':
+            'Создать черновик перемещения запасов',
+        'branchTransferPage.createDescription':
+            'Склад отправления должен относиться к этому филиалу, а склад получения — к выбранному филиалу.',
         'branchTransferPage.statusDraft': 'Черновик',
-        'branchTransferPage.statusRequested': 'Ожидает подтверждения филиала назначения',
+        'branchTransferPage.statusRequested':
+            'Ожидает подтверждения филиала назначения',
         'branchTransferPage.statusApproved': 'Одобрено к отправке',
         'branchTransferPage.statusInTransit': 'В пути',
         'branchTransferPage.statusReceived': 'Получено',
@@ -15645,15 +15811,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.statusCancelled': 'Отменено',
         'branchTransferPage.confirmRequest': 'Отправить запрос на перемещение?',
         'branchTransferPage.confirmApprove': 'Одобрить запрос на перемещение?',
-        'branchTransferPage.promptReject': 'Укажите причину отклонения запроса:',
-        'branchTransferPage.confirmShip': 'Подтвердить отправку со склада-источника?',
-        'branchTransferPage.confirmReceive': 'Подтвердить получение в филиале назначения?',
+        'branchTransferPage.promptReject':
+            'Укажите причину отклонения запроса:',
+        'branchTransferPage.confirmShip':
+            'Подтвердить отправку со склада-источника?',
+        'branchTransferPage.confirmReceive':
+            'Подтвердить получение в филиале назначения?',
         'branchTransferPage.confirmComplete': 'Завершить перемещение?',
         'branchTransferPage.promptCancel': 'Укажите причину отмены запроса:',
         'branchTransferPage.noticeDraftSaved': 'Черновик перемещения создан.',
-        'branchTransferPage.noticeCreateFailed': 'Не удалось создать перемещение. Проверьте товар, склады и количество.',
-        'branchTransferPage.noticeActionUpdated': 'Перемещение {reference} обновлено.',
-        'branchTransferPage.noticeActionFailed': 'Не удалось изменить статус перемещения. Проверьте его текущее состояние и права доступа филиала.',
+        'branchTransferPage.noticeCreateFailed':
+            'Не удалось создать перемещение. Проверьте товар, склады и количество.',
+        'branchTransferPage.noticeActionUpdated':
+            'Перемещение {reference} обновлено.',
+        'branchTransferPage.noticeActionFailed':
+            'Не удалось изменить статус перемещения. Проверьте его текущее состояние и права доступа филиала.',
         'branchTransferPage.actionRequest': 'Запросить подтверждение',
         'branchTransferPage.actionCancel': 'Отменить',
         'branchTransferPage.actionApprove': 'Одобрить',
@@ -15672,14 +15844,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.submitting': 'Отправка…',
         'branchTransferPage.submitDraft': 'Сохранить черновик',
         'branchTransferPage.historyTitle': 'История перемещений ({total})',
-        'branchTransferPage.historyDescription': 'Показаны перемещения, где этот филиал является отправителем или получателем.',
+        'branchTransferPage.historyDescription':
+            'Показаны перемещения, где этот филиал является отправителем или получателем.',
         'branchTransferPage.searchLabel': 'Поиск перемещений',
         'branchTransferPage.searchPlaceholder': 'Номер или причина перемещения',
         'branchTransferPage.statusLabel': 'Статус перемещения',
         'branchTransferPage.allStatuses': 'Все статусы',
         'branchTransferPage.applyFilters': 'Применить фильтры',
         'branchTransferPage.emptyTitle': 'Нет перемещений для отображения',
-        'branchTransferPage.emptyDescription': 'Создайте черновик, чтобы начать перемещение между филиалами.',
+        'branchTransferPage.emptyDescription':
+            'Создайте черновик, чтобы начать перемещение между филиалами.',
         'branchTransferPage.tableProduct': 'Товар',
         'branchTransferPage.tableSource': 'Склад отправления',
         'branchTransferPage.tableDestination': 'Склад назначения',
@@ -15691,13 +15865,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.backDashboard': 'Вернуться на панель управления',
         'branchMembers.branchCode': 'Филиал {code}',
         'branchMembers.heading': 'Управление сотрудниками филиала {branch}',
-        'branchMembers.description': 'Членство в филиале использует существующую идентичность и членство Workspace. Оно не создаёт глобальное владение или глобальную роль.',
+        'branchMembers.description':
+            'Членство в филиале использует существующую идентичность и членство Workspace. Оно не создаёт глобальное владение или глобальную роль.',
         'branchMembers.backBranches': 'Вернуться к списку филиалов',
         'branchMembers.addTitle': 'Добавить сотрудника в филиал',
-        'branchMembers.addDescription': 'Добавлять можно только пользователей с активным членством в этом Tenant и Workspace.',
+        'branchMembers.addDescription':
+            'Добавлять можно только пользователей с активным членством в этом Tenant и Workspace.',
         'branchMembers.workspaceUser': 'Пользователь Workspace',
         'branchMembers.selectUser': 'Выберите пользователя',
-        'branchMembers.noEligibleUsers': 'Нет других подходящих пользователей для добавления.',
+        'branchMembers.noEligibleUsers':
+            'Нет других подходящих пользователей для добавления.',
         'branchMembers.branchRole': 'Роль в филиале',
         'branchMembers.adding': 'Добавление…',
         'branchMembers.addMember': 'Добавить сотрудника',
@@ -15707,24 +15884,38 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.roleSupervisor': 'Супервайзер филиала',
         'branchMembers.roleEmployee': 'Сотрудник',
         'branchMembers.roleViewer': 'Наблюдатель',
-        'branchMembers.noticeBulkDone': 'Групповая операция завершена. Результат для каждого участника показан ниже.',
-        'branchMembers.noticeBulkFailed': 'Не удалось отправить групповую операцию. Проверьте выбор и права доступа.',
+        'branchMembers.noticeBulkDone':
+            'Групповая операция завершена. Результат для каждого участника показан ниже.',
+        'branchMembers.noticeBulkFailed':
+            'Не удалось отправить групповую операцию. Проверьте выбор и права доступа.',
         'branchMembers.noticeAddSuccess': 'Сотрудник добавлен в филиал.',
         'branchMembers.noticeRoleUpdated': 'Роль сотрудника обновлена.',
-        'branchMembers.noticeRoleFailed': 'Не удалось изменить роль. Проверьте права или членство.',
+        'branchMembers.noticeRoleFailed':
+            'Не удалось изменить роль. Проверьте права или членство.',
         'branchMembers.noticeActivated': 'Членство сотрудника активировано.',
-        'branchMembers.noticeDeactivated': 'Членство сотрудника деактивировано.',
-        'branchMembers.noticeStatusFailed': 'Не удалось изменить статус членства.',
-        'branchMembers.noticeDefaultChanged': 'Филиал по умолчанию для сотрудника изменён.',
-        'branchMembers.noticeDefaultFailed': 'Не удалось изменить филиал по умолчанию.',
-        'branchMembers.confirmDeactivate': 'Деактивировать членство {name} в этом филиале?',
-        'branchMembers.noticeDeactivateSuccess': 'Членство сотрудника в этом филиале деактивировано.',
-        'branchMembers.noticeDeactivateFailed': 'Не удалось деактивировать членство.',
-        'branchMembers.confirmTransfer': 'Перевести членство {name} из филиала {source} в {destination}?',
-        'branchMembers.noticeTransferSuccess': 'Перевод членства сотрудника зарегистрирован.',
-        'branchMembers.noticeTransferFailed': 'Не удалось перевести сотрудника. Проверьте доступ к обоим филиалам.',
+        'branchMembers.noticeDeactivated':
+            'Членство сотрудника деактивировано.',
+        'branchMembers.noticeStatusFailed':
+            'Не удалось изменить статус членства.',
+        'branchMembers.noticeDefaultChanged':
+            'Филиал по умолчанию для сотрудника изменён.',
+        'branchMembers.noticeDefaultFailed':
+            'Не удалось изменить филиал по умолчанию.',
+        'branchMembers.confirmDeactivate':
+            'Деактивировать членство {name} в этом филиале?',
+        'branchMembers.noticeDeactivateSuccess':
+            'Членство сотрудника в этом филиале деактивировано.',
+        'branchMembers.noticeDeactivateFailed':
+            'Не удалось деактивировать членство.',
+        'branchMembers.confirmTransfer':
+            'Перевести членство {name} из филиала {source} в {destination}?',
+        'branchMembers.noticeTransferSuccess':
+            'Перевод членства сотрудника зарегистрирован.',
+        'branchMembers.noticeTransferFailed':
+            'Не удалось перевести сотрудника. Проверьте доступ к обоим филиалам.',
         'branchMembers.listTitle': 'Сотрудники ({total})',
-        'branchMembers.listDescription': 'Управление ролями, статусом членства, филиалом по умолчанию и переводами.',
+        'branchMembers.listDescription':
+            'Управление ролями, статусом членства, филиалом по умолчанию и переводами.',
         'branchMembers.searchLabel': 'Поиск сотрудников',
         'branchMembers.searchPlaceholder': 'Имя или электронная почта',
         'branchMembers.statusLabel': 'Статус членства',
@@ -15732,10 +15923,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.inactive': 'Неактивно',
         'branchMembers.all': 'Все',
         'branchMembers.applyFilter': 'Применить фильтр',
-        'branchMembers.transferDestinationLabel': 'Филиал назначения для перевода сотрудников',
+        'branchMembers.transferDestinationLabel':
+            'Филиал назначения для перевода сотрудников',
         'branchMembers.selectDestination': 'Выберите филиал назначения',
         'branchMembers.selectionLabel': 'Выбрано участников: {count}',
-        'branchMembers.selectionTotal': 'Доступно для управления на этой странице: {count} · лимит {limit}',
+        'branchMembers.selectionTotal':
+            'Доступно для управления на этой странице: {count} · лимит {limit}',
         'branchMembers.clearSelection': 'Очистить выбор',
         'branchMembers.bulkActivate': 'Активировать',
         'branchMembers.bulkDeactivate': 'Деактивировать',
@@ -15745,28 +15938,36 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchMembers.unchanged': 'Без изменений',
         'branchMembers.failed': 'Неудачно',
         'branchMembers.emptyTitle': 'Нет сотрудников, соответствующих фильтрам',
-        'branchMembers.emptyDescription': 'Измените фильтры или добавьте активного участника Workspace.',
+        'branchMembers.emptyDescription':
+            'Измените фильтры или добавьте активного участника Workspace.',
         'branchMembers.selectMember': 'Выбрать {name}',
         'branchMembers.defaultBranch': 'Филиал по умолчанию',
         'branchMembers.memberRole': 'Роль',
         'branchMembers.actionTransfer': 'Перевести',
         'branchMembers.actionDeactivate': 'Деактивировать',
         'branchMembers.actionActivate': 'Активировать',
-        'branchMembers.permissionRequired': 'Для изменения членства необходимы права менеджера организации или менеджера Workspace.',
+        'branchMembers.permissionRequired':
+            'Для изменения членства необходимы права менеджера организации или менеджера Workspace.',
         'branchMembers.pagination': 'Страница {current} из {last}',
         'branchMembers.previous': 'Предыдущая страница',
         'branchMembers.next': 'Next page',
-        'branchMembers.bulkConfirmActivateTitle': 'Подтвердить групповую активацию сотрудников',
-        'branchMembers.bulkConfirmDeactivateTitle': 'Подтвердить групповую деактивацию сотрудников',
-        'branchMembers.bulkConfirmDescription': 'Статус каждого участника проверяется отдельно в выбранном филиале. Принимаются только действующие права доступа и активное членство Workspace.',
+        'branchMembers.bulkConfirmActivateTitle':
+            'Подтвердить групповую активацию сотрудников',
+        'branchMembers.bulkConfirmDeactivateTitle':
+            'Подтвердить групповую деактивацию сотрудников',
+        'branchMembers.bulkConfirmDescription':
+            'Статус каждого участника проверяется отдельно в выбранном филиале. Принимаются только действующие права доступа и активное членство Workspace.',
         'branchMembers.bulkConfirmActivateLabel': 'Активировать сотрудников',
-        'branchMembers.bulkConfirmDeactivateLabel': 'Деактивировать сотрудников',
+        'branchMembers.bulkConfirmDeactivateLabel':
+            'Деактивировать сотрудников',
         'branchMembers.bulkConfirmCancel': 'Назад',
         'branchMembers.bulkRoleDefault': 'Филиал по умолчанию',
         'branchMembers.bulkRoleRegular': 'Обычное членство',
-        'branchMembers.bulkWarningDeactivate': 'При деактивации членства сотрудника в филиале по умолчанию система перенесёт филиал по умолчанию, если доступно другое активное членство.',
-        'branchMembers.bulkWarningActivate': 'Для активации необходимо активное членство в Workspace, организации и филиале.',
-'branchTransfers.field.destinationBranch': 'Филиал назначения',
+        'branchMembers.bulkWarningDeactivate':
+            'При деактивации членства сотрудника в филиале по умолчанию система перенесёт филиал по умолчанию, если доступно другое активное членство.',
+        'branchMembers.bulkWarningActivate':
+            'Для активации необходимо активное членство в Workspace, организации и филиале.',
+        'branchTransfers.field.destinationBranch': 'Филиал назначения',
         'branchTransfers.field.reason': 'Причина перемещения',
         'branchTransfers.field.notes': 'Дополнительные примечания',
         'branchTransfers.field.items': 'Позиции перемещения',
@@ -16397,7 +16598,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.apply': 'Применить фильтры',
         'branch.report.clear': 'Очистить',
         'branch.report.manageBranches': 'Управление филиалами',
-        'branch.report.organizationSummary': 'Сводка организации за выбранный период',
+        'branch.report.organizationSummary':
+            'Сводка организации за выбранный период',
         'branch.report.metricTotalBranches': 'Всего филиалов',
         'branch.report.metricActiveBranches': 'Активные филиалы',
         'branch.report.metricInactiveBranches': 'Неактивные филиалы',
@@ -16417,24 +16619,29 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.rejected': 'Отклонено',
         'branch.report.cancelled': 'Отменено',
         'branch.report.grossSalesByCurrency': 'Валовая сумма продаж по валютам',
-        'branch.report.noFinalizedSales': 'По выбранным фильтрам нет завершённых документов продаж.',
+        'branch.report.noFinalizedSales':
+            'По выбранным фильтрам нет завершённых документов продаж.',
         'branch.report.recordedDocument': 'Зарегистрированный документ',
         'branch.report.ledgerByCurrency': 'Главная книга по валютам',
-        'branch.report.noBranchFinancials': 'По выбранным фильтрам нет финансовых записей филиала.',
+        'branch.report.noBranchFinancials':
+            'По выбранным фильтрам нет финансовых записей филиала.',
         'branch.report.income': 'Доход',
         'branch.report.expense': 'Расход',
         'branch.report.net': 'Итого',
         'branch.report.comparePerformance': 'Сравнение показателей филиалов',
-        'branch.report.resultsRange': 'Показано с {from} по {to} из {total} доступных филиалов',
+        'branch.report.resultsRange':
+            'Показано с {from} по {to} из {total} доступных филиалов',
         'branch.report.noBranchResults': 'Нет филиалов для отображения.',
-        'branch.report.checkFiltersAccess': 'Проверьте фильтры или область доступа.',
+        'branch.report.checkFiltersAccess':
+            'Проверьте фильтры или область доступа.',
         'branch.report.mainBranch': 'Главный филиал',
         'branch.report.branchCode': 'Код филиала: {code}',
         'branch.report.branchStaff': 'Сотрудники филиала',
         'branch.report.branchTransfers': 'Перемещения',
         'branch.report.activeStaff': 'Активные сотрудники',
         'branch.report.activeMemberships': 'Активные назначения',
-        'branch.report.grossSalesBeforeReturns': 'Валовые продажи (до возвратов)',
+        'branch.report.grossSalesBeforeReturns':
+            'Валовые продажи (до возвратов)',
         'branch.report.purchaseOrder': 'Заказы на закупку',
         'branch.report.restaurantOrder': 'Заказы ресторана',
         'branch.report.gamingSession': 'Игровые сеансы',
@@ -16447,7 +16654,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Страница {current} из {last}',
         'branch.report.previous': 'Предыдущая страница',
         'branch.report.next': 'Next page',
-        'branch.report.financeDisclaimer': 'Суммы доступны только ролям с финансовыми правами. Разные валюты показываются отдельно. Продажи указаны до возвратов; чистые финансовые остатки берутся из главной книги. Заказы на закупку отображаются по количеству и статусу и не считаются подтверждёнными расходами.',
+        'branch.report.financeDisclaimer':
+            'Суммы доступны только ролям с финансовыми правами. Разные валюты показываются отдельно. Продажи указаны до возвратов; чистые финансовые остатки берутся из главной книги. Заказы на закупку отображаются по количеству и статусу и не считаются подтверждёнными расходами.',
         'branch.management.pageTitle': 'Управление филиалами',
         'branch.management.backToDashboard': 'Вернуться на панель управления',
         'branch.management.reports': 'Отчёты и сравнение филиалов',

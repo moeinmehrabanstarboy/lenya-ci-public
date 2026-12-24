@@ -567,7 +567,6 @@ void test('branch members page localizes roles, membership operations and bulk c
     }
 });
 
-
 void test('branch report overview, transfer status, financial ledger and branch cards are localized', () => {
     const keys = [
         'branch.report.manageBranches',
@@ -621,7 +620,7 @@ void test('branch report overview, transfer status, financial ledger and branch 
         'branch.report.pagination',
         'branch.report.previous',
         'branch.report.next',
-        'branch.report.financeDisclaimer'
+        'branch.report.financeDisclaimer',
     ];
 
     assert.doesNotMatch(branchReport, /[\u0600-\u06FF]/);
@@ -631,19 +630,30 @@ void test('branch report overview, transfer status, financial ledger and branch 
     assert.match(branchReport, /branch\.report\.financeDisclaimer/);
 
     for (const key of keys) {
-        assert.ok(branchReport.includes("'" + key + "'"), 'report page must use ' + key);
+        assert.ok(
+            branchReport.includes("'" + key + "'"),
+            'report page must use ' + key,
+        );
     }
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
         const later = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .filter((index) => index > start);
-        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const end = later.length
+            ? Math.min(...later)
+            : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of keys) {
-            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+            assert.equal(
+                dictionary.split("'" + key + "':").length - 1,
+                1,
+                language + ' defines ' + key,
+            );
         }
     }
 });
