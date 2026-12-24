@@ -52,7 +52,8 @@ final class ReservationChannelRegistry
             }
 
             $capabilities = $adapter->capabilities();
-            if (count($capabilities) !== count(array_unique($capabilities))
+            if (! array_is_list($capabilities)
+                || count($capabilities) !== count(array_unique($capabilities))
                 || array_diff($capabilities, ReservationChannelOperation::supportedTypes()) !== []) {
                 throw new LogicException('A reservation channel advertises unsupported or duplicate capabilities.');
             }
