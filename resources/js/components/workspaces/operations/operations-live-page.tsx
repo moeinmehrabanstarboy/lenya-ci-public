@@ -3978,7 +3978,7 @@ export default function OperationsLivePage({
                     {section === 'sales' && pendingDiscountOrders.length > 0
                         ? panel(
                               'تأیید تخفیف سفارش‌های فروش',
-                              'سفارش‌های دارای تخفیفِ نیازمند تأیید در اینجا نمایش داده می‌شوند. مرحله دوم فقط با مجوز مالی و توسط تأییدکننده‌ای متفاوت از مرحله اول ثبت می‌شود.',
+                              'سفارش‌های دارای تخفیفِ نیازمند تأیید در اینجا نمایش داده می‌شوند. مرحله دوم به مجوز مدیریت عملیات و مالی نیاز دارد و باید توسط تأییدکننده‌ای متفاوت از مرحله اول ثبت شود.',
                               <div className="space-y-3">
                                   {pendingDiscountOrders.map((order) => {
                                       const requiredLevel = Number(order.discount_approval_required_level ?? 0);
@@ -3988,7 +3988,7 @@ export default function OperationsLivePage({
                                       const canApprove = nextLevel === 1
                                           ? canManage
                                           : nextLevel === 2
-                                            ? canManageFinancials
+                                            ? canManage && canManageFinancials
                                             : false;
 
                                       return (
