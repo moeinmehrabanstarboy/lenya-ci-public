@@ -1007,4 +1007,82 @@ class VandarSubscriptionBillingTest extends TestCase
         $this->assertArrayNotHasKey('vandar_cancel_track_not_found_at', $payment->tax_snapshot);
     }
 
+    public function test_cancellation_marks_and_cancels_all_pending_vandar_renewal_attempts(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-multiple-cancel-001',
+            'starts_at' => now(),
+            'ends_at' => now()->addMonth(),
+            'cancel_at_period_end' => true,
+        ])->save();
+
+        $paymentIds = [];
+        foreach ([
+            ['status' => 'pending', 'withdrawal' => 'withdrawal-multi-cancel-001', 'attempt' => 1],
+            ['status' => 'gateway_unknown', 'withdrawal' => 'withdrawal-multi-cancel-002', 'attempt' => 2],
+        ] as $item) {
+            $payment = Payment::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'subscription_id' => $subscription->getKey(),
+                'plan_id' => $plan->getKey(),
+                'provider' => 'vandar',
+                'provider_subscription_id' => 'authorization-multiple-cancel-001',
+                'provider_withdrawal_id' => $item['withdrawal'],
+                'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':multi:'.$item['attempt'],
+                'billing_attempt' => $item['attempt'],
+                'status' => $item['status'],
+                'amount' => 1200000,
+                'currency' => 'IRR',
+                'billing_interval' => 'month',
+                'tax_snapshot' => [
+                    'vandar_flow' => 'direct_debit_renewal',
+                    'vandar_track_id' => 'lenya-renewal-multi-cancel-'.$item['attempt'],
+                ],
+            ]);
+            $paymentIds[] = (int) $payment->getKey();
+        }
+
+        $cancelledIds = [];
+        Http::fake(function ($request) use (&$cancelledIds) {
+            if ($request->method() === 'PUT'
+                && preg_match('~/subscription/withdrawal/(withdrawal-multi-cancel-[0-9]+)$~', $request->url(), $matches) === 1) {
+                $cancelledIds[] = $matches[1];
+
+                return Http::response(['status' => 1], 200);
+            }
+
+            return Http::response([], 500);
+        });
+
+        app(VandarSubscriptionBillingService::class)->cancelScheduledRenewal($subscription);
+
+        sort($cancelledIds);
+        $this->assertSame([
+            'withdrawal-multi-cancel-001',
+            'withdrawal-multi-cancel-002',
+        ], $cancelledIds);
+
+        $payments = Payment::query()->whereIn('id', $paymentIds)->orderBy('id')->get();
+        $this->assertCount(2, $payments);
+        foreach ($payments as $payment) {
+            $this->assertSame('canceled', $payment->status);
+            $this->assertNull($payment->provider_withdrawal_id);
+            $this->assertSame('CANCELED', $payment->tax_snapshot['vandar_withdrawal_status']);
+            $this->assertArrayNotHasKey('vandar_cancel_requested', $payment->tax_snapshot);
+        }
+    }
+
 }
