@@ -712,6 +712,10 @@ Schedule::command('commerce-channels:recover-operations --limit=100')
     ->everyFiveMinutes()
     ->withoutOverlapping(4);
 
+Schedule::command('reservation-channels:recover-operations --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4);
+
 Schedule::command('sms:prune-delivery-reports')
     ->dailyAt('04:15')
     ->withoutOverlapping(60);
