@@ -98,10 +98,7 @@ export function NotificationCenter() {
         let pollingInFlight = false;
 
         const pollNotifications = () => {
-            if (
-                document.visibilityState !== 'visible' ||
-                pollingInFlight
-            ) {
+            if (document.visibilityState !== 'visible' || pollingInFlight) {
                 return;
             }
 
