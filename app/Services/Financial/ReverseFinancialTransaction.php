@@ -32,6 +32,7 @@ class ReverseFinancialTransaction
         bool $allowChequeSettlementReversal = false,
         bool $allowCustomerCreditRefundReversal = false,
         bool $allowSupplierCreditNoteReversal = false,
+        bool $allowPurchaseReturnCashRefundReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -46,6 +47,7 @@ class ReverseFinancialTransaction
             $allowChequeSettlementReversal,
             $allowCustomerCreditRefundReversal,
             $allowSupplierCreditNoteReversal,
+            $allowPurchaseReturnCashRefundReversal,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -165,6 +167,15 @@ class ReverseFinancialTransaction
                 // dedicated payable workflow validates both before reversal.
                 if ($allowSupplierCreditNoteReversal && in_array($table, [
                     'financial_payable_credit_notes',
+                    'operations_purchase_returns',
+                ], true)) {
+                    continue;
+                }
+
+                // Purchase-return cash refunds retain immutable refund and source-return
+                // references; only the dedicated compensation workflow may reverse them.
+                if ($allowPurchaseReturnCashRefundReversal && in_array($table, [
+                    'financial_purchase_return_refunds',
                     'operations_purchase_returns',
                 ], true)) {
                     continue;
