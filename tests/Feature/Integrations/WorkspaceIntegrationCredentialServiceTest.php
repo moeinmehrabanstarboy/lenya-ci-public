@@ -187,6 +187,7 @@ final class WorkspaceIntegrationCredentialServiceTest extends TestCase
 
         $secret = 'shared-test-secret-that-must-not-be-correlatable';
         $service = app(WorkspaceIntegrationCredentialService::class);
+        app(CurrentTenant::class)->set($firstTenant);
         $firstId = $service->store(
             (int) $firstWorkspace->getKey(),
             $firstOwner,
@@ -200,6 +201,7 @@ final class WorkspaceIntegrationCredentialServiceTest extends TestCase
             ->where('id', $firstId)
             ->value('secret_fingerprint');
 
+        app(CurrentTenant::class)->set($secondTenant);
         $secondId = $service->store(
             (int) $secondWorkspace->getKey(),
             $secondOwner,
