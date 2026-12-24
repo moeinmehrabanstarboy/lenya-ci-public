@@ -4,6 +4,7 @@ namespace App\Services\PlatformAdmin;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Throwable;
 
 final class RecordRetentionRunStatus
@@ -13,12 +14,12 @@ final class RecordRetentionRunStatus
         bool $dryRun,
         ?int $retentionDays,
         int $batchLimit,
-    ): ?int {
+    ): ?string {
         if (! Schema::hasTable('platform_retention_status')) {
             return null;
         }
 
-        return DB::transaction(function () use ($jobKey, $dryRun, $retentionDays, $batchLimit): int {
+        return DB::transaction(function () use ($jobKey, $dryRun, $retentionDays, $batchLimit): string {
             $now = now();
 
             DB::table('platform_retention_status')->insertOrIgnore([
@@ -43,9 +44,12 @@ final class RecordRetentionRunStatus
                 throw new \RuntimeException('A retention run is already active.');
             }
 
+            $runToken = (string) Str::uuid();
+
             DB::table('platform_retention_status')
                 ->where('id', $run->id)
                 ->update([
+                    'run_token' => $runToken,
                     'last_run_status' => 'running',
                     'last_run_mode' => $dryRun ? 'dry_run' : 'execute',
                     'last_run_started_at' => $now,
@@ -59,36 +63,38 @@ final class RecordRetentionRunStatus
                     'updated_at' => $now,
                 ]);
 
-            return (int) $run->id;
+            return $runToken;
         }, attempts: 1);
     }
 
-    public function heartbeat(?int $runId): void
+    public function heartbeat(?string $runToken): void
     {
-        if ($runId === null) {
+        if ($runToken === null) {
             return;
         }
 
         DB::table('platform_retention_status')
-            ->where('id', $runId)
+            ->where('run_token', $runToken)
             ->where('last_run_status', 'running')
             ->update(['updated_at' => now()]);
     }
 
     public function complete(
-        ?int $runId,
+        ?string $runToken,
         int $selectedCount,
         int $eligibleCount,
         int $affectedCount,
     ): void {
-        if ($runId === null) {
+        if ($runToken === null) {
             return;
         }
 
         $now = now();
         DB::table('platform_retention_status')
-            ->where('id', $runId)
+            ->where('run_token', $runToken)
+            ->where('last_run_status', 'running')
             ->update([
+                'run_token' => null,
                 'last_run_status' => 'succeeded',
                 'last_run_finished_at' => $now,
                 'last_run_selected_count' => max(0, $selectedCount),
@@ -104,13 +110,13 @@ final class RecordRetentionRunStatus
     }
 
     public function fail(
-        ?int $runId,
+        ?string $runToken,
         Throwable $exception,
         int $selectedCount = 0,
         int $eligibleCount = 0,
         int $affectedCount = 0,
     ): void {
-        if ($runId === null) {
+        if ($runToken === null) {
             return;
         }
 
@@ -120,8 +126,10 @@ final class RecordRetentionRunStatus
         $now = now();
 
         DB::table('platform_retention_status')
-            ->where('id', $runId)
+            ->where('run_token', $runToken)
+            ->where('last_run_status', 'running')
             ->update([
+                'run_token' => null,
                 'last_run_status' => 'failed',
                 'last_run_finished_at' => $now,
                 'last_run_selected_count' => max(0, $selectedCount),
