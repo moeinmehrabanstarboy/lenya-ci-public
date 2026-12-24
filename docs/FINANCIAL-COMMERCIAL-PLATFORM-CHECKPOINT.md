@@ -2372,3 +2372,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest observed branch head: `dc0ea5a5fe20c4d9d47b0c71d13ffd7f42d5bd45`. Latest observed `development` head: `9fd4fe441f03fe96304ff5b2cdf95bdfb1724433`; feature comparison: **1139 ahead / 749 behind**. The merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changes or history rewrites.
 - Current implementation estimate: Financial **91%**, Commercial **50%**, Integrations **72%**, Platform **38%**, overall **65%**. This increase covers archived Workspace reporting only; broader platform lifecycle, support and retention gaps remain.
 - Next: collect exact-head tests/security/MySQL results, then continue with the persistent reservation operation lifecycle and commercial settlement/reconciliation coverage. Branch is not merge-ready while validation is pending and the divergence remains unresolved.
+
+
+## Latest SQLite CI failure correction — 2026-12-24
+
+- Exact SQLite workflow `51614174031` completed with **1 error / 2,051 tests / 24,802 assertions / 22 skipped**. The only error was in `SharedOperationsServiceTest::test_purchase_return_idempotency_replays_once_and_rejects_changed_financial_payload`.
+- Root cause was a test fixture date mismatch, not a production accounting defect: the supplier refund journal was intentionally posted under a frozen clock in the prior open period, but the imported bank statement row was dated today. Bank matching correctly rejected the mismatch.
+- Corrected the test to derive `bankDate` from the immutable `financial_purchase_return_refunds.created_at` timestamp in the Organization timezone, matching the original refund posting date. This preserves the closed-period and immutable bank-match invariants.
+- Test-only correction commit: `d113ea6d9ba4502ec7d51560da5d52e328971bf4`.
+- Security audit `51615513811` on prior source candidate `dc0ea5a`: **success**. The corresponding SQLite run `51615513770` was still pending and MySQL run `51615513823` was in progress at the last inspection; they are superseded by the new test-only commit and must not be reported as exact-head passes.
+- Next: collect exact-head Actions for `d113ea6`; verify the purchase-refund bank match and archived Workspace regression, then resolve any remaining failures. Production code was not changed in this correction.
