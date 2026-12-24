@@ -52,7 +52,7 @@ jobs:
 
       - name: Apply Oxfmt to the RBAC frontend files and show the patch
         run: |
-          vp fmt resources/js/lib/locale.ts resources/js/pages/workspaces/members/index.tsx
+          ./node_modules/.bin/vp fmt resources/js/lib/locale.ts resources/js/pages/workspaces/members/index.tsx
           git diff --no-ext-diff --unified=2 -- resources/js/lib/locale.ts resources/js/pages/workspaces/members/index.tsx
 
       - name: Diagnose each static quality command
@@ -61,6 +61,7 @@ jobs:
           LENYA_BASE_REF: 823dd87a80c9d9844997e1de6516a6782607af59
         run: |
           set +e
+          export PATH="$PWD/node_modules/.bin:$PATH"
           failures=0
 
           run_check() {
