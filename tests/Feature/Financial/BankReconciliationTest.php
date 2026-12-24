@@ -17,6 +17,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -463,7 +464,7 @@ class BankReconciliationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('sale_return_id', $returnId)
             ->firstOrFail();
-        $this->assertSame('1.0000', (string) $creditNote->refund_amount);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $creditNote->refund_amount));
         $this->assertSame('EUR', strtoupper((string) $creditNote->refund_account_currency));
 
         $receivable = DB::table('financial_receivables')
