@@ -2915,3 +2915,20 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest branch comparison against `development`: 1,281 commits ahead / 1,023 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
 - Observed refs: `development` = `d70be403e6c9e28d45d99a219b9f1347f85b8788`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this work.
 - No local PHP/PHPUnit/MySQL/frontend runner is available. No merge, rebase, cherry-pick or PR merge was performed.
+
+
+## Purchase-return settlement validation and CI regression fixes — 2026-12-24
+
+- `SharedOperationsService::returnPurchase` now requires `refund_amount` and `financial_account_id` together. Supplying only one is rejected before the inventory-return transaction begins; supplier credit note and cash refund remain mutually exclusive.
+- Removed a duplicated `supplier_credit_note_payable_id` key from the canonical purchase-return payload hash.
+- Added regression assertions for cash-refund amount without account, account without amount, and no stock/return mutation after invalid payloads.
+- Relevant operations commits: `44ee1d4c5b87f8582a336583cecac70ff22a6bb9`; regression test: `52acdc7c2e1adee60fe193941604aceea7818d63`.
+
+## Full SQLite suite failure diagnosis and corrections — 2026-12-24
+
+- Tests run `51671185599` completed with 2,080 tests, 25,004 assertions, 1 error and 2 failures. This was not a passing suite.
+- Error: the dedicated customer-credit-note reversal was blocked by the generic immutable-source guard on `operations_sales_returns`. The specialized `ReverseFinancialTransaction` opt-in now bypasses only the source-return row after the dedicated receivable workflow validates its linkage; both the source return and credit note stay immutable. Commit: `5f880739a37c3ad869fbd82f6e086cf68fc94ba6`.
+- Failure: supplier-credit partial-settlement expectations were inconsistent with the fixture's USD 8 payable, USD 1 payment and USD 4 credit. Correct remaining payable is USD 3 (balance before credit USD 7, after credit USD 3; ledger control credits USD 8/debits USD 5). Updated assertions without weakening the financial controls. Commit: `12b786ac53f04a737e787f59e45db7d453421ad8`.
+- Failure: SQLite returned numeric scalar types for cheque allocation amounts, while the test compared raw values to formatted strings. The assertions now normalize via `Decimal::add` before comparison. Commit: `ed8f47279a213653fd4a7741a1244faace4f6699`.
+- Exact-head CI for `ed8f472`: Tests `51672049679` pending; MySQL `51672049746` pending; Security Audit `51672049827` queued. The immediately prior candidate `52acdc7` Security Audit passed (run `51671770888`); Tests were cancelled by the subsequent pushes; MySQL remained in progress. No full-suite pass is claimed yet.
+- Latest observed branch tip: `ed8f47279a213653fd4a7741a1244faace4f6699`. `main` and `development` remain untouched; no merge/rebase/cherry-pick or PR merge was performed.
