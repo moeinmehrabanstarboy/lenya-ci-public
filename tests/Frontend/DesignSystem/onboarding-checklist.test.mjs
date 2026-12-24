@@ -36,7 +36,9 @@ const appearanceDensity = readFileSync(
     'utf8',
 );
 const appearanceLanguage = readFileSync(
-    fromRoot('../../../resources/js/components/appearance-language-selector.tsx'),
+    fromRoot(
+        '../../../resources/js/components/appearance-language-selector.tsx',
+    ),
     'utf8',
 );
 const dashboard = readFileSync(
