@@ -86,11 +86,48 @@ export function NotificationCenter() {
     );
 
     useEffect(() => {
-        const interval = window.setInterval(() => {
-            router.reload({ only: ['announcements'] });
-        }, 30000);
+        let interval: number | null = null;
 
-        return () => window.clearInterval(interval);
+        const stopPolling = () => {
+            if (interval !== null) {
+                window.clearInterval(interval);
+                interval = null;
+            }
+        };
+
+        const pollNotifications = () => {
+            if (document.visibilityState === 'visible') {
+                router.reload({ only: ['announcements'] });
+            }
+        };
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                pollNotifications();
+
+                if (interval === null) {
+                    interval = window.setInterval(pollNotifications, 30000);
+                }
+
+                return;
+            }
+
+            stopPolling();
+        };
+
+        if (document.visibilityState === 'visible') {
+            interval = window.setInterval(pollNotifications, 30000);
+        }
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
+            stopPolling();
+        };
     }, []);
 
     return (
@@ -197,7 +234,13 @@ export function NotificationCenter() {
                                         />
                                         <span className="min-w-0 flex-1">
                                             <strong>{item.title}</strong>
-                                            <small className="block text-[0.7rem] font-semibold text-primary">{translate(locale, 'notifications.category.' + item.category)}</small>
+                                            <small className="block text-[0.7rem] font-semibold text-primary">
+                                                {translate(
+                                                    locale,
+                                                    'notifications.category.' +
+                                                        item.category,
+                                                )}
+                                            </small>
                                             <span>{item.body}</span>
                                             <time dateTime={item.created_at}>
                                                 {formatLocaleDateTime(

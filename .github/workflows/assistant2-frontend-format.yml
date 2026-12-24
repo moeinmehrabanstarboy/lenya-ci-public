@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   format:
-    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13' || github.event.pull_request.head.ref == 'feature/lenya-identity-access-governance-v5')) || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13' || github.ref_name == 'feature/hotel-reservation-payment-account-guide'))) }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13') || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13' || github.ref_name == 'feature/hotel-reservation-payment-account-guide'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -131,11 +131,7 @@ jobs:
             remote_head="$(git ls-remote origin "refs/heads/${target_branch}" | awk '{print $1}')"
             test "${remote_head}" = "${expected_head}"
           fi
-          commit_message="style(fakap): apply Oxfmt to dashboard and pricing UI [assistant2-frontend-format]"
-          if [[ "${target_branch}" == "feature/lenya-identity-access-governance-v5" ]]; then
-            commit_message="style(identity): apply Oxfmt to identity access UI [assistant2-frontend-format]"
-          fi
-          git commit -m "${commit_message}"
+          git commit -m "style(fakap): apply Oxfmt to dashboard and pricing UI [assistant2-frontend-format]"
           git push origin "HEAD:refs/heads/${target_branch}"
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             for workflow in tests.yml assistant2-validation.yml operations-mysql.yml payment-gateway.yml security-audit.yml assistant1-non-moadian-review.yml assistant3-memory-rag.yml; do

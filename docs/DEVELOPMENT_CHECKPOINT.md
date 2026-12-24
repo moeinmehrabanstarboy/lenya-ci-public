@@ -8083,12 +8083,24 @@ Six tests were added for:
 - Exact-head formatting, frontend contracts/build, browser, security and database validation are pending for this commit.
 - No migration, PR, merge, rebase or change to `main`.
 
+ 
+## Performance UX — visibility-aware notification polling — 2026-12-24
 
-## Identity integration sync with latest development — 2026-12-24
+- Active branch: `development`; exact base HEAD: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Notification Center now stops its 30-second polling interval when the document becomes hidden, immediately refreshes the announcements payload when it becomes visible again, and restarts the interval only while visible.
+- Cleanup removes the visibility listener and clears any active interval on unmount.
+- Updated the registered frontend contract to verify pause/resume behavior while preserving the existing read-all action.
+- Predecessor `8baa900` passed Security Audit and frontend format; the full Tests workflow passed, including SQLite PHPUnit/regressions, Frontend contracts, frontend build and Loyalty; Qwen3.5 Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E passed. MySQL 8.4 suite for that frontend-only change was still running when this commit was prepared; backend code was unchanged from the previously green database-tested revision.
+- Exact-head formatting, frontend contracts/build, browser, security and database validation remain pending for this new commit.
+- No migration, PR, merge, rebase or change to `main`.
 
-- Latest development sync target: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33` (`fix(ux): preserve editable input during command shortcut`).
-- Identity source before this sync: `fd427131c0f7bca775ce48a25054aa72305daff1`; latest application changes include 12 PHP/Pint corrections and a rebuilt `resources/js/lib/locale.ts` based on the healthy `development` file, with 110 added identity translations in each of five locales (100 Workspace RBAC + 10 account-deletion review keys).
-- The previous exact-head static run on `6bd014c` still failed because the locale merge had duplicated the final object/function tail. That file was rebuilt from `development` plus only the 110 missing identity keys per locale. New exact-head CI for `fd427131c0f7bca775ce48a25054aa72305daff1` had not completed at the time of this sync; earlier failures must not be reported as passing.
-- This sync preserves the latest development changes to the Assistant 2 UX roadmap, app top navigation and LTR navigation contract test. The root checkpoint begins from the latest development version and retains all new Smart Navigation notes, then records this Identity integration.
-- PR #177 remains the authorized integration path. This commit merges the latest `development` history into the feature branch only; it does not merge into `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
-- Next: verify no branch divergence/conflicts, run exact-head PHP/TypeScript/frontend/SQLite/MySQL/security/browser checks, then merge PR #177 into `development` if required checks pass.
+
+## Assistant 3 identity integration — development sync 2026-12-24
+
+- Synced the latest `development` head `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b` after its two follow-up UX commits (hidden-tab notification polling and localized notification-center updates); preserved the updated notification-center component and contract test, Assistant 2 roadmap, and current development checkpoint.
+- Removed the temporary PR formatter-gate edit by restoring `.github/workflows/assistant2-frontend-format.yml` from `development`; no lasting change to shared workflow policy is intended.
+- Identity candidate before this sync: `3401b3a7bf5e8c3cc1ed8ff30c950024a139b2d9`; source feature still retains the previous development history through the two-parent integration commit.
+- Current locale file has been reconstructed from the healthy `development` dictionary, then the 110 identity-specific keys were appended *inside each locale block* (10 account-deletion review + 100 Workspace RBAC keys per locale; five locales).
+- Exact-head CI on candidate `67feb2b6b850a369ccd225c4583100f4fbc47246`: Pint and Oxlint passed (39 PHP files, 395 JS/TS files); Oxfmt failed only for `resources/js/lib/locale.ts`, `resources/js/pages/admin/account-deletion-requests/index.tsx`, and `resources/js/pages/settings/profile.tsx`. Security audit, Assistant 4 validation, payment validation, WAMP setup and non-Moadian suites passed. Full PHP/MySQL and settings-browser results on that candidate were still pending; do not treat as final validation.
+- Next: use a short-lived push-only formatter workflow scoped to this feature branch and those three files; remove the workflow immediately after its formatter commit; rerun exact-head static, SQLite, MySQL, browser, and security checks; then merge PR #177 into development when checks are acceptable.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
