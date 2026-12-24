@@ -5,8 +5,8 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `5bff9ad976e806e5b85b387c7c4418ec0045dd53`
-- Latest branch HEAD before this checkpoint update: `5bff9ad976e806e5b85b387c7c4418ec0045dd53`
+- Latest implementation commit before this checkpoint update: `42052059b846e8cfa5752a31098ce6277608038a`
+- Latest branch HEAD before this checkpoint update: `42052059b846e8cfa5752a31098ce6277608038a`
 - Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
 - Git comparison against current `development` (measured before this checkpoint commit): ahead 1188 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
@@ -2554,3 +2554,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The operator runbook remains a manual production-operator procedure; no production backup, restore, purge or live infrastructure operation was executed.
 - Current observed refs: feature `5bff9ad976e806e5b85b387c7c4418ec0045dd53`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: ahead 1188 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed.
+
+
+## CI-discovered test syntax correction — 2026-12-24
+
+- The first SQLite/MySQL run for the newly added commerce worker regression tests failed before PHPUnit discovery because the anonymous test adapter contained an escaped literal newline before its callback property.
+- Corrected the test adapter declaration and added the intended deterministic callback invocation. This was a test-fixture syntax defect, not an application runtime failure.
+- Fix commit: `42052059b846e8cfa5752a31098ce6277608038a`.
+- Exact-head CI for the fix:
+  - Security Audit run `51657066875`: **success**.
+  - Tests run `51657066870`: full SQLite PHPUnit suite in progress at checkpoint time; Node AI load-tool tests passed 11/11; route inventory exported 751 routes with 0 unresolved controller targets.
+  - MySQL 8.4 run `51657066911`: application dependency installation in progress; migration and full suite pending.
+- The previous `7ed9e9b` candidate's SQLite and MySQL PHPUnit suites failed at test discovery due to the syntax defect. MySQL migrations succeeded and rollback/reapply of the latest three migrations succeeded. Do not treat those PHPUnit runs as validation passes.
+- Backup/restore rehearsal run `51656949487` on commit `5bff9ad`: **success** using isolated MySQL 8.4 disposable databases and synthetic fixtures.
+- No local PHPUnit execution is available in this runtime. Await exact-head CI before claiming regression tests pass.
