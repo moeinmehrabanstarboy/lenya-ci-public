@@ -2976,6 +2976,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'تکمیل عملیات شعله',
         'adminIntelligence.index.event.search.no_results': 'جست‌وجوی بدون نتیجه',
         'adminIntelligence.index.event.support.requested': 'درخواست پشتیبانی',
+
         'accountDeletion.review.title': 'بررسی درخواست حذف حساب',
         'accountDeletion.review.status.label': 'وضعیت',
         'accountDeletion.review.description':
@@ -3057,6 +3058,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.reports': 'گزارش‌ها',
         'workspace.rbac.group.workspace_custom': 'مجوزهای اختصاصی فضای کاری',
 
+        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'مشاهده فضای کاری',
         'workspace.rbac.permission.members.view': 'مشاهده اعضا و دعوت‌ها',
         'workspace.rbac.permission.branches.view': 'مشاهده شعب',
@@ -6215,8 +6217,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.event.flame.action.completed':
             'Flame action completed',
         'adminIntelligence.index.event.search.no_results':
-            'Search returned no results',
-        'adminIntelligence.index.event.support.requested': 'Support requested',
+
         'accountDeletion.review.title': 'Account deletion review',
         'accountDeletion.review.status.label': 'Status',
         'accountDeletion.review.description':
@@ -6303,6 +6304,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.workspace_custom':
             'Workspace-specific permissions',
 
+        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'View Workspace',
         'workspace.rbac.permission.members.view':
             'View members and invitations',
@@ -6371,6 +6373,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Manage assets, bookings, handover and returns',
         'workspace.rbac.permission.reports.view': 'View reports',
+            'Search returned no results',
+        'adminIntelligence.index.event.support.requested': 'Support requested',
     },
     zh: {
         'pwa.offline.message':
@@ -9115,10 +9119,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.event.subscription.activated': '订阅已激活',
         'adminIntelligence.index.event.subscription.upgraded': '订阅已升级',
         'adminIntelligence.index.event.subscription.cancelled': '订阅已取消',
-        'adminIntelligence.index.event.flame.action.completed':
-            'Flame 操作已完成',
-        'adminIntelligence.index.event.search.no_results': '搜索无结果',
-        'adminIntelligence.index.event.support.requested': '请求支持',
+
         'accountDeletion.review.title': '账户删除审核',
         'accountDeletion.review.status.label': '状态',
         'accountDeletion.review.description':
@@ -9199,6 +9200,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.reports': '报表',
         'workspace.rbac.group.workspace_custom': '工作区专属权限',
 
+        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': '查看工作区',
         'workspace.rbac.permission.members.view': '查看成员和邀请',
         'workspace.rbac.permission.branches.view': '查看分支',
@@ -9244,6 +9246,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': '查看资产、预订和租赁合同',
         'workspace.rbac.permission.rental.manage': '管理资产、预订、交付和归还',
         'workspace.rbac.permission.reports.view': '查看报表',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Flame 操作已完成',
+        'adminIntelligence.index.event.search.no_results': '搜索无结果',
+        'adminIntelligence.index.event.support.requested': '请求支持',
     },
     fr: {
         'pwa.offline.message':
@@ -12487,12 +12493,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Abonnement mis à niveau',
         'adminIntelligence.index.event.subscription.cancelled':
             'Abonnement annulé',
-        'adminIntelligence.index.event.flame.action.completed':
-            'Action Flame terminée',
-        'adminIntelligence.index.event.search.no_results':
-            'Recherche sans résultat',
-        'adminIntelligence.index.event.support.requested':
-            'Assistance demandée',
+
         'accountDeletion.review.title': 'Examen de la demande de suppression',
         'accountDeletion.review.status.label': 'Statut',
         'accountDeletion.review.description':
@@ -12580,6 +12581,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.workspace_custom':
             'Autorisations propres à l’espace',
 
+        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view':
             'Afficher l’espace de travail',
         'workspace.rbac.permission.members.view':
@@ -12654,6 +12656,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Gérer les actifs, réservations, remises et retours',
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Action Flame terminée',
+        'adminIntelligence.index.event.search.no_results':
+            'Recherche sans résultat',
+        'adminIntelligence.index.event.support.requested':
+            'Assistance demandée',
     },
     ru: {
         'pwa.offline.message':
@@ -15811,14 +15819,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.event.subscription.activated':
             'Подписка активирована',
         'adminIntelligence.index.event.subscription.upgraded':
-            'Подписка обновлена',
-        'adminIntelligence.index.event.subscription.cancelled':
-            'Подписка отменена',
-        'adminIntelligence.index.event.flame.action.completed':
-            'Действие Flame завершено',
-        'adminIntelligence.index.event.search.no_results':
-            'Поиск не дал результатов',
-        'adminIntelligence.index.event.support.requested': 'Запрос поддержки',
+
         'accountDeletion.review.title': 'Проверка запроса на удаление аккаунта',
         'accountDeletion.review.status.label': 'Статус',
         'accountDeletion.review.description':
@@ -15904,6 +15905,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.reports': 'Отчёты',
         'workspace.rbac.group.workspace_custom': 'Разрешения рабочей области',
 
+        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'Просмотр рабочей области',
         'workspace.rbac.permission.members.view':
             'Просмотр участников и приглашений',
@@ -15975,97 +15977,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Управление активами, бронированием, выдачей и возвратом',
         'workspace.rbac.permission.reports.view': 'Просмотр отчётов',
-    },
-};
-
-export function normalizeLocale(value: unknown): LenyaLocale {
-    return typeof value === 'string' &&
-        SUPPORTED_LOCALES.includes(value as LenyaLocale)
-        ? (value as LenyaLocale)
-        : 'fa';
-}
-
-export function localeDirection(value: unknown): TextDirection {
-    return normalizeLocale(value) === 'fa' ? 'rtl' : 'ltr';
-}
-
-export function translate(
-    locale: unknown,
-    key: string,
-    replacements?: Readonly<Record<string, string | number>>,
-): string {
-    const normalized = normalizeLocale(locale);
-    const message = messages[normalized][key] ?? messages.fa[key] ?? key;
-
-    if (!replacements) {
-        return message;
-    }
-
-    return message.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
-        if (!Object.prototype.hasOwnProperty.call(replacements, name)) {
-            return placeholder;
-        }
-
-        return String(replacements[name]);
-    });
-}
-
-function localeTag(locale: LenyaLocale): string {
-    switch (locale) {
-        case 'fa':
-            return 'fa-IR';
-        case 'zh':
-            return 'zh-CN';
-        case 'fr':
-            return 'fr-FR';
-        case 'ru':
-            return 'ru-RU';
-        default:
-            return 'en-GB';
-    }
-}
-
-export function getUserTimeZone(): string {
-    try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    } catch {
-        return 'UTC';
-    }
-}
-
-function toDate(
-    value: Date | string | number,
-): { date: Date; dateOnly: boolean } | null {
-    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        const [year, month, day] = value.split('-').map(Number);
-
-        return {
-            date: new Date(Date.UTC(year, month - 1, day, 12)),
-            dateOnly: true,
-        };
-    }
-
-    const date =
-        value instanceof Date ? new Date(value.getTime()) : new Date(value);
-
-    return Number.isNaN(date.getTime()) ? null : { date, dateOnly: false };
-}
-
-export function formatLocaleDate(
-    value: Date | string | number,
-    locale: unknown,
-    timeZone = getUserTimeZone(),
-): string {
-    const normalized = normalizeLocale(locale);
-    const parsed = toDate(value);
-
-    if (!parsed) {
-        return '';
-    }
-
-    return new Intl.DateTimeFormat(localeTag(normalized), {
-        calendar: normalized === 'fa' ? 'persian' : 'gregory',
-        dateStyle: 'medium',
+            'Подписка обновлена',
+        'adminIntelligence.index.event.subscription.cancelled':
+            'Подписка отменена',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Действие Flame завершено',
+        'adminIntelligence.index.event.search.no_results':
+            'Поиск не дал результатов',
+        'adminIntelligence.index.event.support.requested': 'Запрос поддержки',
     },
 };
 
