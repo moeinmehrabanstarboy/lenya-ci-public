@@ -2982,3 +2982,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Commits: service `9dde687400d5da1ce52d4667fa833a97b94faca8`; test `87f3448ba85ac30c0aa425ca6299c80076e217ef`.
 - Latest code candidate `87f3448`: Security Audit run `51674778453` passed; SQLite Tests run `51674778287` queued/pending with no job exposed; MySQL run `51674778471` in progress. No suite pass claimed yet.
 - Latest branch comparison: 1,311 ahead / 1,035 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR merge was performed.
+
+## Supplier credit reversal after partial settlement — 2026-12-24
+
+- Extended `tests/Feature/Operations/SharedOperationsServiceTest.php` in `test_supplier_credit_note_reconciles_against_remaining_payable_after_partial_settlement`.
+- The scenario now issues a supplier credit note after a 1.00 USD partial payment, reverses that credit note, and verifies exact idempotent replay, payable total/base total restoration to 8.00 USD, preservation of the 1.00 USD payment and its journal ID, `partially_paid` status and 7.00 USD remaining balance.
+- The payable control-account reconciliation now includes the reversal journal and asserts 5.00 USD debits, 12.00 USD credits and a 7.00 USD net payable balance. It also checks immutable reversal evidence and the read-model reversal metadata.
+- Test commit: `2a852e7b12708d25c0905236fc9ab27f257fd55d`; formatting follow-up: `4fa19ebb1e6eeb43513673291dc7f80c23d01018`.
+- Exact-head CI for `4fa19eb`: Tests run `51675114600` quality job in progress; MySQL 8.4 run `51675114601` container initialization in progress; Security Audit run `51675114586` in progress. No PHPUnit, MySQL-suite or security pass is claimed yet. Earlier candidate runs were cancelled by the follow-up commit.
+- Latest observed feature tip: `4fa19ebb1e6eeb43513673291dc7f80c23d01018`. Comparison against current `development`: 1,314 ahead / 1,039 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `055d5dc19288903c1e2a4a1ebd1fb8160ad36da3`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick, PR merge, or changes to `development` or `main` were performed.
