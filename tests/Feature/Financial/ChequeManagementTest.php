@@ -2327,9 +2327,15 @@ class ChequeManagementTest extends TestCase
             ->orderBy('id')
             ->get();
         $this->assertCount(2, $payments);
-        $this->assertSame(['2.0000', '3.0000'], $payments->pluck('amount')->all());
-        $this->assertSame(['3.0000', '4.5000'], $payments->pluck('base_amount')->all());
-        $this->assertSame(['1.5000', '1.5000'], $payments->pluck('exchange_rate')->all());
+        $this->assertSame(['2.0000', '3.0000'], $payments->pluck('amount')->map(
+            static fn ($amount): string => Decimal::add('0.0000', (string) $amount),
+        )->all());
+        $this->assertSame(['3.0000', '4.5000'], $payments->pluck('base_amount')->map(
+            static fn ($amount): string => Decimal::add('0.0000', (string) $amount),
+        )->all());
+        $this->assertSame(['1.5000', '1.5000'], $payments->pluck('exchange_rate')->map(
+            static fn ($rate): string => Decimal::add('0.0000', (string) $rate),
+        )->all());
         $this->assertSame(['EUR', 'EUR'], $payments->map(
             fn (object $payment): string => strtoupper((string) $payment->account_currency),
         )->all());
