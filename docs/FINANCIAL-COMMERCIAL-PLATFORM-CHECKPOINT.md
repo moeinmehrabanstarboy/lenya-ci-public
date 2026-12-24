@@ -2800,3 +2800,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Tests run `51667492151`: quality job has completed PHP/Node setup, dependency installation, Laravel preparation and route inventory export; AI load-tool validation is currently running. Full SQLite PHPUnit suite and subsequent migration/static/frontend checks have not started yet.
 - MySQL run `51667492130`: job is still initializing containers; MySQL 8.4 migrations and full Laravel suite have not started.
 - Therefore only Security Audit is currently green; no full test suite result is claimed.
+
+
+## Reversed customer credit application guard — 2026-12-24
+
+- Added explicit regression coverage that a reversed customer credit note cannot be applied to another receivable belonging to the same customer. The test creates a second posted sale/receivable, attempts a new credit application, and requires the service to reject it with a `credit_note_id` validation error.
+- Existing refund-after-reversal rejection, reversal idempotency, source receivable restoration, preserved received amount, immutable evidence, page-history metadata and return-cap restoration assertions remain in the same feature scenario.
+- Test-only commit: `45a3691b56dc17a750018036071b374fa37c6778`.
+- Exact-head workflows for this candidate: Tests `51667915387` queued; MySQL `51667915472` in progress; Security Audit `51667915354` in progress at checkpoint time. No test or audit pass is claimed for this candidate yet.
+- Previous candidate `3071ec1d3576cca2f35f3c41e7225de86d994f8f`: Security Audit completed successfully; SQLite suite and MySQL suite were still in progress at the last poll.
+- Latest observed branch tip: `45a3691b56dc17a750018036071b374fa37c6778`. Current comparison with `development`: 1242 ahead / 1020 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
+- `main` and `development` remain untouched. No merge, rebase, cherry-pick or PR merge was performed. No local PHP/PHPUnit/MySQL/frontend test execution is available in this runtime.
+- Next: collect the exact-head CI results; continue cross-module purchase return/refund/supplier-credit reconciliation and cheque/bank edge cases, then integration retry/recovery and platform retention/backup readiness.
