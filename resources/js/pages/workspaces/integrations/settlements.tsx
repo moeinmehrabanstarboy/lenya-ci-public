@@ -66,6 +66,9 @@ export default function CommerceSettlements({ workspace, summary, batches }: Pro
                             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
                                 شواهد تسویه Provider با فروش، بازپرداخت و واریز بانکی تطبیق داده می‌شوند. ثبت این شواهد به‌تنهایی سند درآمد یا هزینهٔ جدید ایجاد نمی‌کند.
                             </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                خلاصه مربوط به کل دامنهٔ دسترسی شماست؛ فهرست جزئیات، ۱۰۰ بستهٔ اخیر را نمایش می‌دهد.
+                            </p>
                         </div>
                     </div>
                     <Link

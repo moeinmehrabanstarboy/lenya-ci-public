@@ -91,6 +91,57 @@ final class WorkspaceCommerceSettlementService
             }
         }
 
+        // Summary counters cover the full authorized scope; only the visible
+        // batch list is capped to the latest 100 rows.
+        $summaryBatchQuery = DB::table('financial_commerce_settlement_batches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        if ($branchScope !== null) {
+            if ($branchScope === []) {
+                $summaryBatchQuery->whereRaw('1 = 0');
+            } else {
+                $summaryBatchQuery->whereIn('branch_id', $branchScope);
+            }
+        }
+
+        $totalBatchCount = (int) (clone $summaryBatchQuery)->count();
+
+        $unlinkedPayoutCount = (int) (clone $summaryBatchQuery)
+            ->whereNotExists(function ($subquery): void {
+                $subquery->selectRaw('1')
+                    ->from('financial_commerce_settlement_bank_matches as bank_matches')
+                    ->whereColumn('bank_matches.tenant_id', 'financial_commerce_settlement_batches.tenant_id')
+                    ->whereColumn('bank_matches.workspace_id', 'financial_commerce_settlement_batches.workspace_id')
+                    ->whereColumn('bank_matches.batch_id', 'financial_commerce_settlement_batches.id');
+            })
+            ->count();
+
+        $unmatchedSourceLineCount = (int) DB::table('financial_commerce_settlement_lines as lines')
+            ->join('financial_commerce_settlement_batches as batches', function ($join): void {
+                $join->on('batches.id', '=', 'lines.batch_id')
+                    ->on('batches.tenant_id', '=', 'lines.tenant_id')
+                    ->on('batches.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->whereIn('lines.line_type', ['sale', 'refund', 'chargeback'])
+            ->whereNotExists(function ($subquery): void {
+                $subquery->selectRaw('1')
+                    ->from('financial_commerce_settlement_line_matches as line_matches')
+                    ->whereColumn('line_matches.tenant_id', 'lines.tenant_id')
+                    ->whereColumn('line_matches.workspace_id', 'lines.workspace_id')
+                    ->whereColumn('line_matches.settlement_line_id', 'lines.id');
+            })
+            ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('batches.branch_id', $branchScope);
+                }
+            })
+            ->count();
+
         $rows = $query
             ->orderByDesc('batches.imported_at')
             ->orderByDesc('batches.id')
@@ -157,9 +208,9 @@ final class WorkspaceCommerceSettlementService
                 'name' => (string) $workspace->name,
             ],
             'summary' => [
-                'batch_count' => count($rows),
-                'unmatched_source_lines' => array_sum(array_column($rows, 'unmatched_source_line_count')),
-                'unlinked_payouts' => count(array_filter($rows, static fn (array $row): bool => ! $row['bank_payout_matched'])),
+                'batch_count' => $totalBatchCount,
+                'unmatched_source_lines' => $unmatchedSourceLineCount,
+                'unlinked_payouts' => $unlinkedPayoutCount,
             ],
             'batches' => $rows,
         ];
