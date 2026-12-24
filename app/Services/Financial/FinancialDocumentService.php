@@ -2260,13 +2260,23 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
-        $supplierCreditNotes = DB::table('financial_payable_credit_notes')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('payable_id', $payables->pluck('id'))
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get()
+        $supplierCreditNotes = DB::table('financial_payable_credit_notes as credit_notes')
+            ->leftJoin('financial_payable_credit_note_reversals as reversals', function ($join): void {
+                $join->on('reversals.credit_note_id', '=', 'credit_notes.id')
+                    ->on('reversals.tenant_id', '=', 'credit_notes.tenant_id')
+                    ->on('reversals.workspace_id', '=', 'credit_notes.workspace_id');
+            })
+            ->where('credit_notes.tenant_id', $tenant->getKey())
+            ->where('credit_notes.workspace_id', $workspace->getKey())
+            ->whereIn('credit_notes.payable_id', $payables->pluck('id'))
+            ->orderByDesc('credit_notes.created_at')
+            ->orderByDesc('credit_notes.id')
+            ->get([
+                'credit_notes.*',
+                'reversals.reversal_journal_entry_id',
+                'reversals.reason as reversal_reason',
+                'reversals.created_at as reversed_at',
+            ])
             ->groupBy('payable_id');
 
         $visiblePayablePaymentIds = $payments->flatten(1)->pluck('id')->map(static fn ($id): int => (int) $id);
@@ -2350,6 +2360,15 @@ class FinancialDocumentService
                         ->setTimezone($organization->timezone)
                         ->format('Y-m-d H:i'),
                     'journalEntryId' => (int) $creditNote->journal_entry_id,
+                    'reversalJournalEntryId' => $creditNote->reversal_journal_entry_id === null
+                        ? null
+                        : (int) $creditNote->reversal_journal_entry_id,
+                    'reversalReason' => $creditNote->reversal_reason,
+                    'reversedAt' => $creditNote->reversed_at === null
+                        ? null
+                        : CarbonImmutable::parse($creditNote->reversed_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
                 ])->values(),
                 'payments' => $payments->get($payable->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
