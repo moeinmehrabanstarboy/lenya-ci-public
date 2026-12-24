@@ -68,6 +68,9 @@ type CreditNoteRefund = {
     reason: string;
     financialAccountName: string;
     journalEntryId: number;
+    reversalJournalEntryId: number | null;
+    reversalReason: string | null;
+    reversedAt: string | null;
     createdAt: string;
 };
 type CreditNote = {
@@ -160,6 +163,8 @@ export default function FinancialReceivablesPage() {
     const [creditRefundAccounts, setCreditRefundAccounts] = useState<Record<number, string>>({});
     const [creditRefundAmounts, setCreditRefundAmounts] = useState<Record<number, string>>({});
     const [creditRefundReasons, setCreditRefundReasons] = useState<Record<number, string>>({});
+    const creditRefundReversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
+    const [creditRefundReversalReasons, setCreditRefundReversalReasons] = useState<Record<number, string>>({});
     const [creditSelections, setCreditSelections] = useState<Record<number, string>>({});
     const [creditAmounts, setCreditAmounts] = useState<Record<number, string>>({});
     const [creditReasons, setCreditReasons] = useState<Record<number, string>>({});
@@ -291,6 +296,40 @@ export default function FinancialReceivablesPage() {
                     setNotice('بازپرداخت اعتبار ' + note.number + ' ثبت و در دفترکل تسویه شد.');
                 },
                 onError: () => setNotice('بازپرداخت انجام نشد؛ مانده اعتبار، ارز و حساب صندوق/بانک را بررسی کنید.'),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function reverseCustomerCreditRefund(item: Receivable, note: CreditNote, refund: CreditNoteRefund) {
+        const reason = (creditRefundReversalReasons[refund.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
+            setNotice('برای برگشت بازپرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            return;
+        }
+        if (busy !== null) return;
+
+        const previous = creditRefundReversalAttempts.current[refund.id];
+        const idempotencyKey = previous?.reason === reason
+            ? previous.idempotencyKey
+            : key();
+        creditRefundReversalAttempts.current[refund.id] = { reason, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-receivables/' + item.id +
+                '/credit-notes/' + note.id +
+                '/refunds/' + refund.id + '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete creditRefundReversalAttempts.current[refund.id];
+                    setCreditRefundReversalReasons((current) => ({ ...current, [refund.id]: '' }));
+                    setNotice('بازپرداخت اعتبار برگشت داده شد؛ سابقه اصلی حفظ و مانده اعتبار بازیابی شد.');
+                },
+                onError: () => setNotice('برگشت بازپرداخت انجام نشد؛ وضعیت دوره حسابداری و دلیل برگشت را بررسی کنید.'),
                 onFinish: () => setBusy(null),
             },
         );
@@ -605,6 +644,32 @@ export default function FinancialReceivablesPage() {
                                                                         {refund.reason} · سند دفترکل #{refund.journalEntryId}
                                                                         {' · '}{formatPersianDateTime(refund.createdAt, props.policy.timezone)}
                                                                     </p>
+                                                                    {refund.reversedAt !== null ? (
+                                                                        <p className="mt-1 text-amber-700 dark:text-amber-300">
+                                                                            برگشت‌شده در {formatPersianDateTime(refund.reversedAt, props.policy.timezone)}
+                                                                            {refund.reversalJournalEntryId !== null && ' · سند معکوس #' + refund.reversalJournalEntryId}
+                                                                            {refund.reversalReason !== null && ' · ' + refund.reversalReason}
+                                                                        </p>
+                                                                    ) : props.canManage ? (
+                                                                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                                            <input
+                                                                                maxLength={500}
+                                                                                minLength={5}
+                                                                                className="h-9 min-w-48 flex-1 rounded-md border bg-background px-3 text-xs"
+                                                                                value={creditRefundReversalReasons[refund.id] ?? ''}
+                                                                                onChange={(event) => setCreditRefundReversalReasons((current) => ({ ...current, [refund.id]: event.target.value }))}
+                                                                                placeholder="دلیل برگشت بازپرداخت"
+                                                                            />
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={busy !== null}
+                                                                                onClick={() => reverseCustomerCreditRefund(item, note, refund)}
+                                                                                className="h-9 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
+                                                                            >
+                                                                                {busy === item.id ? 'در حال ثبت…' : 'برگشت بازپرداخت'}
+                                                                            </button>
+                                                                        </div>
+                                                                    ) : null}
                                                                 </li>
                                                             ))}
                                                         </ul>
