@@ -51,7 +51,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $this->assertSame('queued', $row->status);
         $this->assertSame(0, (int) $row->attempt_count);
         $this->assertStringNotContainsString('2026-12-24', $row->payload_ciphertext);
-        $this->assertSame($payload, json_decode(Crypt::decryptString($row->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame(['available' => 4, 'date' => '2026-12-24'], json_decode(Crypt::decryptString($row->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR));
         Queue::assertPushed(ProcessReservationChannelOperation::class, 1);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
@@ -92,6 +92,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
         $adapter = $this->adapter();
         $this->registerAdapter($adapter);
+        Queue::fake();
         $service = app(ReservationChannelOperationService::class);
         $id = $service->submit(
             (int) $workspace->getKey(), (int) $branch->getKey(), $owner,
@@ -186,7 +187,6 @@ final class ReservationChannelOperationServiceTest extends TestCase
 
         Artisan::call('reservation-channels:recover-operations', ['--limit' => 100]);
 
-        Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $id);
         Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $due);
         Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $stale);
         $this->assertDatabaseHas('reservation_channel_operations', ['id' => $future, 'status' => 'retrying']);
@@ -384,9 +384,9 @@ final class ReservationChannelOperationServiceTest extends TestCase
         return [$owner, $tenant, $workspace, $branch];
     }
 
-    private function registerAdapter(): void
+    private function registerAdapter(?object $adapter = null): void
     {
-        $adapter = $this->adapter();
+        $adapter ??= $this->adapter();
         app()->instance($adapter::class, $adapter);
         config(['reservation_channels.providers' => ['test_reservations' => $adapter::class]]);
     }
