@@ -32,11 +32,11 @@ final class WorkspaceIntegrationCredentialsController extends Controller
 
         try {
             $this->credentials->store(
-            $workspace,
-            $request->user(),
-            $validated['provider'],
-            $validated['credential_key'],
-            $validated['password'],
+                $workspace,
+                $request->user(),
+                $validated['provider'],
+                $validated['credential_key'],
+                $validated['password'],
             );
         } finally {
             // Laravel excludes fields named password from old-input flashing.

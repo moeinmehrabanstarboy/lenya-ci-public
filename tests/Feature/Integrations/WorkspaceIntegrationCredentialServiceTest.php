@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WorkspaceIntegrationCredentialService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -141,6 +142,40 @@ final class WorkspaceIntegrationCredentialServiceTest extends TestCase
                 'provider' => 'hotel_channel',
                 'credential_key' => 'api_key',
                 'version' => 1,
+            ]);
+        }
+    }
+
+    public function test_internal_adapter_credential_resolution_requires_the_active_tenant_scope(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $service = app(WorkspaceIntegrationCredentialService::class);
+        $service->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'hotel_channel',
+            'api_key',
+            'tenant-bound-secret-0001',
+        );
+
+        $otherOwner = User::factory()->create();
+        $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+        app(CurrentTenant::class)->set($otherTenant);
+
+        try {
+            $service->credentialsForProvider(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'hotel_channel',
+            );
+            $this->fail('A worker running under another tenant context must not resolve this Workspace secret.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_integration_credentials', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'provider' => 'hotel_channel',
+                'credential_key' => 'api_key',
+                'status' => 'active',
             ]);
         }
     }

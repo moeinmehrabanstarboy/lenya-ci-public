@@ -261,6 +261,19 @@ final class WorkspaceIntegrationCredentialService
     {
         $this->validateIdentity($provider, 'api_key');
 
+        // Adapter execution must run inside the same authenticated tenant context
+        // established by the queue worker. Never trust raw tenant/workspace IDs
+        // supplied by an arbitrary caller.
+        if ($tenantId < 1 || $workspaceId < 1 || $this->currentTenant->id() !== $tenantId) {
+            throw new AuthorizationException('Active tenant scope does not match the requested integration credentials.');
+        }
+
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenantId)
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
         $rows = DB::table('workspace_integration_credentials')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
