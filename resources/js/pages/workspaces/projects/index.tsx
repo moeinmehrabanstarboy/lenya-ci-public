@@ -1227,7 +1227,8 @@ export default function ProjectsIndex() {
                                 {translate(locale, 'projects.directory.empty')}
                             </div>
                         ) : (
-                            <div className="hidden overflow-x-auto rounded-lg border md:block">
+                            <>
+                                <div className="hidden overflow-x-auto rounded-lg border md:block">
                                 <table
                                     aria-label={translate(
                                         locale,
@@ -1501,6 +1502,7 @@ export default function ProjectsIndex() {
                                     </li>
                                 ))}
                             </ul>
+                            </>
                         )}
                         <p className="mt-3 text-xs text-muted-foreground">
                             {translate(
