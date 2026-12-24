@@ -8126,3 +8126,13 @@ Six tests were added for:
 - The appearance selector, dashboard styling, five-locale copy and frontend contract are the next implementation slice; this backend-only slice is not yet a user-visible completed Adaptive Experience feature.
 - Exact-head formatting, SQLite/MySQL tests, security, frontend and browser acceptance are pending for this commit.
 - No PR, merge, rebase or change to `main`.
+
+
+## Adaptive Experience — dashboard density UI integration — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `a61201f266f6b789fb130e1bf7ed32789a4a1ecd`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Mounted an accessible comfortable/compact selector in Settings / Appearance; save state changes only after the same value is acknowledged by the authenticated server endpoint.
+- Connected the authenticated account preference to the dashboard root. Compact mode only reduces section spacing and toolbar gaps; the comfortable setting preserves existing spacing and there is no hidden content or smaller text/control target.
+- Added fa/en/zh/fr/ru copy and a frontend contract covering the backend allow-list, CSRF/same-origin persistence, keyboard semantics, locale coverage and spacing-only CSS.
+- Backend slice commit: `a61201f`. At the start of this UI slice, its Tests workflow was queued, Security Audit passed and MySQL full suite was in progress; exact-head results for this UI commit are pending.
+- No migration, PR, merge, rebase or change to `main`.
