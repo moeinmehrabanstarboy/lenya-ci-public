@@ -31,6 +31,7 @@ class ReverseFinancialTransaction
         bool $allowPayrollRunCorrection = false,
         bool $allowChequeSettlementReversal = false,
         bool $allowCustomerCreditRefundReversal = false,
+        bool $allowCustomerCreditNoteReversal = false,
         bool $allowSupplierCreditNoteReversal = false,
         bool $allowPurchaseReturnCashRefundReversal = false,
     ): LedgerEntry {
@@ -46,6 +47,7 @@ class ReverseFinancialTransaction
             $allowPayrollRunCorrection,
             $allowChequeSettlementReversal,
             $allowCustomerCreditRefundReversal,
+            $allowCustomerCreditNoteReversal,
             $allowSupplierCreditNoteReversal,
             $allowPurchaseReturnCashRefundReversal,
         ): LedgerEntry {
@@ -99,6 +101,10 @@ class ReverseFinancialTransaction
                 'financial_receivable_credit_note_applications' => ['journal_entry_id'],
                 'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
                 'financial_receivable_credit_note_refund_reversals' => [
+                    'original_journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'financial_receivable_credit_note_reversals' => [
                     'original_journal_entry_id',
                     'reversal_journal_entry_id',
                 ],
@@ -159,6 +165,13 @@ class ReverseFinancialTransaction
                 // retaining the immutable refund evidence row.
                 if ($allowCustomerCreditRefundReversal
                     && $table === 'financial_receivable_credit_note_refunds') {
+                    continue;
+                }
+
+                // A customer credit note is reversed only through its dedicated
+                // receivable/subledger compensation workflow.
+                if ($allowCustomerCreditNoteReversal
+                    && $table === 'financial_receivable_credit_notes') {
                     continue;
                 }
 
