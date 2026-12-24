@@ -90,6 +90,7 @@ final class PlatformAdminDashboardController extends Controller
                 'workspaces' => [
                     'total' => $workspacesTotal,
                     'active' => $activeWorkspaces,
+                    'archived' => max(0, $workspacesTotal - $activeWorkspaces),
                     'business' => $businessWorkspaces,
                     'personal' => $personalWorkspaces,
                 ],
