@@ -840,4 +840,171 @@ class VandarSubscriptionBillingTest extends TestCase
             'event_type' => 'provider_mandate_revoked',
         ]);
     }
+    public function test_cancellation_recovers_and_cancels_remote_withdrawal_when_local_id_was_lost(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-lost-response-001',
+            'starts_at' => now(),
+            'ends_at' => now()->addMonth(),
+            'cancel_at_period_end' => true,
+        ])->save();
+
+        $trackId = 'lenya-renewal-lost-response-001';
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-lost-response-001',
+            'provider_withdrawal_id' => null,
+            'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':'.now()->addMonth()->format('Ymd'),
+            'billing_attempt' => 1,
+            'status' => 'gateway_unknown',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'direct_debit_renewal',
+                'vandar_track_id' => $trackId,
+            ],
+        ]);
+
+        $billing = app(VandarSubscriptionBillingService::class);
+        $billing->cancelScheduledRenewal($subscription);
+        $payment->refresh();
+        $this->assertTrue($payment->tax_snapshot['vandar_cancel_requested']);
+        $this->assertSame('gateway_unknown', $payment->status);
+
+        $snapshot = $payment->tax_snapshot;
+        $snapshot['vandar_cancel_requested_at'] = now()->subMinutes(31)->toIso8601String();
+        $payment->forceFill(['tax_snapshot' => $snapshot])->save();
+
+        $cancelledIds = [];
+        Http::fake(function ($request) use ($trackId, &$cancelledIds) {
+            if ($request->method() === 'GET'
+                && str_ends_with($request->url(), '/subscription/withdrawal/track-id/'.$trackId)) {
+                return Http::response([
+                    'result' => ['withdrawal' => [
+                        'id' => 'withdrawal-lost-response-001',
+                        'authorization_id' => 'authorization-lost-response-001',
+                        'track_id' => $trackId,
+                        'amount' => 1200000,
+                        'status' => 'PENDING',
+                    ]],
+                ], 200);
+            }
+
+            if ($request->method() === 'PUT'
+                && str_ends_with($request->url(), '/subscription/withdrawal/withdrawal-lost-response-001')) {
+                $cancelledIds[] = 'withdrawal-lost-response-001';
+
+                return Http::response(['status' => 1], 200);
+            }
+
+            return Http::response([], 500);
+        });
+
+        $processed = $billing->reconcilePendingWithdrawals();
+
+        $payment->refresh();
+        $this->assertSame(1, $processed);
+        $this->assertSame(['withdrawal-lost-response-001'], $cancelledIds);
+        $this->assertSame('canceled', $payment->status);
+        $this->assertNull($payment->provider_withdrawal_id);
+        $this->assertSame('withdrawal-lost-response-001', $payment->tax_snapshot['vandar_cancelled_withdrawal_id']);
+        $this->assertSame($trackId, $payment->tax_snapshot['vandar_cancelled_track_id']);
+        $this->assertArrayNotHasKey('vandar_cancel_requested', $payment->tax_snapshot);
+    }
+
+    public function test_reconciliation_requires_two_spaced_track_id_not_found_checks_before_local_finalization(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-confirmed-absent-001',
+            'starts_at' => now(),
+            'ends_at' => now()->addMonth(),
+            'cancel_at_period_end' => true,
+        ])->save();
+
+        $trackId = 'lenya-renewal-confirmed-absent-001';
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-confirmed-absent-001',
+            'provider_withdrawal_id' => null,
+            'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':'.now()->addMonth()->format('Ymd'),
+            'billing_attempt' => 1,
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'direct_debit_renewal',
+                'vandar_track_id' => $trackId,
+            ],
+        ]);
+
+        $billing = app(VandarSubscriptionBillingService::class);
+        $billing->cancelScheduledRenewal($subscription);
+        $snapshot = $payment->refresh()->tax_snapshot;
+        $snapshot['vandar_cancel_requested_at'] = now()->subMinutes(31)->toIso8601String();
+        $payment->forceFill(['tax_snapshot' => $snapshot])->save();
+
+        Http::fake(function ($request) {
+            if ($request->method() === 'GET'
+                && str_contains($request->url(), '/subscription/withdrawal/track-id/')) {
+                return Http::response([], 404);
+            }
+
+            return Http::response([], 500);
+        });
+
+        $firstProcessed = $billing->reconcilePendingWithdrawals();
+        $payment->refresh();
+        $this->assertSame(0, $firstProcessed);
+        $this->assertSame('pending', $payment->status);
+        $this->assertTrue($payment->tax_snapshot['vandar_cancel_requested']);
+        $this->assertNotEmpty($payment->tax_snapshot['vandar_cancel_track_not_found_at']);
+
+        $snapshot = $payment->tax_snapshot;
+        $snapshot['vandar_cancel_track_not_found_at'] = now()->subMinutes(16)->toIso8601String();
+        $payment->forceFill(['tax_snapshot' => $snapshot])->save();
+
+        $secondProcessed = $billing->reconcilePendingWithdrawals();
+        $payment->refresh();
+        $this->assertSame(1, $secondProcessed);
+        $this->assertSame('canceled', $payment->status);
+        $this->assertNull($payment->provider_withdrawal_id);
+        $this->assertSame($trackId, $payment->tax_snapshot['vandar_cancelled_track_id']);
+        $this->assertArrayNotHasKey('vandar_cancel_requested', $payment->tax_snapshot);
+        $this->assertArrayNotHasKey('vandar_cancel_track_not_found_at', $payment->tax_snapshot);
+    }
+
 }
