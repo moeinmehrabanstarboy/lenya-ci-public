@@ -583,7 +583,7 @@ final class ReservationChannelOperationService
             'workspace_id' => $workspaceId,
             'actor_user_id' => $actorId,
             'event_key' => $eventKey,
-            'subject_type' => 'commerce_channel_operation',
+            'subject_type' => 'reservation_channel_operation',
             'subject_id' => $operationId,
             'metadata' => $metadata,
             'occurred_at' => now(),
