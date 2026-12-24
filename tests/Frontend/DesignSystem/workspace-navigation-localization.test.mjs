@@ -16,6 +16,8 @@ const workspaceNav = readFileSync(
     fromRoot('../../../resources/js/components/app-workspace-navigation.tsx'),
     'utf8',
 );
+const appNavigationCss = read('resources/css/app-navigation.css');
+const workspaceSidebarCss = read('resources/css/app-workspace-sidebar.css');
 const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
@@ -408,4 +410,51 @@ void test('legacy sidebar and footer use account locale with internal SPA naviga
             );
         }
     }
+});
+
+void test('workspace sidebar navigation controls meet minimum touch target sizing', () => {
+    const toggle = appNavigationCss.match(
+        /\.lenya-workspace-sidebar-toggle\\s*\\{([^}]*)\\}/,
+    )?.[1] ?? '';
+    assert.match(toggle, /width:\\s*2\\.75rem/);
+    assert.match(toggle, /height:\\s*2\\.75rem/);
+
+    const commandTrigger = workspaceSidebarCss.match(
+        /\.lenya-workspace-command-trigger\\s*\\{([^}]*)\\}/,
+    )?.[1] ?? '';
+    assert.match(commandTrigger, /min-height:\\s*2\\.75rem/);
+
+    const navItemRules = [
+        ...workspaceSidebarCss.matchAll(
+            /\.lenya-workspace-nav-item\\s*\\{([^}]*)\\}/g,
+        ),
+    ];
+    assert.equal(navItemRules.length, 2);
+    for (const match of navItemRules) {
+        assert.match(match[1], /min-height:\\s*2\\.75rem/);
+    }
+
+    const adminItem = workspaceSidebarCss.match(
+        /\.lenya-workspace-admin-nav-item\\s*\\{([^}]*)\\}/,
+    )?.[1] ?? '';
+    assert.match(adminItem, /min-height:\\s*2\\.75rem/);
+
+    const groupTrigger = workspaceSidebarCss.match(
+        /\.lenya-workspace-nav-group-trigger\\s*\\{([^}]*)\\}/g,
+    ) ?? [];
+    assert.ok(groupTrigger.length >= 1);
+    assert.ok(
+        groupTrigger.every((rule) => /min-height:\\s*2\\.(?:85|9)rem/.test(rule)),
+        'workspace group triggers must retain at least a 44px target',
+    );
+
+    const dockItem = appNavigationCss.match(
+        /\.lenya-mobile-dock-item\\s*\\{([^}]*)\\}/,
+    )?.[1] ?? '';
+    assert.match(dockItem, /min-height:\\s*3\\.45rem/);
+
+    const accessItem = workspaceSidebarCss.match(
+        /\.lenya-workspace-access-item\\s*\\{([^}]*)\\}/,
+    )?.[1] ?? '';
+    assert.match(accessItem, /min-height:\\s*3\\.2rem/);
 });
