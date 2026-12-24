@@ -234,8 +234,6 @@ void test('Customer 360 labels and role, module, event and subscription values e
                 language + ' is missing ' + key,
             );
         }
-
-
     }
 });
 
