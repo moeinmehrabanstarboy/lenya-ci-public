@@ -1281,7 +1281,7 @@ export default function WorkspaceMembers({
                                                                 definition,
                                                             )
                                                         }
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         <Trash2 className="ml-1 size-4" />
@@ -1471,7 +1471,7 @@ export default function WorkspaceMembers({
                                                         onClick={() =>
                                                             editRole(role)
                                                         }
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         <Pencil className="ml-1 size-4" />
@@ -1492,7 +1492,7 @@ export default function WorkspaceMembers({
                                                         onClick={() =>
                                                             copyRole(role)
                                                         }
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         <Copy className="ml-1 size-4" />
@@ -1513,7 +1513,7 @@ export default function WorkspaceMembers({
                                                     !canCreateRoles
                                                 }
                                                 onClick={() => deleteRole(role)}
-                                            
+
                                                 className="min-h-11"
                                             >
                                                 <Trash2 className="ml-1 size-4" />
@@ -1580,7 +1580,7 @@ export default function WorkspaceMembers({
                                     pendingMutation !== null
                                 }
                                 onClick={prepareBulkRevokeInvitations}
-                            
+
                                 className="min-h-11"
                             >
                                 <Trash2
@@ -1711,7 +1711,7 @@ export default function WorkspaceMembers({
                                                 onClick={() =>
                                                     resendInvitation(invitation)
                                                 }
-                                            
+
                                                 className="min-h-11"
                                             >
                                                 {pendingMutation ===
@@ -1726,7 +1726,7 @@ export default function WorkspaceMembers({
                                             variant="outline"
                                             disabled={pendingMutation !== null}
                                             onClick={() => revoke(invitation)}
-                                        
+
                                             className="min-h-11"
                                         >
                                             {pendingMutation ===
@@ -1776,7 +1776,7 @@ export default function WorkspaceMembers({
                                         onClick={() =>
                                             cancelOwnershipTransfer(transfer)
                                         }
-                                    
+
                                         className="min-h-11"
                                     >
                                         {pendingMutation ===
@@ -1836,7 +1836,7 @@ export default function WorkspaceMembers({
                                     isReadOnly
                                 }
                                 onClick={() => bulkUpdateStatus('active')}
-                            
+
                                 className="min-h-11"
                             >
                                 <UserCheck
@@ -1854,7 +1854,7 @@ export default function WorkspaceMembers({
                                     pendingMutation !== null
                                 }
                                 onClick={() => bulkUpdateStatus('inactive')}
-                            
+
                                 className="min-h-11"
                             >
                                 <UserX
@@ -2066,7 +2066,7 @@ export default function WorkspaceMembers({
                                             onClick={() =>
                                                 transferOwnership(member)
                                             }
-                                        
+
                                             className="min-h-11"
                                         >
                                             <Crown
@@ -2089,7 +2089,7 @@ export default function WorkspaceMembers({
                                             onClick={() =>
                                                 leaveWorkspace(member)
                                             }
-                                        
+
                                             className="min-h-11"
                                         >
                                             {pendingMutation ===
@@ -2108,7 +2108,7 @@ export default function WorkspaceMembers({
                                         pendingMutation !== null
                                     }
                                     onClick={() => remove(member)}
-                                
+
                                     className="min-h-11"
                                 >
                                     <Trash2 className="ml-1 size-4" />

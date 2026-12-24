@@ -555,7 +555,7 @@ export default function AnnouncementsIndex({
                                         }
                                         aria-pressed={filters.view === view}
                                         onClick={() => updateView(view)}
-                                    
+
                                         className="min-h-11"
                                     >
                                         {translate(
@@ -667,7 +667,7 @@ export default function AnnouncementsIndex({
                                 bulkArchiveProcessing
                             }
                             onClick={prepareBulkMarkRead}
-                        
+
                             className="min-h-11"
                         >
                             <CheckCheck aria-hidden="true" className="size-4" />
@@ -686,7 +686,7 @@ export default function AnnouncementsIndex({
                                 bulkArchiveProcessing
                             }
                             onClick={prepareBulkArchive}
-                        
+
                             className="min-h-11"
                         >
                             <Archive aria-hidden="true" className="size-4" />
@@ -1060,7 +1060,7 @@ export default function AnnouncementsIndex({
                                                 preserveScroll: true,
                                             })
                                         }
-                                    
+
                                         className="min-h-11"
                                     >
                                         {translate(

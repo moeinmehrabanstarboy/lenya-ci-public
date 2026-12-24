@@ -1214,7 +1214,7 @@ export default function ProjectsIndex() {
                             size="sm"
                             disabled={projectSelection.selectedCount === 0}
                             onClick={() => setBulkExportOpen(true)}
-                        
+
                             className="min-h-11"
                         >
                             <Download className="size-4" aria-hidden="true" />
@@ -1356,7 +1356,7 @@ export default function ProjectsIndex() {
                                                                 asChild
                                                                 variant="outline"
                                                                 size="sm"
-                                                            
+
                                                                 className="min-h-11"
                                                             >
                                                                 <Link
@@ -1507,7 +1507,7 @@ export default function ProjectsIndex() {
                                                         asChild
                                                         variant="outline"
                                                         size="sm"
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         <Link
