@@ -4,11 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Validation\ValidationException;
 
 class SubscriptionRewardGrant extends Model
 {
     protected $fillable = [
-        'tenant_id', 'user_id', 'plan_id', 'source_redemption_id', 'entitlement_snapshot',
+        'tenant_id', 'user_id', 'plan_id', 'source_redemption_id', 'entitlement_snapshot', 'quota_snapshot',
         'starts_at', 'ends_at', 'status', 'revoked_at',
     ];
 
@@ -16,10 +17,22 @@ class SubscriptionRewardGrant extends Model
     {
         return [
             'entitlement_snapshot' => 'array',
+            'quota_snapshot' => 'array',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'revoked_at' => 'immutable_datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (SubscriptionRewardGrant $grant): void {
+            if ($grant->isDirty(['entitlement_snapshot', 'quota_snapshot'])) {
+                throw ValidationException::withMessages([
+                    'grant' => 'Snapshot مجوزهای پاداش پس از صدور قابل تغییر نیست.',
+                ]);
+            }
+        });
     }
 
     public function tenant(): BelongsTo
