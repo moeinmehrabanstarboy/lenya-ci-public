@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`
-- Latest branch HEAD before this checkpoint update: `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`
-- Current observed `development` HEAD: `cd16f6cd6a979ca620505314d51f70470cf9f15e`
+- Latest implementation commit before this checkpoint update: `194ae07f2ecff2502b0bdd562138d0b3ebe103ab` (functional regression fix); style-only follow-up: `a0e0f3289f7f0edc5a011bc3cc43e4d1a14b9b30`
+- Latest branch HEAD before this checkpoint update: `a0e0f3289f7f0edc5a011bc3cc43e4d1a14b9b30`
+- Current observed `development` HEAD: `a67af80fd26f6f8326dfa406ce3992a69d970399`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1204 / behind 1010; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1206 / behind 1012; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2638,3 +2638,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Existing MySQL rollback/reapply and isolated synthetic backup/restore rehearsal passed on earlier candidates; production/owner-host restore has not been run.
 - Current refs: feature `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`; development `cd16f6cd6a979ca620505314d51f70470cf9f15e`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1204 / behind 1010; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed; protected branches remain untouched.
+
+
+## Continuation and CI status — 2026-12-24 (latest)
+
+- The finance-permission revocation regression was corrected in `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`. The test now switches from a pre-created custom role with `finance.manage` to a second pre-created custom role that retains `store.manage` but omits `finance.manage`; assigned role definitions remain immutable.
+- On `194ae07`, the full SQLite PHPUnit suite completed **successfully** (2,068 tests); the dedicated SQLite purchase-receipt integrity tests, SQLite workflow regression tests, and SQLite migration rollback/reapply also completed successfully. Security Audit passed.
+- The same candidate's static-quality job failed only because Pint required import ordering, fully qualified names, and anonymous-class brace/property formatting in `CommerceChannelOperationServiceTest.php`. Corrected as style-only commit `a0e0f3289f7f0edc5a011bc3cc43e4d1a14b9b30`; no business logic changed in that commit.
+- MySQL 8.4 on `194ae07`: all migrations succeeded and MySQL migration rollback/reapply succeeded. The full MySQL Laravel suite was cancelled after the new style commit started a fresh CI candidate; therefore no MySQL full-suite pass is claimed yet.
+- Fresh candidate `a0e0f32`: Security Audit **success**. Fresh Tests run `51661493847` and MySQL run `51661493820` were still in progress at checkpoint time. Recheck exact-head results before claiming a full green matrix.
+- Current refs: feature `a0e0f3289f7f0edc5a011bc3cc43e4d1a14b9b30`; development `a67af80fd26f6f8326dfa406ce3992a69d970399`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1206 / behind 1012; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed; protected branches remain untouched.
