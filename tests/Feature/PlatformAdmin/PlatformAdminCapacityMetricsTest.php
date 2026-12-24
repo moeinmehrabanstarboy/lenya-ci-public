@@ -358,7 +358,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
     public function test_growth_retention_overview_marks_stale_running_jobs_without_mutating_them(): void
     {
-        $recorder = app(\\App\\Services\\PlatformAdmin\\RecordRetentionRunStatus::class);
+        $recorder = app(\App\Services\PlatformAdmin\RecordRetentionRunStatus::class);
         $staleRunToken = $recorder->start('growth_tracking_events', false, 365, 1000);
         $staleRun = DB::table('platform_retention_status')
             ->where('job_key', 'growth_tracking_events')
