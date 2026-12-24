@@ -2217,4 +2217,158 @@ class ChequeManagementTest extends TestCase
 
         return [$owner, $tenant, $workspace, $branch, $account];
     }
+
+    public function test_foreign_currency_cheque_allocates_to_multiple_receivables_using_base_currency_bank_account(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('چک ارزی چندسندی با حساب مبنا');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'EUR',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $issueDate = now($timezone)->toDateString();
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '1.5000',
+            'effective_on' => $issueDate,
+            'source' => 'manual',
+        ]);
+
+        $baseCurrencyBank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک یورویی تسویه چک',
+            'type' => 'bank',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چندسندی ارزی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-fx-multi-product-0001',
+            'sku' => 'CHQ-FX-MULTI-001',
+            'name' => 'خدمت چندسندی ارزی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-FX-MULTI-WH',
+            'name' => 'انبار خدمات چندسندی ارزی',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $receivableIds = [];
+        foreach ([4, 4] as $index => $amount) {
+            $saleId = $operations->createSale($workspace->getKey(), $owner, [
+                'party_id' => $partyId,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'cheque-fx-multi-sale-000'.($index + 1),
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => number_format((float) $amount, 4, '.', ''),
+                ]],
+            ]);
+            $operations->postSale($workspace->getKey(), $saleId, $owner, [
+                'exchange_rate' => '1.5000',
+            ]);
+            $receivableIds[] = (int) DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleId)
+                ->value('id');
+        }
+
+        $cheques = app(ChequeManagementService::class);
+        $chequeId = $cheques->register($workspace->getKey(), $owner, [
+            'direction' => 'incoming',
+            'financial_account_id' => $baseCurrencyBank->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_number' => 'IN-CHQ-FX-MULTI-0001',
+            'bank_name' => 'بانک یورویی آزمایشی',
+            'party_name' => 'مشتری چندسندی ارزی',
+            'amount' => '5.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.5000',
+            'issue_date' => $issueDate,
+            'due_date' => now($timezone)->addDays(3)->toDateString(),
+            'receivable_id' => $receivableIds[0],
+            'idempotency_key' => 'cheque-fx-multi-incoming-0001',
+        ]);
+        $cheques->transition($workspace->getKey(), $chequeId, $owner, 'deposited');
+
+        $allocationCount = $cheques->settleWithAllocations(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            [
+                ['document_id' => $receivableIds[0], 'amount' => '2.0000'],
+                ['document_id' => $receivableIds[1], 'amount' => '3.0000'],
+            ],
+            app(FinancialDocumentService::class),
+        );
+
+        $this->assertSame(2, $allocationCount);
+        $payments = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('receivable_id', $receivableIds)
+            ->orderBy('id')
+            ->get();
+        $this->assertCount(2, $payments);
+        $this->assertSame(['2.0000', '3.0000'], $payments->pluck('amount')->all());
+        $this->assertSame(['3.0000', '4.5000'], $payments->pluck('base_amount')->all());
+        $this->assertSame(['1.5000', '1.5000'], $payments->pluck('exchange_rate')->all());
+        $this->assertSame(['EUR', 'EUR'], $payments->map(
+            fn (object $payment): string => strtoupper((string) $payment->account_currency),
+        )->all());
+
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')
+            ->where('id', $receivableIds[0])
+            ->value('received_amount')));
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')
+            ->where('id', $receivableIds[1])
+            ->value('received_amount')));
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'cleared',
+            'exchange_rate' => '1.5000',
+            'currency' => 'USD',
+            'financial_account_id' => $baseCurrencyBank->getKey(),
+        ]);
+
+        $cashChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $baseCurrencyBank->getKey())
+            ->value('id');
+        $cashDebits = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('chart_account_id', $cashChartId)
+            ->where('side', 'debit')
+            ->whereIn('ledger_entry_id', $payments->pluck('journal_entry_id')->all())
+            ->sum('amount');
+        $this->assertSame('7.5000', Decimal::add('0.0000', (string) $cashDebits));
+
+        $this->assertSame('1.5000', Decimal::add('0.0000', (string) DB::table('financial_cheque_settlement_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->where('settlement_sequence', 1)
+            ->sum(DB::raw('amount * 0'))));
+        $this->assertDatabaseCount('financial_cheque_settlement_allocations', 2);
+    }
+
 }
