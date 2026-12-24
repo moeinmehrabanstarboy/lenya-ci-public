@@ -87,6 +87,74 @@ void test('Intelligence Center shell, overview, customers and navigation labels 
     }
 });
 
+void test('Customer 360 plan and workspace profile dimensions remain aggregate and consent-scoped', () => {
+    const page = read('resources/js/pages/admin/intelligence/index.tsx');
+    const metrics = read('app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php');
+    const css = read('resources/css/lenya-intelligence.css');
+    const locale = read('resources/js/lib/locale.ts');
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const planCodes = [
+        'personal',
+        'business',
+        'growth',
+        'start',
+        'growth_3',
+        'professional',
+        'enterprise',
+    ];
+
+    assert.ok(page.includes('PlanBreakdownPanel'));
+    assert.ok(page.includes('WorkspaceProfileBreakdownPanel'));
+    assert.ok(page.includes('data.plan_breakdown'));
+    assert.ok(page.includes('data.workspace_profile_breakdown'));
+    assert.ok(page.includes('localizedWorkspaceProfileLabel'));
+    assert.ok(page.includes('localizedPlanLabel'));
+    assert.ok(
+        metrics.includes("'plan_breakdown' => $this->activePlanBreakdown($to)"),
+    );
+    assert.ok(
+        metrics.includes(
+            "'workspace_profile_breakdown' => $this->consentedWorkspaceProfileBreakdown()",
+        ),
+    );
+    assert.ok(
+        metrics.includes("whereNotNull('consenting_users.intelligence_analytics_consent_at')"),
+    );
+    assert.ok(metrics.includes("whereNull('workspaces.archived_at')"));
+    assert.ok(metrics.includes("where('workspace_memberships.status', 'active')"));
+    assert.ok(metrics.includes("where('tenant_memberships.status', 'active')"));
+    assert.ok(css.includes('.intelligence-breakdown-grid'));
+    assert.ok(css.includes('.intelligence-breakdown-fill'));
+    assert.ok(css.includes('@media (max-width: 720px)'));
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        assert.notEqual(start, -1, language);
+        const nextLocale = languages
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0];
+        const dictionary = locale.slice(
+            start,
+            nextLocale > 0 ? nextLocale : locale.length,
+        );
+
+        assert.ok(
+            dictionary.includes("'adminIntelligence.index.customers.plan':"),
+            language + ' is missing the plan label',
+        );
+
+        for (const code of planCodes) {
+            assert.ok(
+                dictionary.includes(
+                    "'adminIntelligence.index.customers.plan." + code + "':",
+                ),
+                language + ' is missing plan ' + code,
+            );
+        }
+    }
+});
+
 void test('Unmigrated Intelligence Center sections retain their Persian RTL fallback', () => {
     const page = read('resources/js/pages/admin/intelligence/index.tsx');
 

@@ -1290,3 +1290,66 @@
         transition: none;
     }
 }
+
+
+.intelligence-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.8rem;
+}
+
+.intelligence-breakdown-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.intelligence-breakdown-item {
+    display: grid;
+    min-width: 0;
+    gap: 0.35rem;
+}
+
+.intelligence-breakdown-item-heading {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    font-size: 0.7rem;
+}
+
+.intelligence-breakdown-item-heading strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--lenya-color-content);
+}
+
+.intelligence-breakdown-item-heading span {
+    flex: 0 0 auto;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.65rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.intelligence-breakdown-track {
+    height: 0.38rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--lenya-color-canvas);
+}
+
+.intelligence-breakdown-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--lenya-color-interactive);
+}
+
+@media (max-width: 720px) {
+    .intelligence-breakdown-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -52,6 +52,12 @@ type Section =
 
 type NavigationItem = { key: Section; label: string };
 type TrendPoint = { date: string; count: number };
+type PlanBreakdownMetric = { plan_code: string; tenants: number };
+type WorkspaceProfileBreakdownMetric = {
+    profile_id: string;
+    workspaces: number;
+    consenting_members: number;
+};
 type CohortTrendPoint = {
     date: string;
     new_users: number;
@@ -198,6 +204,8 @@ type IntelligenceData = {
     event_breakdown?: EventMetric[];
     recent_activity?: ActivityItem[];
     cohort_trend?: CohortTrendPoint[];
+    plan_breakdown?: PlanBreakdownMetric[];
+    workspace_profile_breakdown?: WorkspaceProfileBreakdownMetric[];
     cohort_counts?: {
         all: number;
         new: number;
@@ -321,6 +329,24 @@ function localizedCenterValue(
               : undefined;
 
     return fallback ?? legacy ?? value;
+}
+
+
+function localizedPlanLabel(locale: string, planCode: string): string {
+    const key = 'adminIntelligence.index.customers.plan' + '.' + planCode;
+    const translated = translate(locale, key);
+
+    return translated === key ? planCode : translated;
+}
+
+function localizedWorkspaceProfileLabel(
+    locale: string,
+    profileId: string,
+): string {
+    const key = 'adminIntelligence.customer.profile.' + profileId;
+    const translated = translate(locale, key);
+
+    return translated === key ? profileId : translated;
 }
 
 function Metric({
@@ -484,6 +510,144 @@ function CohortTrendChart({
                 );
             })}
         </div>
+    );
+}
+
+
+function PlanBreakdownPanel({
+    items,
+    locale = 'fa',
+}: {
+    items: PlanBreakdownMetric[];
+    locale?: string;
+}) {
+    const max = Math.max(1, ...items.map((item) => item.tenants));
+
+    return (
+        <article className="intelligence-panel">
+            <div className="intelligence-panel-heading">
+                <div>
+                    <span className="intelligence-kicker">SUBSCRIPTION MIX</span>
+                    <h3>
+                        {translate(
+                            locale,
+                            'adminIntelligence.index.customers.planBreakdownTitle',
+                        )}
+                    </h3>
+                </div>
+            </div>
+            {items.length === 0 ? (
+                <div className="intelligence-empty-inline">
+                    {translate(
+                        locale,
+                        'adminIntelligence.index.customers.noPlanData',
+                    )}
+                </div>
+            ) : (
+                <div className="intelligence-breakdown-list">
+                    {items.map((item) => (
+                        <div
+                            className="intelligence-breakdown-item"
+                            key={item.plan_code}
+                        >
+                            <div className="intelligence-breakdown-item-heading">
+                                <strong>
+                                    {localizedPlanLabel(locale, item.plan_code)}
+                                </strong>
+                                <span>
+                                    {formatNumber(item.tenants, locale)}{' '}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.planCountLabel',
+                                    )}
+                                </span>
+                            </div>
+                            <div className="intelligence-breakdown-track" aria-hidden="true">
+                                <span
+                                    className="intelligence-breakdown-fill"
+                                    style={{
+                                        width: (item.tenants / max) * 100 + '%',
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </article>
+    );
+}
+
+function WorkspaceProfileBreakdownPanel({
+    items,
+    locale = 'fa',
+}: {
+    items: WorkspaceProfileBreakdownMetric[];
+    locale?: string;
+}) {
+    const max = Math.max(1, ...items.map((item) => item.workspaces));
+
+    return (
+        <article className="intelligence-panel">
+            <div className="intelligence-panel-heading">
+                <div>
+                    <span className="intelligence-kicker">WORKSPACE PROFILE</span>
+                    <h3>
+                        {translate(
+                            locale,
+                            'adminIntelligence.index.customers.workspaceProfileBreakdownTitle',
+                        )}
+                    </h3>
+                </div>
+            </div>
+            {items.length === 0 ? (
+                <div className="intelligence-empty-inline">
+                    {translate(
+                        locale,
+                        'adminIntelligence.index.customers.noWorkspaceProfileData',
+                    )}
+                </div>
+            ) : (
+                <div className="intelligence-breakdown-list">
+                    {items.map((item) => (
+                        <div
+                            className="intelligence-breakdown-item"
+                            key={item.profile_id}
+                        >
+                            <div className="intelligence-breakdown-item-heading">
+                                <strong>
+                                    {localizedWorkspaceProfileLabel(
+                                        locale,
+                                        item.profile_id,
+                                    )}
+                                </strong>
+                                <span>
+                                    {formatNumber(item.workspaces, locale)}{' '}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.workspaceCountLabel',
+                                    )}
+                                    {' · '}
+                                    {formatNumber(item.consenting_members, locale)}{' '}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.consentingMemberLabel',
+                                    )}
+                                </span>
+                            </div>
+                            <div className="intelligence-breakdown-track" aria-hidden="true">
+                                <span
+                                    className="intelligence-breakdown-fill"
+                                    style={{
+                                        width: (item.workspaces / max) * 100 + '%',
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </article>
     );
 }
 
@@ -1199,10 +1363,26 @@ export default function LenyaIntelligenceCenter({
                                         locale={locale}
                                     />
                                 </article>
+                                <div className="intelligence-breakdown-grid">
+                                    <PlanBreakdownPanel
+                                        items={data.plan_breakdown ?? []}
+                                        locale={locale}
+                                    />
+                                    <WorkspaceProfileBreakdownPanel
+                                        items={data.workspace_profile_breakdown ?? []}
+                                        locale={locale}
+                                    />
+                                </div>
                                 <p className="intelligence-inline-note">
                                     {translate(
                                         locale,
                                         'adminIntelligence.index.customers.cohortNote',
+                                    )}
+                                </p>
+                                <p className="intelligence-inline-note">
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.dimensionMeasurementNote',
                                     )}
                                 </p>
                                 <article className="intelligence-panel">

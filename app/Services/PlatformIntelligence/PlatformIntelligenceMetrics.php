@@ -166,6 +166,8 @@ final class PlatformIntelligenceMetrics
                 'tracked_users' => $activeUsers,
             ],
             'cohort_trend' => $this->dailyCohortTrend($from, $to),
+            'plan_breakdown' => $this->activePlanBreakdown($to),
+            'workspace_profile_breakdown' => $this->consentedWorkspaceProfileBreakdown(),
             'cohort_counts' => [
                 'all' => $totalUsers,
                 'new' => $newUsers,
@@ -179,6 +181,77 @@ final class PlatformIntelligenceMetrics
             'limit' => 50,
             'measurement_note' => 'Cohorts overlap. Active users are counted only from consented events in the selected date range; no observed event is not evidence of non-use.',
         ];
+    }
+
+    /**
+     * Active subscription distribution as of the selected report end date.
+     *
+     * @return list<array{plan_code: string, tenants: int}>
+     */
+    private function activePlanBreakdown(CarbonImmutable $asOf): array
+    {
+        return DB::table('subscriptions as active_subscriptions')
+            ->join('plans as subscribed_plans', 'subscribed_plans.id', '=', 'active_subscriptions.plan_id')
+            ->where('active_subscriptions.status', 'active')
+            ->where('active_subscriptions.starts_at', '<=', $asOf)
+            ->where(function ($query) use ($asOf): void {
+                $query->whereNull('active_subscriptions.ends_at')
+                    ->orWhere('active_subscriptions.ends_at', '>', $asOf);
+            })
+            ->select('subscribed_plans.code as plan_code')
+            ->selectRaw('COUNT(DISTINCT active_subscriptions.tenant_id) as tenant_count')
+            ->groupBy('subscribed_plans.code')
+            ->orderByDesc('tenant_count')
+            ->orderBy('subscribed_plans.code')
+            ->get()
+            ->map(fn (object $row): array => [
+                'plan_code' => (string) $row->plan_code,
+                'tenants' => (int) $row->tenant_count,
+            ])
+            ->all();
+    }
+
+    /**
+     * Current business workspace profiles with active, analytics-consenting members.
+     * Workspace identity and member identity are intentionally omitted.
+     *
+     * @return list<array{profile_id: string, workspaces: int, consenting_members: int}>
+     */
+    private function consentedWorkspaceProfileBreakdown(): array
+    {
+        return DB::table('workspaces')
+            ->join('workspace_user as workspace_memberships', function ($join): void {
+                $join->on('workspace_memberships.workspace_id', '=', 'workspaces.id')
+                    ->on('workspace_memberships.tenant_id', '=', 'workspaces.tenant_id')
+                    ->where('workspace_memberships.status', 'active');
+            })
+            ->join('tenant_user as tenant_memberships', function ($join): void {
+                $join->on('tenant_memberships.tenant_id', '=', 'workspaces.tenant_id')
+                    ->on('tenant_memberships.user_id', '=', 'workspace_memberships.user_id')
+                    ->where('tenant_memberships.status', 'active');
+            })
+            ->join('users as consenting_users', function ($join): void {
+                $join->on('consenting_users.id', '=', 'workspace_memberships.user_id')
+                    ->whereNotNull('consenting_users.intelligence_analytics_consent_at')
+                    ->whereNull('consenting_users.disabled_at');
+            })
+            ->where('workspaces.type', 'business')
+            ->whereNull('workspaces.archived_at')
+            ->whereNotNull('workspaces.workspace_profile')
+            ->select('workspaces.workspace_profile as profile_id')
+            ->selectRaw(
+                'COUNT(DISTINCT workspaces.id) as workspace_count, COUNT(DISTINCT consenting_users.id) as consenting_member_count'
+            )
+            ->groupBy('workspaces.workspace_profile')
+            ->orderByDesc('workspace_count')
+            ->orderBy('workspaces.workspace_profile')
+            ->get()
+            ->map(fn (object $row): array => [
+                'profile_id' => (string) $row->profile_id,
+                'workspaces' => (int) $row->workspace_count,
+                'consenting_members' => (int) $row->consenting_member_count,
+            ])
+            ->all();
     }
 
     public function products(CarbonImmutable $from, CarbonImmutable $to): array

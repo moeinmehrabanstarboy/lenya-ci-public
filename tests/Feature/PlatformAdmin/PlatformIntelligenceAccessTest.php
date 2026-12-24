@@ -171,6 +171,147 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 }));
     }
 
+    public function test_customer_dimension_breakdowns_are_aggregate_and_consent_scoped(): void
+    {
+        $admin = User::factory()->create();
+        $consentedMember = User::factory()->create();
+        $unconsentedMember = User::factory()->create();
+
+        $consentedMember->forceFill([
+            'intelligence_analytics_consent_at' => now(),
+        ])->save();
+
+        $now = now();
+        $businessPlanId = DB::table('plans')->where('code', 'business')->value('id');
+        $growthPlanId = DB::table('plans')->where('code', 'growth')->value('id');
+        $personalPlanId = DB::table('plans')->where('code', 'personal')->value('id');
+
+        $this->assertNotNull($businessPlanId);
+        $this->assertNotNull($growthPlanId);
+        $this->assertNotNull($personalPlanId);
+
+        $createBusinessTenant = function (
+            User $member,
+            string $name,
+            string $slug,
+            string $profileId,
+            int $planId,
+        ) use ($now): void {
+            $tenantId = DB::table('tenants')->insertGetId([
+                'name' => $name,
+                'created_by' => $member->getKey(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('tenant_user')->insert([
+                'tenant_id' => $tenantId,
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $workspaceId = DB::table('workspaces')->insertGetId([
+                'tenant_id' => $tenantId,
+                'type' => 'business',
+                'workspace_profile' => $profileId,
+                'name' => $name,
+                'slug' => $slug,
+                'personal_tenant_id' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('subscriptions')->insert([
+                'tenant_id' => $tenantId,
+                'plan_id' => $planId,
+                'status' => 'active',
+                'starts_at' => $now->copy()->subDay(),
+                'ends_at' => null,
+                'cancel_at_period_end' => false,
+                'canceled_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+
+        $createBusinessTenant(
+            $consentedMember,
+            'Consented tenant',
+            'consented-workspace',
+            'commercial.retail',
+            (int) $businessPlanId,
+        );
+        $createBusinessTenant(
+            $unconsentedMember,
+            'Unconsented tenant',
+            'unconsented-workspace',
+            'commercial.restaurant',
+            (int) $growthPlanId,
+        );
+
+        $expiredTenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Expired subscription tenant',
+            'created_by' => $admin->getKey(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('subscriptions')->insert([
+            'tenant_id' => $expiredTenantId,
+            'plan_id' => $personalPlanId,
+            'status' => 'active',
+            'starts_at' => $now->copy()->subDays(30),
+            'ends_at' => $now->copy()->subDay(),
+            'cancel_at_period_end' => false,
+            'canceled_at' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $from = $now->copy()->subDays(7)->toDateString();
+        $to = $now->toDateString();
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers?from='.$from.'&to='.$to)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.plan_breakdown', function ($items): bool {
+                    $plans = collect($items)->keyBy('plan_code');
+
+                    $this->assertSame(1, (int) $plans['business']['tenants']);
+                    $this->assertSame(1, (int) $plans['growth']['tenants']);
+                    $this->assertArrayNotHasKey('personal', $plans->all());
+                    $this->assertArrayNotHasKey('tenant_id', $items[0]);
+
+                    return true;
+                })
+                ->where('data.workspace_profile_breakdown', function ($items): bool {
+                    $this->assertCount(1, $items);
+                    $this->assertSame('commercial.retail', $items[0]['profile_id']);
+                    $this->assertSame(1, (int) $items[0]['workspaces']);
+                    $this->assertSame(1, (int) $items[0]['consenting_members']);
+                    $this->assertArrayNotHasKey('workspace_id', $items[0]);
+                    $this->assertArrayNotHasKey('user_id', $items[0]);
+
+                    return true;
+                }));
+    }
+
     public function test_each_intelligence_section_uses_the_same_platform_admin_guard(): void
     {
         $user = User::factory()->create();

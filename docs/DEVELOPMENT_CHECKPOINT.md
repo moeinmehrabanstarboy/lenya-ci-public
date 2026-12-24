@@ -7983,3 +7983,15 @@ Six tests were added for:
 - Files changed: \`resources/js/components/contextual-help.tsx\`, \`resources/js/lib/locale.ts\`, \`tests/Frontend/DesignSystem/contextual-help.test.mjs\`, \`docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md\`, and this checkpoint.
 - No local Node/PHP/browser test run is claimed from this GitHub-only session. Exact-head formatter, frontend contracts, SQLite/MySQL, security and browser workflows must be checked after this commit; the branch was receiving concurrent commits from other assistants during this session, so exact-head acceptance is essential.
 - No PR, merge, rebase or change to \`main\`.
+
+
+## Customer 360 plan and workspace profile breakdowns — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `eb0106222a9d41042275a789f0174855bdecc7c2`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Customer 360 now reports active subscription counts grouped by stable plan code, evaluated as of the selected report end date. Expired subscriptions are excluded; historical plans with still-active subscriptions remain visible even if no longer offered for new purchase.
+- Added current business workspace-profile aggregates. Only non-archived business workspaces with active workspace and tenant memberships for enabled users who have analytics consent are included.
+- Aggregates expose only plan codes, profile IDs and counts; no tenant IDs, workspace IDs, names, email addresses or member IDs are returned.
+- Added fa/en/zh/fr/ru labels for all seven plan codes present in the repository catalog and reused the translated 73-profile Customer 360 catalog. Unknown plan/profile identifiers retain a safe source-value fallback.
+- Added backend regression coverage for expired-plan exclusion, consent-scoped profile counts, active membership checks and aggregate-only DTOs; added a five-locale frontend contract and responsive list styling.
+- Exact-head formatting, SQLite/MySQL suites, TypeScript/frontend contracts/build and security audit are pending for this new commit. No final acceptance is claimed.
+- No PR, merge, rebase or change to `main`.
