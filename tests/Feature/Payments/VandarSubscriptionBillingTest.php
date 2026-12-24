@@ -598,19 +598,32 @@ class VandarSubscriptionBillingTest extends TestCase
             ],
         ]);
 
-        Http::fake(function ($request) {
+        $cancelAttempts = 0;
+        Http::fake(function ($request) use (&$cancelAttempts) {
             if ($request->method() === 'PUT'
                 && str_ends_with($request->url(), '/subscription/withdrawal/withdrawal-cancel-retry-001')) {
-                return Http::response(['status' => 1], 200);
+                $cancelAttempts++;
+
+                return $cancelAttempts === 1
+                    ? Http::response([], 500)
+                    : Http::response(['status' => 1], 200);
             }
 
             return Http::response([], 500);
         });
 
-        $processed = app(VandarSubscriptionBillingService::class)->reconcilePendingWithdrawals();
+        $billing = app(VandarSubscriptionBillingService::class);
+        $firstProcessed = $billing->reconcilePendingWithdrawals();
+        $payment->refresh();
+        $this->assertSame(0, $firstProcessed);
+        $this->assertSame('pending', $payment->status);
+        $this->assertTrue($payment->tax_snapshot['vandar_cancel_requested']);
+
+        $processed = $billing->reconcilePendingWithdrawals();
 
         $payment->refresh();
         $this->assertSame(1, $processed);
+        $this->assertSame(2, $cancelAttempts);
         $this->assertSame('canceled', $payment->status);
         $this->assertNull($payment->provider_withdrawal_id);
         $this->assertSame(
