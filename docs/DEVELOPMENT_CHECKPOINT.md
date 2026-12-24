@@ -7676,3 +7676,15 @@ Keep working only on this feature branch. Do not integrate without separate expl
 - Exact source CI: MySQL 8.4 full suite passed (run `51561049871`); Security Audit passed (`51561049802`); SQLite PHPUnit, receipt/workflow regressions, migrations, Static Quality and OpenAPI passed in tests run `51561049907`. Frontend contracts were 590/627 with 37 unrelated parallel-workstream failures; all three identity RBAC contracts passed. Identity static diagnostics including frontend lint, TypeScript, Oxfmt, RBAC 3/3 and standalone build passed (`51561049882`).
 - The temporary assistant-owned diagnostics workflow has been removed. No identity data deletion/anonymization beyond the safe unlinked-account path is enabled without approved retention policy.
 - **Handoff blockers:** fix the 37 frontend failures in their owning branches; coordinate reconciliation of 153 commits of development divergence and the 11 overlapping paths. No merge/rebase/cherry-pick is authorized by the original mission.
+
+
+
+## Assistant 3 — identity/access governance continuation (2026-12-24, latest review)
+
+- Active branch: `feature/lenya-identity-access-governance-v5`; branch head at review start: `d266667af52733aa72903baeb6ff6d7245dbe46f`; application-code source validated: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
+- Latest refs: `development=87ccc61f4bcbd6d82d56509c2615be65af158e83`, `main=0339f608ea3055254128e7008210a1311838a14d`. Branch comparison: **175 ahead / 162 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`; 11 paths overlap. No PR, merge, rebase or cherry-pick. Neither protected branch was changed.
+- CI exact source results: MySQL 8.4 full suite + migration rollback/reapply pass (`51561049871`); dependency security audit pass (`51561049802`); SQLite PHPUnit, integrity/regression/migration, Static Quality and OpenAPI pass in `51561049907`; global Frontend contracts **590/627** with **37 failures** outside this workstream. Identity RBAC frontend contracts **3/3** pass. Static diagnostics, TypeScript, Oxfmt, frontend lint and standalone production build pass (`51561049882`).
+- The 37 Frontend failures are assigned to Announcements (2), Assistant4 (3), CoreWorkspace (1), Dashboard (5), DesignSystem (6), Financial (2), PersianCalendar (6), PersonalFinance (3), SPA (1), SharedOperations (5) and WorkstreamThree (3). Their owning assistants must fix them; do not modify those paths on this branch.
+- Corrected stale security-matrix claims about dynamic Workspace permission definitions and the false 40-definitions-per-Workspace limit. The actual code has no definition-count cap; the permission code identifier is limited to 40 characters. Added explicit create/delete route-boundary rows.
+- Remaining blockers: owner-side repair and rerun of 37 external frontend failures; coordinator review of the 162-commit divergence and 11 overlapping paths; product/legal approval before shared-account erasure or permanent Workspace deletion. No local WAMP test run was available.
+- Latest detailed findings and run identifiers: `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
