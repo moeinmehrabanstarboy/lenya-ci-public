@@ -79,7 +79,7 @@ final class RecordRetentionRunStatus
             ->update(['updated_at' => now()]);
 
         if ($updated !== 1) {
-            throw new \\RuntimeException('The retention run lease is no longer owned by this worker.');
+            throw new \RuntimeException('The retention run lease is no longer owned by this worker.');
         }
     }
 
