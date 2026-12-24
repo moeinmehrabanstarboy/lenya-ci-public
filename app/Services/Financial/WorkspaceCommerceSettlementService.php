@@ -881,16 +881,22 @@ final class WorkspaceCommerceSettlementService
             ]);
         }
 
-        if ($lineType === 'sale' && Decimal::compare($gross, '0') <= 0) {
+        if ($lineType === 'sale'
+            && (Decimal::compare($gross, '0') <= 0
+                || Decimal::compare($fee, '0') !== 0
+                || Decimal::compare($refund, '0') !== 0
+                || Decimal::compare($adjustment, '0') !== 0)) {
             throw ValidationException::withMessages([
-                "lines.{$index}.gross_amount" => 'فروش ناخالص باید مثبت باشد.',
+                "lines.{$index}.gross_amount" => 'ریزخط فروش باید مبلغ ناخالص مثبت داشته باشد و کارمزد، بازپرداخت و تعدیل آن در ریزخط‌های مستقل ثبت شوند.',
             ]);
         }
 
         if (in_array($lineType, ['refund', 'chargeback'], true)
             && (Decimal::compare($refund, '0') <= 0
                 || Decimal::compare($gross, '0') !== 0
-                || Decimal::compare($discount, '0') !== 0)) {
+                || Decimal::compare($discount, '0') !== 0
+                || Decimal::compare($fee, '0') !== 0
+                || Decimal::compare($adjustment, '0') !== 0)) {
             throw ValidationException::withMessages([
                 "lines.{$index}.refund_amount" => 'ریزخط بازپرداخت باید فقط مبلغ بازپرداخت مثبت داشته باشد.',
             ]);

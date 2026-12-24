@@ -57,6 +57,33 @@ final class CommerceSettlementReconciliationTest extends TestCase
         $this->assertDatabaseCount('financial_commerce_settlement_batches', 1);
         $this->assertDatabaseCount('financial_commerce_settlement_lines', 1);
 
+        $mixedSaleLine = $this->batchPayload(
+            $account->id,
+            $date,
+            [[
+                'line_type' => 'sale',
+                'line_reference' => 'MIXED-SALE-FEE-001',
+                'external_order_reference' => 'EXT-MIXED-SALE-001',
+                'gross_amount' => '10.0000',
+                'fee_amount' => '1.0000',
+            ]],
+            [
+                'gross_total' => '10.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '1.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '9.0000',
+            ],
+            'settlement-idempotency-mixed-0001',
+        );
+        try {
+            $service->ingest((int) $workspace->getKey(), $owner, $mixedSaleLine);
+            $this->fail('Sale and fee amounts must be separate typed settlement lines.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines.0.gross_amount', $exception->errors());
+        }
+
         $changed = $payload;
         $changed['lines'][0]['fee_amount'] = '2.0000';
         $changed['fee_total'] = '2.0000';
