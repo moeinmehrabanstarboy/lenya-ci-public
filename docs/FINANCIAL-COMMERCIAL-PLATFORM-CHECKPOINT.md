@@ -2336,3 +2336,23 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
   - SQLite tests `51614174031`: full PHPUnit suite still running; later static/frontend/migration stages not yet reached.
   - MySQL 8.4 `51614173997`: migrations **success**; full Laravel suite still running; rollback/reapply not yet reached.
 - The checkpoint-only commit is intentionally not treated as a tested code change. Do not mark the branch merge-ready until exact-head test, MySQL suite/rollback, static checks and frontend build all finish successfully, and the large development divergence is addressed only through a separately approved integration plan.
+
+
+## Accelerated integration recovery and adapter hardening — 2026-12-24
+
+- Added regression coverage for the existing SMS delivery-report recovery path in `CustomerIntegrationFailureStateTest`:
+  - A received, unapplied report with exactly one matching SMS message is requeued.
+  - An already-applied report is not requeued.
+  - An orphan provider message reference is retained for review and is not dispatched.
+  - The test uses `Bus::fake()`; it does not call an external SMS provider or mutate delivery outcomes.
+- Hardened `ReservationChannelRegistry` to require adapter capability declarations to be a proper zero-based list, matching the stricter Commerce Channel registry contract. Associative capability maps are rejected instead of being silently accepted.
+- Added a regression test proving malformed associative reservation capability declarations fail closed with `LogicException`.
+- Commits:
+  - `7f43458838ea43d97b81fa425aee486761f1dbe3`: SMS delivery report recovery regression.
+  - `c644e83a5dadd489ac0b42ed7d75f7bc841339c4`: reservation capability list validation.
+  - `6a57914b02173bb77a3582050603b0d53247a975`: malformed capability regression.
+- No migration, live provider request, or production data mutation was introduced.
+- Validation: source review completed; GitHub Actions for the latest source commit have been triggered by the push and are not yet reported green. No local PHP/PHPUnit runtime is available in this session.
+- The branch head before this update was `81e82e8ddc3275ad6d98f66ea235ac40dded875b`; `development` was `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b`. This feature remains isolated; do not merge/rebase/cherry-pick or write to protected branches.
+- Progress estimate remains Financial **91%**, Commercial **50%**, Integrations **72%**, Platform **36%**, overall **64%**. The increase is limited to tested-source coverage/hardening and is not a claim that external reservation connectivity exists.
+- Next: build the missing durable reservation-channel operation lifecycle (scope revalidation, encrypted payload, idempotency, bounded retry, worker fencing and audit) or document provider-specific blockers; then continue commercial settlement reconciliation and platform support/retention operations.
