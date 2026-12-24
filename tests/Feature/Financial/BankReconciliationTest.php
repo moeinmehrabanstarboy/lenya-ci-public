@@ -11,6 +11,7 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -155,16 +156,22 @@ class BankReconciliationTest extends TestCase
     public function test_reversed_supplier_cash_refund_can_be_matched_to_a_bank_outflow(): void
     {
         [$owner, $tenant, $workspace, $branch, $bankAccount] = $this->createBankWorkspace();
-        DB::table('organizations')
+        app(CurrentTenant::class)->set($tenant);
+        $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->update([
-                'currency' => 'USD',
-                'currency_precision' => 2,
-                'rounding_mode' => 'half_up',
-            ]);
-
-        app(CurrentTenant::class)->set($tenant);
+            ->value('timezone');
+        $baseCurrency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $this->assertNotSame('USD', $baseCurrency);
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'USD',
+            'rate' => '90000.0000',
+            'effective_on' => now($timezone)->toDateString(),
+            'source' => 'manual',
+        ]);
         $operations = app(SharedOperationsService::class);
         $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'تأمین‌کننده بازپرداخت‌شده',
@@ -329,6 +336,30 @@ class BankReconciliationTest extends TestCase
             'refund_id' => $refund->id,
             'original_journal_entry_id' => $refund->journal_entry_id,
             'reversal_journal_entry_id' => $reversalJournalId,
+        ]);
+        $runId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $bankAccount->getKey(),
+                'period_start' => min($originalRefundDate, $bankDate),
+                'period_end' => max($originalRefundDate, $bankDate),
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '0.0000',
+                'idempotency_key' => 'bank-period-refund-reversal-fx-0001',
+            ],
+        );
+
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'id' => $runId,
+            'status' => 'closed_balanced',
+            'statement_movement' => '0.0000',
+            'closing_statement_balance' => '0.0000',
+            'ledger_balance' => '0.0000',
+            'statement_difference' => '0.0000',
+            'ledger_difference' => '0.0000',
+            'matched_count' => 2,
+            'unmatched_count' => 0,
         ]);
     }
 

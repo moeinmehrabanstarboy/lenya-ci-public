@@ -6770,6 +6770,22 @@ class FinancialDocumentService
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
                 'CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE refund_base_amount END AS account_amount',
+            )
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                    ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(refunds.currency) = UPPER(refunds.account_currency) THEN refunds.amount ELSE refunds.refund_base_amount END AS account_amount',
+                    ),
             );
 
         $creditRefundAccountMovements = DB::query()
@@ -6798,7 +6814,25 @@ class FinancialDocumentService
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('amount AS account_amount');
+            ->selectRaw(
+                'CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE base_amount END AS account_amount',
+            )
+            ->unionAll(
+                DB::table('financial_purchase_return_refund_reversals as reversals')
+                    ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(refunds.currency) = UPPER(refunds.account_currency) THEN refunds.amount ELSE refunds.base_amount END AS account_amount',
+                    ),
+            );
 
         $purchaseReturnRefundAccountMovements = DB::query()
             ->fromSub($purchaseReturnRefundRows, 'purchase_return_refund_rows')
