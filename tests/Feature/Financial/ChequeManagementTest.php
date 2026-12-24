@@ -2362,12 +2362,13 @@ class ChequeManagementTest extends TestCase
             ->sum('amount');
         $this->assertSame('7.5000', Decimal::add('0.0000', (string) $cashDebits));
 
-        $this->assertSame('1.5000', Decimal::add('0.0000', (string) DB::table('financial_cheque_settlement_allocations')
+        $allocationTotal = (string) DB::table('financial_cheque_settlement_allocations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('cheque_id', $chequeId)
             ->where('settlement_sequence', 1)
-            ->sum(DB::raw('amount * 0'))));
+            ->sum('amount');
+        $this->assertSame('5.0000', Decimal::add('0.0000', $allocationTotal));
         $this->assertDatabaseCount('financial_cheque_settlement_allocations', 2);
     }
 
