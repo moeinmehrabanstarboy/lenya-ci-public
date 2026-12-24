@@ -155,7 +155,9 @@ void test('account-scoped dashboard density is accessible, localized and spacing
     assert.ok(appearanceDensity.includes('setDensity(value)'));
     assert.ok(!appearanceDensity.includes('localStorage'));
     assert.ok(!appearanceDensity.includes('document.cookie'));
-    assert.ok(densityCss.includes(".dashboard-experience[data-density='compact']"));
+    assert.ok(
+        densityCss.includes(".dashboard-experience[data-density='compact']"),
+    );
 
     const compactRules =
         densityCss.split(
