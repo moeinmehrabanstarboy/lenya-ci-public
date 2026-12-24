@@ -8,9 +8,18 @@ const read = (path) =>
 void test('Intelligence Center overview and customers use the selected account locale', () => {
     const page = read('resources/js/pages/admin/intelligence/index.tsx');
 
+    assert.ok(page.includes('const selectedLocale = normalizeLocale('));
+    assert.ok(
+        page.includes('usePage<{ locale?: string }>().props.locale'),
+    );
     assert.ok(
         page.includes(
-            'normalizeLocale(usePage<{ locale?: string }>().props.locale)',
+            "const localizedSection = isOverview || section === 'customers'",
+        ),
+    );
+    assert.ok(
+        page.includes(
+            "const locale = localizedSection ? selectedLocale : 'fa'",
         ),
     );
     assert.ok(page.includes("section === 'customers'"));

@@ -7908,3 +7908,14 @@ Six tests were added for:
 - The assistant-2 mission remains in progress: root Admin Intelligence overview/localization, cohort/aggregate analytics, wider telemetry event coverage, full Learning Center, broader inline/bulk editing coverage, final mobile/keyboard/screen-reader/contrast/browser acceptance and the 131-page HIG inventory are still open. No full-mission completion is claimed.
 - No PR, merge, rebase or change to `main`.
 - Next action: continue on `development` with the root Admin Intelligence overview/customer list locale and RTL/LTR integration, add focused source contracts, then re-run exact-head CI before advancing to broader dashboard and route acceptance.
+
+
+## Assistant 2 continuation — Admin Intelligence locale contract correction — 2026-12-24
+
+- Active branch: `development`; exact base HEAD before this update: `92ffeed3a40b08f0b8f06bc68685a90a8d089e04`.
+- Protected `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; no change to main, no merge or PR.
+- Recent implementation adds fa/en/zh/fr/ru localization to Admin Intelligence overview and customer list. It selects the account locale only for supported sections and deliberately preserves Persian fallback for sections not yet migrated.
+- Latest exact-head CI on `92ffeed3`: MySQL 8.4 workflow `51547232719` succeeded; Security Audit `51547236351` succeeded; Tests workflow `51547228652` had 640/641 frontend contracts pass. The sole failure was a brittle source assertion requiring `normalizeLocale(usePage(...))` on one line although Oxfmt had formatted the same expression across multiple lines. Frontend build was skipped because the contract step failed.
+- Corrected `tests/Frontend/PlatformIntelligence/intelligence-center-localization.test.mjs` to assert the stable source components separately, including selected-account locale resolution and its section scope. This preserves the behavior check without binding the contract to formatter line wrapping.
+- Existing broad CI evidence on predecessor `3456db9`: SQLite 1,941 tests / 23,466 assertions / 13 skipped, 638 frontend contracts passed, frontend build passed, MySQL 8.4 1,939 tests / 22,802 assertions / 2 skipped, and Composer/npm audits passed. The new `92ffeed3` Intelligence localization changes still require a fresh exact-head full test/build run.
+- Next: run exact-head Tests after this source-contract fix; inspect any remaining failure, then continue aggregate/cohort analytics and broader keyboard/screen-reader/responsive review.
