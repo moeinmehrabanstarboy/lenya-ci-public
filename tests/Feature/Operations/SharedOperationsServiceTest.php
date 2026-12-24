@@ -1921,6 +1921,12 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('debit', $fxLossLine->side);
         $this->assertSame('0.1000', Decimal::add('0.0000', (string) $fxLossLine->amount));
 
+        $beforeRefundReversal = $documents->receivablePageData((int) $workspace->getKey(), $owner);
+        $beforeRefundReversalSource = collect($beforeRefundReversal['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
+        $beforeRefundReversalTarget = collect($beforeRefundReversal['receivables'])->firstWhere('id', (int) $targetReceivable->id);
+        $this->assertSame('1.0000', $beforeRefundReversalSource['creditNotes'][0]['availableCustomerCreditAmount']);
+        $this->assertSame('1.0000', $beforeRefundReversalTarget['availableCredits'][0]['availableAmount']);
+
         $refundReversalPayload = [
             'reason' => 'برگشت بازپرداخت به دلیل ثبت اشتباه درخواست مشتری',
             'idempotency_key' => 'customer-credit-refund-reversal-0001',
@@ -1965,6 +1971,33 @@ class SharedOperationsServiceTest extends TestCase
             'original_journal_entry_id' => $refund->journal_entry_id,
             'reversal_journal_entry_id' => $refundReversalJournalId,
         ]);
+        $originalRefundLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $refund->journal_entry_id)
+            ->orderBy('line_number')
+            ->get();
+        $reversedRefundLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $refundReversalJournalId)
+            ->orderBy('line_number')
+            ->get()
+            ->keyBy('line_number');
+        $this->assertCount($originalRefundLines->count(), $reversedRefundLines);
+        foreach ($originalRefundLines as $originalLine) {
+            $reversalLine = $reversedRefundLines->get($originalLine->line_number);
+            $this->assertNotNull($reversalLine);
+            $this->assertSame(
+                $originalLine->side === 'debit' ? 'credit' : 'debit',
+                $reversalLine->side,
+            );
+            $this->assertSame(
+                Decimal::add('0.0000', (string) $originalLine->amount),
+                Decimal::add('0.0000', (string) $reversalLine->amount),
+            );
+            $this->assertSame((int) $originalLine->chart_account_id, (int) $reversalLine->chart_account_id);
+        }
 
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
