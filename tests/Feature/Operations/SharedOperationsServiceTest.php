@@ -2146,7 +2146,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
-        $bankDate = Carbon::parse((string) $return->created_at, 'UTC')
+        $bankDate = Carbon::parse((string) $refund->created_at, 'UTC')
             ->setTimezone($timezone)
             ->toDateString();
         $bankCsv = implode("\n", [
@@ -3394,6 +3394,10 @@ class SharedOperationsServiceTest extends TestCase
             'financial_account_id' => $account->getKey(),
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ];
+
+        // Keep the subscription active during the historical posting window;
+        // its start timestamp must precede the frozen clock used below.
+        $tenant->subscription()->firstOrFail()->update(['starts_at' => now()->subDays(2)]);
 
         // Post the original bank refund in the prior open period. The later
         // compensation is deliberately posted today, after that period is closed.
