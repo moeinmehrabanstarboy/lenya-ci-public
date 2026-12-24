@@ -628,6 +628,7 @@ void test('branch report overview, transfer status, financial ledger and branch 
         'branch.report.pagination',
         'branch.report.previous',
         'branch.report.next',
+        'branch.report.paginationNavigation',
         'branch.report.financeDisclaimer',
     ];
 
@@ -636,6 +637,14 @@ void test('branch report overview, transfer status, financial ledger and branch 
     assert.match(branchReport, /canManageStaff &&/);
     assert.match(branchReport, /branch\.report\.resultsRange/);
     assert.match(branchReport, /branch\.report\.financeDisclaimer/);
+
+    assert.match(
+        branchReport,
+        /<nav[\s\S]*?aria-label=\{translate\(locale, 'branch\.report\.paginationNavigation'\)\}/,
+    );
+    assert.match(branchReport, /rel="prev"/);
+    assert.match(branchReport, /rel="next"/);
+    assert.match(branchReport, /min-h-11/);
 
     for (const key of keys) {
         assert.ok(
