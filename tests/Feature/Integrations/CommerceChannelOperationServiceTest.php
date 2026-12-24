@@ -124,6 +124,68 @@ final class CommerceChannelOperationServiceTest extends TestCase
         }
     }
 
+    public function test_idempotency_key_is_bound_to_operation_type_and_branch(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createCommerceWorkspace();
+        $this->registerAdapter($this->adapter());
+        Queue::fake();
+
+        $service = app(CommerceChannelOperationService::class);
+        $payload = ['sku' => 'SCOPE-SKU-01', 'available' => 3];
+        $idempotencyKey = 'commerce-scope-idempotency-0001';
+        $firstId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_INVENTORY,
+            $idempotencyKey,
+            $payload,
+        );
+
+        try {
+            $service->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $owner,
+                'test_marketplace',
+                CommerceChannelOperation::PUBLISH_CATALOG,
+                $idempotencyKey,
+                $payload,
+            );
+            $this->fail('A commerce idempotency key cannot be reused for a different operation type.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم کانال فروش',
+            'status' => 'active',
+        ]);
+
+        try {
+            $service->submit(
+                (int) $workspace->getKey(),
+                (int) $secondBranch->getKey(),
+                $owner,
+                'test_marketplace',
+                CommerceChannelOperation::PUBLISH_INVENTORY,
+                $idempotencyKey,
+                $payload,
+            );
+            $this->fail('A commerce idempotency key cannot be reused for another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('commerce_channel_operations')
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($firstId, (int) DB::table('commerce_channel_operations')
+            ->where('workspace_id', $workspace->getKey())
+            ->value('id'));
+    }
+
     public function test_worker_executes_only_the_persisted_scope_and_stores_a_sanitized_success_result(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
