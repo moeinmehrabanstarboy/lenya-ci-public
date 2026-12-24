@@ -83,6 +83,7 @@ jobs:
           run_check frontend-lint npm run check -- --no-fmt
           run_check changed-frontend-format npm run format:check:changed
           run_check typescript npm run types:check
+          run_check frontend-build npm run build
 
           echo "Static diagnostic command failures: ${failures}"
           exit "$failures"
