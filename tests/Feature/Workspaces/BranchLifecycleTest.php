@@ -657,6 +657,53 @@ class BranchLifecycleTest extends TestCase
         );
     }
 
+    public function test_workspace_owner_can_rename_a_branch_through_the_existing_update_route(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $branch = $this->createBranch($workspace, $owner, 'شعبه قدیمی', 'INLINE-RENAME', false);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.branches.index', $workspace))
+            ->put(route('branches.update', $branch), [
+                'name' => 'شعبه به‌روزشده',
+            ])
+            ->assertRedirect(route('workspaces.branches.index', $workspace))
+            ->assertSessionHas('status', 'branch-updated');
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'شعبه به‌روزشده',
+        ]);
+
+        $event = AuditEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.branch.updated')
+            ->where('subject_id', $branch->getKey())
+            ->firstOrFail();
+
+        $this->assertContains('name', $event->metadata['changed_fields']);
+    }
+
+    public function test_workspace_branch_rename_rejects_an_empty_name_without_mutating_the_branch(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $branch = $this->createBranch($workspace, $owner, 'نام اولیه', 'INLINE-RENAME-EMPTY', false);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->put(route('branches.update', $branch), ['name' => ''])
+            ->assertSessionHasErrors('name');
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'name' => 'نام اولیه',
+        ]);
+    }
+
     private function createBusinessWorkspace(): array
     {
         [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant();

@@ -6,8 +6,11 @@ import {
     Users,
     ArrowLeftRight,
 } from 'lucide-react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 export type CoreBranch = {
@@ -55,6 +58,13 @@ export default function BranchCard({
     const pageProps = page.props as unknown as BranchNavigationProps;
     const locale = normalizeLocale(pageProps.locale);
     const direction = localeDirection(locale);
+    const [isRenaming, setIsRenaming] = useState(false);
+    const [renameDraft, setRenameDraft] = useState(branch.name);
+    const [renameProcessing, setRenameProcessing] = useState(false);
+    const [renameFeedback, setRenameFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
     const workspaceId = Number(
         page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|\?|$)/)?.[1] ?? 0,
     );
@@ -93,6 +103,73 @@ export default function BranchCard({
     const address = [branch.city, branch.province, branch.address]
         .filter(Boolean)
         .join(locale === 'fa' ? '، ' : ', ');
+
+    function cancelRename(): void {
+        if (renameProcessing) return;
+
+        setRenameDraft(branch.name);
+        setRenameFeedback(null);
+        setIsRenaming(false);
+    }
+
+    function saveRename(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+
+        if (renameProcessing) return;
+
+        const name = renameDraft.trim();
+
+        if (name.length === 0) {
+            setRenameFeedback({
+                type: 'alert',
+                message: translate(locale, 'branch.card.renameRequired'),
+            });
+            return;
+        }
+
+        if (name.length > 150) {
+            setRenameFeedback({
+                type: 'alert',
+                message: translate(locale, 'branch.card.renameTooLong'),
+            });
+            return;
+        }
+
+        if (name === branch.name) {
+            setIsRenaming(false);
+            setRenameFeedback(null);
+            return;
+        }
+
+        setRenameFeedback(null);
+        setRenameProcessing(true);
+
+        router.put(
+            '/branches/' + branch.id,
+            { name },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setRenameDraft(name);
+                    setIsRenaming(false);
+                    setRenameFeedback({
+                        type: 'status',
+                        message: translate(locale, 'branch.card.renameSuccess'),
+                    });
+                },
+                onError: (errors) => {
+                    setRenameFeedback({
+                        type: 'alert',
+                        message:
+                            errors.name ??
+                            translate(locale, 'branch.card.renameFailed'),
+                    });
+                },
+                onFinish: () => setRenameProcessing(false),
+            },
+        );
+    }
+
     return (
         <article
             dir={direction}
@@ -101,9 +178,135 @@ export default function BranchCard({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold break-words">
-                            {branch.name}
-                        </h3>
+                        {isRenaming ? (
+                            <form
+                                onSubmit={saveRename}
+                                aria-label={translate(
+                                    locale,
+                                    'branch.card.renameAria',
+                                    { name: branch.name },
+                                )}
+                                className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                            >
+                                <div className="min-w-[12rem] flex-1">
+                                    <Input
+                                        id={`branch-${branch.id}-rename`}
+                                        type="text"
+                                        autoFocus
+                                        required
+                                        maxLength={150}
+                                        value={renameDraft}
+                                        onChange={(event) => {
+                                            setRenameDraft(event.target.value);
+                                            setRenameFeedback(null);
+                                        }}
+                                        aria-label={translate(
+                                            locale,
+                                            'branch.card.renameLabel',
+                                        )}
+                                        aria-invalid={renameFeedback?.type === 'alert'}
+                                        aria-describedby={
+                                            renameFeedback?.type === 'alert'
+                                                ? `branch-${branch.id}-rename-feedback`
+                                                : undefined
+                                        }
+                                        dir={direction}
+                                        className="h-10 min-w-0"
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={
+                                        renameProcessing ||
+                                        renameDraft.trim().length === 0 ||
+                                        renameDraft.trim() === branch.name
+                                    }
+                                >
+                                    {renameProcessing
+                                        ? translate(locale, 'branch.card.renameSaving')
+                                        : translate(locale, 'branch.card.renameSave')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={renameProcessing}
+                                    onClick={cancelRename}
+                                >
+                                    {translate(locale, 'branch.card.renameCancel')}
+                                </Button>
+                                {renameFeedback && (
+                                    <p
+                                        id={`branch-${branch.id}-rename-feedback`}
+                                        role={
+                                            renameFeedback.type === 'alert'
+                                                ? 'alert'
+                                                : 'status'
+                                        }
+                                        aria-live={
+                                            renameFeedback.type === 'alert'
+                                                ? 'assertive'
+                                                : 'polite'
+                                        }
+                                        aria-atomic="true"
+                                        className={
+                                            renameFeedback.type === 'alert'
+                                                ? 'w-full text-xs text-destructive'
+                                                : 'w-full text-xs text-muted-foreground'
+                                        }
+                                    >
+                                        {renameFeedback.message}
+                                    </p>
+                                )}
+                            </form>
+                        ) : (
+                            <>
+                                <h3 className="font-semibold break-words">
+                                    {branch.name}
+                                </h3>
+                                {canManageBranches && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-8 px-2"
+                                        aria-label={translate(
+                                            locale,
+                                            'branch.card.renameAria',
+                                            { name: branch.name },
+                                        )}
+                                        title={translate(
+                                            locale,
+                                            'branch.card.rename',
+                                        )}
+                                        onClick={() => {
+                                            setRenameDraft(branch.name);
+                                            setRenameFeedback(null);
+                                            setIsRenaming(true);
+                                        }}
+                                    >
+                                        <Pencil
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        <span className="sr-only">
+                                            {translate(locale, 'branch.card.rename')}
+                                        </span>
+                                    </Button>
+                                )}
+                                {renameFeedback?.type === 'status' && (
+                                    <p
+                                        role="status"
+                                        aria-live="polite"
+                                        aria-atomic="true"
+                                        className="text-xs text-muted-foreground"
+                                    >
+                                        {renameFeedback.message}
+                                    </p>
+                                )}
+                            </>
+                        )}
                         {branch.is_main && (
                             <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
                                 {translate(locale, 'branch.card.main')}
@@ -261,6 +464,7 @@ export default function BranchCard({
                                 size="sm"
                                 variant="outline"
                                 onClick={() => onEdit(branch)}
+                                disabled={isRenaming}
                                 aria-label={translate(
                                     locale,
                                     'branch.card.editAria',
@@ -278,6 +482,7 @@ export default function BranchCard({
                                 size="sm"
                                 variant="destructive"
                                 onClick={() => onDelete(branch)}
+                                disabled={isRenaming}
                                 aria-label={translate(
                                     locale,
                                     'branch.card.deleteAria',

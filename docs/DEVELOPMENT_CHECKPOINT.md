@@ -8297,3 +8297,16 @@ Six tests were added for:
 - Current product code is committed on development; docs updated after the current app/test workflows were queued. No database or backend authorization changes, no migrations, no public release, no PR/merge/rebase.
 - Protected main remains 0339f608ea3055254128e7008210a1311838a14d unchanged.
 - Next: collect current exact-head Tests and MySQL results; fix any reproducible issue without weakening assertions; then continue the remaining partial UX domains (operation-level contextual help/inline editing, collaboration, cognitive UX, route-wide responsive/accessibility/browser acceptance) and update status only from evidence.
+
+
+## Assistant 2 UX — Branch Cards inline rename — 2026-12-24
+
+- Starting development HEAD: `96805b054a6813bb5414b2ac93886dc22fa20a74`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added an inline branch-name editor to `resources/js/components/workspaces/core/BranchCard.tsx`. Visibility is gated by the page's existing `canManageBranches` permission projection.
+- The action sends only the trimmed branch name to the existing `PUT /branches/{branch}` endpoint; the full branch form remains intact. Full edit/delete card actions are disabled while inline rename is active.
+- Reuses the existing backend authorization, validation, Tenant/workspace/organization row locking and audit-event service. No new permission, endpoint, migration, destructive action or data model was added.
+- Added ten translations for fa/en/zh/fr/ru, accessible input naming, pending/success/error feedback, cancel and client length/required checks.
+- Added `tests/Frontend/Workspaces/branch-card-inline-rename.test.mjs`, registered it in `package.json`, plus route-level success/audit and empty-name feature regressions in `tests/Feature/Workspaces/BranchLifecycleTest.php`.
+- Updated `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md` row 19. Related code/tests are still yellow until exact-head CI and browser acceptance pass.
+- No other branch changes incorporated or rewritten. No PR, merge or rebase. `main` unchanged.
+- Next: run exact-head formatter, frontend contracts, PHPUnit, MySQL and security; fix only reproducible failures, then continue remaining inline editing and responsive/accessibility scope.
