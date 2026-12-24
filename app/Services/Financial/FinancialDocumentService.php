@@ -7640,6 +7640,36 @@ class FinancialDocumentService
                     ->where('financial_account_id', $bank->financial_account_id)
                     ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
                 : null;
+            $payablePaymentReversal = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reversal_journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->whereNotNull('reversed_at')
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'base_amount',
+                        'reversed_at as paid_at',
+                    ])
+                : null;
+            $receivablePaymentReversal = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reversal_journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->whereNotNull('reversed_at')
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'base_amount',
+                        'reversed_at as received_at',
+                    ])
+                : null;
             $customerCreditRefund = Decimal::compare((string) $bank->amount, '0') < 0
                 ? DB::table('financial_receivable_credit_note_refunds')
                     ->where('tenant_id', $tenant->getKey())
@@ -7728,6 +7758,8 @@ class FinancialDocumentService
             foreach ([
                 $payablePayment,
                 $receivablePayment,
+                $payablePaymentReversal,
+                $receivablePaymentReversal,
                 $customerCreditRefund,
                 $immediateCreditNoteRefund,
                 $customerCreditRefundReversal,
