@@ -8157,3 +8157,13 @@ Six tests were added for:
 - Extended `tests/Frontend/Settings/settings-localization.test.mjs` to enforce all new locale keys, use of centralized copy and preserve the rename/archive endpoints.
 - The immediately preceding adaptive-density commit’s Static Quality failure was a malformed slash-escaped JSX regex in its frontend contract; the corrected literal-string assertion is in commit `e0292fb`. SQLite PHPUnit and migrations on the density slice passed; Settings browser/RTL/Axe, Security and formatter also passed. Exact-head tests for the correction and this localization slice remain pending.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Adaptive Experience — remove fragile regex from density contract — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `db522a26129cf7121578e2669ca4558c99f1d9e3`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced the remaining over-escaped JSX/CSS regex assertions with explicit source-string assertions. This keeps checks for accessible button state, same-origin CSRF persistence, the dashboard density selector and the compact CSS selector without depending on slash/brace escaping.
+- Static Quality on feature head `e7a069` found one unterminated regex in `theme-palette.test.mjs`; SQLite PHPUnit, receipt integrity, workflow regression and SQLite migration rollback/reapply all passed before the static step. Security Audit and frontend formatter passed.
+- MySQL 8.4 migrations passed, but the full suite was cancelled by a concurrent push; its rollback/reapply step did not complete successfully. No MySQL pass is claimed.
+- Exact-head formatting, frontend contracts/build, SQLite/MySQL, security and browser acceptance remain pending for this correction.
+- No migration, PR, merge, rebase or change to `main`.
