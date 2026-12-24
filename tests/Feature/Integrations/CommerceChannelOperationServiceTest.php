@@ -287,6 +287,79 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
+    public function test_worker_fails_permanently_on_unreadable_persisted_payloads_without_provider_call(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        $service = app(CommerceChannelOperationService::class);
+
+        $ciphertextOperationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'orders-invalid-ciphertext-01',
+            ['cursor' => 'safe-cursor'],
+        );
+        DB::table('commerce_channel_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $ciphertextOperationId)
+            ->update(['payload_ciphertext' => 'not-an-encrypted-payload']);
+
+        $service->process($ciphertextOperationId);
+
+        $ciphertextRecord = DB::table('commerce_channel_operations')
+            ->where('id', $ciphertextOperationId)
+            ->firstOrFail();
+        $this->assertSame('failed', $ciphertextRecord->status);
+        $this->assertSame('stored_payload_unreadable', $ciphertextRecord->error_code);
+        $this->assertNotNull($ciphertextRecord->processed_at);
+        $this->assertNull($ciphertextRecord->processing_token);
+
+        $jsonOperationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'orders-invalid-json-00001',
+            ['cursor' => 'safe-cursor-2'],
+        );
+        DB::table('commerce_channel_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $jsonOperationId)
+            ->update(['payload_ciphertext' => Crypt::encryptString('{invalid-json')]);
+
+        $service->process($jsonOperationId);
+
+        $jsonRecord = DB::table('commerce_channel_operations')
+            ->where('id', $jsonOperationId)
+            ->firstOrFail();
+        $this->assertSame('failed', $jsonRecord->status);
+        $this->assertSame('stored_payload_unreadable', $jsonRecord->error_code);
+        $this->assertNotNull($jsonRecord->processed_at);
+        $this->assertNull($jsonRecord->processing_token);
+        $this->assertNull($adapter->receivedOperation);
+        $this->assertSame(1, (int) $ciphertextRecord->attempt_count);
+        $this->assertSame(1, (int) $jsonRecord->attempt_count);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_failed',
+            'subject_id' => $ciphertextOperationId,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_failed',
+            'subject_id' => $jsonOperationId,
+        ]);
+    }
+
     public function test_provider_exception_is_reduced_to_a_safe_retry_code_without_logging_raw_error(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
