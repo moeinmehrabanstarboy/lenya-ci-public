@@ -3011,3 +3011,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head workflows for `574cf31`: Tests `51675662919` pending; MySQL 8.4 `51675662854` initializing; Security Audit `51675662958` initializing. No tests have completed on this exact head at this checkpoint update. Earlier 2dc0e test workflow was superseded by the formatting-only follow-up before its suite began.
 - Latest observed feature tip: `574cf316228854e40b07bef8fc80d38ea9384c6c`. Comparison against `development`: 1,320 ahead / 1,042 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `a360f69a3c90b87442ea1e1dd0eb1b0bc64c7462`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Commerce operation payload integrity before provider execution — 2026-12-24
+
+- Hardened `CommerceChannelOperationService::process()`: after decrypting the persisted payload and before invoking a provider adapter, it canonicalizes and re-encodes the payload and verifies SHA-256 against the stored request hash.
+- A non-array payload now fails permanently with `stored_payload_invalid`; a hash mismatch fails permanently with `stored_payload_integrity_mismatch`. In either case the external adapter is not called, the operation token is cleared through the normal fenced result persistence path, and a safe audit event is recorded.
+- Added `test_worker_rejects_a_persisted_payload_hash_mismatch_before_provider_execution`: mutate only the stored hash after queueing, run the worker, assert the adapter receives no operation, operation reaches failed with the stable mismatch code, attempt count remains one, processing token is cleared and failure audit is present.
+- Service commit: `56450be900f50a58ca8541dea8f6b6eaedefdec2`; regression test commit: `1a11cb192116d32aea94439486fb01a2f8a7be3d`.
+- Exact-head CI for `1a11cb1`: Tests `51675973995` pending; Security Audit `51675973958` pending; MySQL 8.4 `51675973976` queued. The service-only candidate's runs were superseded by the test push; no test-suite or audit pass is claimed yet.
+- Latest observed feature tip: `1a11cb192116d32aea94439486fb01a2f8a7be3d`. Comparison against `development`: 1,323 ahead / 1,044 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `0142a5f8ad5e504450d8be08cc6faef0b6d80b17`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
