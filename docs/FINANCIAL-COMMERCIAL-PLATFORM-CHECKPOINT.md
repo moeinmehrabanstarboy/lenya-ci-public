@@ -2462,3 +2462,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest observed `development` HEAD: `1bc7c80394d711b2139415651cbb87d882e933d7`; feature comparison: **1162 ahead / 984 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch remains materially diverged and must not be rebased or merged without explicit owner approval.
 - No production provider is registered by default; no live provider call, credential, external side effect, or protected branch update was made.
 - Next: obtain exact-head CI by verifying the Actions trigger configuration/run history; fix any migration, formatting or test failures; then continue commercial settlement reconciliation and platform subscription/retention/backup/support gaps.
+
+
+## CI status for reservation lifecycle candidate — 2026-12-24
+
+- Source candidate `a4ffa796973744602278e322dc0510b757770fe9`:
+  - Security Audit run `51654358640`: **success**.
+  - Tests run `51654358637`: pending/queued; no job result yet.
+  - MySQL 8.4 run `51654358679`: job `159667956432` in progress; migration and suite results not yet available.
+- Earlier runs for intermediate commits were cancelled by newer pushes and are not validation evidence for the final source candidate.
+- Current branch head at CI start: `a4ffa796973744602278e322dc0510b757770fe9`. Checkpoint update is documentation-only and does not change the source candidate.
+- Do not claim the new reservation lifecycle is tested until SQLite/PHPUnit and MySQL 8.4 jobs finish successfully, including rollback/reapply and static/frontend stages.
