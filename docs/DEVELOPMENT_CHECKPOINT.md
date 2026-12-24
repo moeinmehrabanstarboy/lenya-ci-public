@@ -8179,11 +8179,23 @@ Six tests were added for:
 - No migration, PR, merge, rebase or change to `main`.
 
 
-## Assistant 3 identity integration and public Docs guard — 2026-12-24
+## Financial reports — five-locale UX and sticky category table — 2026-12-24
 
-- Synced latest `development` at `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`, including Workspace settings/localization, the UX roadmap-adjacent checkpoint, the updated density contract and the new Workspace settings editor/copy-link work. These are retained from development.
-- Rebuilt `resources/js/lib/locale.ts` from the exact latest development version and re-applied the 110 identity keys per locale (10 account-deletion review + 100 Workspace RBAC keys) without duplicating existing keys. Five locales are verified structurally.
-- Fixed public Docs onboarding side effect: `/docs` now records the learning step only when Inertia shared props contain an authenticated user. Guest browsing no longer sends `PATCH /settings/preferences/onboarding`; public article feedback remains the separate intentional POST.
-- Latest earlier exact-head evidence (before this sync): AI Core SQLite feature/unit tests passed; static PHP/JS/TS/Oxfmt passed; Security Audit passed; Settings browser passed; Assistant 4 and WAMP validation passed; payment gateway passed. Docs browser QA exposed the unauthenticated onboarding PATCH and is the specific fix in this commit. Full MySQL 8.4 and general tests were still in progress/pending at that point.
-- Re-run Docs browser QA, full SQLite suite, MySQL 8.4, static/format, security and Settings browser on this exact head before merging PR #177.
+- Active branch: `development`; exact base HEAD: `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced all Persian-only copy on the Workspace Financial Report page with centralized fa/en/zh/fr/ru translations and locale-aware RTL/LTR direction, including back-navigation icon, filters, empty states, summary, category labels, CSV action and ledger methodology note.
+- Monetary totals now use `formatCurrencyAmountInLocale`; exact decimal-string precision is retained by the existing finance formatter. The shared date picker keeps the Solar Hijri calendar for Persian and native locale-aware Gregorian ISO date inputs for the other four languages.
+- The category table now has an independently scrollable viewport with a sticky header and retains its mobile card layout. The table is associated with its section heading for assistive technology; the report query, export URL, branch filter and ledger calculation are unchanged.
+- Added frontend source contracts for locale keys, RTL/LTR, locale currency, responsive fallback, sticky table behavior and existing report routes.
+- CI predecessor evidence: tests run `51619409699` on `c17182d` completed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply successfully; Static Quality passed the 394-file lint check but failed only changed-file formatting in three files. Formatter commit `4113fc5` applied Oxfmt. The predecessor MySQL and live AI/browser jobs were cancelled before completion; no MySQL or live AI/browser pass is claimed for this feature.
+- Exact-head tests, build, browser/Axe, MySQL and security validation remain pending after this report change.
+- No migration, PR, merge, rebase or change to `main`.
+
+
+## Assistant 3 identity integration sync — development HEAD 412f19b — 2026-12-24
+
+- Synced the latest `development` commits `765be219` (localized financial reports with sticky table header) and `412f19b` (Oxfmt) using a two-parent integration commit. Preserved the new workspace financial report page and its contract test, updated UX roadmap, and current root checkpoint.
+- Rebuilt `resources/js/lib/locale.ts` from the exact latest development locale dictionary and reapplied the Identity namespaces without overwriting the new Financial Reports locale keys. Verified all five locales contain 100 Workspace RBAC and 10 account-deletion review keys (110 per locale).
+- Exact prior head `b468576e` passed: AI Core SQLite feature/unit tests, PHP/TS/static/Oxfmt, frontend contracts, frontend build, full SQLite suite, full MySQL 8.4 suite, MySQL migration rollback/reapply, Security Audit, Docs browser, Settings browser, Assistant 4, WAMP, payment gateway/Vandar and Non-Moadian feature suites.
+- The two frontend contract assertions were made formatting-robust; exact-head Assistant 2 quality passed 654/654 frontend contracts and frontend build. Public Docs onboarding PATCH guard passed Docs browser QA.
+- After this latest development sync, all CI must re-run on the new exact head before merging PR #177.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

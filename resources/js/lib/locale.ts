@@ -73,6 +73,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.linkCopied': 'لینک داخلی فضای کاری کپی شد.',
         'workspace.settings.linkCopyFailed':
             'کپی لینک ممکن نشد. مجوز Clipboard مرورگر را بررسی کنید.',
+        'workspace.financialReport.page.title': 'گزارش مالی · {name}',
+        'workspace.financialReport.backToLedger': 'بازگشت به دفترکل',
+        'workspace.financialReport.heading': 'گزارش مالی',
+        'workspace.financialReport.description':
+            '{name} — گزارش درآمد و هزینه بر پایه ثبت‌های دفترکل',
+        'workspace.financialReport.manageBudgets': 'مدیریت بودجه‌ها',
+        'workspace.financialReport.manageFixedAssets': 'مدیریت دارایی‌های ثابت',
+        'workspace.financialReport.filters.title': 'فیلتر گزارش',
+        'workspace.financialReport.filters.description':
+            'بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید.',
+        'workspace.financialReport.filters.apply': 'اعمال فیلتر',
+        'workspace.financialReport.filters.applying': 'در حال اعمال…',
+        'workspace.financialReport.filters.clear': 'پاک‌کردن',
+        'workspace.financialReport.date.from': 'از تاریخ',
+        'workspace.financialReport.date.to': 'تا تاریخ',
+        'workspace.financialReport.branch.label': 'شعبه',
+        'workspace.financialReport.branch.all': 'همه شعب',
+        'workspace.financialReport.exportCsv': 'دریافت CSV گزارش فعلی',
+        'workspace.financialReport.summary.title': 'خلاصه بر اساس ارز',
+        'workspace.financialReport.summary.incomeNet': 'درآمد خالص‌شده',
+        'workspace.financialReport.summary.expenseNet': 'هزینه خالص‌شده',
+        'workspace.financialReport.summary.net': 'خالص درآمد',
+        'workspace.financialReport.summary.empty.title':
+            'برای این بازه تراکنشی پیدا نشد.',
+        'workspace.financialReport.summary.empty.description':
+            'بازه زمانی یا شعبه انتخاب‌شده را بررسی کنید.',
+        'workspace.financialReport.categories.title': 'عملکرد دسته‌بندی‌ها',
+        'workspace.financialReport.categories.empty':
+            'در فیلتر انتخاب‌شده دسته‌بندی مالی ثبت نشده است.',
+        'workspace.financialReport.item.type': 'نوع',
+        'workspace.financialReport.item.income': 'درآمد',
+        'workspace.financialReport.item.expense': 'هزینه',
+        'workspace.financialReport.item.currency': 'واحد پول',
+        'workspace.financialReport.item.netAmount': 'مبلغ خالص',
+        'workspace.financialReport.table.category': 'دسته‌بندی',
+        'workspace.financialReport.note':
+            'مبالغ از دفترکل محاسبه می‌شوند. ثبت‌های معکوس از جمع دسته‌بندی و خلاصه درآمد/هزینه کسر می‌شوند؛ ارزهای متفاوت جداگانه نمایش داده می‌شوند.',
         'appearance.system': 'پیروی از سیستم',
         'palette.title': 'رنگ‌بندی لنیا',
         'palette.description':
@@ -3229,6 +3266,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.linkCopied': 'Workspace link copied.',
         'workspace.settings.linkCopyFailed':
             'Could not copy the link. Check the browser clipboard permission.',
+        'workspace.financialReport.page.title': 'Financial report · {name}',
+        'workspace.financialReport.backToLedger': 'Back to ledger',
+        'workspace.financialReport.heading': 'Financial report',
+        'workspace.financialReport.description':
+            '{name} — income and expense report based on ledger entries',
+        'workspace.financialReport.manageBudgets': 'Manage budgets',
+        'workspace.financialReport.manageFixedAssets': 'Manage fixed assets',
+        'workspace.financialReport.filters.title': 'Report filters',
+        'workspace.financialReport.filters.description':
+            'Choose a reporting period and branch.',
+        'workspace.financialReport.filters.apply': 'Apply filters',
+        'workspace.financialReport.filters.applying': 'Applying…',
+        'workspace.financialReport.filters.clear': 'Clear',
+        'workspace.financialReport.date.from': 'From date',
+        'workspace.financialReport.date.to': 'To date',
+        'workspace.financialReport.branch.label': 'Branch',
+        'workspace.financialReport.branch.all': 'All branches',
+        'workspace.financialReport.exportCsv': 'Download current report CSV',
+        'workspace.financialReport.summary.title': 'Summary by currency',
+        'workspace.financialReport.summary.incomeNet': 'Net income',
+        'workspace.financialReport.summary.expenseNet': 'Net expenses',
+        'workspace.financialReport.summary.net': 'Net result',
+        'workspace.financialReport.summary.empty.title':
+            'No transactions found for this period.',
+        'workspace.financialReport.summary.empty.description':
+            'Check the selected date range or branch.',
+        'workspace.financialReport.categories.title': 'Category performance',
+        'workspace.financialReport.categories.empty':
+            'No financial categories were recorded for the selected filters.',
+        'workspace.financialReport.item.type': 'Type',
+        'workspace.financialReport.item.income': 'Income',
+        'workspace.financialReport.item.expense': 'Expense',
+        'workspace.financialReport.item.currency': 'Currency',
+        'workspace.financialReport.item.netAmount': 'Net amount',
+        'workspace.financialReport.table.category': 'Category',
+        'workspace.financialReport.note':
+            'Amounts are calculated from the ledger. Reversal entries are deducted from category totals and the income/expense summary; different currencies are shown separately.',
         'appearance.system': 'System',
         'palette.title': 'Lenya color palette',
         'palette.description':
@@ -6524,6 +6598,42 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.linkCopied': '工作区链接已复制。',
         'workspace.settings.linkCopyFailed':
             '无法复制链接，请检查浏览器剪贴板权限。',
+        'workspace.financialReport.page.title': '财务报告 · {name}',
+        'workspace.financialReport.backToLedger': '返回总账',
+        'workspace.financialReport.heading': '财务报告',
+        'workspace.financialReport.description':
+            '{name} — 基于总账记录的收入与支出报告',
+        'workspace.financialReport.manageBudgets': '管理预算',
+        'workspace.financialReport.manageFixedAssets': '管理固定资产',
+        'workspace.financialReport.filters.title': '报告筛选',
+        'workspace.financialReport.filters.description':
+            '选择报告日期范围和分支。',
+        'workspace.financialReport.filters.apply': '应用筛选',
+        'workspace.financialReport.filters.applying': '正在应用…',
+        'workspace.financialReport.filters.clear': '清除',
+        'workspace.financialReport.date.from': '开始日期',
+        'workspace.financialReport.date.to': '结束日期',
+        'workspace.financialReport.branch.label': '分支',
+        'workspace.financialReport.branch.all': '所有分支',
+        'workspace.financialReport.exportCsv': '下载当前报告 CSV',
+        'workspace.financialReport.summary.title': '按币种汇总',
+        'workspace.financialReport.summary.incomeNet': '净收入',
+        'workspace.financialReport.summary.expenseNet': '净支出',
+        'workspace.financialReport.summary.net': '净结果',
+        'workspace.financialReport.summary.empty.title': '此期间没有找到交易。',
+        'workspace.financialReport.summary.empty.description':
+            '请检查所选日期范围或分支。',
+        'workspace.financialReport.categories.title': '分类表现',
+        'workspace.financialReport.categories.empty':
+            '所选筛选条件下没有财务分类记录。',
+        'workspace.financialReport.item.type': '类型',
+        'workspace.financialReport.item.income': '收入',
+        'workspace.financialReport.item.expense': '支出',
+        'workspace.financialReport.item.currency': '币种',
+        'workspace.financialReport.item.netAmount': '净额',
+        'workspace.financialReport.table.category': '分类',
+        'workspace.financialReport.note':
+            '金额根据总账计算。冲销记录会从分类总额和收入/支出汇总中扣除；不同币种分别显示。',
         'appearance.system': '跟随系统',
         'palette.title': 'Lenya 配色',
         'palette.description': '选择按钮、状态指示和交互元素使用的主题颜色。',
@@ -9446,6 +9556,45 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.linkCopied': 'Lien de l’espace de travail copié.',
         'workspace.settings.linkCopyFailed':
             'Impossible de copier le lien. Vérifiez l’autorisation du presse-papiers.',
+        'workspace.financialReport.page.title': 'Rapport financier · {name}',
+        'workspace.financialReport.backToLedger': 'Retour au grand livre',
+        'workspace.financialReport.heading': 'Rapport financier',
+        'workspace.financialReport.description':
+            '{name} — rapport des revenus et dépenses basé sur les écritures du grand livre',
+        'workspace.financialReport.manageBudgets': 'Gérer les budgets',
+        'workspace.financialReport.manageFixedAssets':
+            'Gérer les immobilisations',
+        'workspace.financialReport.filters.title': 'Filtres du rapport',
+        'workspace.financialReport.filters.description':
+            'Choisissez une période et une succursale pour le rapport.',
+        'workspace.financialReport.filters.apply': 'Appliquer les filtres',
+        'workspace.financialReport.filters.applying': 'Application…',
+        'workspace.financialReport.filters.clear': 'Effacer',
+        'workspace.financialReport.date.from': 'Date de début',
+        'workspace.financialReport.date.to': 'Date de fin',
+        'workspace.financialReport.branch.label': 'Succursale',
+        'workspace.financialReport.branch.all': 'Toutes les succursales',
+        'workspace.financialReport.exportCsv': 'Télécharger le CSV du rapport',
+        'workspace.financialReport.summary.title': 'Synthèse par devise',
+        'workspace.financialReport.summary.incomeNet': 'Revenus nets',
+        'workspace.financialReport.summary.expenseNet': 'Dépenses nettes',
+        'workspace.financialReport.summary.net': 'Résultat net',
+        'workspace.financialReport.summary.empty.title':
+            'Aucune transaction trouvée pour cette période.',
+        'workspace.financialReport.summary.empty.description':
+            'Vérifiez la période ou la succursale sélectionnée.',
+        'workspace.financialReport.categories.title':
+            'Performance par catégorie',
+        'workspace.financialReport.categories.empty':
+            'Aucune catégorie financière n’a été enregistrée pour ces filtres.',
+        'workspace.financialReport.item.type': 'Type',
+        'workspace.financialReport.item.income': 'Revenu',
+        'workspace.financialReport.item.expense': 'Dépense',
+        'workspace.financialReport.item.currency': 'Devise',
+        'workspace.financialReport.item.netAmount': 'Montant net',
+        'workspace.financialReport.table.category': 'Catégorie',
+        'workspace.financialReport.note':
+            'Les montants sont calculés à partir du grand livre. Les écritures d’extourne sont déduites des totaux par catégorie et de la synthèse revenus/dépenses ; les devises sont affichées séparément.',
         'appearance.system': 'Système',
         'palette.title': 'Palette de couleurs Lenya',
         'palette.description':
@@ -12904,6 +13053,45 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Ссылка на рабочее пространство скопирована.',
         'workspace.settings.linkCopyFailed':
             'Не удалось скопировать ссылку. Проверьте разрешение буфера обмена.',
+        'workspace.financialReport.page.title': 'Финансовый отчёт · {name}',
+        'workspace.financialReport.backToLedger': 'Назад к главной книге',
+        'workspace.financialReport.heading': 'Финансовый отчёт',
+        'workspace.financialReport.description':
+            '{name} — отчёт о доходах и расходах по записям главной книги',
+        'workspace.financialReport.manageBudgets': 'Управление бюджетами',
+        'workspace.financialReport.manageFixedAssets':
+            'Управление основными средствами',
+        'workspace.financialReport.filters.title': 'Фильтры отчёта',
+        'workspace.financialReport.filters.description':
+            'Выберите период отчёта и филиал.',
+        'workspace.financialReport.filters.apply': 'Применить фильтры',
+        'workspace.financialReport.filters.applying': 'Применение…',
+        'workspace.financialReport.filters.clear': 'Очистить',
+        'workspace.financialReport.date.from': 'Дата начала',
+        'workspace.financialReport.date.to': 'Дата окончания',
+        'workspace.financialReport.branch.label': 'Филиал',
+        'workspace.financialReport.branch.all': 'Все филиалы',
+        'workspace.financialReport.exportCsv': 'Скачать CSV текущего отчёта',
+        'workspace.financialReport.summary.title': 'Сводка по валютам',
+        'workspace.financialReport.summary.incomeNet': 'Чистый доход',
+        'workspace.financialReport.summary.expenseNet': 'Чистые расходы',
+        'workspace.financialReport.summary.net': 'Итоговый результат',
+        'workspace.financialReport.summary.empty.title':
+            'За этот период транзакции не найдены.',
+        'workspace.financialReport.summary.empty.description':
+            'Проверьте выбранный период или филиал.',
+        'workspace.financialReport.categories.title':
+            'Результаты по категориям',
+        'workspace.financialReport.categories.empty':
+            'По выбранным фильтрам финансовые категории не найдены.',
+        'workspace.financialReport.item.type': 'Тип',
+        'workspace.financialReport.item.income': 'Доход',
+        'workspace.financialReport.item.expense': 'Расход',
+        'workspace.financialReport.item.currency': 'Валюта',
+        'workspace.financialReport.item.netAmount': 'Чистая сумма',
+        'workspace.financialReport.table.category': 'Категория',
+        'workspace.financialReport.note':
+            'Суммы рассчитываются по главной книге. Сторнирующие записи вычитаются из итогов категорий и сводки доходов/расходов; разные валюты отображаются отдельно.',
         'appearance.system': 'Системный',
         'palette.title': 'Цветовая палитра Lenya',
         'palette.description':

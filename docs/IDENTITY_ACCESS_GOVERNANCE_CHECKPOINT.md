@@ -385,3 +385,13 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - Latest earlier exact-head evidence (before this sync): AI Core SQLite feature/unit tests passed; static PHP/JS/TS/Oxfmt passed; Security Audit passed; Settings browser passed; Assistant 4 and WAMP validation passed; payment gateway passed. Docs browser QA exposed the unauthenticated onboarding PATCH and is the specific fix in this commit. Full MySQL 8.4 and general tests were still in progress/pending at that point.
 - Re-run Docs browser QA, full SQLite suite, MySQL 8.4, static/format, security and Settings browser on this exact head before merging PR #177.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Assistant 3 identity integration sync — development HEAD 412f19b — 2026-12-24
+
+- Synced the latest `development` commits `765be219` (localized financial reports with sticky table header) and `412f19b` (Oxfmt) using a two-parent integration commit. Preserved the new workspace financial report page and its contract test, updated UX roadmap, and current root checkpoint.
+- Rebuilt `resources/js/lib/locale.ts` from the exact latest development locale dictionary and reapplied the Identity namespaces without overwriting the new Financial Reports locale keys. Verified all five locales contain 100 Workspace RBAC and 10 account-deletion review keys (110 per locale).
+- Exact prior head `b468576e` passed: AI Core SQLite feature/unit tests, PHP/TS/static/Oxfmt, frontend contracts, frontend build, full SQLite suite, full MySQL 8.4 suite, MySQL migration rollback/reapply, Security Audit, Docs browser, Settings browser, Assistant 4, WAMP, payment gateway/Vandar and Non-Moadian feature suites.
+- The two frontend contract assertions were made formatting-robust; exact-head Assistant 2 quality passed 654/654 frontend contracts and frontend build. Public Docs onboarding PATCH guard passed Docs browser QA.
+- After this latest development sync, all CI must re-run on the new exact head before merging PR #177.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

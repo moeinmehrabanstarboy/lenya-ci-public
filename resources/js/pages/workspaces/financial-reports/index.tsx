@@ -1,12 +1,13 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Wallet } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
-import { formatCurrencyAmount } from '@/lib/finance';
+import { formatCurrencyAmountInLocale } from '@/lib/finance';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 
@@ -56,6 +57,10 @@ export default function WorkspaceFinancialReport({
     summary,
     categories,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const formatReportAmount = (value: string, currency: string) =>
+        formatCurrencyAmountInLocale(value, currency, locale);
     const exportQuery = new URLSearchParams({
         from: filters.from,
         to: filters.to,
@@ -77,9 +82,17 @@ export default function WorkspaceFinancialReport({
 
     return (
         <>
-            <Head title={'گزارش مالی ـ ' + workspace.name} />
+            <Head
+                title={translate(
+                    locale,
+                    'workspace.financialReport.page.title',
+                    {
+                        name: workspace.name,
+                    },
+                )}
+            />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-command-page workspace-command-page--reports financial-command-page financial-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
                 <header>
@@ -87,20 +100,37 @@ export default function WorkspaceFinancialReport({
                         href={'/workspaces/' + workspace.id + '/ledger'}
                         className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
-                        <ArrowRight className="size-4" />
-                        بازگشت به دفترکل
+                        {direction === 'rtl' ? (
+                            <ArrowRight aria-hidden="true" className="size-4" />
+                        ) : (
+                            <ArrowLeft aria-hidden="true" className="size-4" />
+                        )}
+                        {translate(
+                            locale,
+                            'workspace.financialReport.backToLedger',
+                        )}
                     </Link>
-                    <h1 className="text-2xl font-bold">گزارش مالی</h1>
+                    <h1 className="text-2xl font-bold">
+                        {translate(locale, 'workspace.financialReport.heading')}
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ گزارش درآمد و هزینه بر پایه ثبت‌های
-                        دفترکل
+                        {translate(
+                            locale,
+                            'workspace.financialReport.description',
+                            {
+                                name: workspace.name,
+                            },
+                        )}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-4">
                         <Link
                             href={'/workspaces/' + workspace.id + '/budgets'}
                             className="inline-flex text-sm text-primary hover:underline"
                         >
-                            مدیریت بودجه‌ها
+                            {translate(
+                                locale,
+                                'workspace.financialReport.manageBudgets',
+                            )}
                         </Link>
                         <Link
                             href={
@@ -108,22 +138,36 @@ export default function WorkspaceFinancialReport({
                             }
                             className="inline-flex text-sm text-primary hover:underline"
                         >
-                            مدیریت دارایی‌های ثابت
+                            {translate(
+                                locale,
+                                'workspace.financialReport.manageFixedAssets',
+                            )}
                         </Link>
                     </div>
                 </header>
 
                 <BusinessTaskSection
                     className="financial-report-filters-card"
-                    title="فیلتر گزارش"
-                    description="بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید."
+                    title={translate(
+                        locale,
+                        'workspace.financialReport.filters.title',
+                    )}
+                    description={translate(
+                        locale,
+                        'workspace.financialReport.filters.description',
+                    )}
                 >
                     <form
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
                     >
                         <div className="space-y-2">
-                            <Label htmlFor="from">از تاریخ</Label>
+                            <Label htmlFor="from">
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.date.from',
+                                )}
+                            </Label>
                             <PersianDateInput
                                 id="from"
                                 type="date"
@@ -136,7 +180,12 @@ export default function WorkspaceFinancialReport({
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="to">تا تاریخ</Label>
+                            <Label htmlFor="to">
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.date.to',
+                                )}
+                            </Label>
                             <PersianDateInput
                                 id="to"
                                 type="date"
@@ -149,7 +198,12 @@ export default function WorkspaceFinancialReport({
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="branch_id">شعبه</Label>
+                            <Label htmlFor="branch_id">
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.branch.label',
+                                )}
+                            </Label>
                             <select
                                 id="branch_id"
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -161,7 +215,12 @@ export default function WorkspaceFinancialReport({
                                     )
                                 }
                             >
-                                <option value="">همه شعب</option>
+                                <option value="">
+                                    {translate(
+                                        locale,
+                                        'workspace.financialReport.branch.all',
+                                    )}
+                                </option>
                                 {branches.map((branch) => (
                                     <option key={branch.id} value={branch.id}>
                                         {branch.name}
@@ -172,7 +231,15 @@ export default function WorkspaceFinancialReport({
 
                         <div className="flex items-end gap-2">
                             <Button type="submit" disabled={form.processing}>
-                                اعمال فیلتر
+                                {form.processing
+                                    ? translate(
+                                          locale,
+                                          'workspace.financialReport.filters.applying',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.financialReport.filters.apply',
+                                      )}
                             </Button>
                             <Button
                                 type="button"
@@ -195,7 +262,10 @@ export default function WorkspaceFinancialReport({
                                     );
                                 }}
                             >
-                                پاک‌کردن
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.filters.clear',
+                                )}
                             </Button>
                             <a
                                 href={
@@ -207,22 +277,36 @@ export default function WorkspaceFinancialReport({
                                 download
                                 className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
                             >
-                                دریافت CSV گزارش فعلی
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.exportCsv',
+                                )}
                             </a>
                         </div>
                     </form>
                 </BusinessTaskSection>
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">خلاصه بر اساس ارز</h2>
+                    <h2 className="font-semibold">
+                        {translate(
+                            locale,
+                            'workspace.financialReport.summary.title',
+                        )}
+                    </h2>
                     {summary.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
                             <p className="font-medium">
-                                برای این بازه تراکنشی پیدا نشد.
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.summary.empty.title',
+                                )}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                بازه‌ی زمانی یا شعبه‌ی انتخاب‌شده را بررسی کنید.
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.summary.empty.description',
+                                )}
                             </p>
                         </div>
                     ) : (
@@ -239,10 +323,13 @@ export default function WorkspaceFinancialReport({
                                         <dl className="mt-4 space-y-3 text-sm">
                                             <div className="flex items-center justify-between gap-4">
                                                 <dt className="text-muted-foreground">
-                                                    درآمد خالص‌شده
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.summary.incomeNet',
+                                                    )}
                                                 </dt>
                                                 <dd className="font-medium tabular-nums">
-                                                    {formatCurrencyAmount(
+                                                    {formatReportAmount(
                                                         item.incomeTotal,
                                                         item.currency,
                                                     )}
@@ -250,10 +337,13 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="flex items-center justify-between gap-4">
                                                 <dt className="text-muted-foreground">
-                                                    هزینه خالص‌شده
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.summary.expenseNet',
+                                                    )}
                                                 </dt>
                                                 <dd className="font-medium tabular-nums">
-                                                    {formatCurrencyAmount(
+                                                    {formatReportAmount(
                                                         item.expenseTotal,
                                                         item.currency,
                                                     )}
@@ -261,10 +351,13 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="flex items-center justify-between gap-4 border-t pt-3">
                                                 <dt className="font-semibold">
-                                                    خالص درآمد
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.summary.net',
+                                                    )}
                                                 </dt>
                                                 <dd className="font-bold tabular-nums">
-                                                    {formatCurrencyAmount(
+                                                    {formatReportAmount(
                                                         item.netTotal,
                                                         item.currency,
                                                     )}
@@ -279,10 +372,21 @@ export default function WorkspaceFinancialReport({
                 </section>
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">عملکرد دسته‌بندی‌ها</h2>
+                    <h2
+                        id="financial-report-categories-heading"
+                        className="font-semibold"
+                    >
+                        {translate(
+                            locale,
+                            'workspace.financialReport.categories.title',
+                        )}
+                    </h2>
                     {categories.length === 0 ? (
                         <div className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-                            در فیلتر انتخاب‌شده دسته‌بندی مالی ثبت نشده است.
+                            {translate(
+                                locale,
+                                'workspace.financialReport.categories.empty',
+                            )}
                         </div>
                     ) : (
                         <>
@@ -298,17 +402,26 @@ export default function WorkspaceFinancialReport({
                                         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">
-                                                    نوع
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.item.type',
+                                                    )}
                                                 </dt>
                                                 <dd className="mt-1">
-                                                    {item.type === 'income'
-                                                        ? 'درآمد'
-                                                        : 'هزینه'}
+                                                    {translate(
+                                                        locale,
+                                                        item.type === 'income'
+                                                            ? 'workspace.financialReport.item.income'
+                                                            : 'workspace.financialReport.item.expense',
+                                                    )}
                                                 </dd>
                                             </div>
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">
-                                                    واحد پول
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.item.currency',
+                                                    )}
                                                 </dt>
                                                 <dd className="mt-1">
                                                     {item.currency}
@@ -316,10 +429,13 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="col-span-2 rounded-lg bg-muted/40 p-3">
                                                 <dt className="text-xs text-muted-foreground">
-                                                    مبلغ خالص
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.item.netAmount',
+                                                    )}
                                                 </dt>
                                                 <dd className="mt-1 font-semibold tabular-nums">
-                                                    {formatCurrencyAmount(
+                                                    {formatReportAmount(
                                                         item.total,
                                                         item.currency,
                                                     )}
@@ -329,21 +445,36 @@ export default function WorkspaceFinancialReport({
                                     </article>
                                 ))}
                             </div>
-                            <div className="hidden overflow-x-auto rounded-xl border md:block">
-                                <table className="w-full min-w-[520px] text-right text-sm">
-                                    <thead className="bg-muted/50">
+                            <div className="hidden max-h-[34rem] overflow-auto rounded-xl border md:block">
+                                <table
+                                    aria-labelledby="financial-report-categories-heading"
+                                    className="w-full min-w-[520px] text-start text-sm"
+                                >
+                                    <thead className="sticky top-0 z-10 bg-muted/50">
                                         <tr>
                                             <th scope="col" className="p-3">
-                                                دسته‌بندی
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.table.category',
+                                                )}
                                             </th>
                                             <th scope="col" className="p-3">
-                                                نوع
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.item.type',
+                                                )}
                                             </th>
                                             <th scope="col" className="p-3">
-                                                واحد پول
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.item.currency',
+                                                )}
                                             </th>
                                             <th scope="col" className="p-3">
-                                                مبلغ خالص
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.item.netAmount',
+                                                )}
                                             </th>
                                         </tr>
                                     </thead>
@@ -361,15 +492,18 @@ export default function WorkspaceFinancialReport({
                                                     {item.name}
                                                 </td>
                                                 <td className="p-3">
-                                                    {item.type === 'income'
-                                                        ? 'درآمد'
-                                                        : 'هزینه'}
+                                                    {translate(
+                                                        locale,
+                                                        item.type === 'income'
+                                                            ? 'workspace.financialReport.item.income'
+                                                            : 'workspace.financialReport.item.expense',
+                                                    )}
                                                 </td>
                                                 <td className="p-3">
                                                     {item.currency}
                                                 </td>
                                                 <td className="p-3 font-medium tabular-nums">
-                                                    {formatCurrencyAmount(
+                                                    {formatReportAmount(
                                                         item.total,
                                                         item.currency,
                                                     )}
@@ -383,10 +517,8 @@ export default function WorkspaceFinancialReport({
                     )}
                 </section>
 
-                <p className="text-xs text-muted-foreground">
-                    مبالغ از دفترکل محاسبه می‌شوند. ثبت‌های معکوس از جمع دسته‌بندی
-                    و خلاصه‌ی درآمد/هزینه کسر می‌شوند؛ ارزهای متفاوت جداگانه نمایش
-                    داده می‌شوند.
+                <p className="text-xs leading-6 text-muted-foreground">
+                    {translate(locale, 'workspace.financialReport.note')}
                 </p>
             </div>
         </>
