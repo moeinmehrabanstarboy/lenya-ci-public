@@ -25,7 +25,7 @@ export function NavFooter({
             <SidebarGroupContent>
                 <SidebarMenu>
                     {items.map((item) => {
-                        const href = String(item.href);
+                        const href = toUrl(item.href);
                         const isExternal =
                             href.startsWith('http://') ||
                             href.startsWith('https://');
@@ -38,7 +38,7 @@ export function NavFooter({
                                 >
                                     {isExternal ? (
                                         <a
-                                            href={toUrl(item.href)}
+                                            href={href}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                         >

@@ -375,6 +375,9 @@ void test('legacy sidebar and footer use account locale with internal SPA naviga
     assert.ok(appSidebar.includes('growth.isPlatformAdmin'));
     assert.ok(appSidebar.includes("router.post('/tenant/switch'"));
     assert.ok(appNavMain.includes("translate(locale, 'navigation.primary')"));
+    assert.ok(appNavFooter.includes('const href = toUrl(item.href);'));
+    assert.ok(appNavFooter.includes('href={href}'));
+    assert.ok(!appNavFooter.includes('String(item.href)'));
     assert.ok(appNavFooter.includes('isExternal ?'));
     assert.ok(appNavFooter.includes('<Link href={item.href} prefetch>'));
     assert.ok(appNavFooter.includes('target="_blank"'));

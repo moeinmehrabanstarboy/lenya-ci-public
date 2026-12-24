@@ -8040,3 +8040,10 @@ Six tests were added for:
 - MySQL run `51583799564` was still running when this repair was prepared. Previous exact-head MySQL acceptance at `5c4b5926` passed; the new repair commit will receive its own exact-head workflow evidence.
 - Next: verify Oxfmt, TypeScript, SQLite frontend contracts/build, Growth validation, MySQL and security on the repaired commit.
 - No migrations, PR, merge, rebase or change to `main`.
+## Inertia NavItem URL type correction — 2026-12-24
+
+- Base: `24eb83b077f66daad185a1fee4bd423b46600635` on `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Follow-up static quality log on the formatted commit `24eb83b077f66daad185a1fee4bd423b46600635` identified `typescript(no-base-to-string)` for `String(item.href)`: `NavItem.href` is `InertiaLinkProps['href']` and may be a route object.
+- Replaced string coercion with the project's typed `toUrl(item.href)` helper and reused the resulting href for the external anchor. Internal navigation continues to pass the original typed href to Inertia `<Link>`.
+- Extended frontend contract to assert the helper is used, the resolved href is rendered and ambiguous `String(item.href)` coercion does not return.
+- New exact-head CI is required; any active tests on parent `24eb83b` may be cancelled by this push. No migrations, PR, merge, rebase or change to `main`.
