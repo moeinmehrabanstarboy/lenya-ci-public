@@ -6217,6 +6217,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.event.flame.action.completed':
             'Flame action completed',
         'adminIntelligence.index.event.search.no_results':
+            'Search returned no results',
+        'adminIntelligence.index.event.support.requested': 'Support requested',
 
         'accountDeletion.review.title': 'Account deletion review',
         'accountDeletion.review.status.label': 'Status',
@@ -6373,8 +6375,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Manage assets, bookings, handover and returns',
         'workspace.rbac.permission.reports.view': 'View reports',
-            'Search returned no results',
-        'adminIntelligence.index.event.support.requested': 'Support requested',
     },
     zh: {
         'pwa.offline.message':
@@ -9119,6 +9119,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.event.subscription.activated': '订阅已激活',
         'adminIntelligence.index.event.subscription.upgraded': '订阅已升级',
         'adminIntelligence.index.event.subscription.cancelled': '订阅已取消',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Flame 操作已完成',
+        'adminIntelligence.index.event.search.no_results': '搜索无结果',
+        'adminIntelligence.index.event.support.requested': '请求支持',
 
         'accountDeletion.review.title': '账户删除审核',
         'accountDeletion.review.status.label': '状态',
@@ -9246,10 +9250,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': '查看资产、预订和租赁合同',
         'workspace.rbac.permission.rental.manage': '管理资产、预订、交付和归还',
         'workspace.rbac.permission.reports.view': '查看报表',
-        'adminIntelligence.index.event.flame.action.completed':
-            'Flame 操作已完成',
-        'adminIntelligence.index.event.search.no_results': '搜索无结果',
-        'adminIntelligence.index.event.support.requested': '请求支持',
     },
     fr: {
         'pwa.offline.message':
@@ -12493,6 +12493,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Abonnement mis à niveau',
         'adminIntelligence.index.event.subscription.cancelled':
             'Abonnement annulé',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Action Flame terminée',
+        'adminIntelligence.index.event.search.no_results':
+            'Recherche sans résultat',
+        'adminIntelligence.index.event.support.requested':
+            'Assistance demandée',
 
         'accountDeletion.review.title': 'Examen de la demande de suppression',
         'accountDeletion.review.status.label': 'Statut',
@@ -12656,12 +12662,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Gérer les actifs, réservations, remises et retours',
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
-        'adminIntelligence.index.event.flame.action.completed':
-            'Action Flame terminée',
-        'adminIntelligence.index.event.search.no_results':
-            'Recherche sans résultat',
-        'adminIntelligence.index.event.support.requested':
-            'Assistance demandée',
     },
     ru: {
         'pwa.offline.message':
@@ -15819,6 +15819,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.event.subscription.activated':
             'Подписка активирована',
         'adminIntelligence.index.event.subscription.upgraded':
+            'Подписка обновлена',
+        'adminIntelligence.index.event.subscription.cancelled':
+            'Подписка отменена',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Действие Flame завершено',
+        'adminIntelligence.index.event.search.no_results':
+            'Поиск не дал результатов',
+        'adminIntelligence.index.event.support.requested': 'Запрос поддержки',
 
         'accountDeletion.review.title': 'Проверка запроса на удаление аккаунта',
         'accountDeletion.review.status.label': 'Статус',
@@ -15977,14 +15985,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Управление активами, бронированием, выдачей и возвратом',
         'workspace.rbac.permission.reports.view': 'Просмотр отчётов',
-            'Подписка обновлена',
-        'adminIntelligence.index.event.subscription.cancelled':
-            'Подписка отменена',
-        'adminIntelligence.index.event.flame.action.completed':
-            'Действие Flame завершено',
-        'adminIntelligence.index.event.search.no_results':
-            'Поиск не дал результатов',
-        'adminIntelligence.index.event.support.requested': 'Запрос поддержки',
     },
 };
 
