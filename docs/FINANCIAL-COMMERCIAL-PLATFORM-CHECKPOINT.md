@@ -2684,3 +2684,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Security Audit workflow `51664108303`: **PASS**; Composer and npm dependency audits both succeeded.
 - Do not infer success for the unfinished test or MySQL workflows. Recheck the exact candidate before recording outcomes.
 - Next: collect the pending SQLite/static/frontend and MySQL results; correct any evidence-backed failure, then resume cross-module reconciliation and remaining platform operational-readiness implementation.
+
+
+## Priority implementation — supplier credit reconciliation after partial settlement — 2026-12-24
+
+- Per the owner's requested order, the current focus is first the sales/purchases/refunds/settlement reconciliation matrix; cheque/multi-currency edge cases, commercial channel connections, and subscription/retention/recovery follow afterward.
+- Found and corrected a cross-module snapshot defect in `FinancialDocumentService::postPurchaseReturnSupplierCreditNote`: `payable_balance_before` represented the outstanding balance (total minus paid), but `payable_balance_after` incorrectly stored the new document total before subtracting prior payments.
+- The service now computes the post-credit outstanding balance as `new total - existing paid amount`, validates it is non-negative, and persists that value consistently in the credit-note evidence and audit event. The payable's total, paid amount, and status remain independently preserved.
+- Added `test_supplier_credit_note_reconciles_against_remaining_payable_after_partial_settlement`: posts an $8 payable, settles $2, issues a $4 supplier credit note for a returned item, and asserts outstanding balance moves from $6 to $2; payable total remains $4, paid remains $2, status remains partially paid, and the supplier-control ledger nets to a $2 credit balance.
+- Implementation commit: `59be36291da0b2c63358e02c53b0c7d2647c356b`.
+- Regression commit: `a2dc81a5ceb5f8746d9bc65ebdbf321207d1d762`.
+- Exact-head CI for the regression commit was queued when inspected: Tests `51664562633`, MySQL `51664562619`, Security Audit `51664562670`. No test pass is claimed until these jobs finish.
+- Local PHP/PHPUnit/MySQL execution is unavailable in this runtime. GitHub Actions is the validation source.
+- Next: inspect the exact-head CI results, then continue the remaining sales/receivable, customer credit/refund, purchase/AP settlement and bank-reconciliation invariants. No protected branch or history integration was performed.
