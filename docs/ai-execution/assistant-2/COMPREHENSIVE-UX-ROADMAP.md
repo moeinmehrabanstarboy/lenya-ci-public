@@ -33,7 +33,7 @@
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
 | 17 | Admin Feature Adoption | 🟡 Customer 360 includes all/new/active-consented/consented cohorts, daily sign-up and consented-activity trend, active-plan distribution as of report end date, and current business workspace-profile aggregates restricted to active memberships and enabled analytics-consenting members. Five-locale UI, aggregate-only output and unknown-value fallback are implemented; the latest cohort/plan/profile slice passed exact-head SQLite, MySQL, Frontend and security CI. Wider allow-listed telemetry coverage and full page/browser acceptance remain open. | Complete allow-listed event coverage, broader cohort dimensions and admin aggregate trends; verify privacy, tenancy, five-locale UI and browser/accessibility acceptance |
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
-| 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
+| 19 | Inline Editing & Quick Actions | 🟡 اقدام سریع تغییر وضعیت عضو Tenant اکنون در حالت درحال‌اجرا/موفق/ناموفق بازخورد پنج‌زبانه و live region دارد؛ ممیزی ویرایش درجا و Quick Action در سایر دامنه‌ها باز است | ویرایش درجا با مجوز، ذخیره و خطای قابل بازیابی، حفظ عملیات قابل دسترس و پذیرش صفحه‌به‌صفحه |
 | 20 | Advanced Forms & Tables | 🟡 The live-ledger financial category table now has an independently scrollable viewport, sticky header, section association for assistive technology and a mobile card fallback; its UI and currency values are localized across fa/en/zh/fr/ru. | Complete reusable table primitives for resize/reorder/import/pagination; verify large datasets, mobile, keyboard, and import preview |
 | 21 | Unified Notification Center | 🟡 30-second notification polling pauses while hidden and refreshes immediately on return; Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states, category filters/preferences and reversible bulk read/archive are connected. Category filters retain mandatory security notices; backend bulk actions recheck recipient ownership and reject security items. | Complete urgency/category analytics, retry/live activity, deduplication and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
@@ -488,3 +488,14 @@ This section records work performed after the original isolated-branch implement
 - Workspace switching endpoint, eligibility checks, active-membership projection and duplicate-request guard were not changed.
 - Added a registered frontend contract checking all 13 new keys in all five dictionaries, selected-locale direction and translation use.
 - Exact-head CI for the new commit is pending; local browser/manual verification is not available in this repository-only editing session. Do not mark the global i18n domain complete.
+
+
+## Tenant member quick-action feedback — 2026-12-24
+
+- Active branch: `development`; starting HEAD: `1bc7c80394d711b2139415651cbb87d882e933d7`; implementation slice HEAD: `6458f8baa0285a3010afda4a199c993748154393`.
+- The Tenant Members status action now disables concurrent status changes, announces the in-progress state, and exposes localized success/error feedback through polite/assertive live regions.
+- Added the three feedback strings to fa/en/zh/fr/ru.
+- Kept the existing server-owned authorization and mutation boundary: authenticated PATCH route, status allow-list, active Tenant-owner requirement, target-owner/self protections, disabled-account guard, transaction/locking and audit event are unchanged.
+- Added and registered `tests/Frontend/Tenancy/tenant-members-quick-actions.test.mjs`, covering UI feedback, all five locales and the existing server-side guardrails.
+- Exact-head CI for `6458f8b`: Tests, Security Audit, Growth validation, WAMP AI setup and frontend formatter were queued/pending when checkpointing began. No test/build/browser pass is claimed yet; poll the exact SHA and fix only evidence-backed failures.
+- This is one completed quick-action slice, not completion of broad Inline Editing & Quick Actions. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
