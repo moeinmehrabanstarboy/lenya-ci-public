@@ -2649,3 +2649,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Fresh candidate `a0e0f32`: Security Audit **success**. Fresh Tests run `51661493847` and MySQL run `51661493820` were still in progress at checkpoint time. Recheck exact-head results before claiming a full green matrix.
 - Current refs: feature `a0e0f3289f7f0edc5a011bc3cc43e4d1a14b9b30`; development `a67af80fd26f6f8326dfa406ce3992a69d970399`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1206 / behind 1012; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed; protected branches remain untouched.
+
+
+## Exact-head CI correction — 2026-12-24
+
+- Rechecked the latest completed validation for code candidate `a0e0f3289f7f0edc5a011bc3cc43e4d1a14b9b30`: full SQLite PHPUnit suite, dedicated SQLite purchase-receipt integrity tests, SQLite workflow regression tests, and SQLite migration rollback/reapply all passed; the full MySQL 8.4 migration + Laravel suite + rollback/reapply job passed; Security Audit passed.
+- The only failing job was static quality/Pint, limited to formatting in `tests/Feature/Integrations/CommerceChannelOperationServiceTest.php`: three imported class references remained fully qualified and the anonymous test adapter needed the configured brace/property spacing.
+- Corrected only those style issues in `7bbd0d42d62af890819d0f6ce6b5850f28cb017b`. Fresh exact-head CI: Tests `51662871788`, Security Audit `51662871921`, MySQL `51662872029`; all were queued when this checkpoint was updated. Do not claim this new candidate green until these exact-head jobs complete.
+- Current refs: feature `7bbd0d42d62af890819d0f6ce6b5850f28cb017b`; development `a67af80fd26f6f8326dfa406ce3992a69d970399`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1208 / behind 1012; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development and main remain untouched. No rebase, merge, cherry-pick or PR merge was performed.
+- Remaining implementation priorities remain the cross-module finance/commercial reconciliation matrix, statutory/legal-policy-dependent finance rules, a provider-backed marketplace integration only after provider selection and sandbox verification, platform retention decisions, and an owner-controlled production backup/restore rehearsal. The isolated synthetic MySQL 8.4 backup/restore rehearsal passed earlier; it is not production evidence.
