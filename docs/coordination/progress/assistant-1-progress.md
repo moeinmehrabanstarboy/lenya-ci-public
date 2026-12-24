@@ -687,3 +687,17 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - Commit: `a273b84ed019e27c54bc419eac47bccdb8eb426c`.
 - Validation: reviewed the exact before/after query and confirmed the update was committed on `assistant-1-compliance-operations`. No automated tests were run in this implementation stage; test deferral remains in force. A focused regression test is still required before final validation.
 - Current branch head must be re-read after this checkpoint write. `development` and `main` were not targeted. No merge, rebase, reset, or force-push performed.
+
+
+## Bank reconciliation concurrency hardening — 2026-12-24 UTC
+
+- Reviewed bank import, matching, ignore/restore flows and their tenant/workspace/branch guards.
+- Updated `FinancialDocumentService` so bank-account rows are locked with `lockForUpdate()` while matching, ignoring, or restoring imported bank transactions. This serializes these operations against concurrent account-branch reassignment/deactivation updates and ensures the authorization decision is made against the locked account state for the duration of the transaction.
+- Import already locked the selected bank account; no behavior change was needed there.
+- Commit: `24f2de28177c7ed4b618c409df93366360e6564f`.
+- Tests remain intentionally deferred until implementation freeze. No test, migration, static-analysis, or CI result is claimed for this change; add concurrency regression coverage to the final validation stage.
+- Branch boundaries remain unchanged: work stays on `assistant-1-compliance-operations`; `development` and `main` were not modified. No merge, rebase, reset, or force-push was performed.
+
+### NEXT ACTION
+
+Continue review of payroll sensitive exports and branch-scoped read models, then queue/worker recovery paths. At implementation freeze, run the focused bank concurrency and payroll branch-isolation regressions plus the complete deferred validation matrix.
