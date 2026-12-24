@@ -137,7 +137,6 @@ void test('project reference guide is localized and preserves workspace permissi
     assert.ok(!source.includes('ثبت مرکز هزینه'));
 });
 
-
 const directoryKeys = [
     'projects.directory.title',
     'projects.directory.backToWorkspaces',
@@ -170,7 +169,10 @@ void test('project directory is localized across five languages and uses locale-
     const source = page.replace(/\\s+/g, ' ');
 
     for (const key of directoryKeys) {
-        assert.ok(source.includes("'" + key + "'"), 'directory must use ' + key);
+        assert.ok(
+            source.includes("'" + key + "'"),
+            'directory must use ' + key,
+        );
     }
 
     assert.ok(source.includes('const numberLocale = locale ==='));
@@ -188,7 +190,9 @@ void test('project directory locale keys exist exactly once in fa/en/zh/fr/ru', 
         const start = locale.indexOf('    ' + language + ': {');
         assert.notEqual(start, -1, 'missing locale dictionary: ' + language);
         const later = languages
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .filter((index) => index > start);
         const end = later.length
             ? Math.min(...later)

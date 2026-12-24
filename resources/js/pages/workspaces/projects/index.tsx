@@ -504,7 +504,11 @@ export default function ProjectsIndex() {
     return (
         <>
             <Head
-                title={translate(locale, 'projects.directory.title') + ' · ' + workspace.name}
+                title={
+                    translate(locale, 'projects.directory.title') +
+                    ' · ' +
+                    workspace.name
+                }
             />
             <div
                 dir={direction}
@@ -517,12 +521,18 @@ export default function ProjectsIndex() {
                             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                         >
                             <ArrowRight className="size-4" />
-                            {translate(locale, 'projects.directory.backToWorkspaces')}
+                            {translate(
+                                locale,
+                                'projects.directory.backToWorkspaces',
+                            )}
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
                             <BriefcaseBusiness className="size-6 text-primary" />
                             <h1 className="text-2xl font-bold tracking-tight">
-                                {translate(locale, 'projects.directory.heading')}
+                                {translate(
+                                    locale,
+                                    'projects.directory.heading',
+                                )}
                             </h1>
                             <Badge
                                 variant={
@@ -530,8 +540,14 @@ export default function ProjectsIndex() {
                                 }
                             >
                                 {props.canManage
-                                    ? translate(locale, 'projects.directory.manageAccess')
-                                    : translate(locale, 'projects.directory.viewOnly')}
+                                    ? translate(
+                                          locale,
+                                          'projects.directory.manageAccess',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'projects.directory.viewOnly',
+                                      )}
                             </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
@@ -544,7 +560,10 @@ export default function ProjectsIndex() {
                         <Button asChild variant="outline">
                             <Link href={base + '/reports/period'}>
                                 <ReceiptText className="me-2 size-4" />
-                                {translate(locale, 'projects.directory.periodReport')}
+                                {translate(
+                                    locale,
+                                    'projects.directory.periodReport',
+                                )}
                             </Link>
                         </Button>
                     )}
@@ -1135,7 +1154,10 @@ export default function ProjectsIndex() {
                             {translate(locale, 'projects.directory.listTitle')}
                         </CardTitle>
                         <CardDescription>
-                            {translate(locale, 'projects.directory.listDescription')}
+                            {translate(
+                                locale,
+                                'projects.directory.listDescription',
+                            )}
                         </CardDescription>
                     </CardHeader>
                     <BulkActionToolbar
@@ -1221,7 +1243,9 @@ export default function ProjectsIndex() {
                                                 'client',
                                                 'contractor',
                                                 'dateRange',
-                                                ...(props.canViewFinance ? ['budget'] : []),
+                                                ...(props.canViewFinance
+                                                    ? ['budget']
+                                                    : []),
                                                 'status',
                                                 'actions',
                                             ].map((column) => (
@@ -1230,7 +1254,11 @@ export default function ProjectsIndex() {
                                                     scope="col"
                                                     className="px-3 py-3 text-start font-medium text-muted-foreground"
                                                 >
-                                                    {translate(locale, 'projects.directory.column.' + column)}
+                                                    {translate(
+                                                        locale,
+                                                        'projects.directory.column.' +
+                                                            column,
+                                                    )}
                                                 </th>
                                             ))}
                                         </tr>
@@ -1281,14 +1309,24 @@ export default function ProjectsIndex() {
                                                         '—'}
                                                 </td>
                                                 <td className="px-3 py-3 text-xs">
-                                                    {translate(locale, 'projects.directory.dateRange', {
-                                                        start: project.starts_on
-                                                            ? formatLocaleDate(project.starts_on, locale)
-                                                            : '—',
-                                                        end: project.ends_on
-                                                            ? formatLocaleDate(project.ends_on, locale)
-                                                            : '—',
-                                                    })}
+                                                    {translate(
+                                                        locale,
+                                                        'projects.directory.dateRange',
+                                                        {
+                                                            start: project.starts_on
+                                                                ? formatLocaleDate(
+                                                                      project.starts_on,
+                                                                      locale,
+                                                                  )
+                                                                : '—',
+                                                            end: project.ends_on
+                                                                ? formatLocaleDate(
+                                                                      project.ends_on,
+                                                                      locale,
+                                                                  )
+                                                                : '—',
+                                                        },
+                                                    )}
                                                 </td>
                                                 {props.canViewFinance && (
                                                     <td className="px-3 py-3 tabular-nums">
@@ -1306,7 +1344,10 @@ export default function ProjectsIndex() {
                                                                 : 'secondary'
                                                         }
                                                     >
-                                                        {projectStatusLabel(project.status, locale)}
+                                                        {projectStatusLabel(
+                                                            project.status,
+                                                            locale,
+                                                        )}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-3 py-3">
@@ -1322,7 +1363,10 @@ export default function ProjectsIndex() {
                                                                 project.id
                                                             }
                                                         >
-                                                            {translate(locale, 'projects.directory.details')}
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.details',
+                                                            )}
                                                         </Link>
                                                     </Button>
                                                 </td>
@@ -1333,11 +1377,22 @@ export default function ProjectsIndex() {
                             </div>
                         )}
                         <p className="mt-3 text-xs text-muted-foreground">
-                            {translate(locale, 'projects.directory.pagination', {
-                                total: props.projects.total.toLocaleString(numberLocale),
-                                current: props.projects.current_page.toLocaleString(numberLocale),
-                                last: props.projects.last_page.toLocaleString(numberLocale),
-                            })}
+                            {translate(
+                                locale,
+                                'projects.directory.pagination',
+                                {
+                                    total: props.projects.total.toLocaleString(
+                                        numberLocale,
+                                    ),
+                                    current:
+                                        props.projects.current_page.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    last: props.projects.last_page.toLocaleString(
+                                        numberLocale,
+                                    ),
+                                },
+                            )}
                         </p>
                     </CardContent>
                 </Card>
