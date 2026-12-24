@@ -32,7 +32,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { formatLocaleDateTime, normalizeLocale, translate } from '@/lib/locale';
+import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Member = {
     id: number;
@@ -1950,7 +1950,7 @@ export default function WorkspaceMembers({
                 open={copyingRole !== null}
                 onOpenChange={closeRoleCopyDialog}
             >
-                <DialogContent>
+                <DialogContent dir={localeDirection(locale)}>
                     <form onSubmit={submitRoleCopy} className="space-y-5">
                         <DialogHeader>
                             <DialogTitle>
@@ -2007,7 +2007,7 @@ export default function WorkspaceMembers({
                     }
                 }}
             >
-                <DialogContent>
+                <DialogContent dir={localeDirection(locale)}>
                     <DialogHeader>
                         <DialogTitle>
                             {pendingRoleConfirmation?.kind === 'delete-role'
