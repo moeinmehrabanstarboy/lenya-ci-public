@@ -319,9 +319,9 @@ class OperationsConcurrencyTest extends TestCase
             ->count());
     }
 
-    public function test_concurrent_exact_purchase_return_replay_creates_one_return_and_one_stock_movement(): void
+    public function test_concurrent_exact_purchase_return_replay_creates_one_refund_and_one_stock_movement(): void
     {
-        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, , , $currency] = $this->createScenario();
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
         $operations = app(SharedOperationsService::class);
         $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'Concurrent return supplier',
@@ -354,6 +354,8 @@ class OperationsConcurrencyTest extends TestCase
         $returnPayload = [
             'idempotency_key' => 'concurrent-purchase-return-exact-0001',
             'reason' => 'Concurrent exact supplier return replay',
+            'refund_amount' => '4.0000',
+            'financial_account_id' => $cashAccountId,
             'items' => [[
                 'order_item_id' => $orderItemId,
                 'quantity' => '1.0000',
@@ -388,6 +390,32 @@ class OperationsConcurrencyTest extends TestCase
             ->where('purchase_order_id', $purchaseOrderId)
             ->where('idempotency_key', $returnPayload['idempotency_key'])
             ->value('id');
+
+        $return = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $returnId)
+            ->firstOrFail();
+        $refundEvidence = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $returnId)
+            ->firstOrFail();
+
+        $this->assertNotNull($return->ledger_entry_id);
+        $this->assertSame((int) $return->ledger_entry_id, (int) $refundEvidence->journal_entry_id);
+        $this->assertSame($cashAccountId, (int) $refundEvidence->financial_account_id);
+        $this->assertSame('4.0000', (string) $refundEvidence->amount);
+        $this->assertSame(1, DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $returnId)
+            ->count());
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $refundEvidence->journal_entry_id)
+            ->count());
         $this->assertSame(1, DB::table('operations_purchase_return_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
