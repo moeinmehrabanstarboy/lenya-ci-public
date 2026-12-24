@@ -1,15 +1,15 @@
 # Financial, Commercial, Integrations and Platform — Development Checkpoint
 
-- Updated: 2026-12-23
+- Updated: 2026-12-24
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `b0310bd5e1b3e1369f432d09593df88cc9fa7a41`
-- Latest branch HEAD before this checkpoint update: `b0310bd5e1b3e1369f432d09593df88cc9fa7a41`
-- Current observed `development` HEAD: `15342412dc0c3247b0129762f9ffbe7bd190100c`
+- Latest implementation commit before this checkpoint update: `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`
+- Latest branch HEAD before this checkpoint update: `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`
+- Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1053 / behind 723; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1186 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2530,3 +2530,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - High-risk overlapping paths include `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Operations/SharedOperationsService.php`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `app/Services/DataExchange/DataImportService.php`, `app/Services/Financial/ChequeManagementService.php`, `app/Services/Integrations/SmsService.php`, `app/Services/Procurement/WorkspaceProcurementService.php`, `routes/web.php`, `composer.lock`, and related financial/operations tests.
 - This is a path-overlap risk inventory, not proof of textual conflicts. No mergeability/conflict resolution is claimed.
 - Because development is more than 1,000 commits ahead and many core files overlap, synchronizing histories is a high-impact integration operation. No merge/rebase/cherry-pick was performed; explicit owner approval is required before changing feature history or integrating development.
+
+
+## Commerce channel worker reliability regression coverage — 2026-12-24
+
+- Added feature tests for bounded transient retry scheduling, worker-token fencing when a newer lease replaces the current token during provider execution, and fail-closed behavior at the eight-attempt ceiling.
+- Extended recovery coverage for legacy/incomplete `processing` rows whose `processing_at` is null; these must be redispatched as stale rather than stranded indefinitely.
+- The test adapter now supports a deterministic callback to simulate a newer worker lease; no live provider call or external side effect is involved.
+- Changed file: `tests/Feature/Integrations/CommerceChannelOperationServiceTest.php`.
+- Commits: worker retry/fencing/exhaustion coverage `cb54cdbb7f0ca3a8f416c01079efbc860dd28035`; legacy null-lease recovery coverage `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`.
+- Tests are authored but not executed in this runtime. Exact-head GitHub Actions for `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`: Tests pending, MySQL workflow pending, Security Audit queued at the time of checkpoint update. No passing result is claimed.
+- Current observed refs: feature `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Current compare: feature 1186 ahead / 1009 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch remains isolated and is not integration-ready. No merge, rebase, cherry-pick or PR was performed; protected refs remain untouched.
+- Next: inspect exact-head CI results, resolve failures, then continue the cross-module sales/purchase/refund/settlement reconciliation and platform operational-readiness gaps. Real provider delivery, OTA/marketplace connectivity, and infrastructure backup/restore remain unverified and must not be represented as complete.
