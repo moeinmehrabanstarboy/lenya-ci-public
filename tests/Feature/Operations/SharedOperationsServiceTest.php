@@ -6831,11 +6831,17 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('sale_order_id', $saleId)
             ->value('id');
-        $saleReturnId = $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
             'idempotency_key' => 'customer-credit-note-reversal-return-01',
             'reason' => 'آزمون برگشت سند بستانکاری مشتری',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
+        $saleReturnId = (int) DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->where('idempotency_key', 'customer-credit-note-reversal-return-01')
+            ->value('id');
 
         $creditNote = DB::table('financial_receivable_credit_notes')
             ->where('tenant_id', $tenant->getKey())
