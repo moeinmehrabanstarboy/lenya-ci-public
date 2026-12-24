@@ -296,6 +296,13 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             <ArrowLeft className="size-4" />
                         </Link>
                         <Link
+                            href={'/workspaces/' + workspace.id + '/integrations/commerce-settlements'}
+                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            سوابق تسویه کانال فروش
+                            <ArrowLeft className="size-4" />
+                        </Link>
+                        <Link
                             href={'/workspaces/' + workspace.id + '/webhooks'}
                             className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
                         >

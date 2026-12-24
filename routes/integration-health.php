@@ -11,6 +11,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/health', [WorkspaceIntegrationHealthController::class, 'index'])
             ->middleware('throttle:60,1')
             ->name('workspaces.integrations.health');
+        Route::get('/commerce-settlements', [WorkspaceCommerceSettlementController::class, 'index'])
+            ->middleware('throttle:60,1')
+            ->name('workspaces.integrations.commerce-settlements.index');
         Route::get('/credentials', [WorkspaceIntegrationCredentialsController::class, 'index'])
             ->middleware('throttle:60,1')
             ->name('workspaces.integrations.credentials');

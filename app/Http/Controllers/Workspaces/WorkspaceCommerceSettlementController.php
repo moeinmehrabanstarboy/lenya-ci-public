@@ -6,12 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Services\Financial\WorkspaceCommerceSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 final class WorkspaceCommerceSettlementController extends Controller
 {
     public function __construct(
         private readonly WorkspaceCommerceSettlementService $settlements,
     ) {}
+
+    public function index(Request $request, int $workspace): Response
+    {
+        return Inertia::render('workspaces/integrations/settlements', [
+            ...$this->settlements->overview($workspace, $request->user()),
+        ]);
+    }
 
     public function store(Request $request, int $workspace): JsonResponse
     {

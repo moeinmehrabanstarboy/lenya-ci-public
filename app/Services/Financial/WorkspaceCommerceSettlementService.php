@@ -29,6 +29,148 @@ final class WorkspaceCommerceSettlementService
      *
      * @return array{id:int, line_count:int, net_payout:string, payload_hash:string, replayed:bool}
      */
+    /**
+     * Branch-scoped read-only settlement evidence for the Workspace UI.
+     *
+     * @return array{workspace: array{id:int,name:string}, summary: array{batch_count:int,unmatched_source_lines:int,unlinked_payouts:int}, batches:list<array<string,mixed>>}
+     */
+    public function overview(int $workspaceId, User $actor): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        if (! $workspace->isBusiness()) {
+            throw new AuthorizationException('Commerce settlement history is available only in business Workspaces.');
+        }
+
+        $this->authorization->assertCanView($workspace, $tenant, $actor);
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+
+        $lineCounts = DB::table('financial_commerce_settlement_lines')
+            ->select('tenant_id', 'workspace_id', 'batch_id')
+            ->selectRaw('COUNT(*) AS total_line_count')
+            ->selectRaw("SUM(CASE WHEN line_type IN ('sale', 'refund', 'chargeback') THEN 1 ELSE 0 END) AS source_line_count")
+            ->groupBy('tenant_id', 'workspace_id', 'batch_id');
+
+        $matchCounts = DB::table('financial_commerce_settlement_line_matches')
+            ->select('tenant_id', 'workspace_id', 'batch_id')
+            ->selectRaw('COUNT(*) AS matched_source_line_count')
+            ->groupBy('tenant_id', 'workspace_id', 'batch_id');
+
+        $bankMatches = DB::table('financial_commerce_settlement_bank_matches')
+            ->select('tenant_id', 'workspace_id', 'batch_id')
+            ->selectRaw('COUNT(*) AS bank_match_count')
+            ->groupBy('tenant_id', 'workspace_id', 'batch_id');
+
+        $query = DB::table('financial_commerce_settlement_batches as batches')
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'batches.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'batches.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'batches.workspace_id');
+            })
+            ->leftJoinSub($lineCounts, 'line_counts', function ($join): void {
+                $join->on('line_counts.tenant_id', '=', 'batches.tenant_id')
+                    ->on('line_counts.workspace_id', '=', 'batches.workspace_id')
+                    ->on('line_counts.batch_id', '=', 'batches.id');
+            })
+            ->leftJoinSub($matchCounts, 'match_counts', function ($join): void {
+                $join->on('match_counts.tenant_id', '=', 'batches.tenant_id')
+                    ->on('match_counts.workspace_id', '=', 'batches.workspace_id')
+                    ->on('match_counts.batch_id', '=', 'batches.id');
+            })
+            ->leftJoinSub($bankMatches, 'bank_matches', function ($join): void {
+                $join->on('bank_matches.tenant_id', '=', 'batches.tenant_id')
+                    ->on('bank_matches.workspace_id', '=', 'batches.workspace_id')
+                    ->on('bank_matches.batch_id', '=', 'batches.id');
+            })
+            ->where('batches.tenant_id', $tenant->getKey())
+            ->where('batches.workspace_id', $workspace->getKey());
+
+        if ($branchScope !== null) {
+            if ($branchScope === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('batches.branch_id', $branchScope);
+            }
+        }
+
+        $rows = $query
+            ->orderByDesc('batches.imported_at')
+            ->orderByDesc('batches.id')
+            ->limit(100)
+            ->get([
+                'batches.id',
+                'batches.provider',
+                'batches.provider_account_reference',
+                'batches.settlement_reference',
+                'batches.payout_reference',
+                'batches.branch_id',
+                'batches.financial_account_id',
+                'accounts.name as financial_account_name',
+                'batches.period_start',
+                'batches.period_end',
+                'batches.currency',
+                'batches.gross_total',
+                'batches.discount_total',
+                'batches.fee_total',
+                'batches.refund_total',
+                'batches.adjustment_total',
+                'batches.net_payout',
+                'batches.imported_at',
+                DB::raw('COALESCE(line_counts.total_line_count, 0) AS total_line_count'),
+                DB::raw('COALESCE(line_counts.source_line_count, 0) AS source_line_count'),
+                DB::raw('COALESCE(match_counts.matched_source_line_count, 0) AS matched_source_line_count'),
+                DB::raw('COALESCE(bank_matches.bank_match_count, 0) AS bank_match_count'),
+            ])
+            ->map(static function (object $row): array {
+                $sourceLines = (int) $row->source_line_count;
+                $matchedLines = (int) $row->matched_source_line_count;
+
+                return [
+                    'id' => (int) $row->id,
+                    'provider' => (string) $row->provider,
+                    'provider_account_reference' => $row->provider_account_reference,
+                    'settlement_reference' => (string) $row->settlement_reference,
+                    'payout_reference' => $row->payout_reference,
+                    'branch_id' => $row->branch_id === null ? null : (int) $row->branch_id,
+                    'financial_account_id' => (int) $row->financial_account_id,
+                    'financial_account_name' => (string) $row->financial_account_name,
+                    'period_start' => (string) $row->period_start,
+                    'period_end' => (string) $row->period_end,
+                    'currency' => (string) $row->currency,
+                    'gross_total' => Decimal::add('0.0000', (string) $row->gross_total),
+                    'discount_total' => Decimal::add('0.0000', (string) $row->discount_total),
+                    'fee_total' => Decimal::add('0.0000', (string) $row->fee_total),
+                    'refund_total' => Decimal::add('0.0000', (string) $row->refund_total),
+                    'adjustment_total' => Decimal::add('0.0000', (string) $row->adjustment_total),
+                    'net_payout' => Decimal::add('0.0000', (string) $row->net_payout),
+                    'line_count' => (int) $row->total_line_count,
+                    'matched_source_line_count' => $matchedLines,
+                    'unmatched_source_line_count' => max(0, $sourceLines - $matchedLines),
+                    'bank_payout_matched' => (int) $row->bank_match_count > 0,
+                    'imported_at' => (string) $row->imported_at,
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            'summary' => [
+                'batch_count' => count($rows),
+                'unmatched_source_lines' => array_sum(array_column($rows, 'unmatched_source_line_count')),
+                'unlinked_payouts' => count(array_filter($rows, static fn (array $row): bool => ! $row['bank_payout_matched'])),
+            ],
+            'batches' => $rows,
+        ];
+    }
+
     public function ingest(int $workspaceId, User $actor, array $data): array
     {
         [$tenant, $workspace] = $this->authorizedWorkspace($workspaceId, $actor);

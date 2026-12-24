@@ -54,6 +54,14 @@ final class CommerceSettlementReconciliationTest extends TestCase
         $this->assertSame($first['id'], $replay['id']);
         $this->assertFalse($first['replayed']);
         $this->assertTrue($replay['replayed']);
+
+        $overview = $service->overview((int) $workspace->getKey(), $owner);
+        $this->assertSame(1, $overview['summary']['batch_count']);
+        $this->assertSame(0, $overview['summary']['unmatched_source_lines']);
+        $this->assertSame(1, $overview['batches'][0]['line_count']);
+        $this->assertSame(0, $overview['batches'][0]['unmatched_source_line_count']);
+        $this->assertFalse($overview['batches'][0]['bank_payout_matched']);
+
         $this->assertDatabaseCount('financial_commerce_settlement_batches', 1);
         $this->assertDatabaseCount('financial_commerce_settlement_lines', 1);
 
