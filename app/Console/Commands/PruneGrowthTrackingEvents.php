@@ -28,9 +28,14 @@ final class PruneGrowthTrackingEvents extends Command
         $deleted = 0;
 
         try {
-            $selected = (int) DB::table('growth_tracking_events')
+            DB::table('growth_tracking_events')
+                ->select('id')
                 ->where('occurred_at', '<', $cutoff)
-                ->count();
+                ->orderBy('id')
+                ->chunkById($batchSize, function ($rows) use (&$selected, $runStatus, $runId): void {
+                    $selected += $rows->count();
+                    $runStatus->heartbeat($runId);
+                });
 
             if ($dryRun) {
                 $runStatus->complete($runId, $selected, $selected, 0);
@@ -54,6 +59,7 @@ final class PruneGrowthTrackingEvents extends Command
                     ->whereIn('id', $ids)
                     ->where('occurred_at', '<', $cutoff)
                     ->delete();
+                $runStatus->heartbeat($runId);
             } while ($ids->count() === $batchSize);
 
             $runStatus->complete($runId, $selected, $selected, $deleted);
