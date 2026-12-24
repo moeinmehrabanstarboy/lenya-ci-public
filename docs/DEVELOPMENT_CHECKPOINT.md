@@ -8257,3 +8257,15 @@ Six tests were added for:
 - Current branch at preparation: `development`, base SHA `40873eef13fc387eb194447d604a358eac9aeb4a`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No migration, endpoint, permissions, workspace membership query, tenant isolation or switch behavior changed. No PR, merge or rebase.
 - Next: collect exact-head workflow results; fix only evidence-backed failures, then resume open items led by accessible Inline Editing/Quick Actions and the unfinished Learning Center/Feature Adoption/route-wide responsive and accessibility coverage.
+
+
+## Assistant 2 UX — Tenant Members quick-action feedback — 2026-12-24
+
+- Active branch: `development`; application/test slice HEAD before checkpoint docs: `6458f8baa0285a3010afda4a199c993748154393`; roadmap update: `8379a9fcd2b8812fa7abd6617b08e769192f6bdb`.
+- Updated `resources/js/pages/tenancy/members/index.tsx`: Tenant member status actions now prevent overlapping mutations, show an in-progress label, and announce success/failure in an accessible live region. Buttons identify the target member in their accessible name.
+- Updated `resources/js/lib/locale.ts`: added updating/success/failure copy in fa/en/zh/fr/ru.
+- Added `tests/Frontend/Tenancy/tenant-members-quick-actions.test.mjs` and registered it in `package.json` under `test:frontend:contracts`. The contract checks the existing PATCH endpoint, accessible pending/result feedback, all five translations and server-side authorization protections.
+- Exact app/test SHA `6458f8b`: Tests #51654521443 pending, Security Audit #51654521362 pending, Growth validation #51654521366 queued, WAMP AI setup #51654521437 queued, frontend formatter #51654521374 queued and #51654521375 pending. No successful result is claimed at this checkpoint. The workflow run associated with this exact SHA did not yet expose an Operations/MySQL run.
+- No backend authorization, membership semantics, route, database schema, audit behavior or account data changed. No migration.
+- Next: verify current workflow results on the new exact head after this documentation commit; address only real failures. Continue with the remaining UX half-complete areas, starting with broader inline editing/quick actions and operation-level contextual assistance. Complete route-wide responsive/accessibility/browser acceptance before marking any global domain complete.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or direct main change.
