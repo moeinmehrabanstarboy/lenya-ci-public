@@ -2382,3 +2382,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Test-only correction commit: `d113ea6d9ba4502ec7d51560da5d52e328971bf4`.
 - Security audit `51615513811` on prior source candidate `dc0ea5a`: **success**. The corresponding SQLite run `51615513770` was still pending and MySQL run `51615513823` was in progress at the last inspection; they are superseded by the new test-only commit and must not be reported as exact-head passes.
 - Next: collect exact-head Actions for `d113ea6`; verify the purchase-refund bank match and archived Workspace regression, then resolve any remaining failures. Production code was not changed in this correction.
+
+
+## Current coordination and CI snapshot — 2026-12-24
+
+- Current branch HEAD before this checkpoint commit: `a2b740347f8316b01c795e8f38f49d3c9202ee37`.
+- Current source/test candidate: `d113ea6d9ba4502ec7d51560da5d52e328971bf4`.
+- Exact source candidate CI:
+  - Security audit `51615765297`: **success**.
+  - SQLite full suite `51615765288`: **in progress** (quality job has started; full suite not yet reported).
+  - MySQL 8.4 `51615765210`: **in progress** (container initialization stage at last inspection).
+- The prior SQLite failure on `ff146bec` is corrected by aligning the imported purchase-refund bank row with the original immutable refund timestamp. The latest candidate is pending confirmation; do not mark the suite green yet.
+- Latest observed `development` HEAD: `83b9f26b53eae0c1650e766d72e1208531d91cc4`; latest observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current feature comparison: **1142 ahead / 750 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development continues advancing independently; no rebase, merge, cherry-pick, PR, or protected branch update was performed.
+- Overall implementation estimate remains **65%**: Financial 91%, Commercial 50%, Integrations 72%, Platform 38%. These are implementation estimates, not validation completion.
+- Next: collect exact candidate CI, resolve any failures, then implement the persistent reservation-channel operation lifecycle and continue commercial settlement and platform lifecycle/support gaps. Branch is not yet ready for integration review because final CI is pending and the branch is significantly behind current development.
