@@ -2844,3 +2844,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Service commit: `bcbb6aa9728047d39c877b2f033ffa59e103c6bf`; test commit: `78de649ee4fb72acf857a5961dad6121aa503035`.
 - Exact-head CI for `78de649`: Tests `51668398540` pending; MySQL `51668398757` pending; Security Audit `51668398566` queued. No results claimed.
 - Latest observed feature tip: `78de649ee4fb72acf857a5961dad6121aa503035`. `main` and `development` remain untouched; no rebase, merge, cherry-pick or PR merge was performed.
+
+
+## Reservation-channel idempotency scope correction — 2026-12-24
+
+- The same cross-scope replay defect was present in `ReservationChannelOperationService::submit`: an existing key with the same payload could be returned for another reservation operation type or branch.
+- The existing-row comparison now requires exact payload hash, operation type and branch ID before replay. Other persisted tenant/workspace/provider scope checks remain unchanged.
+- Added `test_idempotency_key_is_bound_to_operation_type_and_branch` to reject both operation-type and branch reuse while retaining the original single operation record.
+- Service commit: `080052b12c7a323e2e8e57ec1ef433630538e13c`; test commit: `6450c438c4f19c4ee9c594c3ec2aa79eb05b3d12`.
+- Exact-head CI for `6450c43`: Tests `51668547403` pending; MySQL `51668547221` pending; Security Audit `51668548119` queued. No results claimed.
+- Latest observed feature tip: `6450c438c4f19c4ee9c594c3ec2aa79eb05b3d12`. The immediately preceding `78de649` Security Audit passed; Tests were cancelled on a subsequent push, and MySQL was still running. No full test suite is yet confirmed for the current candidate.
+- `main` and `development` remain untouched; no rebase, merge, cherry-pick or PR merge was performed.
