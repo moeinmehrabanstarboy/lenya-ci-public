@@ -2834,3 +2834,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `e9ef080`: Tests `51668239056` pending; MySQL `51668238908` queued; Security Audit `51668238930` queued. No results claimed.
 - Latest observed branch tip: `e9ef0805fa79a305a59e1eeb9102c733412a4780`. `main` and `development` remain untouched; no merge/rebase/cherry-pick or PR merge was performed.
 - Local PHP/PHPUnit/MySQL/frontend execution remains unavailable; GitHub Actions is the validation source.
+
+
+## Retention execution lease — 2026-12-24
+
+- `RecordRetentionRunStatus::start` now locks and inspects the current per-job row. A second invocation for a job still marked `running` within the 30-minute operational lease is rejected instead of overwriting the first run's mode/start time and running concurrently.
+- A stale `running` record older than 30 minutes can be reclaimed, so a crashed worker does not permanently block later retention work. The previous last-success counters/timestamp remain preserved by the existing completion/failure methods.
+- Added feature tests for overlap rejection and stale-run recovery.
+- Service commit: `bcbb6aa9728047d39c877b2f033ffa59e103c6bf`; test commit: `78de649ee4fb72acf857a5961dad6121aa503035`.
+- Exact-head CI for `78de649`: Tests `51668398540` pending; MySQL `51668398757` pending; Security Audit `51668398566` queued. No results claimed.
+- Latest observed feature tip: `78de649ee4fb72acf857a5961dad6121aa503035`. `main` and `development` remain untouched; no rebase, merge, cherry-pick or PR merge was performed.
