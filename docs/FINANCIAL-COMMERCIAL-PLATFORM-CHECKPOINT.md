@@ -2324,3 +2324,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest observed development HEAD: ea7ad70ae1a10c969ecfb37a6803ffde57e875c1; main remains 0339f608ea3055254128e7008210a1311838a14d. Feature comparison immediately before this checkpoint commit: 1129 ahead / 747 behind, diverged from merge base abdd55484c8502d63508554e6a93f324cce50d04.
 - Protected branches remain unchanged by this mission. No merge, rebase, cherry-pick or PR was performed.
 - Next: collect exact-head tests/MySQL results, resolve failures, then continue the cross-module commercial reconciliation matrix, integration provider recovery/adapter gaps and platform subscription/retention/backup/support gaps. Do not claim external provider connectivity without actual credentials and sandbox evidence.
+
+
+## Repository coordination refresh — 2026-12-24
+
+- Current code/test candidate remains `ff146bec0780cc2dd7e15708ff340c471b425479`; latest docs/checkpoint commit before this refresh was `ff93626e82ab45964b86c632d35d4a2c3d7c7513`.
+- During this work, `development` advanced from the previously observed `ea7ad70ae1a10c969ecfb37a6803ffde57e875c1` to `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b`. Current comparison: feature is **1130 ahead / 748 behind**, diverged from merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; comparison confirms `development` is 4102 commits ahead of `main`. No protected branch was written by this mission.
+- Exact code/test candidate CI:
+  - Security audit `51614174026`: **success**.
+  - SQLite tests `51614174031`: full PHPUnit suite still running; later static/frontend/migration stages not yet reached.
+  - MySQL 8.4 `51614173997`: migrations **success**; full Laravel suite still running; rollback/reapply not yet reached.
+- The checkpoint-only commit is intentionally not treated as a tested code change. Do not mark the branch merge-ready until exact-head test, MySQL suite/rollback, static checks and frontend build all finish successfully, and the large development divergence is addressed only through a separately approved integration plan.
