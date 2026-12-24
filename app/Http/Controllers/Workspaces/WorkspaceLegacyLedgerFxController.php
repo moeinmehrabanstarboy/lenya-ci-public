@@ -21,7 +21,7 @@ final class WorkspaceLegacyLedgerFxController extends Controller
     ): Response {
         return Inertia::render(
             'workspaces/financial-legacy-fx/index',
-            $entries->pageData($workspace, $request->user()),
+            $entries->pageData($workspace, $request->user(), $request->integer('page', 1)),
         );
     }
 
