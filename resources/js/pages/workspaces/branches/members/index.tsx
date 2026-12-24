@@ -757,6 +757,7 @@ export default function BranchMembersPage({
                             <Button
                                 type="button"
                                 size="sm"
+                                className="min-h-11"
                                 variant="outline"
                                 disabled={
                                     selectedMemberIds.length === 0 ||
@@ -776,6 +777,7 @@ export default function BranchMembersPage({
                             <Button
                                 type="button"
                                 size="sm"
+                                className="min-h-11"
                                 variant="outline"
                                 disabled={
                                     selectedMemberIds.length === 0 ||
@@ -1001,6 +1003,7 @@ export default function BranchMembersPage({
                                                                 <Button
                                                                     type="button"
                                                                     size="sm"
+                                                                    className="min-h-11"
                                                                     variant="outline"
                                                                     onClick={() =>
                                                                         makeDefault(

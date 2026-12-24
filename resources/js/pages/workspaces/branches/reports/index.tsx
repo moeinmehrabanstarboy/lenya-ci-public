@@ -809,6 +809,7 @@ export default function OrganizationBranchReport({
                                                 <Button
                                                     type="button"
                                                     size="sm"
+                                                    className="min-h-11"
                                                     variant="outline"
                                                     asChild
                                                 >
@@ -829,6 +830,7 @@ export default function OrganizationBranchReport({
                                             <Button
                                                 type="button"
                                                 size="sm"
+                                                className="min-h-11"
                                                 variant="outline"
                                                 asChild
                                             >

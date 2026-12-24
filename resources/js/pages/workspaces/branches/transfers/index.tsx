@@ -446,6 +446,7 @@ export default function BranchTransfersPage({
                     <Button
                         key="request"
                         size="sm"
+                        className="min-h-11"
                         onClick={() => performAction(transfer, 'request')}
                     >
                         <Send aria-hidden="true" className="me-1 size-4" />
@@ -456,6 +457,7 @@ export default function BranchTransfersPage({
                 <Button
                     key="cancel"
                     size="sm"
+                    className="min-h-11"
                     variant="outline"
                     onClick={() => performAction(transfer, 'cancel')}
                 >
@@ -470,6 +472,7 @@ export default function BranchTransfersPage({
                     <Button
                         key="approve"
                         size="sm"
+                        className="min-h-11"
                         onClick={() => performAction(transfer, 'approve')}
                     >
                         <Check aria-hidden="true" className="me-1 size-4" />
@@ -480,6 +483,7 @@ export default function BranchTransfersPage({
                 <Button
                     key="reject"
                     size="sm"
+                    className="min-h-11"
                     variant="destructive"
                     onClick={() => performAction(transfer, 'reject')}
                 >
@@ -493,6 +497,7 @@ export default function BranchTransfersPage({
                 <Button
                     key="ship"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => performAction(transfer, 'ship')}
                 >
                     <Package aria-hidden="true" className="me-1 size-4" />
@@ -505,6 +510,7 @@ export default function BranchTransfersPage({
                 <Button
                     key="receive"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => performAction(transfer, 'receive')}
                 >
                     <Check aria-hidden="true" className="me-1 size-4" />
@@ -517,6 +523,7 @@ export default function BranchTransfersPage({
                 <Button
                     key="complete"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => performAction(transfer, 'complete')}
                 >
                     {translate(locale, 'branchTransferPage.actionComplete')}
@@ -805,6 +812,7 @@ export default function BranchTransfersPage({
                                     <Button
                                         type="button"
                                         size="sm"
+                                        className="min-h-11"
                                         variant="outline"
                                         disabled={form.data.items.length >= 100}
                                         onClick={() => {
@@ -905,6 +913,7 @@ export default function BranchTransfersPage({
                                                     <Button
                                                         type="button"
                                                         size="sm"
+                                                        className="min-h-11"
                                                         variant="ghost"
                                                         onClick={() => {
                                                             form.setData(

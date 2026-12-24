@@ -674,3 +674,31 @@ void test('branch report overview, transfer status, financial ledger and branch 
         }
     }
 });
+
+void test('branch page inline actions meet the 44px touch target', () => {
+    for (const [label, page, expectedCount] of [
+        ['members', branchMembers, 3],
+        ['transfers', branchTransfers, 9],
+        ['reports', branchReport, 2],
+    ]) {
+        const smallActionIndices = [...page.matchAll(/size="sm"/g)].map(
+            (match) => match.index ?? -1,
+        );
+        assert.equal(
+            smallActionIndices.length,
+            expectedCount,
+            label + ' page small action count',
+        );
+
+        for (const index of smallActionIndices) {
+            const buttonStart = page.lastIndexOf('<Button', index);
+            const buttonEnd = page.indexOf('>', buttonStart);
+            assert.ok(buttonStart >= 0 && buttonEnd > buttonStart);
+            assert.match(
+                page.slice(buttonStart, buttonEnd + 1),
+                /className="min-h-11"/,
+                label + ' small action must meet the touch target minimum',
+            );
+        }
+    }
+});
