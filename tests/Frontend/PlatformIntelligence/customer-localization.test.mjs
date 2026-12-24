@@ -162,3 +162,45 @@ void test('Customer 360 labels and role, module, event and subscription values e
         }
     }
 });
+
+void test('every registered Platform Feature Catalog label is translated in all five locales', () => {
+    const locale = read('resources/js/lib/locale.ts');
+    const page = read('resources/js/pages/admin/intelligence/customer.tsx');
+    const catalog = read('app/Support/PlatformIntelligence/PlatformFeatureCatalog.php');
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const featureKeys = Array.from(
+        catalog.matchAll(/\['key'\s*=>\s*'([^']+)'/g),
+        (match) => match[1],
+    );
+
+    assert.equal(featureKeys.length, 66);
+    assert.ok(
+        page.includes("localizedValue(locale, 'feature', feature.feature_key)"),
+    );
+    assert.equal(page.includes('{feature.label}'), false);
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0];
+        const dictionary = locale.slice(
+            start,
+            nextLocale > 0 ? nextLocale : locale.length,
+        );
+
+        for (const featureKey of featureKeys) {
+            assert.ok(
+                dictionary.includes(
+                    "'adminIntelligence.customer.feature." +
+                        featureKey +
+                        "':",
+                ),
+                language + ' is missing feature label ' + featureKey,
+            );
+        }
+    }
+});
