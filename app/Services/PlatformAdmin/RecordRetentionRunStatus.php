@@ -30,10 +30,17 @@ final class RecordRetentionRunStatus
             $run = DB::table('platform_retention_status')
                 ->where('job_key', $jobKey)
                 ->lockForUpdate()
-                ->first(['id']);
+                ->first(['id', 'last_run_status', 'last_run_started_at']);
 
             if (! $run) {
                 throw new \RuntimeException('Could not initialize platform retention status.');
+            }
+
+            if ($run->last_run_status === 'running'
+                && $run->last_run_started_at !== null
+                && \Illuminate\Support\Carbon::parse((string) $run->last_run_started_at)
+                    ->greaterThan($now->copy()->subMinutes(30))) {
+                throw new \RuntimeException('A retention run is already active.');
             }
 
             DB::table('platform_retention_status')
