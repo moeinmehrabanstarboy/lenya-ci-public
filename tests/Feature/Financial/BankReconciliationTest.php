@@ -344,6 +344,15 @@ class BankReconciliationTest extends TestCase
             ->value('id');
 
         $reason = 'این ردیف نیازمند بررسی دستی است.';
+        $lockedAccountQueries = 0;
+        if (DB::getDriverName() === 'mysql') {
+            DB::listen(function ($query) use (&$lockedAccountQueries): void {
+                $sql = strtolower($query->sql);
+                if (str_contains($sql, 'financial_accounts') && str_contains($sql, 'for update')) {
+                    $lockedAccountQueries++;
+                }
+            });
+        }
         $documents->ignoreBankTransaction(
             (int) $workspace->getKey(),
             $bankTransactionId,
@@ -385,6 +394,14 @@ class BankReconciliationTest extends TestCase
         $this->assertSame($reason, $ignoreMetadata['reason']);
         $this->assertSame($reason, $restoreMetadata['previous_ignore_reason']);
         $this->assertSame($owner->getKey(), (int) $restoreMetadata['previous_ignored_by']);
+
+        if (DB::getDriverName() === 'mysql') {
+            $this->assertGreaterThanOrEqual(
+                2,
+                $lockedAccountQueries,
+                'Ignore and restore must both lock the bank account row before checking its branch scope.',
+            );
+        }
     }
 
     /**
