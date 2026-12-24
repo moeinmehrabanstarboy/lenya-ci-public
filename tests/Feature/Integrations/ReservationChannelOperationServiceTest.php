@@ -1,25 +1,25 @@
 <?php
 
-namespace Tests\\Feature\\Integrations;
+namespace Tests\Feature\Integrations;
 
-use App\\Contracts\\Integrations\\ReservationChannelAdapter;
-use App\\Data\\Integrations\\IntegrationConnectionHealth;
-use App\\Data\\Integrations\\IntegrationConnectionScope;
-use App\\Data\\Integrations\\ReservationChannelOperation;
-use App\\Data\\Integrations\\ReservationChannelOperationResult;
-use App\\Jobs\\ProcessReservationChannelOperation;
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Integrations\\ReservationChannelOperationService;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBranch;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Queue;
-use Tests\\TestCase;
+use App\Contracts\Integrations\ReservationChannelAdapter;
+use App\Data\Integrations\IntegrationConnectionHealth;
+use App\Data\Integrations\IntegrationConnectionScope;
+use App\Data\Integrations\ReservationChannelOperation;
+use App\Data\Integrations\ReservationChannelOperationResult;
+use App\Jobs\ProcessReservationChannelOperation;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Integrations\ReservationChannelOperationService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 final class ReservationChannelOperationServiceTest extends TestCase
 {
@@ -78,7 +78,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         );
         $this->assertSame($first, $again);
         $this->assertSame(1, DB::table('reservation_channel_operations')->count());
-        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
         $service->submit(
             (int) $workspace->getKey(), (int) $branch->getKey(), $owner,
             'test_reservations', ReservationChannelOperation::PUSH_AVAILABILITY,
