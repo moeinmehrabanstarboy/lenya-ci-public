@@ -286,21 +286,50 @@ final class ReservationChannelOperationService
                         errorCode: 'operation_not_supported',
                     );
                 } else {
-                    $payloadJson = Crypt::decryptString((string) $claim->payload_ciphertext);
-                    $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
-                    if (! is_array($payload)) {
-                        throw new \UnexpectedValueException('Stored reservation operation payload is invalid.');
+                    try {
+                        $payloadJson = Crypt::decryptString((string) $claim->payload_ciphertext);
+                        $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
+                        if (! is_array($payload)) {
+                            throw new \UnexpectedValueException('Stored reservation operation payload is invalid.');
+                        }
+
+                        $canonicalPayloadJson = json_encode(
+                            $this->canonicalize($payload),
+                            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                        );
+                    } catch (Throwable) {
+                        // Corrupt persisted input is permanent. Never retry a payload
+                        // that cannot be authenticated, decoded or canonicalized.
+                        $result = new ReservationChannelOperationResult(
+                            ReservationChannelOperationResult::PERMANENT_FAILURE,
+                            errorCode: 'stored_payload_unreadable',
+                        );
                     }
 
-                    $operation = new ReservationChannelOperation(
-                        (string) $claim->operation_type,
-                        (int) $claim->tenant_id,
-                        (int) $claim->workspace_id,
-                        (int) $claim->branch_id,
-                        (string) $claim->idempotency_key,
-                        $payload,
-                    );
-                    $result = $adapter->execute($operation);
+                    if ($result === null
+                        && ! hash_equals(
+                            (string) $claim->payload_hash,
+                            hash('sha256', $canonicalPayloadJson),
+                        )) {
+                        // Do not call an external provider with ciphertext whose
+                        // canonical contents no longer match the submitted request.
+                        $result = new ReservationChannelOperationResult(
+                            ReservationChannelOperationResult::PERMANENT_FAILURE,
+                            errorCode: 'stored_payload_integrity_mismatch',
+                        );
+                    }
+
+                    if ($result === null) {
+                        $operation = new ReservationChannelOperation(
+                            (string) $claim->operation_type,
+                            (int) $claim->tenant_id,
+                            (int) $claim->workspace_id,
+                            (int) $claim->branch_id,
+                            (string) $claim->idempotency_key,
+                            $payload,
+                        );
+                        $result = $adapter->execute($operation);
+                    }
                 }
             } catch (AuthorizationException | \Illuminate\Database\Eloquent\ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpException) {
                 $result = new ReservationChannelOperationResult(

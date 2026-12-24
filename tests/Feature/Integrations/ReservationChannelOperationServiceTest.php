@@ -201,6 +201,107 @@ final class ReservationChannelOperationServiceTest extends TestCase
     }
 
 
+    public function test_worker_rejects_a_persisted_payload_integrity_mismatch_before_provider_execution(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $service = app(ReservationChannelOperationService::class);
+        $id = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_reservations',
+            ReservationChannelOperation::PUSH_AVAILABILITY,
+            'reservation-payload-integrity-0001',
+            ['date' => '2026-12-24', 'available' => 4],
+        );
+
+        DB::table('reservation_channel_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $id)
+            ->update([
+                'payload_ciphertext' => Crypt::encryptString('{"available":9,"date":"2026-12-24"}'),
+            ]);
+
+        $service->process($id);
+
+        $row = DB::table('reservation_channel_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $this->assertNull($adapter->received);
+        $this->assertSame('failed', $row->status);
+        $this->assertSame('stored_payload_integrity_mismatch', $row->error_code);
+        $this->assertSame(1, (int) $row->attempt_count);
+        $this->assertNull($row->processing_token);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'reservation.channel.operation_failed',
+            'subject_type' => 'reservation_channel_operation',
+            'subject_id' => $id,
+        ]);
+    }
+
+    public function test_worker_fails_permanently_on_unreadable_persisted_payloads_without_provider_call(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $service = app(ReservationChannelOperationService::class);
+        $corruptions = [
+            'not-an-encrypted-reservation-payload',
+            Crypt::encryptString('{invalid-json'),
+        ];
+
+        foreach ($corruptions as $index => $ciphertext) {
+            $id = $service->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $owner,
+                'test_reservations',
+                ReservationChannelOperation::PULL_RESERVATIONS,
+                'reservation-payload-unreadable-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ['cursor' => null],
+            );
+
+            DB::table('reservation_channel_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $id)
+                ->update(['payload_ciphertext' => $ciphertext]);
+
+            $service->process($id);
+
+            $row = DB::table('reservation_channel_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $id)
+                ->firstOrFail();
+
+            $this->assertNull($adapter->received);
+            $this->assertSame('failed', $row->status);
+            $this->assertSame('stored_payload_unreadable', $row->error_code);
+            $this->assertSame(1, (int) $row->attempt_count);
+            $this->assertNull($row->processing_token);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'reservation.channel.operation_failed',
+                'subject_type' => 'reservation_channel_operation',
+                'subject_id' => $id,
+            ]);
+        }
+    }
+
     public function test_recovery_command_dispatches_due_and_stale_operations_only(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
