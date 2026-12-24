@@ -8199,3 +8199,20 @@ Six tests were added for:
 - The two frontend contract assertions were made formatting-robust; exact-head Assistant 2 quality passed 654/654 frontend contracts and frontend build. Public Docs onboarding PATCH guard passed Docs browser QA.
 - After this latest development sync, all CI must re-run on the new exact head before merging PR #177.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+## Assistant 3 — Identity, Workspace RBAC and governance integration completed — 2026-12-24
+
+- Status: merged into development. Owner-authorized PR #177 (feature/lenya-identity-access-governance-v5 → development) merged on 2026-12-24 16:34 UTC.
+- Merge commit: dc21ac57e5bd4429184e32a111293b79f32cbb79. Parents: current development 412f19b833f1119617f8b25712a51218ed8eca03 and reviewed feature candidate 3c6fb009614fea1638738bd1540aa6fd8d4131a3. Both histories are preserved. PR comparison was 214 commits ahead / 0 behind before merge, with 58 changed files.
+- Exact candidate validation (3c6fb009614fea1638738bd1540aa6fd8d4131a3):
+  - AI Core feature and unit SQLite regressions — PASS (assistant1-core-validation #51623699452).
+  - Full SQLite PHPUnit/workflow regression suites, OpenAPI lint, static quality, frontend contracts, frontend build and migration rollback/reapply — PASS (tests #51623699480 and push run #51623693156).
+  - Full MySQL 8.4 Laravel suite and migration rollback/reapply — PASS (operations-mysql #51623699446 and push run #51623693038); Assistant 2 MySQL/payment/quality/security validation — PASS (#51623699645).
+  - Dependency security audit — PASS (#51623699435; push #51623693055).
+  - Docs responsive/accessibility browser QA — PASS (#51623699706); Settings RTL/responsive/accessibility Playwright QA — PASS (#51623699445).
+  - Non-Moadian operations/finance/payroll/access suites — PASS (#51623699509); WAMP AI setup — PASS (#51623699546); Assistant 4 validation — PASS (#51623699753); payment gateway/Vandar — PASS (#51623699479).
+- Public Docs regression fixed: guest browsing no longer submits the authenticated onboarding-preference PATCH. The Docs browser suite passes after the guard. Notification/density contract assertions were made robust to canonical formatted JSX and polling callbacks.
+- Final locale integrity: five locales (fa/en/zh/fr/ru), each with 100 Workspace RBAC strings and 10 account-deletion review strings. Latest development Financial Reports translations/UI and contract tests were kept during the final sync.
+- Main verified unchanged at 0339f608ea3055254128e7008210a1311838a14d. No direct write, merge, rebase or commit to main.
+- The source feature branch and PR remain preserved for traceability. Subsequent Identity/Workspace governance work belongs on development unless the owner explicitly reassigns it.
+- Remaining safeguards: linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved data-retention and shared-data ownership rules.
