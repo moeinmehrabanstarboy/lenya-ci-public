@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Languages } from 'lucide-react';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 import { normalizeLocale, translate, type LenyaLocale } from '@/lib/locale';
 
 const options: { value: LenyaLocale; label: string }[] = [
@@ -62,6 +63,7 @@ export default function AppearanceLanguageSelector() {
                 throw new Error('Locale preference update failed.');
             }
 
+            await markOnboardingStepCompleted('appearance');
             window.location.reload();
         } catch {
             setStatus('failed');

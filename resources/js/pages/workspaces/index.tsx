@@ -7,9 +7,10 @@ import {
     Layers3,
     Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 
 type AvailableWorkspace = {
     id: number;
@@ -41,6 +42,12 @@ export default function WorkspaceDirectory() {
     const locale = normalizeLocale(props.locale);
     const direction = localeDirection(locale);
     const [switchingId, setSwitchingId] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (workspaces.length > 0) {
+            void markOnboardingStepCompleted('workspace');
+        }
+    }, [workspaces.length]);
 
     const switchWorkspace = (workspaceId: number): void => {
         if (

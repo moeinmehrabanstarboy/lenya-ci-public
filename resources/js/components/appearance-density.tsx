@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
@@ -78,6 +79,7 @@ export default function AppearanceDensity() {
 
             setDensity(value);
             setSyncStatus('saved');
+            void markOnboardingStepCompleted('appearance');
         } catch {
             setSyncStatus('failed');
         } finally {
