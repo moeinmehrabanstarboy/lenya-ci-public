@@ -1166,7 +1166,7 @@ export default function WorkspaceChequesPage() {
                                                 'cheques.field.calendarDate',
                                             )}
                                         </span>
-                                        <input
+                                        <PersianDateInput
                                             id="cheque-calendar-override-date"
                                             type="date"
                                             required

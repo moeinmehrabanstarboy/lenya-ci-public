@@ -618,6 +618,7 @@ export default function AssistantChat({
                 className={shellClass}
                 dir="rtl"
                 aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
+                data-lenya-tour-target="assistant-chat"
                 data-chat-active="true"
                 data-experience-mode={experienceMode}
             >

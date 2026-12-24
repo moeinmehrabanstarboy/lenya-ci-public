@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import {
     openDraftCleanupChannel,
     purgeDraftsForUser,
@@ -15,6 +16,7 @@ type InstallPromptEvent = Event & {
 };
 
 const ACTIVE_USER_STORAGE_KEY = 'lenya:pwa:active-user-id';
+const OFFLINE_LOCALE_STORAGE_KEY = 'lenya-locale';
 
 let deferredInstallPrompt: InstallPromptEvent | null = null;
 
@@ -32,9 +34,13 @@ if (typeof window !== 'undefined') {
 }
 
 export function PwaStatus() {
-    const userId =
-        usePage<{ auth: { user: { id: number } | null } }>().props.auth.user
-            ?.id ?? null;
+    const pageProps = usePage<{
+        auth: { user: { id: number } | null };
+        locale?: string;
+    }>().props;
+    const userId = pageProps.auth.user?.id ?? null;
+    const locale = normalizeLocale(pageProps.locale);
+    const direction = localeDirection(locale);
     const [isOnline, setIsOnline] = useState(
         () => typeof navigator === 'undefined' || navigator.onLine,
     );
@@ -46,6 +52,14 @@ export function PwaStatus() {
     const [updateAvailable, setUpdateAvailable] = useState(false);
     const [updateActivated, setUpdateActivated] = useState(false);
     const updateRequested = useRef(false);
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(OFFLINE_LOCALE_STORAGE_KEY, locale);
+        } catch {
+            // Offline language preference is an enhancement; keep the server locale.
+        }
+    }, [locale]);
 
     useEffect(() => {
         const currentUserId = userId === null ? null : String(userId);
@@ -185,7 +199,7 @@ export function PwaStatus() {
     return (
         <div
             className="fixed inset-x-4 bottom-4 z-[100] mx-auto flex max-w-xl flex-col gap-2"
-            dir="rtl"
+            dir={direction}
         >
             {!isOnline && (
                 <div
@@ -193,47 +207,56 @@ export function PwaStatus() {
                     role="status"
                     aria-live="polite"
                 >
-                    اتصال اینترنت برقرار نیست؛ اطلاعات حساب و عملیات حساس فقط پس
-                    از اتصال دوباره در دسترس خواهند بود.
+                    {translate(locale, 'pwa.offline.message')}
                 </div>
             )}
 
             {updateAvailable && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-teal-800 bg-teal-950 px-4 py-3 text-sm text-white shadow-xl">
-                    <span>نسخه تازه Lenya آماده است.</span>
+                <div
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-teal-800 bg-teal-950 px-4 py-3 text-sm text-white shadow-xl"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
+                    <span>{translate(locale, 'pwa.update.available')}</span>
                     <button
                         type="button"
                         onClick={() => void activateUpdate()}
                         className="shrink-0 rounded-xl bg-white px-3 py-2 font-semibold text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
-                        به‌روزرسانی
+                        {translate(locale, 'pwa.update.action')}
                     </button>
                 </div>
             )}
 
             {updateActivated && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                    <span>نسخه جدید فعال شد.</span>
+                <div
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
+                    <span>{translate(locale, 'pwa.update.activated')}</span>
                     <button
                         type="button"
                         onClick={() => window.location.reload()}
                         className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
                     >
-                        تازه‌سازی
+                        {translate(locale, 'pwa.update.reload')}
                     </button>
                 </div>
             )}
 
             {showInstallAction && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                    <span>Lenya را روی دستگاه خود نصب کنید.</span>
+                    <span>{translate(locale, 'pwa.install.description')}</span>
                     {installAvailable ? (
                         <button
                             type="button"
                             onClick={() => void installApplication()}
                             className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
                         >
-                            نصب برنامه
+                            {translate(locale, 'pwa.install.action')}
                         </button>
                     ) : (
                         <button
@@ -244,7 +267,7 @@ export function PwaStatus() {
                             className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
                             aria-expanded={showInstallGuide}
                         >
-                            راهنمای نصب
+                            {translate(locale, 'pwa.install.guideAction')}
                         </button>
                     )}
                 </div>
@@ -254,11 +277,9 @@ export function PwaStatus() {
                 <div
                     className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-7 text-slate-700 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     role="region"
-                    aria-label="راهنمای نصب Lenya در iPhone و iPad"
+                    aria-label={translate(locale, 'pwa.install.guide.label')}
                 >
-                    در Safari، گزینه Share را باز کنید و «Add to Home Screen» را
-                    انتخاب کنید. نام و آیکون Lenya پیش از افزودن نمایش داده
-                    می‌شود.
+                    {translate(locale, 'pwa.install.guide.instruction')}
                 </div>
             )}
         </div>

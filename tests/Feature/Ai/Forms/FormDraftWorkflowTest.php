@@ -305,6 +305,45 @@ class FormDraftWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_form_draft_patch_api_persists_autosaved_values_without_executing_the_action(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
+
+        $created = $this->postJson('/api/ai/v1/forms/workspace.branch.create/drafts', [
+            'idempotency_key' => (string) Str::uuid(),
+            'fields' => [
+                'name' => 'شعبه ذخیره خودکار',
+            ],
+        ])->assertCreated()->assertJsonPath('data.status', 'draft');
+
+        $draftId = $created->json('data.id');
+        $this->assertIsString($draftId);
+
+        $this->patchJson('/api/ai/v1/form-drafts/'.$draftId, [
+            'fields' => [
+                'city' => 'تهران',
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.fields.name', 'شعبه ذخیره خودکار')
+            ->assertJsonPath('data.fields.city', 'تهران');
+
+        $storedDraftData = DB::table('ai_form_drafts')
+            ->where('public_id', $draftId)
+            ->value('draft_data');
+
+        $this->assertIsString($storedDraftData);
+        $this->assertStringNotContainsString('شعبه ذخیره خودکار', $storedDraftData);
+        $this->assertStringNotContainsString('تهران', $storedDraftData);
+        $this->assertSame(0, $workspace->branches()->count());
+    }
+
     public function test_form_preview_api_returns_a_reviewable_action_and_executes_after_approval(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessContext();

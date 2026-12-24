@@ -17,41 +17,41 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، نکات/مراحل کوتاه، auto-open محدود و dismissal per-account افزوده شد؛ تشخیص operation/tool و Spotlight عمیق باز | guide content پوشش همه صفحات/عملیات، دکمه توضیح بیشتر و Learning Center یکپارچه |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، سه گام، auto-open محدود، dismissal per-account و Spotlight مرحله‌ای پیاده‌سازی شده؛ ۲۱ target واقعی پوشش دارند؛ لینک مقاله دقیق راهنمای منتشرشده برای مالی، Flame، فضای کاری و مسیرهای فروشگاه/رستوران/اقامتگاه/تولید/پروژه/حقوق به URL واقعی متصل شد | راهنمای سطح عملیات درون فرم‌ها/اقدام‌ها، پوشش کامل route inventory و پذیرش مرورگر/صفحه‌خوان |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
 | 7 | Unified Drag & Drop | 🟡 داشبورد اکنون reorder با Drag & Drop و جایگزین صفحه‌کلید دارد؛ اندازه نیم‌عرض/تمام‌عرض نیز per-profile ذخیره می‌شود | تعمیم به سایر سطوح محصول، touch alternatives و browser acceptance |
-| 8 | Smart Navigation | 🟡 ناوبری permission-aware، Command Center، پین/اخیر/پرتکرار و ذخیره per-user موجود است؛ ثبت استفاده اکنون پس از تغییر مسیر واقعی انجام می‌شود | کامل‌کردن جست‌وجو/مدیریت پین‌ها، مسیرهای فراتر از کاتالوگ میانبرها و پذیرش نقش‌محور/موبایل |
-| 9 | Bulk Actions | 🟡 انتخاب و preview مشترک در اعلان‌ها، اعضا/دعوت‌ها و خروجی CSV پروژه‌ها؛ عملیات تغییردهنده با نتیجه per-item و undo هنوز باز | پوشش فایل‌ها، اسناد، ابزارها، کاربران/گزارش‌ها و اجرای عملیات گروهی با مجوز و گزارش مستقل |
+| 8 | Smart Navigation | 🟡 ناوبری permission-aware، Command Center، پین/اخیر/پرتکرار و ذخیره per-user موجود است؛ Legacy AppSidebar و heading ناوبری عمومی نیز به locale مرکزی پنج‌زبانه متصل شدند؛ مسیر مستندات به Learning Center داخلی و ناوبری SPA متصل شد | تکمیل جست‌وجو/مدیریت پین‌ها، مسیرهای فراتر از کاتالوگ میانبرها و پذیرش نقش‌محور/موبایل |
+| 9 | Bulk Actions | 🟡 Shared selection/confirmation in announcements, members/invitations and project CSV; announcement inbox supports recipient-scoped per-item bulk read and reversible archive with mandatory security protection; shared selection caps are announced accessibly only when more eligible items remain. Exact-head test contract for the renamed announcement eligible-ID set was corrected and awaits rerun | Extend bulk actions to files, documents, tools, users/reports; add cross-domain undo with explicit compensation semantics |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
-| 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; a shared product-wide engine, localized form metadata, autosave/recovery and multi-step flows remain | Client/server parity, metadata localization, autosave/recovery, multi-step forms |
+| 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; debounced autosave persists privately with server-side encryption; preview can now be queued during autosave without disabling the action | Exact-head browser proof of autosave→preview→approval, product-wide shared engine, localized form metadata, recovery and multi-step flows |
 | 12 | Undo / Redo | 🟡 چیدمان داشبورد از history محدود ۲۰ مرحله‌ای و میانبرهای Ctrl/Cmd+Z و Redo استفاده می‌کند؛ resize هم وارد history می‌شود | گسترش به عملیات reversible واقعی در سایر ماژول‌ها |
 | 13 | Agentic UX / AI-native | 🟡 AI action workflow موجود است؛ UI شفاف پیشرفت و تأیید باز | plan/step/status/stop/preview/approval و fallback دستی |
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
 | 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb و پین/اخیر/پرتکرار حساب‌محور در Command Center موجودند؛ Recent Items در Sidebar نیز از مسیرهای مجاز ساخته و از آیتم‌های pin/صفحه فعال deduplicate می‌شود | مسیر چندسطحی، مدیریت مستقل همه صفحات/ابزارها/فایل‌ها و پذیرش موبایل/کیبورد |
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
-| 17 | Admin Feature Adoption | 🟡 گزارش Customer 360 برای هر حساب وجود دارد: checklist کاتالوگ، تعداد، اولین/آخرین استفاده، کلیدهای ناشناخته، رضایت تحلیل و ثبت audit؛ پوشش telemetry و فیلترهای cohort همچنان ناقص است | تکمیل رویدادهای مجاز، فیلترهای مدیریتی و گزارش تجمیعی؛ «ثبت‌نشدن» هرگز به معنی عدم استفاده قطعی تلقی نشود |
+| 17 | Admin Feature Adoption | 🟡 Customer 360 includes all/new/active-consented/consented cohorts, daily sign-up and consented-activity trend, active-plan distribution as of report end date, and current business workspace-profile aggregates restricted to active memberships and enabled analytics-consenting members. Five-locale UI, aggregate-only output and unknown-value fallback are implemented; the latest cohort/plan/profile slice passed exact-head SQLite, MySQL, Frontend and security CI. Wider allow-listed telemetry coverage and full page/browser acceptance remain open. | Complete allow-listed event coverage, broader cohort dimensions and admin aggregate trends; verify privacy, tenancy, five-locale UI and browser/accessibility acceptance |
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
-| 21 | Unified Notification Center | 🟡 Notification bell and full announcements inbox page are localized in fa/en/zh/fr/ru; recipient-scoped search and per-recipient archive/restore now join unread/read states, counts, dates, mark-one/all actions, pagination and setup/error states | Add categories and urgency, retry actions, deduplication, user notification preferences and safe integration of allowlisted database notifications |
+| 21 | Unified Notification Center | 🟡 Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states, category filters/preferences and reversible bulk read/archive are connected. Category filters retain mandatory security notices; backend bulk actions recheck recipient ownership and reject security items. | Complete urgency/category analytics, retry/live activity, deduplication and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
-| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation (all 103 shortcut descriptions), dashboard, workspace cards, account/branch controls, branch cards, setup stepper, onboarding, ownership transfer, activity calendar, full announcements inbox, settings/security/privacy/MFA/passkeys, AI form metadata, plus Personal Finance shared shell and overview; 36 overview keys and 29 shell keys exist in all five supported locales (fa/en/zh/fr/ru). BigInt-backed exact locale-aware currency formatting is added while preserving the previous Persian default. Remaining Personal Finance subpages and other product pages/server errors still need coverage | Localize remaining pages and server/API messages; complete RTL/LTR QA and eliminate hard-coded user copy |
+| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Customer 360 و Admin Intelligence overview/customer list و اکنون Legacy AppSidebar و heading عمومی به account locale و RTL/LTR متصل‌اند؛ 66 tracked features، 73 workspace profiles و 15 modules ترجمه شده‌اند. Unmigrated Intelligence sections intentionally retain Persian fallback؛ سایر صفحات، پیام‌های API و پذیرش کامل RTL/LTR همچنان بازند | Localize remaining pages/server messages; complete RTL/LTR QA and remove hard-coded user copy |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
 | 27 | Privacy Dashboard & Security | 🟡 settings امنیت و analytics consent موجود؛ privacy hub کامل باز | sessions/export/delete transparency و re-auth برای اقدام حساس |
-| 28 | Learning Center & Product Tours | 🟡 Docs موجود؛ guided tours و feature spotlight باز | محتوای نسخه‌دار، قابل جست‌وجو و نمایش غیرمزاحم |
+| 28 | Learning Center & Product Tours | 🟡 کتابخانه عمومی ۲۹ مقاله منتشرشده، جست‌وجوی چندواژه‌ای، TOC، مقالات مرتبط، بازخورد و Tour سه‌مرحله‌ای فعال است؛ Contextual Help اکنون از مسیرهای عملیاتی شناخته‌شده به مقاله عمومی همان بخش deep-link می‌کند | نسخه‌بندی معتبر براساس release واقعی، تکمیل راهنماهای سطح عملیات/فرم و پوشش کامل پنج‌زبانه/صفحه‌خوان |
 | 29 | Cognitive UX / Progressive Complexity | ⬜ ممیزی سراسری باز | سلسله‌مراتب، اصطلاحات سازگار و progressive disclosure بدون مخفی‌سازی |
-| 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
+| 30 | Clipboard, Deep Links & Sharing | 🟡 Shared Clipboard hook is SSR-safe and protects copied-state ordering under concurrent calls; Feature Discovery copies allow-listed same-origin internal links with localized success/failure feedback | Public read-only sharing with a separate scoped grant, expiry/revocation and access review; never treat an authenticated internal link as a public share |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 Contract tests now include Personal Finance shell/overview locale coverage and exact BigInt currency formatting tests, in addition to navigation, AI forms, dashboard, onboarding, activity calendar, workspace, announcements, settings/security/privacy/MFA and avatar coverage. Formatter passed; exact-tree SQLite/PHPUnit `50711983072` and MySQL 8.4 `50711985693` are still running; security `50711988165` passed. No final acceptance until the active tests conclude | PHP/frontend/MySQL/security/browser green on final SHA |
+| 33 | Unit / Integration / E2E | 🟡 Exact HEAD `b60f3521`: complete SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI pass; Security Audit passes. Frontend contracts 645/646; sole failure is an exact-source regex not allowing Oxfmt line wrapping for the autosave-preview button. MySQL 8.4 migrations pass and full Laravel suite remains in progress. Assistant 4 browser and Persian voice passed on formatter-only parent `e1a0cf59`. | Make frontend contract whitespace-tolerant; re-run exact-head SQLite/frontend contracts/build, MySQL/security and verify browser E2E on the formatter descendant |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
-| 37 | Offline / Recovery / Network | 🟡 PWA foundations موجود؛ queue/retry/recovery عمومی باز | وضعیت اتصال، retry idempotent و عدم نمایش cache به‌عنوان داده تازه |
+| 37 | Offline / Recovery / Network | 🟡 PWA has a data-free offline fallback localized in fa/en/zh/fr/ru via an allow-listed device locale preference; connection/install/update status is localized and stale information is flagged. Offline queues, idempotent retries and broader recovery remain open | وضعیت اتصال، retry idempotent و عدم نمایش cache به‌عنوان داده تازه |
 | 38 | Final acceptance & handoff | ⬜ باز | همه دامنه‌ها evidence-backed، CI exact-head، WAMP/browser/RTL/accessibility QA و checkpoint قابل اتکا |
 
 ## برش پیاده‌سازی — Theme Palette، Contextual Assistance و Onboarding
@@ -216,3 +216,265 @@ This section records work performed after the original isolated-branch implement
 - Search, filters, empty states and archive/restore feedback are translated across fa/en/zh/fr/ru.
 - Regression tests cover recipient-only search, per-recipient archive/restore, read-state preservation and attempts to archive another account's announcement.
 - Exact-HEAD frontend/PHP/MySQL/security/browser validation remains pending; no result is claimed as passing until the new commit completes CI.
+
+
+## Notification settings — account-scoped delivery preferences — 2026-12-23
+
+- Added account settings for optional product, workspace and billing announcement categories, stored per account with enabled defaults.
+- Security-category announcements remain mandatory and are never user-configurable; publishing delivers them to all accounts even when optional categories are disabled.
+- Announcement publishing, inbox cards, header dropdown and admin history now carry allow-listed category data.
+- Added localized category and settings copy for fa/en/zh/fr/ru, feature tests, frontend contracts and a Settings browser scenario.
+- The Settings browser follow-up also removes the Cancel button's conflicting custom click handler so Radix closes the controlled dialog through its root state callback; no destructive request is sent.
+- Exact-HEAD validation is pending. Other previously identified WCAG/mobile, SPA navigation, adaptive UX, undo/redo and telemetry gaps remain open.
+
+
+## Notification preferences — CI regression follow-up — 2026-12-23
+
+- CI on `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f` confirmed the security audit and focused Growth/MySQL migrations pass, while finding five quality/test defects: TypeScript dynamic-form-error indexing, an over-escaped frontend regex, one Pint control-structure style violation, a strict-order assertion against MySQL JSON keys, and a Settings browser failure where Cancel did not close the delete-account dialog.
+- The TypeScript form error access now uses a typed read-only error map and renders form-level and category-level errors accessibly.
+- Frontend contract checks now use literal source assertions instead of fragile escaped regular expressions.
+- Growth announcement controller branches now follow the repository's Pint style.
+- The account-preference feature test normalizes JSON map keys before strict value comparison, matching MySQL's JSON object semantics while still comparing every value.
+- Delete-account Cancel now explicitly closes the controlled dialog and resets only local form state. It never submits the delete request.
+- These corrections require exact-HEAD CI confirmation. Broader WCAG/mobile, SPA navigation, adaptive UX, undo/redo and telemetry gaps remain open.
+
+
+## Settings dialog and route-contract follow-up — 2026-12-23
+
+- The Settings browser run on `ce107df2064ee8f6f7fa84296c96c4339c64929f` completed 11/12: the Cancel action still failed to close the controlled account-deletion dialog. The notification-preferences browser scenario itself passed.
+- The account-deletion confirmation now delegates open/close state to Radix (uncontrolled root) and uses the native `DialogClose` primitive for Cancel. Form errors/data reset on the normal close callback only; while deletion is processing, the Cancel control remains disabled.
+- The notification-settings frontend contract now checks the actual Laravel route literal without a leading slash.
+- These fixes remain pending exact-head browser/frontend CI. Do not mark the dialog or notification-settings validation accepted until CI passes.
+
+
+## Dialog import correction — 2026-12-23
+
+- Playwright on `d183e18b2d4bfa4eba9c306f711872fcb276584d` exposed a runtime ReferenceError: `DialogClose is not defined`. The DialogClose JSX had been restored with the native uncontrolled Radix pattern, but the named component import was omitted.
+- Restored the `DialogClose` import. The next Settings browser run must exercise the actual close action before this is accepted.
+
+
+## Account deletion dialog follow-up — 2026-12-23
+
+- Playwright on `d0dddd2ef9269186debe1166f0b1c61b46e44b14` passed 11/12. The account deletion Cancel dialog remained visible; the notification category preferences test passed.
+- The Cancel control now renders Radix's native `DialogClose` button (no custom Button/Slot child). Non-destructive form-state reset is moved to `DialogContent.onCloseAutoFocus`, and the Dialog root no longer has a custom state callback. Re-validate with Playwright.
+- Cross-domain frontend contract suite on d0 reports 13 failures in legacy source-string checks across announcements, bulk actions, money input, calendars, security settings, shared operations and personal-finance charts. Static TypeScript/Pint/OpenAPI and all SQLite checks before frontend contract tests passed. These contracts are being updated only where assertions no longer describe the current implementation; functional behavior must remain covered.
+
+
+## UX mission audit and continuation — 2026-12-23
+
+### وضعیت کلان مأموریت
+
+این ماتریس، وضعیت واقعی شاخهٔ فعال را نشان می‌دهد؛ زیرساخت موجود به‌تنهایی به معنی تکمیل سراسری نیست.
+
+**پیاده‌سازی‌های پایهٔ موجود و متصل به محصول**
+- Design System پایه، پالت‌های روشن/تاریک و پنج رنگ، ترجیح حساب‌محور ظاهر.
+- Contextual Help و چک‌لیست Onboarding با ذخیرهٔ per-account.
+- Dashboard Layout Builder با reorder، پنهان‌سازی و اندازه‌های قابل ذخیره و history محدود.
+- Smart Navigation مجوزمحور، Command Center، pinned/recent/frequent و ثبت route visit.
+- Notification Center و inbox با خواندن، جست‌وجو، archive/restore و ترجیحات category.
+- Bulk selection / confirmation و خروجی CSV پروژه با کنترل مجوز و tenant در سرور.
+- زیرساخت ترجمهٔ پنج زبان و RTL/LTR در بخش‌های زیادی از Settings، Navigation، Notifications، AI Forms و Personal Finance.
+- اعتبارسنجی مشترک در چند فرم، قالب پولی با پیام locale-aware و نگاشت بخشی از خطاهای سرور.
+- Persian/Gregorian calendar، نگهداری تاریخ استاندارد و قالب‌بندی timezone-aware در صفحات منتخب.
+- گزارش Feature Adoption حساب‌محور در Platform Intelligence و بخش‌هایی از Security/Privacy.
+
+**نیمه‌تمام و نیازمند گسترش**
+- پوشش کامل فرم‌ها/جداول، autosave و draft recovery، ورودی‌های شرطی و چندمرحله‌ای.
+- Drag & Drop در همهٔ سطوح مجاز، جایگزین‌های لمسی/صفحه‌کلید و Undo/Redo فراتر از layout.
+- تکمیل پنج‌زبانه‌سازی تمام صفحات و خطاهای backend/API؛ حذف متن ثابت و مرور RTL/LTR.
+- WCAG 2.2 AA در تمام صفحات و Dialogها، screen reader، contrast، zoom و touch targets.
+- Search/Discovery چنددامنه‌ای با فیلترهای مجوز و preview؛ گسترش bulk actions به فایل‌ها، اسناد و سایر جدول‌ها.
+- تجربهٔ موبایل، عملکرد/offline/cache، پوشش جامع privacy، اعلان‌های زنده و retry.
+- Agentic UX با plan/step/stop/preview/approval و پوشش telemetry با consent و masking.
+
+**بخش‌های عمدتاً باز**
+- Adaptive Experience محصولی و مبتنی بر نقش/دستگاه.
+- Inline Editing / Quick Create به‌صورت سراسری.
+- Live Presence، Change Ownership، Task Assignment و Review/Approval.
+- ممیزی سراسری Cognitive UX و Progressive Complexity.
+- Session Replay/Heatmaps و funnel/time-on-task با طراحی رضایت، retention و کنترل دسترسی.
+- پذیرش انتها‌به‌انتها در تمام routeها، اندازه‌نمایشگرها و زبان‌ها.
+
+### آخرین ممیزی CI و تست قراردادها
+
+- آخرین HEAD بررسی‌شده پیش از این اصلاح: `77cf110e23ff3dfb2c98441522b85d0b64083fec` روی `development`.
+- آزمون workflow شمارهٔ `51364041710`: از ۶۲۴ قرارداد فرانت‌اند، ۶۱۱ موفق و ۱۳ ناموفق؛ مرحلهٔ ساخت frontend به علت شکست قراردادها اجرا نشد.
+- شکست‌ها با کد واقعی تطبیق داده شدند: نام متغیر readiness در Announcement، دانلود CSV با anchor هم‌مبدأ، ترجمهٔ کلیدهای پویا، نام helper تقویم، regexهای over-escaped، comma formatter، callbackهای onError، کلیدهای ترجمهٔ عملیات، aria labels نمودار و شناسهٔ واقعی فیلد مقدار.
+- Commit تستی `1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb` فقط قراردادهای فرانت‌اند را به رفتار واقعی به‌روزرسانی می‌کند؛ منطق محصول یا تست‌های امنیت/مجوز حذف یا تضعیف نشده‌اند.
+- MySQL workflow `51364046915` و Security Audit workflow `51364053506` روی HEAD قبلی موفق بودند. نتیجهٔ آن‌ها جایگزین اجرای مجدد روی SHA جدید نیست.
+- Browser acceptance برای رفتار Cancel در پنجرهٔ حذف حساب روی نسخهٔ فعلی هنوز تأیید نشده است؛ نتیجهٔ قدیمی ۱۱/۱۲ روی SHA قدیمی ملاک پذیرش نیست.
+
+### اقدام بعدی
+
+1. ثبت commitهای این برش روی `development` و اجرای مجدد CI روی SHA دقیق.
+2. رسیدگی به هر failure واقعی تازه؛ سپس اجرای Settings Playwright برای تأیید بسته‌شدن Dialog با Cancel.
+3. ادامه از دامنه‌های ناقص ماتریس، به‌ترتیب: Smart Forms و دسترس‌پذیری، Drag/Undo، Search/Discovery و bulk actions، پنج‌زبانه‌سازی و mobile/performance، سپس Agentic UX و analytics/privacy.
+4. به‌روزرسانی همین ماتریس با شواهد هر SHA؛ هیچ دامنه‌ای پیش از تست واقعی Complete اعلام نشود.
+
+`main` در SHA `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند. هیچ PR، merge یا تغییر مستقیمی روی `main` انجام نشده است.
+
+## Account deletion Cancel — state-controlled dialog follow-up — 2026-12-23
+
+- The native Radix close primitive remained visibly open in the 11/12 Playwright run, so the delete-account dialog now has explicit controlled open state.
+- Cancel is a non-submitting button that sets the controlled state to false. It never calls the account deletion route; the local password draft/errors reset on the dialog's normal close autofocus lifecycle.
+- The browser QA must verify hidden state and zero mutation requests on the new SHA before marking this behavior complete.
+- Exact-head CI is pending; main remains untouched.
+## Account deletion dialog — form and modal controls separated — 2026-12-23
+
+- Settings browser QA on `a88f3cd20979bdbd0ad04ec7dc6157ba79ab888f` still failed 1/12 because Cancel did not close the dialog, despite a direct native button close handler.
+- Cancel and Confirm now live in DialogFooter outside the `<form>`. Cancel is a Radix `DialogClose` button; Confirm submits the isolated form by HTML `form` association. This keeps DELETE reachable only through the confirmation path and avoids form event handling around Cancel.
+- Processing state still disables Cancel and prevents Escape/outside dismissal while an active delete is underway.
+- Exact-head browser/axe and full CI remain required before acceptance.
+## Account deletion Cancel — capture-phase close fallback — 2026-12-23
+
+- Moving the Cancel footer outside the form did not resolve Playwright (11/12 on `934d28a6afba512e28c13188f459869c954348d4`).
+- Added capture-phase click handling at DialogContent, targeting only the explicit cancel button and closing controlled state before child event handlers. Processing guard remains; no destructive path is connected to Cancel.
+- Exact-head browser/axe verification remains required.
+
+## Accessibility — skip-to-main focus handoff — 2026-12-23
+
+- Both authenticated navigation header variants provide a localized skip-to-main link; RTL/LTR placement uses logical inline-start.
+- The common `AppContent` exposes the `#main-content` target as focusable (`tabIndex={-1}`) for sidebar, header and standalone variants.
+- Added a visible focus outline to the destination so keyboard users can identify the handoff after activating the skip link. Reduced-motion handling for the link remains unchanged.
+- The LTR/navigation contract now verifies all three target variants and the focus indicator. Exact-head test/browser results remain pending.
+- This is one focused WCAG improvement, not completion of the full 2.2 AA audit.
+
+
+## PWA Offline / Update / Install — five-locale status surface — 2026-12-23
+
+- PWA status previously hard-coded Persian copy and forced RTL even though the application supports fa/en/zh/fr/ru.
+- Online/offline notice, service-worker update, reload action, install prompt and iOS install guide now use the selected account locale and direction.
+- The offline notice now explicitly warns that displayed data may be stale and distinguishes server-dependent actions from locally visible content.
+- Status prompts are politely announced and the PWA contract verifies all keys exist in each of the five locale dictionaries.
+- This improves the status surface only. Offline fallback navigation, queued mutation retries and recovery across the rest of the product remain open.
+
+
+## Static offline fallback — localized, data-free recovery page — 2026-12-23
+
+- The Service Worker still returns only the static offline.html for failed full-document navigation. It does not cache authenticated HTML, Inertia page props, API responses, or mutation results.
+- The authenticated PWA status persists only the normalized locale code (fa, en, zh, fr, ru) in localStorage. The static fallback checks the exact allow-list and defaults to Persian if storage is blocked or malformed.
+- The fallback sets the correct language tag and text direction, and localizes its title, status heading, explanation, retry button and permitted-local-draft hint using textContent only.
+- Automated contracts verify all five dictionary entries, storage validation, fallback behavior, keyboard focus styling, polite status semantics and absence of account/session payloads.
+- This closes localization of the static offline surface, not general offline operation queues or idempotent recovery.
+
+
+## Contextual help — interactive spotlight behavior — 2026-12-23
+
+- The existing route-aware contextual help now offers a step-specific “spotlight this section” action.
+- A static allow-list maps each guide context and step to a target name. Until the page-target markers are attached in the next slice, the feature safely falls back to the page heading/main target.
+- Activation closes the help sheet, scrolls to the target, transfers focus for keyboard users, applies a visible outline/halo for 2.6 seconds and restores any temporary tabindex change.
+- Scroll respects prefers-reduced-motion and the visible action/feedback is translated across fa/en/zh/fr/ru.
+- Frontend contract checks cover the action wiring, allow-list, focus handoff, cleanup and reduced-motion style.
+- Exact-head browser acceptance remains pending; this is not full completion of contextual help across all routes.
+
+
+## CI verification follow-up — 2026-12-23
+
+- Contextual-help step spotlight is wired to real targets across dashboard, appearance, AI, workspace index, admin and Feature Discovery; finance currently uses the safe page-heading/main fallback until finance-specific target IDs are added.
+- The Personal Finance contract test now asserts the relative translation keys consumed by the page's `t(...)` helper rather than searching for fully-qualified keys that are resolved centrally by that helper.
+- Assistant 4 browser form-draft coverage now accepts the accessible manual-save or autosave status message, and still asserts a server PATCH occurred and that saving/previewing a draft does not execute another operation.
+- Earlier exact-head checks: MySQL and frontend formatting passed; Security Audit failed on the medium transitive `spomky-labs/pki-framework 1.6.4` advisory; SQLite/frontend contract and Assistant 4 browser had the two test-contract failures described above. A stable patched upstream release must be verified before dependency remediation.
+- Contextual help remains 🟡 because finance and remaining route inventory need target IDs, operation-level guidance and full browser coverage.
+
+
+## Contextual Assistance / Learning Center — target coverage correction — 2026-12-23
+
+- Rechecked the actual page sources and contextual-help frontend contracts: the Personal Finance overview, transactions and reports pages already expose `finance-overview`, `finance-transactions` and `finance-reports`. These targets are present in the 21-target contract inventory; no duplicate page attributes were added.
+- Row 3 is now explicit that the remaining contextual-help work is operation-level guidance, broader route inventory and browser/screen-reader acceptance, not missing finance markers.
+- Row 28 now distinguishes the completed three-step route-aware Spotlight tour from the still-open versioned/searchable Learning Center and operation-linked help content.
+
+
+## Clipboard helper — reliability and feedback verification — 2026-12-23
+
+- Hardened the shared clipboard hook against missing `navigator` and unavailable Clipboard API. Failures are returned as `false`, without throwing in SSR/unsupported contexts or producing console noise.
+- Added request sequencing so stale overlapping write completions cannot replace the last requested copied value.
+- Feature Discovery already validates its copied internal URLs as same-origin and announces success/failure in all five locales; its existing tests continue to cover the UI outcome and locale coverage.
+- This improves clipboard reliability but does not implement a public read-only share grant. Secure public sharing still needs independent access scope, expiry, revocation and tests.
+
+
+## Notification inbox — category filter with mandatory security visibility — 2026-12-23
+
+- Added a recipient-scoped category query filter for all/product/workspace/billing/security and preserved it through search, unread/archive view changes and pagination.
+- Selecting product, workspace or billing also retains security announcements in the result. Selecting Security shows security notices only. The All option shows every category.
+- The security visibility guarantee applies to unread, all and archived views because category predicates are layered onto the existing recipient and archive/view query.
+- The global unread count remains global, so selecting a category does not make the application badge appear as though other unread messages vanished.
+- Added a feature regression covering billing + mandatory security, security-only view and all-category views, plus frontend contract and fa/en/zh/fr/ru label coverage.
+- Exact base HEAD: 2ec279c09ca67e961687d3b31fd790a63bab2cc5. Before this slice, current-head Security Audit `51473757229` failed on the known medium PKSA-5fcg-ymjr-sx1z dependency advisory; MySQL `51473753704` was in progress and Tests `51473750319` pending. Re-run all validation on the new exact head.
+- `main` was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged. No PR or merge.
+
+
+## Notification Center — category-filter exact-head validation checkpoint — 2026-12-23
+
+- Category filter is committed and Oxfmt has produced current `development` HEAD `86ccb8093b9919ddcd1168e88887a18f2893d7fd`.
+- The category-filter security invariant is recorded in Row 21: product/workspace/billing filters continue to include mandatory security messages; selecting Security shows security-only; All shows every category.
+- Oxfmt completed successfully. Full tests and MySQL are still pending/in progress on the exact head; Security Audit fails on the documented medium transitive Composer advisory. Keep this item 🟡 until exact-head tests and MySQL complete, and until the upstream security advisory has a stable patched release.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
+
+
+## Announcements — reversible bulk archive with security guard — 2026-12-23
+
+- Announcement inbox bulk selection now offers both “mark selected read” and “archive selected”. The set is limited to eligible unread, non-security announcements in the current recipient inbox; security announcements remain visible and are excluded from the selection.
+- A separate confirmation dialog explains the reversible outcome. The result summary distinguishes archived counts from read counts.
+- Added throttled authenticated `PATCH /announcements/archive-selected`. Each ID is rechecked under row lock against the signed-in recipient record, and outcomes are reported per item as updated/unchanged/failed.
+- The backend refuses security-category announcements even for forged direct requests. Already archived deliveries are idempotently reported unchanged; IDs belonging to another user fail without mutation.
+- Bulk mark-read now applies the same server-side security-category guard. Single-item actions retain their existing behavior.
+- All five PHP and frontend locale dictionaries include the archive confirmation, warning and result copy.
+- Added feature regression for recipient isolation, stale already-archived rows and mandatory security protection on both archive and bulk-read endpoints.
+- Undo remains a separate explicit restore action per archived announcement; no database content is deleted.
+
+
+## Bulk archive — JSX dialog grouping correction — 2026-12-23
+
+- Two sibling confirmation dialogs now share a JSX Fragment inside the existing authenticated-view conditional; this fixes the Oxfmt parser failure without changing the operation logic.
+- The item selector remains limited to unread non-security deliveries; server-side ownership, lock, idempotency and security-category guards remain authoritative.
+- Validation is pending on the correction commit; retain Yellow status until the formatter, frontend contracts, TypeScript, SQLite/MySQL and browser jobs complete.
+
+
+## Customer 360 localization and exact-head test repair — 2026-12-24
+
+- Customer 360 account details, connected organization/subscription summaries, activity, adoption summaries, known role/module/event/subscription labels and workspace profile labels now use the central fa/en/zh/fr/ru registry.
+- The page root uses the selected account locale for `lang` and `dir`; date and date-time display use the central locale-aware formatters. Number formatting follows the same locale.
+- Added 80 translated keys per supported language for the Customer 360 profile/metadata surface, in addition to the earlier adoption-view copy; the focused frontend contract checks every key in all five dictionaries.
+- Static unrecognized values remain visible as their original value, so the UI does not invent translations for unknown dynamic catalog entries. Product names and private/customer-defined names are not rewritten.
+- Exact-head CI evidence is recorded in `docs/DEVELOPMENT_CHECKPOINT.md`. Full MySQL 8.4 passed on `14fa754c`; SQLite/static quality passed; one stale frontend source assertion failed and the build was skipped. The assertion has been corrected on `b9c53056`; rerun on the new exact head is pending.
+- Security audit is still blocked by the known medium transitive Composer advisory; no suppression or unverified dependency update was applied.
+
+
+
+## Customer 360 — stable workspace profile metadata and module localization — 2026-12-24
+
+- The account profile API now returns `profile_id`, `profile_name_en`, `profile_module_keys` and `licensed_module_keys`. Existing `profile_name`, `profile_modules` and `licensed_modules` fields remain present for compatibility.
+- The Customer 360 workspace profile card resolves profile names and both module chip groups through the active fa/en/zh/fr/ru locale.
+- Added localized labels for 73 named workspace profiles and all 15 profile module keys, including `project_accounting`. The frontend contract reads the real PHP catalogs and verifies all profile/module/tracked-feature keys in every locale.
+- The backend feature test asserts stable identifiers as well as legacy display fields.
+- Oxfmt succeeded on candidate `c66042b0` and produced `67bad140`. Exact-head tests remained pending and MySQL 8.4 was still at migrations; Security Audit failed on the existing medium transitive Composer advisory. These must be rechecked before accepting this slice.
+
+
+
+## Exact-head acceptance — 2026-12-24 — `3456db9`
+
+- SQLite: 1,941 tests, 23,466 assertions, 13 skipped. Purchase receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI lint passed.
+- Frontend: 638 contracts passed, zero failed/skipped; production build passed.
+- Loyalty regression: 9 tests, 58 assertions passed.
+- MySQL 8.4: full Laravel suite 1,939 passed, 22,802 assertions, 2 skipped; migration rollback/reapply passed.
+- Security: Composer and npm audit passed after Composer resolved `spomky-labs/pki-framework 1.6.5`, the stable advisory fix.
+- Formatter: Oxfmt succeeded; its style-only commit is the current exact-head candidate.
+- AI browser, live Qwen/Piper and authenticated staging load jobs were skipped on this exact-head Tests workflow. Separate predecessor SHA AI browser/voice/live jobs had passed; they are not substitutes for current exact-head browser acceptance.
+- Overall mission remains partial: the root Admin Intelligence page, aggregate/cohort adoption analytics, broader event coverage, Learning Center depth, remaining route/page migrations and browser/accessibility acceptance remain open.
+
+
+
+## Admin Intelligence localization follow-up — 2026-12-24
+
+- Overview and customer list use the selected account locale (fa/en/zh/fr/ru), including localized navigation/section labels, dates, date-times, numbers and direction/lang attributes.
+- Unmigrated sections keep their Persian fallback rather than showing partially translated or mixed-language UI.
+- Exact-head tests on `92ffeed3` had 640/641 contracts pass. The sole failure expected a one-line expression and was incompatible with Oxfmt's valid multiline formatting.
+- The focused contract now verifies selected-locale resolution and supported-section scope independently from line wrapping; exact-head CI must confirm it.
+
+
+## Customer 360 cohort filters — 2026-12-24
+
+- Added all/new/active-consented/consented cohort selection and a date range to Customer 360; all counts are aggregate and overlap by design.
+- Active cohort membership uses only consented telemetry within the selected dates. Unobserved activity is not inferred as non-use. Individual Customer 360 export remains unavailable.
+- The five locale dictionaries include filter labels, metric labels and methodology copy; responsive filters/cards are covered by a frontend source contract.
+- Admin Feature Adoption remains 🟡 because broader event coverage and plan/workspace dimensions are still open.

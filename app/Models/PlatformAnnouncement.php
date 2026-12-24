@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 final class PlatformAnnouncement extends Model
 {
-    protected $fillable = ['title', 'body', 'created_by'];
+    public const CATEGORIES = ['product', 'workspace', 'billing', 'security'];
+    public const SECURITY_CATEGORY = 'security';
+
+    protected $fillable = ['title', 'body', 'category', 'created_by'];
 
     public function creator(): BelongsTo
     {

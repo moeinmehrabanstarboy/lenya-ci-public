@@ -7421,292 +7421,654 @@ Six tests were added for:
 - No PR, merge, rebase or change to `main` was performed.
 
 
+## UX CI remediation — announcement, dashboard, search and navigation contracts — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Base HEAD: `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`. No write, merge, PR, rebase or other operation was performed on `main`.
+- Exact-HEAD CI evidence for base `c23711bbd326e99baca11f8cb275e050b13dd482`:
+  - Formatter: success.
+  - Static Quality / TypeScript: success.
+  - Security Audit: success.
+  - SQLite migrations, full PHPUnit, Purchase Receipt Integrity, Workflow Regression, and migration rollback/reapply: success.
+  - MySQL 8.4 migrations and backend job: success.
+  - Frontend contracts: 580 passed / 44 failed out of 624. Failures were captured from run `51306065231`; no test result is inferred from cancelled runs.
+- Corrected 16 UX-scoped contract failures with evidence from their assertions:
+  - Announcement page test now checks the actual `usePage<Props & { locale?: string }>` generic and the payload contract tolerates the page's explicit filters prop. Page destructuring now keeps the `inbox` prop first.
+  - Renamed the announcement action validation error key to `announcement_action` so it cannot collide with the shared Inertia `announcements` notification prop.
+  - Dashboard contract checks now follow the current resizable 12-column `DashboardLayoutBuilder` grid instead of the retired static `dashboard-profile-activity-grid` wrapper. Responsive aria-pressed, querySelector formatting, current moveBy declaration and the calendar's own accessible label are tested against the actual implementation.
+  - French contextual-help assertion normalizes whitespace so a valid multi-line locale value is accepted.
+  - Unified-search contracts now assert the actual stricter root-relative URL allowlist (rejects protocol-relative paths and backslashes) and the formatted close handler.
+  - Navigation catalogue count is aligned with the actual 105 translated shortcut entries; the test's missing `read` helper is defined.
+- Prepared files changed in this remediation:
+  - `tests/Frontend/Announcements/announcements-page-localization.test.mjs`
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+  - `resources/js/pages/announcements/index.tsx`
+  - `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+  - `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`
+  - `tests/Frontend/Dashboard/dashboard-localization.test.mjs`
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
+  - `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `tests/Frontend/DesignSystem/unified-search.test.mjs`
+  - `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+  - This checkpoint.
+- The other 28 frontend failures are in unrelated Assistant4/POS, finance, Persian date controls, Settings and Shared Operations contracts. They remain open for their owning workstream; they were not edited in this UX-focused slice.
+- The remediated files have been prepared as blobs; exact-HEAD frontend contract/build, SQLite, MySQL and security validation remain pending after commit. No local test runner is available in this session.
+- Next: guarded commit to `development`, verify the new exact-HEAD CI and fix any remaining UX-scoped failure. Continue without touching `main`.
+
+
+## UX contract follow-up — final two scoped regressions — 2026-12-23
+
+- Active branch: `development`.
+- Base HEAD: `955dced78db8a5d6a9e2e3b959f2fb233798e6ce`.
+- Main observed and untouched: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD CI run `51339168158` completed with 593 passed / 31 failed of 624 frontend contracts. SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply all passed. Static Quality / TypeScript and OpenAPI lint passed. Build was skipped because frontend contracts failed.
+- Exact-HEAD MySQL 8.4 run `51339172483` passed, including full Laravel suite and migration rollback/reapply.
+- Exact-HEAD security audit `51339176346` passed. Frontend formatter succeeded.
+- The two remaining UX-scoped failures from this run were:
+  1. Announcement payload contract: two archive action error paths still used the global `announcements` error bag. Both are now renamed to the isolated `announcement_action` bag; the controller no longer returns `'announcements' =>`.
+  2. Personal dashboard contract test: it referenced `dashboardLayoutBuilder` without loading the file. The test now reads the real DashboardLayoutBuilder source before asserting its grid markup.
+- The other 29 failures in run `51339168158` remain in Assistant4/Store/POS, Auth, Financial, Persian Calendar/Personal Finance, SPA navigation, Settings, Shared Operations and WorkstreamThree contracts. They require separate evidence-based remediation and are not represented as fixed.
+- Files changed in this follow-up:
+  - `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
+  - This checkpoint.
+- Next: guarded commit to `development`, then rerun the full tests workflow. The new exact-HEAD contracts/build result remains pending until that run completes.
+- No changes to `main`, no PR, merge or rebase.
+
+
+## UX follow-up — dashboard lint, privacy download and password accessible names — 2026-12-23
+
+- Active branch: `development`.
+- Base HEAD: `3910f6049534b65a74ee5217e4c051202e8f9064`.
+- Protected `main` observed and untouched: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD run `51341934591`:
+  - SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply: success.
+  - Assistant4 browser and axe validation: success.
+  - Live Qwen3.5 Persian generation/function-call test: success.
+  - Live Piper to Faster-Whisper Persian round trip: success.
+  - Static Quality: failed on a duplicate `dashboardLayoutBuilder` binding introduced in the dashboard contract follow-up. The binding is now disambiguated as `dashboardLayoutBuilderSource`; the later shared dashboard-layout binding remains intact.
+  - Frontend contracts and build were skipped because Static Quality failed first. No frontend pass is claimed for this HEAD.
+- Exact-HEAD MySQL 8.4 run `51341934624`: full Laravel suite and migration rollback/reapply passed.
+- Exact-HEAD security audit `51341934582`, formatter `51341934576`, and Android APK run `51341934590`: success.
+- Additional UX/a11y corrections prepared:
+  - Privacy export now uses the existing Button `asChild` primitive around a same-origin `<a download>`. The user confirmation remains, the file download is explicit, and the SPA no longer navigates through `window.location.assign`.
+  - Password visibility contract now checks the translated accessible-name keys and their Persian dictionary values instead of expecting Persian strings to be hard-coded inside the shared PasswordInput component.
+  - Dashboard test duplicate declaration is removed.
+- Files changed in this follow-up:
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
+  - `resources/js/pages/settings/privacy.tsx`
+  - `tests/Frontend/Auth/auth-localization.test.mjs`
+  - This checkpoint.
+- Next: guarded commit to `development`; rerun formatter, Static Quality, full frontend contracts and build, SQLite and MySQL. Keep `main` untouched; no PR, merge or rebase.
+
+
+## Frontend contract and SPA/date remediation — 2026-12-23
+
+- Active branch: `development`.
+- Base HEAD: `5112431da904ebc620f5507902d0964e4d0d4e64`.
+- Protected `main` observed and untouched: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD CI evidence from run `51344726110`:
+  - Frontend contracts: 596 passed / 28 failed of 624.
+  - SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply: success.
+  - Static Quality / TypeScript and OpenAPI lint: success.
+  - MySQL 8.4 full Laravel suite and migration rollback/reapply: success.
+  - Security Audit and frontend formatter: success.
+  - Frontend Build was skipped because frontend contracts failed. No build success is claimed for this HEAD.
+- Two application corrections in this slice:
+  - Cheque calendar override date now uses the shared `PersianDateInput` control, eliminating the only raw date input reported by the frontend date-control inventory.
+  - Project bulk export now triggers a temporary same-origin download anchor rather than `window.location.assign`, preserving the Inertia SPA while keeping attachment download behavior.
+- Updated frontend contracts against verified current behavior:
+  - Store party edits use the revision-aware shared submit helper and POS validates its receiving account through the permission-scoped schema; the service re-checks `finance.manage`.
+  - MoneyInput uses locale-prefixed translation keys and a small translation helper; receivable retry fingerprints guard unavailable WebCrypto before calling SHA-256.
+  - Persian date control tests accept multiline JSX attributes and check actual locale branches; report timestamps allow the explicit locale argument formatting; Personal Finance calendar contracts include the active locale parameter and localized month dictionary; the calendar controller test path is corrected.
+  - Settings contracts now check the current `useForm` PUT/DELETE routes, password-confirmed session removal, controlled profile inputs and accessible appearance-tab handler.
+  - Shared Operations contracts now test the actual single-flight allowlist, finance/inventory role gates, confirmation helper and conditional draft clearing. Translation-consumer checks permit multiline calls.
+  - WorkstreamThree contracts now match the localized Persian report-month labels, branch-safe warehouse selection and current numeric Field component.
+- Changed files:
+  - `resources/js/pages/workspaces/projects/index.tsx`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+  - `tests/Frontend/Financial/money-input.test.mjs`
+  - `tests/Frontend/Financial/payables-contract.test.mjs`
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`
+  - `tests/Frontend/SharedOperations/contract.test.mjs`
+  - `tests/Frontend/WorkstreamThree/ux-contract.test.mjs`
+  - `tests/Frontend/Settings/security-localization.test.mjs`
+  - `tests/Frontend/Settings/settings-localization.test.mjs`
+  - This checkpoint.
+- These remediations are prepared as blobs; exact-HEAD frontend contract/build validation is pending. No local runner is available in this session. This checkpoint does not claim that the 28 failures have been fixed until CI proves the new HEAD.
+- Next: guarded commit to `development`, then rerun formatter, Static Quality, all 624 frontend contracts and build. Keep `main` untouched; no PR, merge or rebase.
+
+
 ---
 
-## Assistant 3 identity-access-governance v5 checkpoint (2026-12-23)
-
-- Dedicated branch: \`feature/lenya-identity-access-governance-v5\`.
-- Branch baseline: \`c23711bbd326e99baca11f8cb275e050b13dd482\` (the \`development\` HEAD observed when this branch was created).
-- Implementation code head at checkpoint: \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`; development at latest observed check: \`955dced78db8a5d6a9e2e3b959f2fb233798e6ce\`, so the feature branch was 41 ahead / 2 behind at merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`.
-- \`main\` remained \`0339f608ea3055254128e7008210a1311838a14d\`; no write or integration operation was performed on \`main\` or \`development\`. No PR/merge/rebase/cherry-pick was performed.
-
-### Delivered on the dedicated feature branch
-
-1. Completed custom Workspace role create/update/copy/delete service paths with exact Tenant + Workspace scoping, actor-held-permission delegation checks, reserved role-name protection, case-insensitive scoped name uniqueness, immediate in-place permission updates and Workspace audit events.
-2. Added role update/copy endpoints and management UI; removed duplicate custom role POST/DELETE route declarations. Added regression cases for update, copy isolation and reserved names.
-3. Hardened ownership-transfer request/acceptance to recheck locked sender/recipient accounts, active Tenant membership and active Workspace membership. Acceptance applies promotion, transfer acceptance and former-owner demotion atomically. Added lifecycle regression tests.
-4. Added conservative account deletion review for accounts with Tenant/Workspace/Branch history: eligibility service, request/cancel/review services, request/event models, migrations, password-confirmed routes, platform-admin queue and profile UI. No linked account is automatically deleted, disabled or anonymized. Platform approval is for manual processing only.
-5. Added append-only Eloquent guards to deletion-request event history and regression coverage. No restrictive SQL trigger was added.
-6. Added fa/en/zh/fr/ru UI translations; internal admin review notes are not exposed in the subject user's profile.
-7. Added identity-focused route permission matrix and conservative account data-retention policy.
-
-### Key changed paths
-
-\`app/Http/Controllers/PlatformAdmin/AccountDeletionRequestController.php\`,
-\`app/Http/Controllers/Settings/ProfileController.php\`,
-\`app/Http/Controllers/Workspaces/WorkspaceMembersController.php\`,
-\`app/Models/AccountDeletionRequest.php\`,
-\`app/Models/AccountDeletionRequestEvent.php\`,
-\`app/Services/Audit/RecordAuditEvent.php\`,
-\`app/Services/Identity/*\`,
-\`app/Services/Workspaces/ManageWorkspaceRoles.php\`,
-\`app/Services/Workspaces/TransferWorkspaceOwnership.php\`,
-\`app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php\`,
-\`database/migrations/2026_12_23_130001_create_account_deletion_requests_table.php\`,
-\`database/migrations/2026_12_23_130002_create_account_deletion_request_events_table.php\`,
-\`routes/web.php\`, \`routes/settings.php\`, \`routes/growth.php\`,
-\`resources/js/pages/workspaces/members/index.tsx\`,
-\`resources/js/pages/settings/profile.tsx\`,
-\`resources/js/pages/admin/account-deletion-requests/index.tsx\`,
-\`resources/js/pages/admin/dashboard.tsx\`, \`resources/js/lib/locale.ts\`,
-\`tests/Feature/Workspaces/WorkspaceRolesTest.php\`,
-\`tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php\`,
-\`tests/Feature/Settings/AccountDeletionRequestTest.php\`,
-\`docs/security/identity-route-permission-matrix.md\`,
-\`docs/security/identity-data-retention-policy.md\`.
-
-### Test status and limitations
-
-- Added 13 focused regression cases across role, ownership and account-deletion request flows.
-- Exact code head \`e5288be3c32f6aebc8f442ee900bc50b8707ea71\`: SQLite/quality CI \`51341570775\` pending at last poll; MySQL 8.4 CI \`51341570719\` in progress; security audit \`51341570817\` in progress. No final pass is claimed.
-- Earlier CI exposed a doubled namespace separator in one test and an overlong generated MySQL foreign-key name; both were corrected before this code head. Security audit passed at earlier code head \`c25851c0982f606e5ca7a816c80f60341920f230\`, but its other jobs were superseded.
-- Dynamic all-route inventory, exact-head full suites, MySQL rollback/reapply and frontend/static checks still require final verification.
-- Arbitrary administrator-defined Permission identifiers per Workspace are not implemented. Current custom Workspace roles grant only keys from the shared catalog; the resolver has no permission cache.
-- No anonymization or automatic deletion of linked accounts is implemented. No retention period is assumed without product/legal approval. Existing Workspace archive/restore remains the data-retaining closure path.
-
-See \`docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md\` for the detailed file list, migration list, CI run IDs, remaining work and precise next action. Continue only on the dedicated v5 branch; do not merge without explicit separate Moein approval.
-
----
-
-## Assistant 3 identity-access-governance correction checkpoint (2026-12-23)
-
-This section supersedes the earlier identity-role update wording in the Assistant 3 checkpoint immediately above.
-
-### Git and safety state
-- Dedicated branch: feature/lenya-identity-access-governance-v5.
-- Latest implementation commit: a2a1a38298908ca8662b066178824f11b562ec13.
-- Latest feature documentation commits observed: dfc8ccaeebabf33b4a1b8b35071134a8302a086d (permission matrix) and bd1e1276593c8898875427f9a3d1e6ab19066252 (identity checkpoint).
-- origin/development at latest verification: 3910f6049534b65a74ee5217e4c051202e8f9064; feature comparison then: 50 ahead / 3 behind, merge base c23711bbd326e99baca11f8cb275e050b13dd482.
-- origin/main: 0339f608ea3055254128e7008210a1311838a14d. No writes to main or development; no merge, rebase, cherry-pick or PR merge.
-
-### Corrected custom role update behavior
-- Existing MySQL/SQLite triggers deliberately block changing or deleting a custom role referenced by any Workspace membership or invitation.
-- A previous update-in-place implementation failed the exact MySQL suite with 'Assigned Workspace roles cannot be redefined'. That behavior was not weakened.
-- Assigned-role updates now lock the Workspace, role, and every matching workspace_user and workspace_invitations row. In the same transaction, those locked references are temporarily moved to built-in member, the now-unreferenced immutable role is retired, a new role row is inserted with a fresh UUID and the requested name/grants, and every reference is restored to the new UUID. Any row-count mismatch throws and rolls back. The normal Workspace/role write paths also lock the Workspace, serializing invite/member assignment with the revision.
-- Unassigned role edits update the existing row and preserve its ID/key.
-- The Audit event records old and new role IDs/keys, names and bounded before/after grants. No trigger or constraint was removed or bypassed.
-- Regression tests now include a member and invitation assigned to the same role, successful permission resolution after the revision, old-role retirement, audit metadata checks, and stable identity when the role has no assignments.
-- Cross-scope copy test now expects the service's deliberate 404 (NotFoundHttpException), not an Eloquent model exception.
-
-### Exact-code CI status (implementation SHA a2a1a38298908ca8662b066178824f11b562ec13)
-- security-audit run 51343921130: success.
-- operations-mysql run 51343921081: MySQL 8.4 migrations success; complete Laravel suite in progress at latest poll; rollback/reapply not yet reached.
-- tests run 51343921256: full SQLite PHPUnit suite in progress at latest poll; frontend/static validation steps pending.
-- Earlier superseded head e5288be3c32f6aebc8f442ee900bc50b8707ea71 had 1,940 passed / 2 failed / 2 skipped (22,732 assertions) on MySQL; both failures are addressed on implementation head a2a1a38298908ca8662b066178824f11b562ec13. The failed run is retained as history and is not represented as a pass.
-
-### Current test inventory and remaining work
-- Focused cases: 4 custom role tests, 3 ownership transfer tests, 7 account deletion review tests = 14 focused additions/changes.
-- Runtime route inventory: 746 routes, 0 unresolved controller/method references; 32 identity lifecycle routes had auth; 71 Workspace page/read routes had controller/service-level guards reviewed and documented across the main Workspace controller families. This does not claim that all 746 routes have permission-specific middleware aliases.
-- Still required: finish exact-code SQLite and MySQL full suites, post-suite migration rollback/reapply, frontend build/static quality checks, inspect any further failures, refresh exact branch/main/development heads and this checkpoint.
-- Dynamic new Workspace-defined Permission identifiers remain a documented limitation; custom Workspace roles assign only current central-catalog keys. No permission cache exists in the current resolver.
-- Linked account deletion remains manual-review only; no automatic deletion/anonymization is implemented pending product/legal data-retention decisions.
-
-Continue only on feature/lenya-identity-access-governance-v5. No integration without separate explicit Moein approval.
-
-## Assistant 3 — identity/access governance follow-up (2026-12-23)
-
-- Dedicated branch: \`feature/lenya-identity-access-governance-v5\`. Source implementation head reviewed: \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`. Feature branch head before this checkpoint append: \`dbde049cb43d4bff111a08292fa12d3caecb612c\`.
-- Current observed \`origin/development\`: \`5112431da904ebc620f5507902d0964e4d0d4e64\`; current \`origin/main\`: \`0339f608ea3055254128e7008210a1311838a14d\`.
-- Branch comparison: 72 commits ahead / 5 behind, merge base \`c23711bbd326e99baca11f8cb275e050b13dd482\`. Five newer development commits touch only \`docs/DEVELOPMENT_CHECKPOINT.md\` among the compared paths; no product/code overlap was found. Do not merge/rebase; no write to \`main\` or \`development\` occurred.
-
-### Additional identity/security work
-
-- API bearer-token Middleware now rejects disabled token-owner accounts and requires the exact Tenant membership row to have \`status=active\`, as well as an active Workspace membership. It continues to enforce token secret hash, revoked/expiry, exact Workspace, Branch scope, API scope and permission checks.
-- Workspace invitation acceptance locks/rechecks the account; disabled accounts are denied and an existing inactive Tenant membership is not reactivated by accepting an invitation. A missing Tenant membership can still be created active.
-- Workspace archive restoration now rechecks under lock that the owner account is enabled and Tenant/Workspace memberships are active before restoring.
-- The generic Workspace branch-membership service was reviewed: it already checks enabled accounts, active Tenant/Workspace memberships, active Branch membership, permission/entitlement, locks and branch history. No rewrite was made.
-- Added 7 focused tests beyond the previous 14: API owner disabled/suspended (2), invitation disabled/suspended (2), Workspace restore disabled/suspended owner (2), disabled platform-admin defense (1). Duplicate test imports and duplicate restore test definitions found during CI review were removed.
-- Runtime inventory exact source head \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`, artifact \`17668343509\`: 746 routes, 0 unresolved controller/method references; 414 browser Workspace routes/42 controllers (all auth, 361 verified); 71 generic \`web;auth;verified\` routes; 27 token API Workspace routes across two controllers. No route file changed after this snapshot.
-
-### Exact-code CI status
-
-For source implementation head \`c8d5452a7d48e7c82cbdbd88827af1d6410e3339\`:
-- \`security-audit\` run \`51348957909\`: success.
-- \`tests\` run \`51348958000\`: Full SQLite PHPUnit suite in progress at last poll; subsequent static/frontend jobs remain pending.
-- \`operations-mysql\` run \`51348957897\`: MySQL 8.4 migrations succeeded; Full Laravel suite was still in progress at last poll; rollback/reapply not yet reached.
-- Prior exact-head suites stopped on duplicate imports before PHPunit execution. The duplicate imports have since been removed. No full-suite pass is claimed yet; no local PHP/PHPUnit/MySQL/frontend build was run.
-- 21 focused test cases have been added/extended in the mission branch. Do not mark the branch ready until the current exact-head SQLite/MySQL suites, migration rollback/reapply, static checks and frontend build pass.
-
-### Remaining limitations / next action
-
-- Dynamic administrator-defined Permission identifiers per Workspace are not implemented; custom roles assign only keys from the shared central Permission Catalog. The current resolver reads from DB and has no permission cache to invalidate.
-- Linked account deletion remains manual-review only. No automatic anonymization or permanent deletion is implemented pending explicit retention/ownership policy approval.
-- Existing Workspace Archive/Restore remains the data-retaining closure flow; permanent Workspace deletion is not introduced.
-- Poll runs \`51348958000\` and \`51348957897\`; inspect actual failures and fix only confirmed defects on this dedicated branch. Keep \`main\` and \`development\` untouched and never integrate without separate explicit Moein approval.
-- Detailed file/migration list and implementation decisions: \`docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md\`.
-
-
-## Assistant 3 — owner assignment security hardening (2026-12-23)
-
-- Dedicated branch: `feature/lenya-identity-access-governance-v5`.
-- Latest source code head reviewed: `72e37fd29af12920bdc9dd0165d2888984f5e28d`.
-- Current observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 84 commits ahead / 8 behind; merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No merge/rebase/cherry-pick performed. `main` and `development` were not written.
-
-### Owner role is now transfer-only
-
-A cross-layer review found `WorkspacePermission::isAssignableRole()` previously returned true for the built-in `owner` role. That could let direct member-management or invitation paths attempt to promote a second owner, although the accepted ownership-transfer flow already maintained the single-owner invariant.
-
-The following controls are now in place:
-- `WorkspacePermission::isAssignableRole()` returns false for `owner`; `permissionsFor('owner')` remains unchanged so the actual owner keeps their built-in grants.
-- `ManageWorkspaceMembers` rejects `owner` on direct add and role update.
-- `CreateWorkspaceInvitation` rejects `owner` at invitation creation.
-- `AcceptWorkspaceInvitation` rejects `owner` even for legacy/forged invitation rows inserted outside the supported creation service.
-- Workspace ownership promotion continues only through `RespondToWorkspaceOwnershipTransfer`, which locks the transfer/account/Tenant/Workspace membership state and atomically promotes the recipient and demotes the prior owner.
-
-The role-management UI only includes the owner value for the existing owner row, whose role selector is disabled; it does not offer promotion to other members.
-
-### Regression coverage
-
-Three focused cases were added:
-1. The owner role remains resolvable but is not assignable.
-2. Direct Workspace member add/update cannot grant a second owner.
-3. Invitation creation and acceptance both reject owner role, including a direct legacy/forged invitation record.
-
-The mission branch now tracks **24** focused/extended identity regression cases.
-
-### Current exact-head CI
-
-For source head `72e37fd29af12920bdc9dd0165d2888984f5e28d`:
-- Dependency security audit run `51353957468`: success.
-- SQLite/quality run `51353957467`: queued at last poll.
-- MySQL 8.4 run `51353957313`: migrations succeeded; full Laravel suite in progress and migration rollback/reapply not yet reached.
-- The previous exact full-suite baseline at `c8d5452a7d48e7c82cbdbd88827af1d6410e3339` passed SQLite with 1,952 passed / 13 skipped / 23,446 assertions and MySQL 8.4 with 1,950 passed / 2 skipped / 22,778 assertions; both engines' migration rollback/reapply steps passed. The c8 quality stage then exposed two formatting/JSX issues, both fixed in later commits. Do not treat c8 results as final validation for this newer source head.
-
-See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-route-permission-matrix.md` for detailed changes and verification boundaries. Keep `main` and `development` untouched; do not merge without separate explicit Moein approval.
-
-## Assistant 3 — final owner-role and CI checkpoint (2026-12-23)
-
-- Dedicated branch: `feature/lenya-identity-access-governance-v5`.
-- Latest source-code head: `50f31e4f81ee27f0984d4f3e845f2bbe2971e134`; current feature branch HEAD at this checkpoint refresh: `5a049a62904e29b753400687abafebfd1215295a` (documentation-only commits after the source head).
-- Latest observed `origin/development`: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`; latest `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Compare feature to development: 90 commits ahead / 8 behind; merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No merge/rebase/cherry-pick occurred. `main` and `development` remain untouched.
-
-### Security correction — Workspace owner role cannot be assigned
-
-- `WorkspacePermission::isAssignableRole()` now returns false for owner but still resolves built-in owner permissions for the actual owner.
-- `ManageWorkspaceMembers` rejects owner on direct add/update; `CreateWorkspaceInvitation` rejects it at creation; `AcceptWorkspaceInvitation` rejects it even on legacy/forged invitation records.
-- Workspace ownership promotion remains exclusive to the existing locked two-party transfer-acceptance transaction.
-- Role UI retains the current owner's display value but does not permit the role selector to change that owner.
-- Added three regression cases: owner permission remains resolvable but non-assignable; direct member add/update cannot create another owner; invitation creation/acceptance cannot grant owner.
-- Mission branch now tracks 24 focused/extended identity regression tests.
-
-### CI for source head 50f31e4
-
-- Dependency security audit run `51355819209`: success.
-- SQLite/quality run `51355819878`: in progress at last poll. Full SQLite PHPUnit was in progress; the prior run at source head `72e37fd29af12920bdc9dd0165d2888984f5e28d` completed 1,955 passed / 13 skipped / 23,459 assertions plus integrity/workflow/SQLite migration rollback checks. The sole Quality failure on that prior run was a strict import-format issue in WorkspaceRolesTest; fixed in `50f31e4`.
-- MySQL 8.4 run `51355819335`: in progress at last poll. MySQL migrations succeeded and full Laravel suite was in progress; rollback/reapply was not yet reached.
-- Dependency/security checks are green. Do not mark the exact current source head ready until SQLite static/frontend quality and MySQL full suite plus rollback/reapply complete.
-- Detailed code files, migration list, role/ownership/account lifecycle details and route inventory are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/security/identity-route-permission-matrix.md`.
-
-Keep working only on this feature branch. Do not integrate without separate explicit Moein approval.
-## Assistant 3 — latest identity and Workspace governance checkpoint (2026-12-23)
-
-- Working branch: `feature/lenya-identity-access-governance-v5` (feature-only work; no integration).
-- Pre-continuation branch head: `59dd4a9bb999458c1767bef1f850a1fd6da494a3`.
-- Observed development: `2641ab061968686dc66ae07e84854eea30f2e020`; main: `0339f608ea3055254128e7008210a1311838a14d`. Feature comparison: 119 ahead / 40 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No writes, merge, rebase or cherry-pick to either protected branch.
-- CI on source `372a8567b7aff7774d8ad28f3cc83e4d0b0c8b8b`: full SQLite PHPUnit and supplementary SQLite checks succeeded; SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded; MySQL 8.4 migrations, complete PHPUnit suite and rollback/reapply succeeded; dependency security audit succeeded.
-- Frontend contracts: 584 pass / 40 fail. Two Settings assertions owned by this mission were stale and have been corrected; 38 failures belong to parallel non-identity workstreams.
-- Workspace-specific Permission definitions are implemented and scoped by composite Tenant/Workspace identity. They support custom roles and audit; they do not automatically enforce business services without explicit server-side consumers.
-- Runtime inventory: 748 routes, zero unresolved Controller/method references; 416 browser Workspace routes and 27 token API Workspace routes, total 443; route snapshot artifact `17688540535`.
-- Privacy export uses download semantics. A temporary, branch-scoped Oxfmt workflow is normalizing the two Settings tests; remove it after formatter and validation complete.
-- Next: validate the new exact head, document final CI results and keep `main` and `development` untouched. No merge without explicit Moein authorization.
-
-## Assistant 3 — latest source and CI refresh (2026-12-23)
-
-- Feature branch `feature/lenya-identity-access-governance-v5`; source head `d75d6247bafba6bdd5288c9179fdceafd79f1526`.
-- Development `ae9efc0f9e1941ec007174716386ec6ba2d5a620`; main `0339f608ea3055254128e7008210a1311838a14d`; comparison 124 ahead / 45 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches untouched; no merge/rebase.
-- Security audit `51404411174` on d75d624 succeeded. Tests `51404411300` pending and MySQL `51404411144` in progress at last poll.
-- All three mission-owned Frontend contract issues (Settings session date, appearance click behavior, Auth password visibility localization) have been corrected to match actual behavior. Oxfmt succeeded on the Settings files; temporary formatter workflow removed.
-- Prior exact backend validation at `372a856` passed full SQLite and MySQL 8.4 suites plus rollback/reapply; final exact `d75d624` validation still pending.
-
-## Assistant 3 — verification refresh (2026-12-23, latest)
-
-- Feature branch `feature/lenya-identity-access-governance-v5`; source head `d75d6247bafba6bdd5288c9179fdceafd79f1526`.
-- Development `409860b87376518ebb271620b8bd512e3f84556d`; main `0339f608ea3055254128e7008210a1311838a14d`; comparison 125 ahead / 58 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches untouched; no merge/rebase.
-- Security audit run `51404411174` succeeded. MySQL 8.4 run `51404411144` succeeded: migrations, complete Laravel suite and migration rollback/reapply.
-- Tests run `51404411300` remained in progress at last poll, full SQLite PHPUnit active. No failing step reported yet.
-- Oxfmt successfully formatted two mission Settings test files; the temporary formatter workflow was removed. Settings assertions now match actual locale/session and appearance handler implementations.
-- Auth password visibility test now matches the locale dictionary keys and accessible attributes rather than Persian fixed text.
-- Dynamic Workspace Permission definitions are implemented and scoped; each actual business consumer still needs an explicit server-side permission assertion.
-
-## Assistant 3 — final exact source validation (2026-12-23)
-
-- Feature branch `feature/lenya-identity-access-governance-v5`; source SHA `d75d6247bafba6bdd5288c9179fdceafd79f1526` (current branch includes a later docs-only Checkpoint commit).
-- Development `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; main `0339f608ea3055254128e7008210a1311838a14d`; branch comparison 126 ahead / 61 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No protected-branch writes, merge or rebase.
-- Security audit `51404411174`: success. MySQL 8.4 `51404411144`: migrations + complete Laravel suite + rollback/reapply all success.
-- Tests `51404411300`: full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded. Frontend contract tests: 587/624 pass / 37 fail, all in other workstreams. Auth/Settings mission-owned test contracts pass.
-- Frontend build skipped because of the non-identity Frontend contract failures. Do not claim a complete build.
-- Oxfmt passed and temporary formatter workflow removed. Protected branches remain unchanged.
-
-## Assistant 3 — final exact source validation and build (2026-12-23)
-
-- Feature branch `feature/lenya-identity-access-governance-v5`; source SHA `d75d6247bafba6bdd5288c9179fdceafd79f1526` (current branch includes documentation-only updates and temporary workflow add/remove commits).
-- Development `e25cab1e36801f95fff6ec71b6e9a60d23a32229`; main `0339f608ea3055254128e7008210a1311838a14d`; comparison 129 ahead / 61 behind, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches untouched; no merge/rebase.
-- Security audit `51404411174`: success. MySQL 8.4 `51404411144`: migrations + complete Laravel suite + rollback/reapply all success.
-- Tests `51404411300`: full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality and OpenAPI lint succeeded. Frontend contracts: 587/624 pass / 37 fail, all in other workstreams. Auth/Settings mission-owned test contracts pass.
-- Main tests workflow skipped its build because the Frontend contracts are not globally green. A standalone exact source frontend build run `51407759260` succeeded: npm ci, Wayfinder generation and `npm run build`; Vite reported `built in 32.95s`.
-- Oxfmt passed and temporary formatter/build-probe workflows were removed. Protected branches remain unchanged.
-
-
-## Assistant 3 — identity/access governance update (2026-12-24)
-
-- Branch: `feature/lenya-identity-access-governance-v5`; source head before this checkpoint: `4f88b4639231cdf562fd380180982f0566fa421d`.
-- Development: `e7a2f6a7262a1b2f5e37ae0320c839f340fc66b3`; main: `0339f608ea3055254128e7008210a1311838a14d`. Feature comparison: 144 ahead / 108 behind; merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. Protected branches unchanged; no merge/rebase.
-- Reauthorized exact branch and scope in repository governance docs. Locked/rechecked identity state for Workspace role and member mutations. Added regression tests. Removed undocumented cap on custom permission definitions. Patched `spomky-labs/pki-framework` 1.6.4 → 1.6.5 in Composer lock.
-- CI: security audit passed on exact current code run `51537227072`; MySQL run `51537227002` and Tests run `51537227013` were pending/in progress at checkpoint time. Prior MySQL run `51450493953` succeeded; prior latest tests stopped at test formatting, subsequently corrected. Historical full frontend suite at `d75d624`: 587/624 pass, 37 unrelated parallel-workstream failures.
-- Continue only on this feature branch. Await exact-head CI, fix identity-owned failures, do not absorb unrelated UI changes, do not rebase/merge. Linked-account deletion/anonymization requires approved retention policy.
-
-
-## Assistant 3 — Identity / Workspace access-governance handoff (2026-12-24)
-
-- Dedicated branch: `feature/lenya-identity-access-governance-v5`; source validated at `fea39a911f37c4e3c8495d006a62bff993a5d514`.
-- Current reference at final review: development `fd52f4be948eb0c03af36d7618576b390b3e83af`; main `0339f608ea3055254128e7008210a1311838a14d`. The branch is 174 ahead / 153 behind from common base `c23711bbd326e99baca11f8cb275e050b13dd482`; 11 paths overlap the development-side changes. No merge, rebase or cherry-pick; no writes to protected branches.
-- Implemented identity/Workspace authorization hardening, custom roles, scoped Workspace permission definitions/resolution, ownership transfer, invitation/member lifecycle, archive/restore and account-deletion review policy. Details and exact source CI runs are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
-- Exact source CI: MySQL 8.4 full suite passed (run `51561049871`); Security Audit passed (`51561049802`); SQLite PHPUnit, receipt/workflow regressions, migrations, Static Quality and OpenAPI passed in tests run `51561049907`. Frontend contracts were 590/627 with 37 unrelated parallel-workstream failures; all three identity RBAC contracts passed. Identity static diagnostics including frontend lint, TypeScript, Oxfmt, RBAC 3/3 and standalone build passed (`51561049882`).
-- The temporary assistant-owned diagnostics workflow has been removed. No identity data deletion/anonymization beyond the safe unlinked-account path is enabled without approved retention policy.
-- **Handoff blockers:** fix the 37 frontend failures in their owning branches; coordinate reconciliation of 153 commits of development divergence and the 11 overlapping paths. No merge/rebase/cherry-pick is authorized by the original mission.
-
-
-
-## Assistant 3 — identity/access governance continuation (2026-12-24, latest review)
-
-- Active branch: `feature/lenya-identity-access-governance-v5`; branch head at review start: `d266667af52733aa72903baeb6ff6d7245dbe46f`; application-code source validated: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
-- Latest refs: `development=87ccc61f4bcbd6d82d56509c2615be65af158e83`, `main=0339f608ea3055254128e7008210a1311838a14d`. Branch comparison: **175 ahead / 162 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`; 11 paths overlap. No PR, merge, rebase or cherry-pick. Neither protected branch was changed.
-- CI exact source results: MySQL 8.4 full suite + migration rollback/reapply pass (`51561049871`); dependency security audit pass (`51561049802`); SQLite PHPUnit, integrity/regression/migration, Static Quality and OpenAPI pass in `51561049907`; global Frontend contracts **590/627** with **37 failures** outside this workstream. Identity RBAC frontend contracts **3/3** pass. Static diagnostics, TypeScript, Oxfmt, frontend lint and standalone production build pass (`51561049882`).
-- The 37 Frontend failures are assigned to Announcements (2), Assistant4 (3), CoreWorkspace (1), Dashboard (5), DesignSystem (6), Financial (2), PersianCalendar (6), PersonalFinance (3), SPA (1), SharedOperations (5) and WorkstreamThree (3). Their owning assistants must fix them; do not modify those paths on this branch.
-- Corrected stale security-matrix claims about dynamic Workspace permission definitions and the false 40-definitions-per-Workspace limit. The actual code has no definition-count cap; the permission code identifier is limited to 40 characters. Added explicit create/delete route-boundary rows.
-- Remaining blockers: owner-side repair and rerun of 37 external frontend failures; coordinator review of the 162-commit divergence and 11 overlapping paths; product/legal approval before shared-account erasure or permanent Workspace deletion. No local WAMP test run was available.
-- Latest detailed findings and run identifiers: `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
-
-
-- Custom permission keys do not encode read/write semantics. Any future mutating service that consumes `workspace.custom.{code}` must call `WorkspaceAuthorization::assertCanManage(..., forWrite: true, requiredPermission: $customKey)`; `WorkspacePermission::assert()` alone is not the write-entitlement boundary for these keys.
-
-
-## Assistant 3 — live identity governance refresh (2026-12-24)
-
-- Latest observed refs before checkpoint-only refresh: feature `fb8b3bc214cbbcdcf6bacb03663d8c70ec90e6b9`, development `b60f3521d32763beb023669ca9e39fd13d446035`, main `0339f608ea3055254128e7008210a1311838a14d`. Compare: **181 ahead / 164 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`; 11 paths overlap.
-- Re-reviewed the overlapping route files: identity permission/account-deletion route additions and development announcement/notification additions occupy separate route entries. `resources/js/pages/settings/privacy.tsx` contains a same-component export-action markup divergence; both variants preserve user confirmation and download, but coordinator reconciliation is needed. No code was copied from development.
-- Development tests run `51607746174` remained in progress at review; its full SQLite PHPUnit step had passed. Development Security Audit `51607746212` and frontend format `51607746199` passed. The previous exact identity source run `51561049907` recorded 590/627 Frontend contracts with 37 failures in other workstreams; identity RBAC contracts passed 3/3.
-- Identity application source remains validated at `fea39a911f37c4e3c8495d006a62bff993a5d514`; MySQL `51561049871`, Security Audit `51561049802`, and static diagnostics/build/RBAC `51561049882` succeeded. This refresh only updates documentation.
-- No PR, merge, rebase, cherry-pick, or write to `development`/`main`. Keep other assistants' 37 failing frontend tests in their ownership branches. Detailed breakdown and caveats are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
-
-
-
-## Latest development CI follow-up — 2026-12-24
-
-- Read-only observation of development commit `b60f3521d32763beb023669ca9e39fd13d446035`, tests run `51607746174`: full SQLite PHPUnit **success**; receipt integrity **success**; workflow regression **success**; SQLite migration rollback/reapply **success**.
-- Its Static Quality step failed at changed-frontend formatting only. Changed-PHP formatting reported no PHP files requiring Pint; frontend lint found no warnings/errors in 393 files. The formatter identified exactly `resources/js/components/ai/form-draft-card.tsx` as needing formatting; the job exited 1. This file is outside the identity branch's assigned paths and belongs to the AI frontend workstream; do not edit it here.
-- OpenAPI, Frontend contracts and frontend build were skipped because Static Quality failed. Therefore this run does not re-confirm or resolve the 37 Frontend contract failures observed in identity source run `51561049907`.
-- Development Security Audit `51607746212` succeeded; the standalone development frontend-format workflow `51607746199` succeeded, but the full quality job still independently detected the changed-file format issue above.
-- No action/write was taken on development. Identity code remains unchanged; source validation continues to refer to exact code SHA `fea39a911f37c4e3c8495d006a62bff993a5d514`.
+## Notification preferences and mandatory security delivery — 2026-12-23
+
+- Active branch: development; base HEAD a794bd4e2ce992632916c73121a8d8aa2f35eb84.
+- Protected main observed and untouched: 0339f608ea3055254128e7008210a1311838a14d.
+- Existing exact-head evidence remains recorded above. The new tests and browser run remain pending until CI reaches the new head.
+- Added per-account optional categories for product, workspace and billing with enabled defaults, using the existing user preference service.
+- Security announcements are mandatory and not user-configurable; publishing always delivers them to all accounts even when optional categories are disabled.
+- Added category storage, admin selector, inbox/header labels, Settings page and translations for fa/en/zh/fr/ru.
+- Fixed Cancel in the delete-account dialog to rely on the controlled Radix Dialog close callback; the change does not send a destructive request.
+- Added feature, frontend-contract and Settings browser scenarios. Formatter, Static Quality, frontend contracts/build, SQLite/MySQL and browser validation remain pending.
+- No PR, merge, rebase or change to main.
+
+
+## Notification-settings CI remediation — 2026-12-23
+
+- Active branch: `development`; exact base HEAD: `5c7a9d969b09ab6608139f15a6642e8f7d4ed34f`.
+- `main` was re-read before this change and remains `0339f608ea3055254128e7008210a1311838a14d`; no operation targets it.
+- Exact-base workflow evidence:
+  - Security audit: passed.
+  - Growth MySQL migrations and focused Growth tests: passed.
+  - Growth backend Pint: one style issue in `PlatformAnnouncementController.php`.
+  - TypeScript: TS7053 from dynamic access to Inertia form errors.
+  - Frontend formatter: malformed over-escaped regex literal in the new notification settings contract.
+  - MySQL full suite: 1,934 passed, 2 skipped, 1 failed. The only failure was the notification preferences test comparing JSON object key order; MySQL JSON normalizes key order, so the assertion now normalizes keys before comparing.
+  - Settings browser: 11 passed, 1 failed. The delete-account Cancel action left the controlled Radix dialog open. The action now explicitly closes the controlled dialog and resets only the local form state; it does not submit or invoke account deletion. The notification preferences browser scenario itself passed.
+  - Android APK workflow: passed.
+- Corrective files in this slice:
+  - `resources/js/pages/settings/notifications.tsx`
+  - `tests/Frontend/Settings/notification-settings.test.mjs`
+  - `app/Http/Controllers/Growth/PlatformAnnouncementController.php`
+  - `app/Http/Controllers/Settings/NotificationSettingsController.php`
+  - `tests/Feature/Settings/NotificationSettingsTest.php`
+  - `resources/js/components/delete-user.tsx`
+  - This checkpoint and the comprehensive UX roadmap.
+- Re-run formatter, TypeScript/static quality, frontend contracts/build, focused notification tests, complete SQLite/MySQL suites, Growth checks, Settings browser and security audit on the resulting exact HEAD. No pass is claimed until these jobs finish.
+- No PR, merge, rebase or change to `main`.
+
+
+## Settings browser follow-up — 2026-12-23
+
+- Formatter auto-commit advanced development from `6a0a21a93c277ff3312a2ba505ddfdc9339f51fe` to `ce107df2064ee8f6f7fa84296c96c4339c64929f`; preserved without rewriting history.
+- The Settings browser run on the formatted commit completed 11/12 tests; Cancel still failed to close the controlled account-deletion dialog. The test did not submit a destructive request.
+- Switched the confirmation dialog back to Radix's native uncontrolled open/close lifecycle. The Cancel action uses `DialogClose asChild`; local form state resets from `onOpenChange` only after a normal close and not during an in-flight delete request.
+- Fixed the notification frontend contract's route assertion to match Laravel's route source literal without a leading slash.
+- Re-run Settings browser, frontend contracts, formatter, TypeScript/static quality, SQLite/MySQL and security on the new exact head. No browser pass is claimed until the new run completes.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Dialog runtime follow-up — 2026-12-23
+
+- Browser run on `d183e18b2d4bfa4eba9c306f711872fcb276584d` failed before exercising Cancel because `DialogClose` was restored in JSX but missing from the component import; the page reported `DialogClose is not defined`.
+- Restored the missing import. The route-contract assertion and account-scoped preferences test remain part of the current validation set.
+- Re-run Settings Playwright and exact-head front-end/SQLite/MySQL quality checks. No browser acceptance is claimed yet.
+- Active branch remains `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Account deletion dialog close repair — 2026-12-23
+
+- Exact-head browser result on `d0dddd2ef9269186debe1166f0b1c61b46e44b14`: 11/12 passed; Cancel remained open even after the initial Radix `DialogClose asChild` implementation. The notification preference browser scenario passed.
+- Replaced the custom Button child with the Radix `DialogClose` primitive's native button element, styled via shared `buttonVariants`. Removed the unnecessary root `onOpenChange` callback and moved non-destructive local form reset to `DialogContent.onCloseAutoFocus`.
+- This removes the Slot/custom-button layer from the close action and leaves Radix responsible for closing the dialog. The next Playwright run must verify the dialog hides; no pass is claimed yet.
+- Exact-head d0 results: frontend format and dependency security audit passed; static TypeScript/Pint and OpenAPI lint passed; full SQLite PHPUnit and SQLite workflow/migration checks passed; frontend contracts failed 13 assertions in older cross-domain contracts; frontend build and downstream loyalty test were skipped due to that contract failure. Full MySQL 8.4 suite on parent `d183e18`: 1,935 passed, 2 skipped, 22,718 assertions.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge.
+
+
+## UX mission audit and contract-test remediation — 2026-12-23
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`; base HEAD reviewed: `77cf110e23ff3dfb2c98441522b85d0b64083fec`.
+- Main was re-read and remains `0339f608ea3055254128e7008210a1311838a14d`; no change, commit, push or merge was made to main.
+- The historic `feature/lenya-comprehensive-ux-experience` and integration branch were read-only during this work; all new work is on the owner-designated `development` branch.
+- Full UX status is maintained in `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`: foundational design/theme, contextual help/onboarding, dashboard layout, permission-aware navigation, notifications, project bulk export, partial five-locale localization, selected Smart Forms, calendar/timezone and account Feature Adoption exist; broad WCAG/mobile, product-wide forms, cross-module drag/drop and undo, global search/discovery, adaptive UX, inline editing, collaboration, agentic workflows and privacy-safe analytics remain partial or open.
+- CI on exact base HEAD `77cf110e`:
+  - Tests workflow `51364041710`: frontend contracts 611 passed / 13 failed out of 624; frontend build was skipped after contract failure. PHP/SQLite and static-quality stages in the job completed successfully.
+  - MySQL workflow `51364046915`: passed.
+  - Security audit workflow `51364053506`: passed.
+  - The 13 front-end failures were checked against current code. They were stale source-contract expectations, not evidence to remove product behavior: Announcement uses `$ready`; project CSV uses a same-origin temporary download anchor; MoneyInput and Shared Operations resolve locale keys dynamically; Finance Calendar uses `shiftMonth`; date-picker contracts had over-escaped regexes; formatter calls include trailing commas; Security uses explicit `onError` reset/focus callbacks; chart bars use distinct translated aria labels; and the inventory adjustment field has an explicit ID.
+- Test-only commit created for this remediation: `1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb`. It changes only:
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`
+  - `tests/Frontend/Financial/money-input.test.mjs`
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`
+  - `tests/Frontend/Settings/security-localization.test.mjs`
+  - `tests/Frontend/SharedOperations/contract.test.mjs`
+  - `tests/Frontend/WorkstreamThree/ux-contract.test.mjs`
+- Contract assertions now verify the real current behavior and require the affected validation, processing, cash-confirmation and income/expense aria labels to exist in all five locale dictionaries. No assertion was removed for permissions, tenant isolation, destructive confirmation or accessible semantics.
+- These updated tests have not yet been executed by CI on their new commit. Do not mark the 13 failures fixed until exact-head frontend contracts/build finish green.
+- Browser acceptance of the account-deletion Cancel action remains unverified on current code. The latest known old browser run was 11/12 on an older SHA and must not be counted as acceptance.
+- Next: publish the docs/checkpoint follow-up and verify exact-head CI; investigate only real remaining failures, then rerun the Settings browser scenario. Continue the open UX roadmap without touching main or merging any branch.
+
+## Account deletion dialog Cancel — controlled-state repair — 2026-12-23
+
+- Active branch: development; exact base HEAD: f374aa51ce93e7847518c804fe088006479bc36e.
+- Main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The previous native Radix DialogClose attempts did not close the dialog in Playwright. The dialog root is now controlled by React state; the Cancel button is a regular type=button action that explicitly sets open=false.
+- Closing only resets the local password form through the existing onCloseAutoFocus callback. While a delete request is processing, Escape/outside close is guarded and Cancel remains disabled. No deletion request is sent by Cancel.
+- The existing browser test checks that the dialog becomes hidden and that no mutating request is sent. This exact behavior must pass on the new head before acceptance.
+- Frontend contract refresh commit 1a3a05d3e845ad35d2e936bc35e7de6d8bd0b7bb is present and Oxfmt advanced the branch to f374aa51ce93e7847518c804fe088006479bc36e; its tests are still running/pending at the time of this update.
+- Next: run Settings browser/axe on this exact code, then full frontend, PHP SQLite/MySQL and security validation. No PR, merge, rebase or change to main.
+## Account deletion dialog — form/control separation — 2026-12-23
+
+- Active base HEAD: 146802bfe30d08a0d79ff7f01f54539eb90fdb63; main remains 0339f608ea3055254128e7008210a1311838a14d.
+- Exact-head Settings browser run on `a88f3cd20979bdbd0ad04ec7dc6157ba79ab888f`: 11/12; the cancel click still left the Radix dialog open. This failure is explicitly retained in the checkpoint.
+- The Cancel/Confirm footer is now outside the password form. Cancel uses Radix `DialogClose asChild` with a native `type=button`; confirmation remains a submit button associated with the form through `form=delete-account-form`.
+- The form's `submitDeletion` remains the only code path to `/settings/profile` DELETE. Cancel has no click handler and cannot submit the form.
+- The dialog's `onOpenChange` directly owns `dialogOpen`; Escape and outside-pointer close remain blocked only while a deletion is processing, and Cancel is disabled during processing.
+- Re-run Settings browser/axe, frontend type/build/contracts, SQLite/MySQL and security on the new exact head. No acceptance or green result is claimed yet.
+- `main` untouched; no PR, merge or rebase.
+## Account deletion Cancel — capture-phase close fallback — 2026-12-23
+
+- Exact base HEAD: 01ee8c8358a48c8a91bc4e221b7dec7e8e0575e8; main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Settings browser run on `934d28a6afba512e28c13188f459869c954348d4` still failed 11/12; the cancel click did not hide the dialog even after moving Cancel outside the form and attaching Confirm through `form=delete-account-form`.
+- Added a DialogContent click-capture handler for the explicit cancel button target. It closes the controlled dialog before the target click handler / Radix close event and only when no deletion is processing. The Radix DialogClose remains as a keyboard/fallback close path.
+- Cancel is outside the form; the DELETE request remains reachable only through submitDeletion. This new behavior must pass exact-head Playwright and zero-mutation checks before acceptance.
+
+## Skip-to-content keyboard focus — 2026-12-23
+
+- Active branch: `development`; exact base HEAD: `0bc3cdaf580551e857e01f454dc37a9c1b5cc2d5`.
+- `main` was re-read before the change and remains `0339f608ea3055254128e7008210a1311838a14d`; no operation targets it.
+- Both authenticated navigation headers already expose localized skip-to-main links, and all three `AppContent` variants render the shared `#main-content` target with `tabIndex={-1}`.
+- The target previously removed its focus outline. It now displays a two-pixel outline in the interactive design token with a four-pixel offset when focused, while the skip link retains logical inline-start positioning and reduced-motion behavior.
+- Extended `tests/Frontend/DesignSystem/ltr-navigation.test.mjs` to verify all three target variants are focusable and the focus indicator is present.
+- CI at the base: security audit succeeded; MySQL was in progress; the test workflow was pending. The frontend formatter succeeded on the pre-format candidate `7ae479f` and generated the base commit `0bc3cd`. No exact-head overall validation is claimed.
+- Re-run formatter, Static Quality, frontend contracts/build, SQLite/MySQL, browser/axe and security on the new exact HEAD. No pass is claimed until those jobs complete.
+- No PR, merge, rebase or change to `main`.
+
+
+## PWA status localization and cache freshness — 2026-12-23
+
+- Active branch: `development`; exact base HEAD: `eb00059e7b472801b62de5a6efede552b2ad7133`.
+- `main` was re-read as `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- The authenticated PWA status already detected online/offline transitions, pending service-worker updates and install availability. Its user-facing copy was Persian-only and forced RTL despite the five supported locales.
+- Moved offline, update, reload, install and iOS install-guide copy into the fa/en/zh/fr/ru dictionaries. The status now inherits the account locale direction.
+- The offline notice explicitly warns that displayed data may be stale and that server-dependent actions resume after reconnection; live status announcements remain polite.
+- Added a PWA frontend contract that checks the selected direction and every PWA key in all five dictionaries.
+- Exact-base validation: frontend formatter and Security Audit succeeded; Workspace dashboard/pricing browser and Settings browser succeeded; live Qwen and Piper/Faster-Whisper checks succeeded. Full SQLite quality, assistant browser and MySQL were still running at the time of this update. No full-suite pass is claimed.
+- Re-run formatter, type/static quality, frontend contracts/build, SQLite/MySQL, browser and security on the new exact HEAD.
+- No PR, merge, rebase or change to `main`.
+
+
+## Static offline fallback — five-locale recovery surface — 2026-12-23
+
+- Active branch: development; exact base HEAD: 409860b87376518ebb271620b8bd512e3f84556d.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The static public/offline.html fallback previously supported Persian only despite the authenticated PWA status supporting fa/en/zh/fr/ru.
+- The authenticated PWA status now persists only the allow-listed locale code under lenya-locale in localStorage. The static offline page reads that one non-sensitive preference, validates it against its built-in five-locale dictionary, and falls back to Persian if storage is unavailable or invalid.
+- The offline fallback updates document language/direction, title, heading, explanation, retry label and draft hint with textContent; it never reads or renders Inertia props, account data, or session data.
+- The offline copy states that account pages and account data are not displayed when disconnected. The service worker continues to cache only static build assets, manifest and this data-free fallback; no authenticated HTML or API response is cached.
+- Added frontend contract assertions for the allow-list, all five translations, fallback and data-free response.
+- Exact-base validation: checks on earlier UX commit eb00059 had formatter, Security, Settings browser and workspace browser green; full PHP/SQLite and MySQL runs were cancelled by parallel commits. Current branch base is finance/payroll work and requires new exact-head tests.
+- Run formatter, frontend contracts/build, static quality, SQLite/MySQL, browser and Security on this commit. No pass is claimed until exact-head results finish.
+- No PR, merge, rebase or change to main.
+
+
+## Specialized ledger reversal safeguards — financial, payroll, bank and operations — 2026-12-23
+
+### Delivered on `development`
+- `ReverseFinancialTransaction` now blocks generic journal-only reversal whenever the entry is referenced by a specialized financial or operational subledger. Protected records include AP/AR source documents and payment rows, cheque settlement allocations, bank transaction allocations and cheque reconciliation evidence, matched bank transactions, opening-balance items, payroll runs/corrections/payable events, manufacturing cost links, inventory-cost journal links, cash movements, posted sales, and sales/purchase returns.
+- Cheque settlement uses an explicit internal `allowFinancialDocumentPayment` path only from `ChequeManagementService::reverseSettlement`. That path bypasses only the payment/settlement evidence and cheque-reconciliation rows that the specialized workflow must update; a direct generic reversal remains rejected.
+- Payroll corrections use an explicit `allowPayrollRunCorrection` path only from `PayrollRunCorrectionService::post`, after maker-checker approval. The correction service now also verifies every salary payable for the run still references the exact effective payroll journal before reversing it. It continues to reject outstanding payments and outstanding salary cheques.
+- The payroll bypass is restricted to the payroll source/evidence tables; generic callers cannot use it, and bank reconciliation evidence remains protected.
+- The reverse service keeps the normal single-reversal rule, branch authorization and balanced-line validation. No original ledger entry, return record, payroll run or balance item is edited or deleted by the generic-reversal guard.
+
+### Regression coverage added
+- `tests/Feature/Financial/ChequeManagementTest.php`: direct generic reversal of an allocated cheque payment is rejected; the specialized multi-allocation cheque reversal still proceeds.
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php`: direct generic reversal of a payroll-run journal is rejected; the independently reviewed correction workflow remains the supported reversal path.
+- `tests/Feature/Financial/BankReconciliationTest.php`: a journal already matched to a bank-statement row cannot be reversed generically.
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`: generic reversal is rejected for a posted sale, its inventory-cost journal, and its sales-return journal.
+- `tests/Feature/Financial/LedgerTransactionTest.php`: opening-balance journal cannot be generically reversed while its balance-item evidence remains active.
+
+### Files changed
+- `app/Services/Financial/ReverseFinancialTransaction.php`
+- `app/Services/Financial/ChequeManagementService.php`
+- `app/Services/Payroll/PayrollRunCorrectionService.php`
+- `tests/Feature/Financial/ChequeManagementTest.php`
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php`
+- `tests/Feature/Financial/BankReconciliationTest.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Feature/Financial/LedgerTransactionTest.php`
+- This checkpoint.
+
+### Validation and branch state
+- No local PHP, Pint, PHPUnit, SQLite, or MySQL command was executed in this environment.
+- Exact implementation HEAD before this checkpoint update: `6b3881e8cedef5b09b5c4877411986f90e4b8800`.
+- GitHub Actions for that exact HEAD:
+  - Security Audit `51406824086`: **completed / success**.
+  - Tests `51406815907`: **pending**; no job had materialized at the last poll.
+  - Operations MySQL `51406819792`: **in progress**; the MySQL 8.4 migration step was running, with no failure reported yet.
+- Pending or in-progress CI is not a pass. No PHPUnit/MySQL result is claimed.
+- Current observed `development`: `6b3881e8cedef5b09b5c4877411986f90e4b8800`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. `development` is ahead of `main` by 3,994 commits; `main` is not behind `development` and was not modified.
+- No merge, rebase, cherry-pick or PR was performed. No operation was made against `main`.
+- Next: inspect the exact-head SQLite/MySQL outcomes and resolve only evidence-backed failures; then continue domain-specific reversal/compensation coverage for purchase returns, AP/AR payments and period reconciliation before final consolidated validation.
+
+
+## Contextual Help — interactive page spotlight behavior — 2026-12-23
+
+- Active branch: development; exact base HEAD: 8c655c89cdb646a07ca7cf0eea6f536484d89333.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- Extended the route-aware three-step help sheet with a “spotlight this section” action and a static allow-list mapping each guide step to a page target. When no matching target exists, it falls back to the current page heading/main region.
+- The action closes the guide sheet, scrolls the target into view, gives the target keyboard focus and applies a visible outline for 2.6 seconds. Non-interactive targets receive a temporary tabindex that is removed on cleanup; pre-existing tabindex values are restored.
+- Scroll respects prefers-reduced-motion. No user-controlled HTML or selector interpolation is used.
+- Added success/unavailable/action copy to fa/en/zh/fr/ru and frontend contract checks for spotlight behavior, keyboard focus and reduced-motion styling.
+- Exact-base validation: Security Audit succeeded on ee60678852dd517d8972126d7fa7d3553344742b. SQLite quality and MySQL jobs on that exact head were in progress; the prior SQLite failures in the sales-return and payroll reversal tests were corrected by parallel commit 8c655c89cdb646a07ca7cf0eea6f536484d89333. This spotlight has not yet been validated by browser QA.
+- No PR, merge, rebase or change to main.
+
+
+## CI follow-up — contextual tours, offline locale, and transitive dependency audit — 2026-12-23
+
+- Active branch: development; exact base HEAD: 6b88e2f1cf20e43da803aa87adba19bf61065d30. Current main SHA: 0339f608ea3055254128e7008210a1311838a14d; main has not been modified.
+- Contextual Help spotlight was implemented in commit 15d2daf2eca68b7787bad3badce31cb24065f3fe; formatting and all page target markers were subsequently completed in commits 19252c345795fb07591122f2fea45126f87859f8 and following Oxfmt commits. Targets cover dashboard/profile/layout/workspaces, appearance, AI chat/composer/context, workspace index/list/actions, admin overview/users/shortcuts and Feature Discovery overview/search/pinned guides. Finance routes retain safe heading/main fallback.
+- Static PWA offline fallback is localized in fa/en/zh/fr/ru and only reads an allow-listed device locale. It renders copy through textContent and never loads authenticated Inertia/session data.
+- The exact-head tests workflow 51453077321 reported one frontend contract failure: the Personal Finance contract expected fully-qualified translation keys in a page whose implementation intentionally resolves relative keys through t('...'). The assertions are now aligned with that helper and check the keys the component actually uses.
+- The exact-head Assistant 4 browser workflow reported a timeout waiting for the manual-save announcement. The form draft now autosaves after edits; the browser contract accepts either the manual-save or autosave success announcement and still requires at least one PATCH persistence plus unchanged operation-execution count.
+- Exact-head MySQL workflow 51453077405: completed / success. Frontend format workflow 51453077324: completed / success. Security workflow 51453077207: failed due to a medium Composer advisory for spomky-labs/pki-framework 1.6.4 (PKSA-5fcg-ymjr-sx1z; affected range >=1.6.2,<1.6.5). Composer.lock shows it arrives transitively through web-auth/cose-lib 4.9.0 (constraint ^1.6.2). No stable 1.6.5 release was present in the Packagist package versions verified during this work; do not suppress the audit or switch the application to an unverified development branch. Recheck upstream stable releases and update the dependency as soon as a patched stable version is available.
+- The latest SQLite / frontend quality job had the Personal Finance contract failure above; Assistant 4 browser had the autosave/manual-save assertion failure above. Retest both after this commit. No full-suite pass is claimed yet.
+- No PR, merge, rebase or change to main.
+
+
+## AI form preview/autosave race — follow-up on exact-head browser failure — 2026-12-23
+
+- Active branch: development; exact base HEAD: 7417283fb9cf78f97c7c730996f7bb26ede1bd19. main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- Exact-head SQLite suite at job 159007427522 reached and passed all 1,939 PHP tests; its subsequent static-quality, frontend contract, build and separate loyalty checks were still running at last poll.
+- The Assistant 4 fixture browser passed 14/14 cases. The separate real Laravel/browser lifecycle failed because it did not observe POST /api/ai/v1/form-drafts/{id}/preview after saving. The test log showed the edited draft PATCH completed, but preview was not requested.
+- Root cause in FormDraftCard: saveDraft() returned immediately whenever busy was non-null. If the Preview click raced with an in-flight autosave, that explicit user intent could be dropped while the PATCH still succeeded. Added a one-shot queued-preview ref: requests arriving during autosave are replayed once the autosave finishes; other busy operations remain guarded. The queued flag is reset when the draft identity/data is reinitialized. Preview still goes through normal update/preview API calls, server validation and authorization.
+- Added a frontend regression contract for the queued-preview behavior and corrected roadmap rows 3/28: finance targets already existed and the tour covers 21 explicit targets.
+- At the time this checkpoint was prepared, MySQL 8.4 full suite and the main tests workflow were still running. The Assistant 4 mocked browser suite passed 14/14; the real Laravel lifecycle failed only at missing form preview request after successful PATCH. Re-run real browser and all exact-head CI after this change.
+- Security audit remains blocked by medium Composer advisory PKSA-5fcg-ymjr-sx1z on transitive spomky-labs/pki-framework 1.6.4 via web-auth/cose-lib 4.9.0. No patched stable release was verified; do not suppress the audit or use an unverified development version.
+- No PR, merge, rebase or change to main.
+
+
+## Shared Clipboard hook — SSR safety and concurrent-copy state — 2026-12-23
+
+- Active branch: development; exact base HEAD: 06c303dba9a62a5663038e70d34402754b9c16cb.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The shared `useClipboard` hook now checks for `navigator` and the Clipboard API before access. Unsupported browsers and server-rendered contexts return `false` without throwing or writing console warnings.
+- Concurrent copy attempts use a monotonically increasing request ID. Only the latest request may update `copiedText`, preventing an older promise completion from replacing newer UI feedback.
+- Existing Feature Discovery copy-link actions retain their localized success/failure toasts and same-origin URL allow-list. A frontend regression contract verifies SSR guard, API feature detection, stale-result protection and quiet failure behavior.
+- Exact-base CI context: the latest workflow on predecessor `26b601a1d0adba9d6ee82569fead12da947ba09b` had Tests quality and MySQL 8.4 pass; Security Audit failed on medium Composer advisory PKSA-5fcg-ymjr-sx1z for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`. On the current base `06c303dba9a62a5663038e70d34402754b9c16cb`, security audit `51473100444` has failed, MySQL `51473096984` is in progress, and Tests `51473093000` is pending. No audit suppression or unverified development dependency was introduced.
+- Public read-only share links remain open; only same-origin internal navigation links are copied today.
+- No PR, merge, rebase or change to `main`.
+
+
+## Notification inbox — category filtering and security visibility — 2026-12-23
+
+- Active branch: development; exact base HEAD: 2ec279c09ca67e961687d3b31fd790a63bab2cc5.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- Added server-validated category filter: all/product/workspace/billing/security. Results continue to be scoped to the current user's delivered announcement records.
+- Security notices remain visible when product, workspace or billing is selected; Security shows security-only; All shows every category. This invariant also applies to archived/unread views, because the category condition is applied to the same filtered recipient query.
+- The frontend category select preserves selected category when changing search text or all/unread/archived views. Pagination retains filters through the existing withQueryString behavior.
+- Global unread count remains global, rather than misleadingly shrinking when a category is selected.
+- Added feature tests for billing + security visibility, security-only view and all categories. Frontend contract and five-locale labels are updated.
+- Exact-base validation status before this implementation: Security Audit `51473757229` failed with the known Composer medium advisory PKSA-5fcg-ymjr-sx1z; MySQL `51473753704` was still running and Tests `51473750319` was queued. No test result for this new commit is claimed yet.
+- Next: run Oxfmt, frontend contracts, TS/build, AnnouncementInboxTest, SQLite/MySQL and security audit on the exact new SHA.
+- No PR, merge, rebase or change to main.
+
+
+## Notification inbox category filter — post-format branch state — 2026-12-23
+
+- Active branch: development; code change commit: `d4f3d34fc60f0314c4ce03c086baf89b38664b42`; current exact HEAD after repository Oxfmt: `86ccb8093b9919ddcd1168e88887a18f2893d7fd`.
+- main was re-read as `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Oxfmt workflow `51474462975` completed successfully; its formatter commit `86ccb8093b9919ddcd1168e88887a18f2893d7fd` is the current exact HEAD.
+- Exact-current-head Security Audit `51474542841`: failed. Composer reports medium advisory `PKSA-5fcg-ymjr-sx1z` for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`. This is a transitive dependency through `web-auth/cose-lib`; no ignore rule or development branch version was added.
+- Exact-current-head MySQL workflow `51474539461`: in progress; the MySQL 8.4 migration step is running and the full suite has not started yet.
+- Exact-current-head Tests workflow `51474536126`: pending; no test job result is available yet. No PHPUnit, frontend contract, TypeScript build or browser pass is claimed for this exact head.
+- Next: inspect the exact-head test workflow when a job materializes, repair only evidence-backed failures, then re-run MySQL and browser acceptance after any code fix.
+- No PR, merge, rebase or change to main.
+
+
+## Announcement bulk archive — UI and localized feedback — 2026-12-23
+
+- Active branch: development; backend implementation commit: `a081b5240830c18e421ede6d175810fe9ac42cb0`; UI/locale/docs slice is based on exact current HEAD `a081b5240830c18e421ede6d175810fe9ac42cb0`.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The authenticated inbox toolbar now supports per-selection mark-read and reversible bulk archive. Selection is restricted to unread non-security announcements; a separate confirmation dialog communicates that security notices are untouched.
+- The backend verifies each delivery belongs to the authenticated user, uses a row lock per ID, returns per-item updated/unchanged/failed outcomes, preserves read state and refuses security announcements even for direct requests.
+- Added backend regression for cross-account IDs, repeated archive, mandatory security exclusion and bulk-read security exclusion. Frontend contracts and fa/en/zh/fr/ru copy are extended.
+- Exact-base CI context inherited from HEAD `a081b5240830c18e421ede6d175810fe9ac42cb0`: Oxfmt workflow `51474462975` succeeded; Security Audit `51474542841` failed on the medium transitive Composer advisory PKSA-5fcg-ymjr-sx1z; MySQL `51474539461` was in progress and Tests `51474536126` pending with no job yet. No validation pass is claimed for this new UI/backend integration.
+- Next: run Oxfmt, frontend contracts, TS/build, AnnouncementInboxTest, full SQLite/MySQL and browser QA on the new exact head; review the advisory for a verified stable patched upstream release.
+- No PR, merge, rebase or change to main.
+
+
+## Bulk archive dialog JSX correction — 2026-12-23
+
+- Active branch: development; exact base HEAD: 4b6e6474b3c544f06aad9cbe415283aa6187c4db.
+- main re-read as 0339f608ea3055254128e7008210a1311838a14d; it remains unchanged.
+- Exact-head Oxfmt workflow `51476355704` failed at `resources/js/pages/announcements/index.tsx` because the read confirmation dialog and archive confirmation dialog were adjacent siblings in one conditional expression without a JSX Fragment.
+- Wrapped both dialogs in a Fragment; no behavior, route, archive eligibility or backend rule was changed.
+- Exact-head Security Audit `51476355738` remains failed on medium Composer advisory PKSA-5fcg-ymjr-sx1z for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`; npm audit reported zero vulnerabilities.
+- Exact-head MySQL workflow `51476355832` was in progress at migration stage; Tests workflow `51476355732` was still in progress with no completed job result available. No pass is claimed for bulk archive.
+- Next: Oxfmt exact-head pass, frontend contract + TS/build, AnnouncementInboxTest, full SQLite/MySQL and browser QA.
+- No PR, merge, rebase or change to main.
+
+
+## Assistant 2 continuation — Customer 360 localization and bulk-selection contract repair — 2026-12-24
+
+- Active branch: `development`; current checkpoint base HEAD before this documentation commit: `b9c53056cea0934c388a38eab49bf4eb19bd95f0`.
+- Protected `main` was re-read as `0339f608ea3055254128e7008210a1311838a14d`; no change was made to it.
+- Customer 360 account view localization is now wired through the central locale registry: UI copy, tenant/workspace roles, subscription states, known module/event labels, empty states and adoption summary labels are localized in fa/en/zh/fr/ru. Page direction/lang and date/date-time formatting follow the selected account locale. Added 80 shared Customer 360 locale keys per language and extended the focused contract to require coverage in all five dictionaries.
+- Added/extended `tests/Frontend/PlatformIntelligence/customer-localization.test.mjs`, `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs` and registered the focused contract in `test:frontend:contracts`. The report still intentionally treats unobserved features as unknown rather than proof of non-use; telemetry remains consent-gated.
+- New bulk-selection limit feedback uses a shared status region with `role=status`, polite live announcement and only appears when eligible items remain beyond the selection cap.
+- Exact-head CI on predecessor `14fa754cf32fc5326d52be223f5f9b9ebbef020d`: full SQLite PHPUnit, purchase-receipt integrity, workflow regression, migration rollback/reapply and static-quality checks passed; frontend contracts were 636/637. The sole failure was a stale source assertion expecting `unreadAnnouncementIds.length > selectedCount`; the actual eligible-set identifier is `bulkSelectableAnnouncementIds`. Frontend build was skipped because the contract step failed.
+- Exact-head MySQL 8.4 workflow `51477243539` succeeded, including full Laravel suite and migration rollback/reapply.
+- Exact-head Security Audit `51477246860` failed at Composer audit due medium advisory `PKSA-5fcg-ymjr-sx1z` affecting transitive `spomky-labs/pki-framework 1.6.4` (affected range `>=1.6.2,<1.6.5`). npm audit did not run because Composer audit failed. Do not suppress the advisory or use an unverified development dependency; verify a stable patched upstream release first.
+- Fixed only the stale contract identifier in `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`; commit `b9c53056cea0934c388a38eab49bf4eb19bd95f0`. Current exact-head formatter/tests/security/MySQL workflows were queued when this checkpoint was prepared; their results are not yet known.
+- Remaining: collect exact-head tests/formatter/MySQL/security results; repair only evidence-backed failures; finish browser/keyboard/screen-reader/responsive acceptance for Customer 360, bulk actions and the notification inbox; continue remaining 38-mission gaps.
+- No PR, merge, rebase or change to `main`.
+
+
+## Assistant 2 continuation — five-locale Customer 360 profile metadata — 2026-12-24
+
+- Active branch: `development`; exact application/test candidate after repository Oxfmt: `67bad140d4bfc2aff39555d19e1c2582b5b27e9e`.
+- Protected `main` was re-read as `0339f608ea3055254128e7008210a1311838a14d`; it remains untouched.
+- Customer 360 backend now exposes stable `profile_id`, `profile_name_en`, `profile_module_keys` and `licensed_module_keys`, while retaining the legacy Persian display fields for compatibility.
+- Customer 360 renders workspace profile names through the central locale registry and maps profile/licensed module keys to the active locale. Added 73 named workspace-profile labels and the missing `project_accounting` module key to fa/en/zh/fr/ru (74 new keys per language).
+- Tests expanded:
+  - `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php` now asserts the stable retail profile ID/name and both module-key arrays while retaining assertions for existing legacy display labels.
+  - `tests/Frontend/PlatformIntelligence/customer-localization.test.mjs` now derives the 73 profile IDs and 15 module keys from the real PHP catalog and verifies every profile/module/feature label exists in all five central locale dictionaries.
+- Exact-head formatting: formatter run `51538409218` on predecessor `c66042b0b71c2f3c941974d17509c9954978aae8` succeeded and produced Oxfmt-only HEAD `67bad140`. The current files were re-read after that commit and the stable metadata keys, translated profile helper, translated module chips and expanded contract are present.
+- Exact-head CI for `67bad140` at checkpoint time:
+  - Tests workflow `51538525666`: pending; no job had started yet. An older tests workflow on predecessor `278b4236` was still running SQLite PHPUnit and is not evidence for the current candidate.
+  - MySQL 8.4 workflow `51538528913`: in progress; MySQL container setup completed and migrations were the active step. Full Laravel suite and rollback/reapply are still pending.
+  - Security Audit `51538532554`: failed at Composer audit due medium advisory `PKSA-5fcg-ymjr-sx1z` affecting `spomky-labs/pki-framework 1.6.4`, range `>=1.6.2,<1.6.5`; npm audit was skipped. No suppression or unverified development dependency was introduced.
+- Prior exact-head evidence remains separate: MySQL 8.4 passed on `14fa754c`; that result does not certify the newer profile-localization changes.
+- Remaining: collect tests and MySQL completion on `67bad140`; repair any exact-head regressions; resolve the Composer advisory only after confirming a stable patched release; continue broader Customer 360/Intelligence Center localization and browser/keyboard/screen-reader/responsive acceptance.
+- No PR, merge, rebase or change to `main`.
+
+
+## CI status update — candidate 67bad140 — 2026-12-24
+
+- Documentation branch HEAD before this update: `faeeddbf652c14e9ecc836e18f1e102964958845`; application/test candidate remains `67bad140d4bfc2aff39555d19e1c2582b5b27e9e` (Oxfmt-only descendant of implementation commit `c66042b`).
+- Tests workflow `51538525666` on exact candidate has started. Its quality job completed checkout, PHP/Node setup, dependency installation, Laravel environment preparation and route inventory upload; it is currently at AI load-test tooling validation, with SQLite suite and subsequent quality/build/frontend-contract steps pending.
+- MySQL 8.4 workflow `51538528913` on exact candidate completed container setup, app installation and migrations successfully; full Laravel suite is still running, and migration rollback/reapply is pending.
+- Security Audit `51538532554` on the exact candidate has completed with failure at Composer audit due the known medium PKSA advisory; npm audit was skipped.
+- On predecessor `278b4236`, SQLite PHPUnit, purchase integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite, frontend build and Loyalty regression steps all completed successfully before that workflow was cancelled by the subsequent application push. This is predecessor evidence, not a pass on `67bad140`.
+- Formatter run `51538409218` passed on `c66042b` and generated `67bad140`.
+- Next: wait for exact-candidate tests/build/contracts, MySQL suite and rollback/reapply; repair only evidence-backed regressions and keep the security advisory visible.
+
+
+## Assistant 2 — Customer 360 localization, PKI advisory remediation and exact-head acceptance — 2026-12-24
+
+- Active development branch exact application/test candidate: `3456db9c3dd765bb7214e738277e99251878041b` (Oxfmt-only descendant of `54f21bf6`). Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Customer 360 localization:
+  - Account/profile/activity/adoption page copy, status labels, role/event/module/subscription labels and locale-specific direction, numbers, dates and date-times are wired to the central fa/en/zh/fr/ru dictionary.
+  - All 66 tracked platform feature keys, 73 named workspace-profile IDs and 15 workspace profile module keys have translated labels in all five locales.
+  - Backend Intelligence metrics expose stable `profile_id`, `profile_name_en`, `profile_module_keys`, and `licensed_module_keys` while retaining the former Persian display fields for compatibility.
+  - Customer 360 uses stable profile/module identifiers for locale-aware display; unrecognized catalog identifiers keep their source value instead of inventing a translation.
+  - Tests assert the real PHP catalogs against all five locale dictionaries and verify backend stable keys.
+- Security:
+  - Replaced the affected transitive `spomky-labs/pki-framework 1.6.4` with stable patched `1.6.5` via Composer update, not by manually editing the lock file.
+  - The refresh workflow checks that exact version is locked before commit. `composer.lock` pins 1.6.5; Composer and npm dependency audits both pass on exact candidate `3456db9`.
+- Exact-head CI for `3456db9`:
+  - Tests workflow `51541849397`: success. Full SQLite PHPUnit: 1,941 tests, 23,466 assertions, 13 skipped. SQLite purchase-receipt integrity, workflow regression and migration rollback/reapply: success. Static quality and OpenAPI lint: success. Frontend contracts: 638 passed, 0 failed, 0 skipped. Frontend production build: success. Separate Loyalty regression: 9 passed, 58 assertions.
+  - MySQL 8.4 workflow `51541853168`: success. Full Laravel suite: 1,939 passed, 22,802 assertions, 2 skipped. Latest migrations roll back and reapply: success.
+  - Security Audit `51541857939`: success, including Composer and npm audit.
+  - Development frontend formatter run `51541732778` on parent `54f21bf6`: success; produced Oxfmt-only candidate `3456db9`.
+  - AI browser/live Qwen/Piper gated jobs were skipped in the exact-head Tests workflow. Separate AI browser, Persian voice and live inference workflows on predecessor `5a9ab5e` passed, but are not claimed as exact-head acceptance.
+- Regression fixes included the 73-profile top-level catalog parser (rather than counting nested IDs), correct scope for profile/module locale assertions, and alphabetical import order in `routes/web.php`.
+- The assistant-2 mission remains in progress: root Admin Intelligence overview/localization, cohort/aggregate analytics, wider telemetry event coverage, full Learning Center, broader inline/bulk editing coverage, final mobile/keyboard/screen-reader/contrast/browser acceptance and the 131-page HIG inventory are still open. No full-mission completion is claimed.
+- No PR, merge, rebase or change to `main`.
+- Next action: continue on `development` with the root Admin Intelligence overview/customer list locale and RTL/LTR integration, add focused source contracts, then re-run exact-head CI before advancing to broader dashboard and route acceptance.
+
+
+## Assistant 2 continuation — Admin Intelligence locale contract correction — 2026-12-24
+
+- Active branch: `development`; exact base HEAD before this update: `92ffeed3a40b08f0b8f06bc68685a90a8d089e04`.
+- Protected `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; no change to main, no merge or PR.
+- Recent implementation adds fa/en/zh/fr/ru localization to Admin Intelligence overview and customer list. It selects the account locale only for supported sections and deliberately preserves Persian fallback for sections not yet migrated.
+- Latest exact-head CI on `92ffeed3`: MySQL 8.4 workflow `51547232719` succeeded; Security Audit `51547236351` succeeded; Tests workflow `51547228652` had 640/641 frontend contracts pass. The sole failure was a brittle source assertion requiring `normalizeLocale(usePage(...))` on one line although Oxfmt had formatted the same expression across multiple lines. Frontend build was skipped because the contract step failed.
+- Corrected `tests/Frontend/PlatformIntelligence/intelligence-center-localization.test.mjs` to assert the stable source components separately, including selected-account locale resolution and its section scope. This preserves the behavior check without binding the contract to formatter line wrapping.
+- Existing broad CI evidence on predecessor `3456db9`: SQLite 1,941 tests / 23,466 assertions / 13 skipped, 638 frontend contracts passed, frontend build passed, MySQL 8.4 1,939 tests / 22,802 assertions / 2 skipped, and Composer/npm audits passed. The new `92ffeed3` Intelligence localization changes still require a fresh exact-head full test/build run.
+- Next: run exact-head Tests after this source-contract fix; inspect any remaining failure, then continue aggregate/cohort analytics and broader keyboard/screen-reader/responsive review.
+
+
+## Customer 360 cohort backend — 2026-12-24
+
+- Active branch: development; base HEAD: 15342412dc0c3247b0129762f9ffbe7bd190100c. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- The Admin Intelligence controller validates only supported cohorts: all, new, active, consented. It preserves the selection and selected date window in Inertia filters.
+- PlatformIntelligenceMetrics calculates aggregate counts for enabled accounts, accounts created in the selected window, enabled accounts with consent, and users with consented telemetry in the selected window.
+- Customer list filters use only server-validated cohort values. Active membership comes from the same consented event scope as the telemetry dashboard and is bounded by the selected dates. Search, masked email, the 50-row cap and prohibition on Customer 360 CSV exports remain.
+- Added feature regression data including a legacy event attached to an account without analytics consent to ensure it is not counted.
+- Frontend controls, five-locale copy, responsive styling and frontend contracts are a separate next implementation step.
+- No PR, merge, rebase or change to main.
+
+
+## Customer 360 cohort UI — 2026-12-24
+
+- Active branch: development; base HEAD: 81137023c299250c91e1aad942aa3605ec83e924. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- Customer 360 now presents a date-window selector and explicit all/new/active/consented cohort selector alongside the existing account search.
+- Four aggregate cards report enabled accounts, new accounts in the date window, accounts with consented events in that window, and accounts with an analytics-consent timestamp. Cohorts overlap; the explanatory copy states that an unobserved event is not proof of non-use.
+- The customer table event column is explicitly labelled as events in the selected date range. Customer CSV remains disabled.
+- Added matching fa/en/zh/fr/ru copy, responsive control/card styling, and a frontend contract for consent semantics and aggregate-only output.
+- After this change, rerun exact-head PHP feature tests, frontend contracts, TypeScript, Oxfmt, frontend build, MySQL and security audit. No PR, merge, rebase or change to main.
+
+
+## Settings browser fixture routing correction — 2026-12-24
+
+- Active branch: development; base HEAD: 12d98487bc5d4f3a3d6d8cecf5faf66f5dbe6723. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- The Settings browser run on parent `a45a547` had 11/12 tests pass. The only failure was the first navigation test: the browser reached `/settings/profile`, but PHP's static document-root server returned 404.
+- A PHP router already existed and returned the fixture HTML for profile/appearance/security, with the expected Inertia 409 + X-Inertia-Location handoff. The workflow had never supplied this router script to `php -S`; it ran as a plain static file server. Added the router argument to the workflow and expanded the fixture route allow-list to include avatar and notifications, both already present in the harness.
+- Added a frontend source contract asserting all five Settings routes are allow-listed and the workflow actually starts the router. No production Settings routes or destructive behavior were changed.
+- Existing browser results: 11/12 on parent `a45a547`; axe serious/critical check for Profile, Appearance and Security passed. Re-run the exact-head Settings browser suite and current full SQLite/MySQL tests after this fix.
+- No PR, merge, rebase or change to main.
+
+
+## Customer 360 contract static-quality correction — 2026-12-24
+
+- Active branch: development; base HEAD: 37d9ae7278a8a6ce8395ae38a316ab14e353906a. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- The previous exact-head SQLite workflow completed the PHP suite, receipt integrity, workflow regression and migration rollback/reapply stages successfully, then failed `npm run check -- --no-fmt` because `controller`, `metrics` and `css` were declared in the preceding localization test callback but referenced by the separate Customer 360 cohort test callback. This is a test-scope issue, not a production failure.
+- Moved those source reads into the cohort test's own scope and removed the unused declarations from the localization test. The regression continues to check cohort validation, date-bounded consented events, aggregate counts and responsive UI contracts.
+- Settings browser router fix is on the current branch; exact-head Settings browser run passed after the fixture server was started with `tests/Browser/Settings/router.php`.
+- Re-run exact-head SQLite quality, frontend contracts/build, MySQL and security after this correction. No PR, merge, rebase or change to main.
+
+
+## Assistant 2 — Intelligence Center event localization and contract resilience — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `4df708536053c194cbe4ce9e8aeec3c5b2d1ca27`. Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Root-cause evidence from Tests workflow `51566588865`: 642/643 frontend contracts passed. The sole failure was a source assertion requiring the single-line substring `localizedCenterValue(locale, 'module'`, while the existing, valid `ModuleList` call is formatted across multiple lines. The event assertion was not reached.
+- Corrected the contract to use whitespace-tolerant regular expressions for the module and event localization calls.
+- Fixed a real UI gap at the same time: event labels in Intelligence Center activity, event breakdown and public-funnel rows now pass through `localizedCenterValue(locale, 'event', ...)`, using the existing Persian event label as a safe fallback. This makes the overview/customer locale context authoritative without removing legacy fallback behavior on sections that have not yet migrated.
+- Files changed: `resources/js/pages/admin/intelligence/index.tsx`, `tests/Frontend/PlatformIntelligence/intelligence-center-localization.test.mjs`, and this checkpoint.
+- Exact-base CI: formatter `51566588842` succeeded; MySQL 8.4 `51566588846` succeeded; Security Audit `51566588862` succeeded; Tests `51566588865` failed only at the brittle locale source assertion (642 passed, 1 failed). The new candidate must receive fresh exact-head CI before any pass is claimed.
+- No local browser/build/test run is claimed from this GitHub-only editing session. Next: collect exact-head formatter, Tests, MySQL and security results; repair only confirmed regressions; continue the remaining Admin Intelligence localization, mobile/keyboard/screen-reader review and mission-wide UX coverage.
+- No PR, merge, rebase or change to `main`.
+
+
+## Contextual Assistance — operation-aware Learning Center deep links — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `fd52f4be948eb0c03af36d7618576b390b3e83af`. Protected `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Contextual Help now resolves an allow-listed documentation article from the actual route path for personal finance, AI/Flame, restaurant, hospitality, manufacturing, projects, store catalog, store operations, payroll and generic workspace routes. Specific vertical routes are matched before the generic workspace fallback.
+- The existing general Learning Center link remains available on every page. The contextual article link is only rendered when a matching documented route is recognized; it only points to existing public/published article slugs from `config/docs.php`. It does not expose or change protected workspace pages or content.
+- Added the new `contextualHelp.relatedGuide` UI label in fa/en/zh/fr/ru and added a frontend contract that checks all 11 route/article pairs against the actual docs catalog. The test is registered already through the existing contextual-help contract script.
+- Updated roadmap rows 3 and 28 to distinguish route-to-article contextual deep links from the still-open operation/form-level instructions, release-version metadata, full locale coverage and browser/screen-reader acceptance.
+- Files changed: `resources/js/components/contextual-help.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- No local Node/PHP/browser test run is claimed from this GitHub-only session. Exact-head formatter, frontend contracts, SQLite/MySQL, security and browser workflows must be checked after this commit; the branch was receiving concurrent commits from other assistants during this session, so exact-head acceptance is essential.
+- No PR, merge, rebase or change to `main`.
+
+
+## Customer 360 plan and workspace profile breakdowns — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `eb0106222a9d41042275a789f0174855bdecc7c2`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Customer 360 now reports active subscription counts grouped by stable plan code, evaluated as of the selected report end date. Expired subscriptions are excluded; historical plans with still-active subscriptions remain visible even if no longer offered for new purchase.
+- Added current business workspace-profile aggregates. Only non-archived business workspaces with active workspace and tenant memberships for enabled users who have analytics consent are included.
+- Aggregates expose only plan codes, profile IDs and counts; no tenant IDs, workspace IDs, names, email addresses or member IDs are returned.
+- Added fa/en/zh/fr/ru labels for all seven plan codes present in the repository catalog and reused the translated 73-profile Customer 360 catalog. Unknown plan/profile identifiers retain a safe source-value fallback.
+- Added backend regression coverage for expired-plan exclusion, consent-scoped profile counts, active membership checks and aggregate-only DTOs; added a five-locale frontend contract and responsive list styling.
+- Exact-head formatting, SQLite/MySQL suites, TypeScript/frontend contracts/build and security audit are pending for this new commit. No final acceptance is claimed.
+- No PR, merge, rebase or change to `main`.
+
+
+## Customer 360 aggregate analytics — exact-head cross-database acceptance — 2026-12-24
+
+- Active branch: `development`; exact code candidate: `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0` (Oxfmt-only descendant of implementation commit `b252cb4d1f5649c73a51ba3fdc9e3c698df1d8cd`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Formatter run `51581064298`: success; produced exact code candidate `5c4b5926`.
+- Tests workflow `51581135171` on exact code candidate: success.
+  - Full SQLite PHPUnit suite: 1,944 tests, 23,542 assertions, 13 skipped.
+  - SQLite purchase-receipt integrity tests: success.
+  - SQLite workflow regression tests: success.
+  - SQLite migration rollback/reapply: success.
+  - Static quality checks and public OpenAPI lint: success.
+  - Frontend contracts: 645 passed, 0 failed.
+  - Production frontend build: success (2,609 modules transformed).
+  - Separate SQLite Loyalty regression: 9 passed, 58 assertions.
+- MySQL 8.4 workflow `51581138890` on the same exact candidate: success.
+  - Complete Laravel suite: 1,942 passed, 2 skipped, 22,878 assertions.
+  - MySQL 8.4 migrations: success.
+  - Latest MySQL migrations rollback and reapply: success.
+- Security Audit `51581142527` on exact code candidate: success; Composer and npm audits passed.
+- Browser acceptance on pre-format implementation candidate `b252cb4d` (formatter follow-up changed formatting only): Settings/accessibility 12/12 passed; Workspace/pricing 11/11 passed. These browser runs are recorded separately from exact-HEAD CI.
+- Gated authenticated AI staging load, live Persian Piper/Whisper, live Qwen tool calls and Assistant 4 browser job were skipped by workflow conditions; they are not claimed as passed.
+- Customer 360 daily cohort trend, active-plan distribution and consent-scoped workspace-profile aggregates are SQLite/MySQL/frontend/security validated. Wider event coverage, full adaptive experience, remaining inline/bulk editing, Collaboration and 131-page browser/accessibility acceptance remain open.
+- No PR, merge, rebase or change to `main`.
+
+## Legacy AppSidebar localization — 2026-12-24
+
+- Active branch: `development`; implementation base: `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; current checkpoint base: `4c77a9bc41635544575cfc8e9807e0ff859b606a`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Localized the generic AppSidebar dashboard, active-workspace label, tenant selector, mission links and admin menu using the account locale. The platform-admin visibility guard remains `growth.isPlatformAdmin`; tenant switching remains the existing POST action.
+- Replaced the external Laravel documentation link with Lenya's `/docs` Learning Center. NavFooter now uses Inertia SPA navigation for internal links while preserving safe new-tab behavior for HTTPS external links.
+- Localized the main navigation group title and added the required `navigation.primary`, `navigation.adminClubManagement` and `navigation.adminMissionManagement` labels in fa/en/zh/fr/ru.
+- Added a frontend contract covering locale labels, no hard-coded Persian text in AppSidebar/NavMain, retained authorization/tenant behavior and internal-vs-external navigation. Updated roadmap rows 8 and 23.
+- Repaired literal escaped backticks in the earlier Contextual Assistance checkpoint section so Markdown formatting renders correctly.
+- Files changed: `resources/js/components/app-sidebar.tsx`, `resources/js/components/nav-main.tsx`, `resources/js/components/nav-footer.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- This change has not yet been validated by exact-head CI. Next action: run SQLite/frontend contracts and build, MySQL 8.4, security and relevant browser acceptance on the new commit.
+- No migration, PR, merge, rebase or change to `main`.
+## NavFooter syntax and frontend contract repair — 2026-12-24
+
+- Base commit: `c0a8d6dea7ec45fb08408ee22372f93c4a2cf4fe` on `development`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The first formatter/TypeScript validation for the AppSidebar localization commit failed because `NavFooter` used a malformed escaped URL regular expression (`Invalid Unicode escape sequence`). Production frontend Build, Qwen live integration, Persian Piper/Whisper round-trip and Assistant 4 browser workflow succeeded; the static quality step failed before frontend contracts could complete.
+- Replaced URL detection with literal `http://` / `https://` prefix checks, keeping `Link` SPA navigation for internal URLs and safe `target=_blank` behavior for external URLs.
+- Corrected the frontend no-Persian assertion to use the actual Arabic Unicode block range rather than an escaped character-class string.
+- MySQL run `51583799564` was still running when this repair was prepared. Previous exact-head MySQL acceptance at `5c4b5926` passed; the new repair commit will receive its own exact-head workflow evidence.
+- Next: verify Oxfmt, TypeScript, SQLite frontend contracts/build, Growth validation, MySQL and security on the repaired commit.
+- No migrations, PR, merge, rebase or change to `main`.
+## Inertia NavItem URL type correction — 2026-12-24
+
+- Base: `24eb83b077f66daad185a1fee4bd423b46600635` on `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Follow-up static quality log on the formatted commit `24eb83b077f66daad185a1fee4bd423b46600635` identified `typescript(no-base-to-string)` for `String(item.href)`: `NavItem.href` is `InertiaLinkProps['href']` and may be a route object.
+- Replaced string coercion with the project's typed `toUrl(item.href)` helper and reused the resulting href for the external anchor. Internal navigation continues to pass the original typed href to Inertia `<Link>`.
+- Extended frontend contract to assert the helper is used, the resolved href is rendered and ambiguous `String(item.href)` coercion does not return.
+- New exact-head CI is required; any active tests on parent `24eb83b` may be cancelled by this push. No migrations, PR, merge, rebase or change to `main`.
+
+## Assistant 4 form-preview autosave race and stale SPA contract — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `87ccc61f4bcbd6d82d56509c2615be65af158e83`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head tests workflow `51587361487`: full PHP suite and SQLite purchase/workflow/migration checks passed; static quality and OpenAPI lint passed. Frontend contracts reported 645 passed / 1 failed / 646 total. The only frontend failure was an obsolete assertion in `tests/Frontend/SPA/navigation-contract.test.mjs` requiring exactly `import { Link }`, while the localized `NavMain` correctly imports both `Link` and `usePage`.
+- Exact-head Assistant 4 browser workflow `51587361487`: browser/axe validation, provisioning checks, isolated API validation, unmocked browser-to-Laravel validation and the first action preview/approve/execute path passed. The form draft PATCH succeeded, but the form preview POST was never sent.
+- Root cause in `FormDraftCard`: the `pendingPreview` queue correctly handles a preview request while `busy === 'autosave'`, but the Preview button used `disabled={Boolean(busy)...}`; the UI therefore blocked users from invoking the queue during autosave. Changed the control so it remains actionable during `autosave` while remaining disabled for manual save/preview and after a reviewable action is available.
+- The Assistant 4 browser test now waits for the real Persian autosave status before clicking Preview, so it exercises the queued-preview path instead of depending on timing. The AI form contract was updated to require this control behavior.
+- The SPA navigation contract now accepts additional named imports while still requiring the Inertia `Link` import.
+- Files changed: `resources/js/components/ai/form-draft-card.tsx`, `tests/Frontend/AI/form-draft-validation.test.mjs`, `tests/Frontend/SPA/navigation-contract.test.mjs`, `tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs`, this roadmap and this checkpoint.
+- No local browser execution is claimed here. Exact-head Oxfmt/TypeScript, 646+ frontend contracts, SQLite full suite/build, MySQL 8.4, security and Assistant 4 browser E2E must all be re-run before acceptance.
+- No PR, merge, rebase or change to `main`.
+
+
+## Frontend contract whitespace tolerance after Oxfmt — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `b60f3521d32763beb023669ca9e39fd13d446035`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact HEAD SQLite results: full Laravel PHPUnit suite passed; purchase-receipt integrity passed; workflow regression passed; migration rollback/reapply passed; static quality and public OpenAPI lint passed.
+- Frontend contract run reported 645 passed / 1 failed / 646 total. The only failure is the new queued-preview assertion expecting a one-line JSX `disabled` expression. Oxfmt correctly wrapped the JSX expression across lines; the test was too formatting-sensitive.
+- Updated the assertion to accept whitespace/newlines between the same logical tokens. No production behavior changed.
+- Exact HEAD Security Audit passed. MySQL 8.4 migrations passed; complete Laravel suite was still running when recorded (workflow `51607833694`).
+- Assistant 4 real browser lifecycle and Persian voice workflows passed on parent `e1a0cf59`; `b60f3521` is the formatter-only descendant.
+- Files changed: `tests/Frontend/AI/form-draft-validation.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- Next: verify formatter and all exact-head SQLite/frontend contracts/build, MySQL 8.4 full suite and rollback/reapply, security, and Assistant 4 browser lifecycle.
+- No migration, PR, merge, rebase or change to `main`.

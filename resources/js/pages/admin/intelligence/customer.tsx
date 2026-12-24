@@ -1,6 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
-import { useMemo, type ReactNode } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    formatLocaleDate,
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
+import { type ReactNode } from 'react';
 import {
     Activity,
     ArrowRight,
@@ -34,12 +40,16 @@ type Workspace = {
     type: 'personal' | 'business';
     tenant_role: string;
     workspace_role: string;
+    profile_id: string | null;
+    profile_name_en: string | null;
     profile_name: string | null;
     profile_family: string | null;
     business_type: string | null;
     industry_type: string | null;
     contracting_type: string | null;
     active_branches: number;
+    profile_module_keys: string[];
+    licensed_module_keys: string[] | null;
     profile_modules: string[];
     licensed_modules: string[] | null;
 };
@@ -104,70 +114,52 @@ type Props = {
     generatedAt: string;
 };
 
-const number = (value: number) => value.toLocaleString('fa-IR');
-const date = (value: string | null) => formatPersianDate(value);
+const number = (value: number, locale: string) =>
+    new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(value);
 
-const eventLabels: Record<string, string> = {
-    'user.registered': 'ثبت‌نام حساب',
-    'workspace.created': 'ایجاد فضای کاری',
-    'module.viewed': 'بازدید ماژول',
-    'feature.used': 'استفاده از قابلیت',
-};
+function localizedValue(locale: string, scope: string, value: string): string {
+    const key = 'adminIntelligence.customer.' + scope + '.' + value;
+    const translated = translate(locale, key);
 
-const moduleLabels: Record<string, string> = {
-    auth: 'احراز هویت',
-    dashboard: 'داشبورد',
-    subscriptions: 'اشتراک‌ها',
-    growth: 'رشد',
-    'personal-finance': 'مالی شخصی',
-    workspace: 'فضای کاری',
-    projects: 'پروژه‌ها',
-    store: 'فروشگاه',
-    operations: 'عملیات',
-    manufacturing: 'تولید',
-    restaurant: 'رستوران',
-    hospitality: 'مهمان‌داری',
-    gaming: 'گیمینگ',
-    payroll: 'حقوق و دستمزد',
-    reports: 'گزارش‌ها',
-    settings: 'تنظیمات',
-    members: 'اعضا',
-    integrations: 'یکپارچه‌سازی‌ها',
-};
+    return translated === key ? value : translated;
+}
 
-const roleLabels: Record<string, string> = {
-    owner: 'مالک',
-    admin: 'مدیر',
-    manager: 'مدیر فضای کاری',
-    member: 'عضو',
-    employee: 'کارمند',
-};
+function localizedProfileName(locale: string, workspace: Workspace): string {
+    if (!workspace.profile_id) {
+        return workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined');
+    }
 
-const subscriptionLabels: Record<string, string> = {
-    active: 'فعال',
-    canceled: 'لغوشده',
-    expired: 'منقضی',
-    past_due: 'دارای بدهی',
-    suspended: 'متوقف',
-};
+    const key = 'adminIntelligence.customer.profile.' + workspace.profile_id;
+    const translated = translate(locale, key);
+
+    if (translated !== key) {
+        return translated;
+    }
+
+    return locale === 'fa'
+        ? workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined')
+        : workspace.profile_name_en ?? workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined');
+}
 
 function Metric({
     title,
     value,
     note,
     icon,
+    locale,
 }: {
     title: string;
     value: number;
     note: string;
     icon: ReactNode;
+    locale: string;
 }) {
     return (
         <article className="intelligence-metric">
             <span className="intelligence-metric-icon">{icon}</span>
             <div className="min-w-0">
                 <p className="intelligence-muted">{title}</p>
-                <p className="intelligence-metric-value">{number(value)}</p>
+                <p className="intelligence-metric-value">{number(value, locale)}</p>
                 <p className="intelligence-metric-note">{note}</p>
             </div>
         </article>
@@ -187,9 +179,7 @@ function ChipList({
 
     if (values.length === 0) {
         return (
-            <p className="intelligence-inline-note">
-                موردی در منبع داده ثبت نشده است.
-            </p>
+            <p className="intelligence-inline-note">{empty}</p>
         );
     }
 
@@ -206,44 +196,49 @@ export default function IntelligenceCustomerProfile({
     data,
     generatedAt,
 }: Props) {
-    const formattedRecentActivity = useMemo(
-        () =>
-            data.recent_activity.map((event) => ({
-                ...event,
-                date: formatPersianDateTime(event.occurred_at),
-            })),
-        [data.recent_activity],
-    );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const date = (value: string | null) =>
+        value
+            ? formatLocaleDate(value, locale)
+            : translate(locale, 'adminIntelligence.customer.notAvailable');
+    const dateTime = (value: string | null) =>
+        value
+            ? formatLocaleDateTime(value, locale) ||
+              translate(locale, 'adminIntelligence.customer.notAvailable')
+            : translate(locale, 'adminIntelligence.customer.notAvailable');
+    const formattedRecentActivity = data.recent_activity.map((event) => ({
+        ...event,
+        date: dateTime(event.occurred_at),
+    }));
 
     return (
         <>
-            <Head title={data.user.name + ' · Customer 360 · Lenya'} />
-            <main className="lenya-intelligence" dir="rtl">
+            <Head title={data.user.name + ' · ' + translate(locale, 'adminIntelligence.customer.pageTitle')} />
+            <main className="lenya-intelligence" dir={localeDirection(locale)} lang={locale}>
                 <header className="intelligence-hero">
                     <div className="intelligence-hero-copy">
                         <span className="intelligence-eyebrow">
                             <ShieldCheck aria-hidden="true" />
-                            CUSTOMER 360 / VERIFIED ACCOUNT
+                            {translate(locale, 'adminIntelligence.customer.eyebrow')}
                         </span>
                         <h1>{data.user.name}</h1>
                         <p>
-                            نمای تجمیعی حساب، عضویت‌ها، فضاهای کاری، پلن‌های متصل
-                            و تعاملات ساختاریافته ثبت‌شده در لنیا.
+                            {translate(locale, 'adminIntelligence.customer.description')}
                         </p>
                         <div className="intelligence-hero-meta">
                             <span>
                                 <ShieldCheck aria-hidden="true" />
                                 {data.user.is_platform_admin
-                                    ? 'مدیر پلتفرم'
-                                    : 'حساب کاربری'}
+                                    ? translate(locale, 'adminIntelligence.customer.platformAdmin')
+                                    : translate(locale, 'adminIntelligence.customer.account')}
                             </span>
                             <span>
                                 <CalendarDays aria-hidden="true" />
-                                عضویت از {date(data.user.created_at)}
+                                {translate(locale, 'adminIntelligence.customer.memberSince', { date: date(data.user.created_at) })}
                             </span>
                             <span>
                                 <Clock3 aria-hidden="true" />
-                                گزارش {date(generatedAt)}
+                                {translate(locale, 'adminIntelligence.customer.reportDate', { date: date(generatedAt) })}
                             </span>
                         </div>
                         <div className="intelligence-profile-actions">
@@ -252,10 +247,10 @@ export default function IntelligenceCustomerProfile({
                                 className="intelligence-profile-back"
                             >
                                 <ArrowRight aria-hidden="true" />
-                                بازگشت به فهرست مشتریان
+                                {translate(locale, 'adminIntelligence.customer.backToCustomers')}
                             </Link>
                             <span className="intelligence-profile-email">
-                                {data.user.email_hint ?? 'ایمیل ثبت نشده'}
+                                {data.user.email_hint ?? translate(locale, 'adminIntelligence.customer.emailNotSet')}
                             </span>
                         </div>
                     </div>
@@ -270,28 +265,32 @@ export default function IntelligenceCustomerProfile({
 
                 <div className="intelligence-metrics-grid">
                     <Metric
-                        title="عضویت سازمانی"
+                        title={translate(locale, 'adminIntelligence.customer.metric.organizationMembership')}
                         value={data.summary.tenants}
-                        note="Tenantهای دارای عضویت فعال"
+                        note={translate(locale, 'adminIntelligence.customer.metric.organizationMembershipNote')}
                         icon={<Building2 />}
+                        locale={locale}
                     />
                     <Metric
-                        title="فضاهای کاری"
+                        title={translate(locale, 'adminIntelligence.customer.metric.workspaces')}
                         value={data.summary.workspaces}
-                        note="فضاهای قابل‌دسترسی و بایگانی‌نشده"
+                        note={translate(locale, 'adminIntelligence.customer.metric.workspacesNote')}
                         icon={<Layers3 />}
+                        locale={locale}
                     />
                     <Metric
-                        title="شعب فعال"
+                        title={translate(locale, 'adminIntelligence.customer.metric.activeBranches')}
                         value={data.summary.active_branches}
-                        note="در فضاهای کاری قابل‌دسترسی"
+                        note={translate(locale, 'adminIntelligence.customer.metric.activeBranchesNote')}
                         icon={<Store />}
+                        locale={locale}
                     />
                     <Metric
-                        title="تعاملات ثبت‌شده"
+                        title={translate(locale, 'adminIntelligence.customer.metric.trackedInteractions')}
                         value={data.summary.tracked_events}
-                        note="فقط رویدادهای ساختاریافته"
+                        note={translate(locale, 'adminIntelligence.customer.metric.trackedInteractionsNote')}
                         icon={<Activity />}
+                        locale={locale}
                     />
                 </div>
 
@@ -300,14 +299,14 @@ export default function IntelligenceCustomerProfile({
                         <div className="intelligence-panel-heading">
                             <div>
                                 <span className="intelligence-kicker">
-                                    TENANT & SUBSCRIPTION
+                                    {translate(locale, 'adminIntelligence.customer.tenantKicker')}
                                 </span>
-                                <h3>سازمان‌ها و اشتراک‌های متصل</h3>
+                                <h3>{translate(locale, 'adminIntelligence.customer.connectedOrganizations')}</h3>
                             </div>
                         </div>
                         {data.subscriptions.length === 0 ? (
                             <div className="intelligence-empty-inline">
-                                عضویت سازمانی فعالی برای این حساب ثبت نشده است.
+                                {translate(locale, 'adminIntelligence.customer.noActiveOrganization')}
                             </div>
                         ) : (
                             <div className="intelligence-profile-stack">
@@ -322,34 +321,30 @@ export default function IntelligenceCustomerProfile({
                                                     {item.tenant_name}
                                                 </strong>
                                                 <span>
-                                                    نقش:{' '}
-                                                    {roleLabels[
-                                                        item.tenant_role
-                                                    ] ?? item.tenant_role}
+                                                    {translate(locale, 'adminIntelligence.customer.rolePrefix')}{' '}
+                                                    {localizedValue(locale, 'role', item.tenant_role)}
                                                 </span>
                                             </div>
                                             <span className="intelligence-profile-state">
                                                 {item.status
-                                                    ? (subscriptionLabels[
-                                                          item.status
-                                                      ] ?? item.status)
-                                                    : 'اشتراک ثبت نشده'}
+                                                    ? (localizedValue(locale, 'subscription', item.status))
+                                                    : translate(locale, 'adminIntelligence.customer.subscriptionNotRecorded')}
                                             </span>
                                         </div>
                                         <div className="intelligence-profile-facts">
                                             <span>
-                                                پلن:{' '}
-                                                {item.plan_name ?? 'تعریف نشده'}
+                                                {translate(locale, 'adminIntelligence.customer.planPrefix')}{' '}
+                                                {item.plan_name ?? translate(locale, 'adminIntelligence.customer.notDefined')}
                                             </span>
                                             <span>
-                                                شروع: {date(item.starts_at)}
+                                                {translate(locale, 'adminIntelligence.customer.startsAt', { date: date(item.starts_at) })}
                                             </span>
                                             <span>
-                                                پایان: {date(item.ends_at)}
+                                                {translate(locale, 'adminIntelligence.customer.endsAt', { date: date(item.ends_at) })}
                                             </span>
                                             {item.cancel_at_period_end ? (
                                                 <span>
-                                                    تمدید بعدی متوقف شده است
+                                                    {translate(locale, 'adminIntelligence.customer.renewalStopped')}
                                                 </span>
                                             ) : null}
                                         </div>
@@ -363,19 +358,19 @@ export default function IntelligenceCustomerProfile({
                         <div className="intelligence-panel-heading">
                             <div>
                                 <span className="intelligence-kicker">
-                                    ACCOUNT ACTIVITY
+                                    {translate(locale, 'adminIntelligence.customer.activityKicker')}
                                 </span>
-                                <h3>آخرین تعاملات ثبت‌شده</h3>
+                                <h3>{translate(locale, 'adminIntelligence.customer.latestActivity')}</h3>
                             </div>
                             <span className="intelligence-panel-caption">
                                 {data.summary.last_active_at
                                     ? date(data.summary.last_active_at)
-                                    : 'بدون رویداد'}
+                                    : translate(locale, 'adminIntelligence.customer.noEvents')}
                             </span>
                         </div>
                         {formattedRecentActivity.length === 0 ? (
                             <div className="intelligence-empty-inline">
-                                هنوز رویداد محصولی برای این حساب ثبت نشده است.
+                                {translate(locale, 'adminIntelligence.customer.noProductEvents')}
                             </div>
                         ) : (
                             <div className="intelligence-activity-list">
@@ -391,20 +386,16 @@ export default function IntelligenceCustomerProfile({
                                         <span className="intelligence-activity-dot" />
                                         <div>
                                             <strong>
-                                                {eventLabels[
-                                                    event.event_name
-                                                ] ?? event.event_name}
+                                                {localizedValue(locale, 'event', event.event_name)}
                                             </strong>
                                             <span>
                                                 {event.feature_key ??
                                                     (event.module
-                                                        ? (moduleLabels[
-                                                              event.module
-                                                          ] ?? event.module)
-                                                        : 'بدون ماژول')}
+                                                        ? (localizedValue(locale, 'module', event.module))
+                                                        : translate(locale, 'adminIntelligence.customer.noModule'))}
                                             </span>
                                         </div>
-                                        <time>{event.date}</time>
+                                        <time dateTime={event.occurred_at}>{event.date}</time>
                                     </div>
                                 ))}
                             </div>
@@ -416,100 +407,91 @@ export default function IntelligenceCustomerProfile({
                     <div className="intelligence-panel-heading">
                         <div>
                             <span className="intelligence-kicker">
-                                FEATURE ADOPTION
+                                {translate(locale, 'adminIntelligence.customer.featureKicker')}
                             </span>
-                            <h3>استفاده از قابلیت‌ها در این حساب</h3>
+                            <h3>{translate(locale, 'adminIntelligence.customer.featureAdoption')}</h3>
                         </div>
                         <span className="intelligence-panel-caption">
                             {data.analytics_consent
-                                ? number(data.feature_usage_summary.total_recorded_uses) +
-                                  ' استفاده ثبت‌شده'
-                                : 'تحلیل غیرفعال'}
+                                ? translate(locale, 'adminIntelligence.customer.recordedUses', { count: number(data.feature_usage_summary.total_recorded_uses, locale) })
+                                : translate(locale, 'adminIntelligence.customer.analyticsDisabled')}
                         </span>
                     </div>
 
                     {!data.analytics_consent ? (
                         <div className="intelligence-empty-inline">
-                            رضایت تحلیل تجربه برای این حساب فعال نیست؛ بنابراین داده‌ای
-                            برای ارزیابی میزان استفاده از قابلیت‌ها جمع‌آوری نشده است.
+                            {translate(locale, 'adminIntelligence.customer.consentRequired')}
                         </div>
                     ) : (
                         <>
                             <div className="intelligence-feature-summary">
                                 <article>
                                     <strong>
-                                        {number(data.feature_usage_summary.observed_features)}
+                                        {number(data.feature_usage_summary.observed_features, locale)}
                                     </strong>
-                                    <span>قابلیت دارای رویداد</span>
+                                    <span>{translate(locale, 'adminIntelligence.customer.featuresWithEvents')}</span>
                                 </article>
                                 <article>
                                     <strong>
-                                        {number(data.feature_usage_summary.catalog_features)}
+                                        {number(data.feature_usage_summary.catalog_features, locale)}
                                     </strong>
-                                    <span>قابلیت تحت ردیابی</span>
+                                    <span>{translate(locale, 'adminIntelligence.customer.trackedFeatures')}</span>
                                 </article>
                                 <article>
                                     <strong>
-                                        {number(data.feature_usage_summary.unregistered_features)}
+                                        {number(data.feature_usage_summary.unregistered_features, locale)}
                                     </strong>
-                                    <span>کلید خارج از کاتالوگ</span>
+                                    <span>{translate(locale, 'adminIntelligence.customer.unknownFeatureKeys')}</span>
                                 </article>
                             </div>
 
                             <p className="intelligence-inline-note">
-                                این گزارش فقط رویدادهای ساختاریافته‌ای را نشان می‌دهد که
-                                با رضایت کاربر ثبت شده‌اند. «ثبت نشدن» به معنی اثبات
-                                استفاده نکردن نیست؛ پوشش ردیابی هنوز کامل نیست.
+                                {translate(locale, 'adminIntelligence.customer.partialCoverage')}
                             </p>
 
                             <div className="intelligence-table-wrap mt-3">
                                 <table className="intelligence-table">
                                     <caption className="sr-only">
-                                        گزارش زمان و تعداد استفاده از قابلیت‌های این حساب
+                                        {translate(locale, 'adminIntelligence.customer.tableCaption')}
                                     </caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">قابلیت</th>
-                                            <th scope="col">بخش</th>
-                                            <th scope="col">تعداد استفاده</th>
-                                            <th scope="col">اولین استفاده</th>
-                                            <th scope="col">آخرین استفاده</th>
-                                            <th scope="col">وضعیت داده</th>
+                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.feature')}</th>
+                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.section')}</th>
+                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.usageCount')}</th>
+                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.firstUse')}</th>
+                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.lastUse')}</th>
+                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.dataStatus')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {data.feature_usage.map((feature) => (
                                             <tr key={feature.feature_key}>
                                                 <td>
-                                                    <strong>{feature.label}</strong>
+                                                    <strong>{localizedValue(locale, 'feature', feature.feature_key)}</strong>
                                                     <span dir="ltr">
                                                         {feature.feature_key}
                                                     </span>
                                                 </td>
                                                 <td>
-                                                    {moduleLabels[feature.module] ??
-                                                        feature.module}
+                                                    {localizedValue(locale, 'module', feature.module)}
                                                 </td>
-                                                <td>{number(feature.uses)}</td>
+                                                <td>{number(feature.uses, locale)}</td>
                                                 <td>
                                                     {feature.first_used_at
-                                                        ? formatPersianDateTime(
-                                                              feature.first_used_at,
-                                                          )
+                                                        ? dateTime(feature.first_used_at)
                                                         : '—'}
                                                 </td>
                                                 <td>
                                                     {feature.last_used_at
-                                                        ? formatPersianDateTime(
-                                                              feature.last_used_at,
-                                                          )
+                                                        ? dateTime(feature.last_used_at)
                                                         : '—'}
                                                 </td>
                                                 <td>
                                                     <span className="intelligence-profile-state">
                                                         {feature.status === 'used'
-                                                            ? 'استفاده ثبت شده'
-                                                            : 'رویدادی ثبت نشده'}
+                                                            ? translate(locale, 'adminIntelligence.customer.usageRecorded')
+                                                            : translate(locale, 'adminIntelligence.customer.noFeatureEvent')}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -520,21 +502,16 @@ export default function IntelligenceCustomerProfile({
 
                             {data.unknown_features.length > 0 ? (
                                 <div className="intelligence-feature-unknown">
-                                    <strong>کلیدهای ثبت‌شده خارج از کاتالوگ</strong>
+                                    <strong>{translate(locale, 'adminIntelligence.customer.unregisteredFeatures')}</strong>
                                     <ul>
                                         {data.unknown_features.map((feature) => (
                                             <li key={feature.feature_key}>
                                                 <code>{feature.feature_key}</code>
-                                                <span>
-                                                    {number(feature.uses)} بار · اولین بار:{' '}
-                                                    {formatPersianDateTime(
-                                                        feature.first_used_at,
-                                                    )}{' '}
-                                                    · آخرین بار:{' '}
-                                                    {formatPersianDateTime(
-                                                        feature.last_used_at,
-                                                    )}
-                                                </span>
+                                                <span>{translate(locale, 'adminIntelligence.customer.unknownFeatureSummary', {
+                                                    count: number(feature.uses, locale),
+                                                    first: dateTime(feature.first_used_at),
+                                                    last: dateTime(feature.last_used_at),
+                                                })}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -548,18 +525,17 @@ export default function IntelligenceCustomerProfile({
                     <div className="intelligence-panel-heading">
                         <div>
                             <span className="intelligence-kicker">
-                                WORKSPACE PROFILE
+                                {translate(locale, 'adminIntelligence.customer.workspaceKicker')}
                             </span>
-                            <h3>فضاها، پروفایل کسب‌وکار و مجوز ماژول‌ها</h3>
+                            <h3>{translate(locale, 'adminIntelligence.customer.workspaceProfile')}</h3>
                         </div>
                         <span className="intelligence-panel-caption">
-                            {number(data.workspaces.length)} فضای کاری
+                            {translate(locale, 'adminIntelligence.customer.workspaceCount', { count: number(data.workspaces.length, locale) })}
                         </span>
                     </div>
                     {data.workspaces.length === 0 ? (
                         <div className="intelligence-empty-inline">
-                            فضای کاری فعالی با عضویت معتبر برای این حساب یافت
-                            نشد.
+                            {translate(locale, 'adminIntelligence.customer.noActiveWorkspaces')}
                         </div>
                     ) : (
                         <div className="intelligence-profile-workspaces">
@@ -574,54 +550,45 @@ export default function IntelligenceCustomerProfile({
                                             <span>
                                                 {workspace.tenant_name} ·{' '}
                                                 {workspace.type === 'personal'
-                                                    ? 'فضای شخصی'
-                                                    : 'فضای کسب‌وکاری'}
+                                                    ? translate(locale, 'adminIntelligence.customer.personalWorkspace')
+                                                    : translate(locale, 'adminIntelligence.customer.businessWorkspace')}
                                             </span>
                                         </div>
                                         <span className="intelligence-profile-state">
-                                            {roleLabels[
-                                                workspace.workspace_role
-                                            ] ?? workspace.workspace_role}
+                                            {localizedValue(locale, 'role', workspace.workspace_role)}
                                         </span>
                                     </div>
                                     <div className="intelligence-profile-facts">
                                         <span>
-                                            پروفایل:{' '}
-                                            {workspace.profile_name ??
-                                                'تعریف نشده'}
+                                            {translate(locale, 'adminIntelligence.customer.profilePrefix')}{' '}
+                                            {localizedProfileName(locale, workspace)}
                                         </span>
                                         <span>
-                                            نقش سازمانی:{' '}
-                                            {roleLabels[
-                                                workspace.tenant_role
-                                            ] ?? workspace.tenant_role}
+                                            {translate(locale, 'adminIntelligence.customer.organizationRolePrefix')}{' '}
+                                            {localizedValue(locale, 'role', workspace.tenant_role)}
                                         </span>
                                         <span>
-                                            شعب فعال:{' '}
-                                            {number(workspace.active_branches)}
+                                            {translate(locale, 'adminIntelligence.customer.activeBranchesPrefix')}{' '}
+                                            {number(workspace.active_branches, locale)}
                                         </span>
                                     </div>
                                     <div className="intelligence-profile-module-groups">
                                         <div>
-                                            <strong>
-                                                ماژول‌های پایه پروفایل
-                                            </strong>
+                                            <strong>{translate(locale, 'adminIntelligence.customer.baseProfileModules')}</strong>
                                             <ChipList
-                                                values={
-                                                    workspace.profile_modules
-                                                }
-                                                empty="پروفایل استانداردی برای این فضا ثبت نشده است."
+                                                values={workspace.profile_module_keys.map(
+                                                    (module) => localizedValue(locale, 'module', module),
+                                                )}
+                                                empty={translate(locale, 'adminIntelligence.customer.noStandardProfile')}
                                             />
                                         </div>
                                         <div>
-                                            <strong>
-                                                ماژول‌های مجاز در پلن
-                                            </strong>
+                                            <strong>{translate(locale, 'adminIntelligence.customer.licensedModules')}</strong>
                                             <ChipList
-                                                values={
-                                                    workspace.licensed_modules
-                                                }
-                                                empty="فهرست مجوز ماژول‌ها در پلن متصل ثبت نشده است؛ فعال بودن آن‌ها استنباط نمی‌شود."
+                                                values={workspace.licensed_module_keys?.map(
+                                                    (module) => localizedValue(locale, 'module', module),
+                                                ) ?? null}
+                                                empty={translate(locale, 'adminIntelligence.customer.licensedModulesMissing')}
                                             />
                                         </div>
                                     </div>
@@ -633,9 +600,7 @@ export default function IntelligenceCustomerProfile({
 
                 <p className="intelligence-profile-privacy">
                     <LockKeyhole aria-hidden="true" />
-                    این نمای مدیریتی فقط از عضویت‌ها و رویدادهای مجاز استفاده
-                    می‌کند؛ متن مکالمات شعله، رمزها، اطلاعات پرداخت و پرونده‌های
-                    خصوصی کارکنان در آن نمایش داده نمی‌شود.
+                    {translate(locale, 'adminIntelligence.customer.privacyNote')}
                 </p>
             </main>
         </>

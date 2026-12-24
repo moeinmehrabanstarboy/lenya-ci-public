@@ -12,6 +12,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -273,6 +274,24 @@ class BankReconciliationTest extends TestCase
             'id' => $bankTransactionIds[0],
             'status' => 'matched',
             'matched_ledger_entry_id' => $entry->getKey(),
+        ]);
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $entry,
+                $owner,
+                'تلاش برای برگشت عمومی ثبت تطبیق‌شده بانکی',
+            );
+            $this->fail('A ledger entry already matched to a bank transaction must not be reversed generically.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $entry->getKey(),
         ]);
 
         try {

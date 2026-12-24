@@ -270,3 +270,14 @@ The project owner explicitly re-authorized Assistant 3 to continue the identity,
 - Keep irreversible account deletion/anonymization disabled until retention and shared-data ownership policies receive explicit product/legal approval.
 - Maintain `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and update `docs/DEVELOPMENT_CHECKPOINT.md` on this branch after every logical implementation/validation slice.
 - Preserve all existing branch refs and PR history; never force-push, delete, rename or rewrite history.
+
+
+## Assistant 3 Identity and Access Governance integration authorization — 2026-12-24
+
+The project owner explicitly authorized integration of `feature/lenya-identity-access-governance-v5` into `development` on 2026-12-24. PR #177 is the reviewed integration vehicle. This supersedes the earlier prohibition on synchronization for this exact, one-time integration only; it does not authorize any other feature branch or a change to `main`.
+
+- Preserve the original feature branch and its complete commit history for audit/recovery.
+- Reconcile the eleven overlapping files while retaining the latest `development` UX, notification, announcement, PWA and AI behavior.
+- Do not merge until the PR's exact-head checks and required security/quality workflows have been evaluated.
+- After acceptance, further identity/access-governance fixes belong on `development` unless the owner explicitly reassigns the workstream.
+- Linked-account erasure/anonymization and permanent Workspace deletion remain blocked pending approved retention and shared-data ownership rules.

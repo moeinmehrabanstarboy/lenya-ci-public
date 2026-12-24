@@ -887,15 +887,30 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.getByLabel('نام شعبه').fill('شعبه آزمون');
         await page.getByRole('button', { name: 'ذخیره پیش‌نویس' }).click();
         await page
-            .getByText('پیش‌نویس ذخیره شد؛ هنوز هیچ عملیاتی ثبت نشده است.')
+            .getByText(
+                /^(?:پیش‌نویس ذخیره شد؛ هنوز هیچ عملیاتی ثبت نشده است\.|تغییرات پیش‌نویس به‌صورت خودکار ذخیره شد\.)$/,
+            )
             .waitFor({ state: 'visible' });
-        assert.equal(apiState.draftUpdates, 1);
+        assert.ok(
+            apiState.draftUpdates >= 1,
+            'Manual save or autosave must persist the edited form draft.',
+        );
+        assert.equal(
+            apiState.executions,
+            1,
+            'Saving a draft must not execute another operation.',
+        );
 
         await page.getByRole('button', { name: 'بررسی و پیش‌نمایش' }).click();
         await page
             .getByText('پیش‌نمایش معتبر از سرور دریافت شد.')
             .waitFor({ state: 'visible' });
         assert.equal(apiState.draftPreviews, 1);
+        assert.equal(
+            apiState.executions,
+            1,
+            'Previewing a saved draft must not execute the pending operation.',
+        );
     });
 
     void it('stops an in-flight response when the user presses Stop', async () => {

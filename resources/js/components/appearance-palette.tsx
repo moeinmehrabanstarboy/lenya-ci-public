@@ -71,6 +71,7 @@ export default function AppearancePalette() {
         <section
             className="lenya-palette-section"
             aria-labelledby="lenya-palette-title"
+            data-lenya-tour-target="appearance-palette"
             dir={locale === 'fa' ? 'rtl' : 'ltr'}
         >
             <header className="lenya-palette-heading">

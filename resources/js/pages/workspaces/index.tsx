@@ -67,7 +67,10 @@ export default function WorkspaceDirectory() {
             <Head title="فضاهای کاری" />
 
             <main className="space-y-6" dir="rtl">
-                <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <header
+                    className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+                    data-lenya-tour-target="workspace-overview"
+                >
                     <div className="min-w-0">
                         <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
                             <Layers3 className="size-4" aria-hidden="true" />
@@ -81,9 +84,16 @@ export default function WorkspaceDirectory() {
                             معتبر آن‌ها برای حساب شما تأیید شده است.
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div
+                        className="flex flex-wrap items-center gap-2"
+                        data-lenya-tour-target="workspace-actions"
+                    >
                         <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
-                            <span>{workspaces.length.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}</span>
+                            <span>
+                                {workspaces.length.toLocaleString(
+                                    locale === 'fa' ? 'fa-IR' : locale,
+                                )}
+                            </span>
                             <span>فضای در دسترس</span>
                         </div>
                         {props.tenancy?.isTenantOwner && (
@@ -105,6 +115,7 @@ export default function WorkspaceDirectory() {
                     <section
                         className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
                         aria-label="فهرست فضاهای کاری مجاز"
+                        data-lenya-tour-target="workspace-list"
                     >
                         {workspaces.map((workspace) => {
                             const active = workspace.id === currentWorkspaceId;

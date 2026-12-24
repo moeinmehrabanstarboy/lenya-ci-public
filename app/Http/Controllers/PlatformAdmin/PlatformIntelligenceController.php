@@ -119,6 +119,7 @@ final class PlatformIntelligenceController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'search' => ['nullable', 'string', 'max:80'],
+            'cohort' => ['nullable', 'in:all,new,active,consented'],
         ]);
 
         $to = isset($validated['to'])
@@ -127,6 +128,7 @@ final class PlatformIntelligenceController extends Controller
         $from = isset($validated['from'])
             ? CarbonImmutable::createFromFormat('Y-m-d', $validated['from'])->startOfDay()
             : $to->subDays(29)->startOfDay();
+        $cohort = $validated['cohort'] ?? 'all';
 
         if ($from->diffInDays($to) > 365) {
             throw ValidationException::withMessages([
@@ -140,6 +142,7 @@ final class PlatformIntelligenceController extends Controller
             $from,
             $to,
             $validated['search'] ?? null,
+            $cohort,
         );
 
         return Inertia::render('admin/intelligence/index', [
@@ -149,6 +152,7 @@ final class PlatformIntelligenceController extends Controller
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
                 'search' => $validated['search'] ?? '',
+                'cohort' => $cohort,
             ],
             'data' => $data,
             'navigation' => array_map(
@@ -309,10 +313,11 @@ final class PlatformIntelligenceController extends Controller
         CarbonImmutable $from,
         CarbonImmutable $to,
         ?string $search = null,
+        string $cohort = 'all',
     ): array {
         return match ($section) {
             'overview' => $metrics->overview($from, $to),
-            'customers' => $metrics->customers($search),
+            'customers' => $metrics->customers($search, $from, $to, $cohort),
             'behavior', 'trends' => $metrics->behavior($from, $to),
             'products' => $metrics->products($from, $to),
             'growth' => $metrics->growth($from, $to),

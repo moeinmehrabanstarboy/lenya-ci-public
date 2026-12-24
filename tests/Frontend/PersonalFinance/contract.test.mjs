@@ -174,15 +174,15 @@ void test('Personal Finance calendar is marked live and opens on its first event
     );
     assert.match(
         source,
-        /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/,
+        /function initialSelectedDate\(\s*month: string,\s*events: CalendarEvent\[\],\s*locale: Locale,\s*\)/,
     );
     assert.match(
         source,
-        /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*,?\s*\)/,
+        /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events,\s*locale\)\s*,?\s*\)/,
     );
     assert.match(
         source,
-        /setSelectedDate\(\s*initialSelectedDate\(month,\s*events\)\s*\)/,
+        /setSelectedDate\(\s*initialSelectedDate\(month,\s*events,\s*locale\)\s*\)/,
     );
     assert.match(
         source,
@@ -275,9 +275,14 @@ void test('Personal Finance transaction validation summaries are announced acces
         source,
         /Object\.values\(categoryForm\.errors\)[\s\S]{0,240}role="alert"/,
     );
+    assert.match(source, /const transactionErrorMessages = \[/);
     assert.match(
         source,
-        /Object\.values\(form\.errors\)[\s\S]{0,240}role="alert"/,
+        /Object\.values\(transactionValidation\.errors\)[\s\S]{0,180}Object\.values\(form\.errors\)/,
+    );
+    assert.match(
+        source,
+        /transactionErrorMessages\.length > 0[\s\S]{0,180}role="alert"/,
     );
     assert.match(
         source,
@@ -331,9 +336,10 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
     assert.match(financeSelect, /option\.metadata/);
     assert.match(financeSelect, /sideOffset=\{8\}/);
     const transactionSource = read(paths[0]);
-    assert.match(transactionSource, /نوع دسته‌بندی را انتخاب کنید/);
-    assert.match(transactionSource, /مخارج، خریدها و پرداخت‌ها/);
-    assert.match(transactionSource, /حقوق، فروش و سایر دریافتی‌ها/);
+    assert.match(transactionSource, /\bt\('category\.typeMenu'\)/);
+    assert.match(transactionSource, /\bt\('category\.iconSelect'\)/);
+    assert.match(transactionSource, /\bt\('category\.colorSelect'\)/);
+    assert.match(transactionSource, /\bt\('actions\.addCategory'\)/);
     assert.match(transactionSource, /FinancialCategoryPicker/);
     assert.match(transactionSource, /toast\.success/);
     assert.match(transactionSource, /only: \['categories'\]/);
@@ -358,11 +364,68 @@ void test('Personal Finance dropdowns share one accessible and consistently styl
         transactionSource,
         /form\.setData\('category_id', String\(created\.id\)\)/,
     );
-    assert.match(transactionSource, /انتخاب آیکون/);
-    assert.match(transactionSource, /انتخاب رنگ/);
+    assert.match(transactionSource, /\bt\('category\.iconSelect'\)/);
+    assert.match(transactionSource, /\bt\('category\.colorSelect'\)/);
     assert.match(transactionSource, /toast\.success/);
     assert.match(transactionSource, /only: \['categories'\]/);
-    assert.equal((transactionSource.match(/افزودن دسته‌بندی/g) ?? []).length, 2);
+    assert.match(transactionSource, /\bt\('actions\.addCategory'\)/);
+});
+
+void test('Personal Finance transactions are fully localized in all supported languages', () => {
+    const transactionSource = read(
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    );
+    const localeSource = read('resources/js/lib/locale.ts');
+    const keys = [
+        ...new Set(
+            [...transactionSource.matchAll(/\bt\('([^']+)'/g)].map(
+                ([, key]) => key,
+            ),
+        ),
+    ];
+
+    assert.ok(
+        keys.length >= 70,
+        'Transaction UI should use the central locale dictionary.',
+    );
+    for (const key of keys) {
+        const occurrences =
+            localeSource.split("'personalFinance.transactions." + key + "':")
+                .length - 1;
+        assert.equal(
+            occurrences,
+            5,
+            'Every transaction key must exist in fa, en, zh, fr and ru: ' + key,
+        );
+    }
+
+    assert.doesNotMatch(transactionSource, /[\u0600-\u06FF]/);
+    assert.match(transactionSource, /formatCurrencyAmountInLocale/);
+    assert.match(transactionSource, /formatLocaleDateTime/);
+    assert.match(
+        transactionSource,
+        /type=\{\s*translate\(\s*locale,\s*typeLabelKeys\[entry\.type\],?\s*\)\s*\}/,
+    );
+    assert.match(
+        transactionSource,
+        /formatDate\(\s*entry\.occurredAt,\s*workspace\.timezone,\s*locale,?\s*\)/,
+    );
+    assert.match(
+        transactionSource,
+        /formatAmount\(\s*entry\.amount,\s*entry\.currency,\s*locale,?\s*\)/,
+    );
+    assert.match(
+        transactionSource,
+        /return formatLocaleDateTime\(value, locale, timezone\)/,
+    );
+    assert.match(
+        transactionSource,
+        /return formatCurrencyAmountInLocale\(amount, currency, locale\)/,
+    );
+    assert.doesNotMatch(
+        transactionSource,
+        /formatPersianDateTime|formatCurrencyAmount\(/,
+    );
 });
 
 void test('Personal Finance form abstractions expose visible keyboard focus', () => {
@@ -414,7 +477,7 @@ void test('Personal Finance dashboard uses exact locale-aware currency formattin
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmountInLocale\(row\.netTotal,\s*row\.currency,\s*locale\)/,
+        /formatCurrencyAmountInLocale\(\s*row\.netTotal,\s*row\.currency,\s*locale,?\s*\)/,
     );
     assert.doesNotMatch(finance, /parseFloat|toFixed\(/);
 });
@@ -430,7 +493,7 @@ void test('Personal Finance dashboard formats date ranges using the active local
     assert.match(source, /return formatLocaleDate\(value, locale\)/);
     assert.match(
         source,
-        /formatLocaleDateTime\(transaction\.occurredAt, locale\)/,
+        /formatLocaleDateTime\(\s*transaction\.occurredAt,\s*locale,?\s*\)/,
     );
     assert.match(source, /personalFinance\.overview\.period/);
     assert.doesNotMatch(source, /formatPersianDate/);

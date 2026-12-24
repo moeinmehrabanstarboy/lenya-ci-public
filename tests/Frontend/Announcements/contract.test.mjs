@@ -41,7 +41,7 @@ void test('platform announcement publishing is admin-gated and batched', async (
     assert.match(controller, /platform_announcement_user/);
     assert.match(migration, /unique\(\['announcement_id', 'user_id'\]\)/);
     assert.match(inertia, /Schema::hasTable\('platform_announcement_user'\)/);
-    assert.match(controller, /'setupRequired' => ! \$tablesReady/);
+    assert.match(controller, /'setupRequired' => ! \$ready/);
     assert.match(page, /php artisan migrate/);
 });
 
@@ -110,9 +110,12 @@ void test('announcement page payloads do not shadow the global notification prop
     assert.match(inboxController, /'inbox' =>/);
     assert.doesNotMatch(inboxController, /'announcements' =>/);
     assert.match(inboxPage, /inbox:\s*\{\s*data:/);
-    assert.match(inboxPage, /function AnnouncementsIndex\(\s*\{\s*inbox,/);
+    assert.match(
+        inboxPage,
+        /function AnnouncementsIndex\(\s*\{[\s\S]{0,80}\binbox,/,
+    );
 
-    assert.match(adminController, /'announcementHistory' => \$tablesReady/);
+    assert.match(adminController, /'announcementHistory' => \$ready/);
     assert.doesNotMatch(adminController, /^\s{12}'announcements'\s*=>/m);
     assert.match(adminPage, /announcementHistory:\s*\{\s*data:/);
     assert.match(
@@ -167,10 +170,19 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     ]);
 
     assert.match(controller, /'q' => \['nullable', 'string', 'max:120'\]/);
+    assert.match(
+        controller,
+        /'category' => \['nullable', 'in:all,product,workspace,billing,security'\]/,
+    );
+    assert.match(controller, /orWhere\('announcement\.category', 'security'\)/);
     assert.match(controller, /where\('recipient\.user_id', \$userId\)/);
     assert.match(controller, /whereNotNull\('recipient\.archived_at'\)/);
     assert.match(controller, /whereNull\('recipient\.archived_at'\)/);
     assert.match(controller, /public function archive\(/);
+    assert.match(controller, /public function archiveSelected\(/);
+    assert.match(controller, /security_required/);
+    assert.match(controller, /announcement\.category/);
+    assert.match(routes, /announcements\/archive-selected/);
     assert.match(controller, /public function restore\(/);
     assert.match(
         controller,
@@ -183,6 +195,13 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     assert.match(inbox, /function submitSearch\(/);
     assert.match(inbox, /router\.get\('\/announcements', data/);
     assert.match(inbox, /\['all', 'unread', 'archived'\]/);
+    assert.match(inbox, /announcement-category-filter/);
+    assert.match(inbox, /function updateCategory\(/);
+    assert.match(inbox, /function prepareBulkArchive\(/);
+    assert.match(inbox, /function confirmBulkArchive\(/);
+    assert.match(inbox, /bulkSelectableAnnouncementIds/);
+    assert.match(inbox, /bulkArchivePreview/);
+    assert.match(inbox, /category: AnnouncementCategoryFilter/);
     assert.match(inbox, /updateAnnouncementArchive/);
     assert.match(inbox, /announcements\.page\.action\.restore/);
     assert.match(inbox, /announcements\.page\.action\.archive/);
@@ -193,6 +212,14 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
         'announcements.page.search.placeholder',
         'announcements.page.search.submit',
         'announcements.page.view.aria',
+        'announcements.page.category.label',
+        'announcements.page.category.all',
+        'announcements.page.bulk.archiveSelected',
+        'announcements.page.bulk.archiveConfirmTitle',
+        'announcements.page.bulk.archiveConfirmDescription',
+        'announcements.page.bulk.archiveConfirmAction',
+        'announcements.page.bulk.archiveWarning',
+        'announcements.page.bulk.archived',
         'announcements.page.view.all',
         'announcements.page.view.unread',
         'announcements.page.view.archived',

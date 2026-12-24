@@ -26,9 +26,9 @@ use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\OpenPersonalAccountPageController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Tenancy\TenantMembersController;
+use App\Http\Controllers\UnifiedSearchController;
 use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\UserActivity\UserActivityController;
-use App\Http\Controllers\UnifiedSearchController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
@@ -118,6 +118,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::get('/announcements', [AnnouncementInboxController::class, 'index'])->name('announcements.index');
     Route::patch('/announcements/read-selected', [AnnouncementInboxController::class, 'markSelectedRead'])->middleware('throttle:10,1')->name('announcements.read-selected');
+    Route::patch('/announcements/archive-selected', [AnnouncementInboxController::class, 'archiveSelected'])->middleware('throttle:10,1')->name('announcements.archive-selected');
     Route::patch('/announcements/{announcement}/archive', [AnnouncementInboxController::class, 'archive'])->whereNumber('announcement')->middleware('throttle:30,1')->name('announcements.archive');
     Route::patch('/announcements/{announcement}/restore', [AnnouncementInboxController::class, 'restore'])->whereNumber('announcement')->middleware('throttle:30,1')->name('announcements.restore');
     Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');
@@ -310,6 +311,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/roles/{roleKey}/copy', [WorkspaceMembersController::class, 'copyRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.copy');
+    Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.store');
+    Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.destroy');
     Route::post('/workspaces/{workspace}/invitations/bulk-revoke', [WorkspaceMembersController::class, 'bulkRevokeInvitations'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.bulk-revoke');

@@ -38,6 +38,10 @@ const legacyHeader = readFileSync(
     fromRoot('../../../resources/js/components/app-header.tsx'),
     'utf8',
 );
+const appContent = readFileSync(
+    fromRoot('../../../resources/js/components/app-content.tsx'),
+    'utf8',
+);
 const userMenu = readFileSync(
     fromRoot('../../../resources/js/components/user-menu-content.tsx'),
     'utf8',
@@ -57,6 +61,43 @@ void test('the workspace shell inherits the selected locale direction instead of
     assert.match(breadcrumbs, /ChevronLeft : ChevronRight/);
     assert.match(legacyHeader, /<header dir=\{direction\}/);
     assert.match(legacyHeader, /direction === 'rtl' \? 'right' : 'left'/);
+});
+
+void test('skip-to-content links use the logical inline start in both workspace navigation shells', () => {
+    const skipLinkRule =
+        navigationCss.match(/\.lenya-app-skip-link\s*\{([^}]*)\}/s)?.[1] ?? '';
+
+    assert.match(skipLinkRule, /inset-inline-start:\s*0\.75rem/);
+    assert.doesNotMatch(skipLinkRule, /\bright\s*:/);
+    assert.match(topNavigation, /<header\s+dir=\{direction\}/);
+    assert.match(
+        topNavigation,
+        /<a className="lenya-app-skip-link" href="#main-content">/,
+    );
+    assert.match(legacyHeader, /<header dir=\{direction\}/);
+    assert.match(
+        legacyHeader,
+        /<a className="lenya-app-skip-link" href="#main-content">/,
+    );
+});
+
+void test('skip-to-content targets are focusable and keep a visible keyboard focus indicator', () => {
+    const focusableTargets =
+        appContent.match(/id="main-content"\s+tabIndex=\{-1\}/g) ?? [];
+
+    assert.equal(
+        focusableTargets.length,
+        3,
+        'Sidebar, header and standalone content variants must all expose a focusable main target.',
+    );
+    assert.match(
+        navigationCss,
+        /#main-content:focus\s*\{[^}]*outline:\s*2px solid var\(--lenya-color-interactive\)/s,
+    );
+    assert.match(
+        navigationCss,
+        /#main-content:focus\s*\{[^}]*outline-offset:\s*4px/s,
+    );
 });
 
 void test('workspace controls and mobile navigation use logical spacing and localized accessible labels', () => {

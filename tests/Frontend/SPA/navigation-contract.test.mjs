@@ -105,7 +105,10 @@ void test('primary authenticated navigation uses Inertia links for internal page
     assert.match(appHeader, /<Link[\s\S]*?href=\{item\.href\}/);
     assert.match(appSidebar, /import\s*\{\s*Link,\s*router,\s*usePage\s*\}/);
     assert.match(appSidebar, /<Link href=\{dashboard\(\)\}/);
-    assert.match(navMain, /import \{ Link \} from '@inertiajs\/react'/);
+    assert.match(
+        navMain,
+        /import\s*\{[^}]*\bLink\b[^}]*\}\s*from '@inertiajs\/react'/,
+    );
     assert.match(navMain, /<Link href=\{item\.href\} prefetch>/);
     assert.match(
         dashboard,

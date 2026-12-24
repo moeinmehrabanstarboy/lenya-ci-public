@@ -143,8 +143,9 @@ void test('personal finance monthly chart includes year and accessible bar label
         'resources/js/pages/verticals/personal-finance/reports/index.tsx',
     );
     assert.ok(
-        source.includes('toPersianDigits(year)') &&
-            source.includes('months[month - 1]'),
+        source.includes("const monthKey = 'month.'") &&
+            source.includes('t(monthKey)') &&
+            source.includes("new Intl.NumberFormat('fa-IR').format(year)"),
         'Monthly Solar Hijri labels must include the Persian year and month name.',
     );
     assert.equal(
@@ -161,8 +162,28 @@ void test('personal finance monthly chart includes year and accessible bar label
         'Accessible chart labels must include the month.',
     );
     assert.ok(
-        source.includes('درآمد ') && source.includes('هزینه '),
-        'Both series need distinct accessible labels.',
+        source.includes("'chart.incomeAria'") &&
+            source.includes("'chart.expenseAria'"),
+        'Income and expense bars need separate localized accessible labels.',
+    );
+    const locale = read('resources/js/lib/locale.ts');
+    assert.equal(
+        (
+            locale.match(
+                /'personalFinance\.reports\.chart\.incomeAria'\s*:/g,
+            ) ?? []
+        ).length,
+        5,
+        'Income chart labels must exist in all five locales.',
+    );
+    assert.equal(
+        (
+            locale.match(
+                /'personalFinance\.reports\.chart\.expenseAria'\s*:/g,
+            ) ?? []
+        ).length,
+        5,
+        'Expense chart labels must exist in all five locales.',
     );
 });
 
@@ -220,7 +241,7 @@ void test('inventory transfer UX restricts destinations to a different authorize
     );
     assert.match(
         source,
-        /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/,
+        /if\s*\(v === val\('to_warehouse_id'\)\)\s*\{\s*set\('to_warehouse_id', ''\);/,
     );
     assert.match(
         source,
@@ -238,7 +259,7 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     );
     assert.match(
         source,
-        /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/,
+        /<Input\b[\s\S]{0,120}type=\{type\}[\s\S]{0,120}required=\{required\}[\s\S]{0,120}min=\{min\}[\s\S]{0,120}step=\{step\}/,
     );
     const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(
@@ -246,8 +267,8 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
         /label=\{\s*line\.weight_method\s*\?\s*'مقدار خالص \(محاسبه سرور\)'\s*:\s*'تعداد \/ مقدار'\s*\}\s*type="number"\s*min=\{0\.0001\}\s*step="any"/,
     );
     assert.match(
-        source,
-        /<Field label="مقدار" type="number" min=\{0\.0001\} step="any"/,
+        normalizedSource,
+        /id="inventory-adjustment-quantity" label="مقدار" type="number" min=\{0\.0001\} step="any"/,
     );
     assert.match(
         source,

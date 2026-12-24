@@ -9,6 +9,7 @@ import Appearance from '@/pages/settings/appearance';
 import AvatarSettings from '@/pages/settings/avatar';
 import Profile from '@/pages/settings/profile';
 import Security from '@/pages/settings/security';
+import NotificationSettings from '@/pages/settings/notifications';
 
 import '/resources/css/app.css';
 
@@ -20,6 +21,7 @@ const fixturePageByPath: Record<string, string> = {
     '/settings/appearance': 'appearance',
     '/settings/security': 'security',
     '/settings/avatar': 'avatar',
+    '/settings/notifications': 'notifications',
 };
 
 const selectedPage =
@@ -87,6 +89,7 @@ const pageDefinitions = {
         url: '/settings/avatar',
         page: AvatarSettings,
     },
+    notifications: { component: 'settings/notifications', url: '/settings/notifications', page: NotificationSettings },
     'two-factor-recovery': {
         component: 'settings/two-factor-recovery-fixture',
         url: '/settings/security',
@@ -117,6 +120,7 @@ const user = {
 };
 
 const pageProps = {
+    notificationPreferences: { product: true, workspace: true, billing: true },
     auth: {
         user: {
             ...user,

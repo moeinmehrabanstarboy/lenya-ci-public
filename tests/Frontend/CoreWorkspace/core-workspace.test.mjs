@@ -745,7 +745,7 @@ await test('dashboard presents the personal profile and activity sections withou
 
     for (const token of [
         'function PersonalProfileCard',
-        'dashboard-profile-activity-grid',
+        'DashboardLayoutBuilder',
         'UserActivityCalendar',
         'MostActiveWorkspaces',
         'dashboardInsights',
@@ -763,7 +763,7 @@ await test('dashboard presents the personal profile and activity sections withou
         assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);
     }
 
-    assert.match(profileStyles, /\.dashboard-profile-activity-grid/);
+    assert.match(styles, /\.dashboard-layout-grid\s*\{/);
     assert.match(profileStyles, /\.dashboard-profile-card/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /@media \(max-width: 767px\)/);

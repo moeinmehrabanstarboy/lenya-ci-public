@@ -5,10 +5,12 @@ import { type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+type AnnouncementCategory = 'product' | 'workspace' | 'billing' | 'security';
 type Announcement = {
     id: number;
     title: string;
     body: string;
+    category: AnnouncementCategory;
     created_at: string;
     recipients_count: number;
     creator: { id: number; name: string } | null;
@@ -28,7 +30,11 @@ export default function AdminAnnouncementsIndex({
     stats,
     setupRequired,
 }: Props) {
-    const form = useForm({ title: '', body: '' });
+    const form = useForm({ title: '', body: '', category: 'product' as AnnouncementCategory });
+    const categoryLabels: Record<AnnouncementCategory, string> = {
+        product: 'محصول و به‌روزرسانی‌ها', workspace: 'فعالیت فضای کاری',
+        billing: 'اشتراک و پرداخت', security: 'امنیت حساب (همیشه برای همه ارسال می‌شود)',
+    };
     function submit(event: FormEvent) {
         event.preventDefault();
         form.post('/admin/growth/announcements', {
@@ -149,6 +155,15 @@ export default function AdminAnnouncementsIndex({
                                 )}
                             </div>
                             <div>
+                                <label htmlFor="announcement-category" className="mb-2 block text-sm font-bold">دسته‌بندی اعلان</label>
+                                <select id="announcement-category" value={form.data.category}
+                                    onChange={(event) => form.setData('category', event.target.value as AnnouncementCategory)}
+                                    className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
+                                    {(['product', 'workspace', 'billing', 'security'] as const).map((category) => <option key={category} value={category}>{categoryLabels[category]}</option>)}
+                                </select>
+                                {form.errors.category && <p className="mt-1 text-xs text-destructive">{form.errors.category}</p>}
+                            </div>
+                            <div>
                                 <label
                                     htmlFor="announcement-body"
                                     className="mb-2 block text-sm font-bold"
@@ -178,10 +193,7 @@ export default function AdminAnnouncementsIndex({
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-                                <span>
-                                    این اعلان برای همه حساب‌های کاربری ارسال می‌شود
-                                    و در صندوق هر نفر باقی می‌ماند.
-                                </span>
+                                <span>ارسال بر اساس ترجیحات هر حساب انجام می‌شود؛ اعلان‌های امنیتی همیشه به همه کاربران تحویل می‌شوند.</span>
                                 <Button
                                     type="submit"
                                     disabled={
@@ -216,9 +228,7 @@ export default function AdminAnnouncementsIndex({
                         >
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <h3 className="font-extrabold">
-                                        {item.title}
-                                    </h3>
+                                    <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{item.title}</h3><span className="rounded-full bg-muted px-2.5 py-1 text-[0.7rem] font-semibold text-muted-foreground">{categoryLabels[item.category]}</span></div>
                                     <p className="mt-2 text-sm leading-7 whitespace-pre-wrap text-muted-foreground">
                                         {item.body}
                                     </p>

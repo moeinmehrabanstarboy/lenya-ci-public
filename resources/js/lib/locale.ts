@@ -7,6 +7,18 @@ type Dictionary = Record<string, string>;
 
 const messages: Record<LenyaLocale, Dictionary> = {
     fa: {
+        'pwa.offline.message':
+            'اتصال اینترنت برقرار نیست؛ ممکن است اطلاعات نمایش‌داده‌شده به‌روز نباشد. عملیات وابسته به سرور پس از اتصال دوباره در دسترس خواهند بود.',
+        'pwa.update.available': 'نسخه تازهٔ لنیا آماده است.',
+        'pwa.update.action': 'به‌روزرسانی',
+        'pwa.update.activated': 'نسخه جدید فعال شد.',
+        'pwa.update.reload': 'بارگذاری دوباره',
+        'pwa.install.description': 'لنیا را روی دستگاه خود نصب کنید.',
+        'pwa.install.action': 'نصب برنامه',
+        'pwa.install.guideAction': 'راهنمای نصب',
+        'pwa.install.guide.label': 'راهنمای نصب لنیا در iPhone و iPad',
+        'pwa.install.guide.instruction':
+            'در Safari، گزینه Share را باز کنید و «Add to Home Screen» را انتخاب کنید. پیش از افزودن، نام و آیکون لنیا را بررسی کنید.',
         'language.title': 'زبان رابط',
         'language.description': 'زبان نمایش و جهت نوشتار لنیا را انتخاب کن.',
         'language.label': 'زبان برنامه',
@@ -43,6 +55,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.openNavigation': 'بازکردن ناوبری',
         'navigation.collapseNavigation': 'جمع‌کردن ناوبری',
         'navigation.activeWorkspace': 'فضای فعال',
+        'navigation.primary': 'پیمایش اصلی',
+        'navigation.adminClubManagement': 'مدیریت Lenya Club',
+        'navigation.adminMissionManagement': 'مدیریت مأموریت‌ها و پاداش‌ها',
         'navigation.industryPackManagement': 'مدیریت بسته صنفی',
         'navigation.brandIdentity': 'مدیریت هویت برند',
         'navigation.selectedWorkspace': 'فضای کاری انتخاب‌شده',
@@ -114,6 +129,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.saveDraft': 'ذخیره پیش‌نویس',
         'ai.preview': 'بررسی و پیش‌نمایش',
         'ai.savingDraft': 'در حال ذخیره پیش‌نویس…',
+        'ai.autoSavingDraft': 'در حال ذخیره خودکار پیش‌نویس…',
+        'ai.autoSavedDraft': 'تغییرات پیش‌نویس به‌صورت خودکار ذخیره شد.',
+        'ai.unsavedDraftChanges': 'تغییرات ذخیره‌نشده',
+        'ai.autoSaveFailed':
+            'ذخیره خودکار انجام نشد. برای تلاش دوباره «ذخیره پیش‌نویس» را بزن.',
         'ai.preparingPreview': 'در حال آماده‌سازی پیش‌نمایش…',
         'ai.previewReceived':
             'پیش‌نمایش تازه از سرور دریافت شد؛ آن را بررسی کنید.',
@@ -252,6 +272,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinSaved': 'قابلیت سنجاق شد.',
         'featureDiscovery.unpinSaved': 'سنجاق قابلیت برداشته شد.',
         'featureDiscovery.pinFailed': 'ذخیره سنجاق انجام نشد. دوباره تلاش کن.',
+        'featureDiscovery.copyLink': 'کپی پیوند داخلی',
+        'featureDiscovery.linkCopied': 'پیوند داخلی کپی شد.',
+        'featureDiscovery.copyFailed':
+            'امکان کپی پیوند وجود ندارد. دوباره تلاش کن.',
         'featureDiscovery.emptyTitle': 'قابلیتی پیدا نشد',
         'featureDiscovery.emptyDescription':
             'عبارت جست‌وجو یا گروه انتخابی را تغییر بده.',
@@ -1062,6 +1086,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.next': 'بعدی',
         'contextualHelp.finish': 'پایان راهنما',
         'contextualHelp.dismissAuto': 'دیگر این راهنما را خودکار نمایش نده',
+        'contextualHelp.spotlightAction': 'نمایش این بخش در صفحه',
+        'contextualHelp.spotlightStarted':
+            'بخش مربوط به این مرحله برای چند لحظه برجسته شد.',
+        'contextualHelp.spotlightUnavailable':
+            'بخش مرتبط این مرحله در صفحه فعلی پیدا نشد.',
+        'contextualHelp.relatedGuide': 'راهنمای مرتبط با این بخش',
         'contextualHelp.learningCenter': 'مشاهده مرکز آموزش',
         'contextualHelp.saved': 'ترجیح نمایش راهنما در حساب ذخیره شد.',
         'contextualHelp.local':
@@ -1648,6 +1678,35 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.privacy': 'حریم خصوصی و داده‌ها',
         'settings.nav.feedback': 'بازخورد محصول',
         'settings.nav.appearance': 'ظاهر',
+        'settings.nav.notifications': 'اعلان‌ها',
+        'notificationsSettings.page.title': 'تنظیمات اعلان‌ها',
+        'notificationsSettings.page.description':
+            'انتخاب کنید کدام دسته از اعلان‌ها در صندوق شما نمایش داده شوند.',
+        'notificationsSettings.section.title': 'ترجیحات دریافت اعلان',
+        'notificationsSettings.section.description':
+            'این انتخاب‌ها برای اعلان‌های جدید اعمال می‌شوند و تنظیمات هر حساب مستقل است.',
+        'notificationsSettings.category.product.title': 'محصول و به‌روزرسانی‌ها',
+        'notificationsSettings.category.product.description':
+            'قابلیت‌های تازه، انتشار نسخه و خبرهای محصول.',
+        'notificationsSettings.category.workspace.title': 'فعالیت فضای کاری',
+        'notificationsSettings.category.workspace.description':
+            'دعوت‌ها، تغییرات اعضا و اطلاعیه‌های عمومی فضای کاری.',
+        'notificationsSettings.category.billing.title': 'اشتراک و پرداخت',
+        'notificationsSettings.category.billing.description':
+            'یادآوری تمدید، فاکتور و وضعیت پرداخت.',
+        'notificationsSettings.category.security.title': 'امنیت حساب',
+        'notificationsSettings.category.security.description':
+            'ورودها و رخدادهای امنیتی؛ این اعلان‌ها همیشه فعال می‌مانند.',
+        'notificationsSettings.action.save': 'ذخیره تنظیمات',
+        'notificationsSettings.action.saving': 'در حال ذخیره…',
+        'notificationsSettings.action.saved': 'تنظیمات اعلان ذخیره شد.',
+        'notificationsSettings.action.failed':
+            'ذخیره تنظیمات اعلان ناموفق بود. دوباره تلاش کنید.',
+        'notificationsSettings.mandatory': 'همیشه فعال',
+        'notifications.category.product': 'محصول',
+        'notifications.category.workspace': 'فضای کاری',
+        'notifications.category.billing': 'اشتراک و پرداخت',
+        'notifications.category.security': 'امنیت',
         'security.page.title': 'تنظیمات امنیت',
         'security.password.title': 'تغییر رمز عبور',
         'security.password.description':
@@ -1704,17 +1763,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': 'حذف حساب در حال حاضر امکان‌پذیر نیست',
         'security.delete.blocked.description':
             'حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.',
-        'accountDeletion.review.title': 'بررسی درخواست حذف حساب',
-        'accountDeletion.review.status.label': 'وضعیت',
-        'accountDeletion.review.description':
-            'اگر حساب سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.',
-        'accountDeletion.review.status.pending': 'در انتظار بررسی',
-        'accountDeletion.review.status.in_review': 'در حال بررسی',
-        'accountDeletion.review.status.approved': 'تأیید برای رسیدگی دستی',
-        'accountDeletion.review.requestedAt': 'تاریخ درخواست',
-        'accountDeletion.review.cancel': 'لغو درخواست بررسی',
-        'accountDeletion.review.submit': 'ثبت درخواست بررسی',
-        'accountDeletion.review.submitting': 'در حال ثبت درخواست...',
         'security.twoFactor.title': 'تأیید دومرحله‌ای',
         'security.twoFactor.description':
             'تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید.',
@@ -1830,10 +1878,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.action.markRead': 'خواندم',
         'announcements.page.bulk.selected': '{count} انتخاب‌شده',
         'announcements.page.bulk.available':
-            '{count} اعلان خوانده‌نشده در این صفحه · حداکثر ۵۰ مورد در هر عملیات',
+            '{count} اعلان خوانده‌نشده قابل انتخاب در این صفحه',
         'announcements.page.bulk.clear': 'پاک‌کردن انتخاب',
         'announcements.page.bulk.toolbar': 'عملیات گروهی اعلان‌ها',
-        'announcements.page.bulk.selectAll': 'انتخاب اعلان‌های خوانده‌نشده',
+        'announcements.page.bulk.selectAll':
+            'انتخاب اعلان‌های خوانده‌نشده قابل پردازش',
+        'announcements.page.bulk.archiveSelected': 'بایگانی موارد انتخاب‌شده',
+        'announcements.page.bulk.archiveConfirmTitle': 'تأیید بایگانی گروهی',
+        'announcements.page.bulk.archiveConfirmDescription':
+            'اعلان‌های انتخاب‌شده به بایگانی منتقل می‌شوند. اعلان‌های امنیتی اجباری در این عملیات قابل انتخاب یا تغییر نیستند.',
+        'announcements.page.bulk.archiveConfirmAction': 'انتقال به بایگانی',
+        'announcements.page.bulk.archiveWarning':
+            'بایگانی قابل بازگردانی است؛ محتوای اعلان حذف نمی‌شود و پیام‌های امنیتی دست‌نخورده می‌مانند.',
+        'announcements.page.bulk.archived': 'بایگانی‌شده: {count}',
         'announcements.page.bulk.markSelectedRead': 'خوانده‌شدن موارد انتخاب‌شده',
         'announcements.page.bulk.selectItem': 'انتخاب اعلان: {title}',
         'announcements.page.bulk.confirmTitle': 'تأیید خوانده‌شدن گروهی',
@@ -1855,6 +1912,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'عنوان یا متن اعلان را جست‌وجو کنید',
         'announcements.page.search.submit': 'جست‌وجو',
+        'announcements.page.category.label': 'دسته‌بندی اعلان‌ها',
+        'announcements.page.category.all': 'همه دسته‌بندی‌ها',
         'announcements.page.view.aria': 'فیلتر اعلان‌ها',
         'announcements.page.view.all': 'همه',
         'announcements.page.view.unread': 'خوانده‌نشده',
@@ -1885,6 +1944,129 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.navigation.recurring': 'تکرارشونده‌ها',
         'personalFinance.navigation.calendar': 'تقویم مالی',
         'personalFinance.navigation.reports': 'گزارش‌ها',
+        'personalFinance.transactions.title': 'تراکنش‌ها',
+        'personalFinance.transactions.subtitle':
+            'دفتر درآمد، هزینه و انتقال‌های فضای شخصی «{workspace}».',
+        'personalFinance.transactions.actions.create': 'ثبت تراکنش',
+        'personalFinance.transactions.actions.addCategory': 'افزودن دسته‌بندی',
+        'personalFinance.transactions.actions.cancel': 'انصراف',
+        'personalFinance.transactions.category.title': 'افزودن دسته‌بندی',
+        'personalFinance.transactions.category.description':
+            'نوع، نام، نماد و رنگ دسته را یک‌جا انتخاب کنید؛ پس از ذخیره، دسته فوراً اضافه و انتخاب می‌شود.',
+        'personalFinance.transactions.category.type': 'نوع دسته‌بندی',
+        'personalFinance.transactions.category.typePlaceholder':
+            'انتخاب نوع دسته‌بندی',
+        'personalFinance.transactions.category.typeMenu':
+            'نوع دسته‌بندی را انتخاب کنید',
+        'personalFinance.transactions.category.expenseDescription':
+            'مخارج، خریدها و پرداخت‌ها',
+        'personalFinance.transactions.category.incomeDescription':
+            'حقوق، فروش و سایر دریافتی‌ها',
+        'personalFinance.transactions.category.name': 'نام دسته‌بندی',
+        'personalFinance.transactions.category.namePlaceholder':
+            'مثلاً خوراک یا حقوق',
+        'personalFinance.transactions.category.iconLabel': 'نماد دسته‌بندی',
+        'personalFinance.transactions.category.iconSelect': 'انتخاب آیکون',
+        'personalFinance.transactions.category.iconOption':
+            'انتخاب آیکون {name}',
+        'personalFinance.transactions.category.colorLabel': 'رنگ دسته‌بندی',
+        'personalFinance.transactions.category.colorSelect': 'انتخاب رنگ',
+        'personalFinance.transactions.category.colorOption':
+            'انتخاب رنگ {color}',
+        'personalFinance.transactions.category.saving': 'در حال ذخیره…',
+        'personalFinance.transactions.category.create': 'ساخت و افزودن دسته',
+        'personalFinance.transactions.category.toast.notFound':
+            'دسته‌بندی ذخیره شد، اما در فهرست پیدا نشد. صفحه را تازه‌سازی کنید.',
+        'personalFinance.transactions.category.toast.created':
+            'دسته‌بندی «{name}» با موفقیت ساخته شد.',
+        'personalFinance.transactions.category.toast.createdDescription':
+            'از وقتی که برای نظم مالی‌تان می‌گذارید، سپاسگزاریم.',
+        'personalFinance.transactions.category.toast.refreshFailed':
+            'دسته ذخیره شد، اما دریافت فهرست تازه ناموفق بود. صفحه را تازه‌سازی کنید.',
+        'personalFinance.transactions.category.toast.saveFailed':
+            'ذخیره دسته‌بندی انجام نشد.',
+        'personalFinance.transactions.form.title': 'ثبت تراکنش جدید',
+        'personalFinance.transactions.form.description':
+            'ثبت نهایی در دفترکل دوطرفه انجام می‌شود و پس از ثبت قابل ویرایش یا حذف نیست؛ اصلاح با ثبت معکوس انجام می‌شود.',
+        'personalFinance.transactions.form.type': 'نوع تراکنش',
+        'personalFinance.transactions.form.typePlaceholder':
+            'انتخاب نوع تراکنش',
+        'personalFinance.transactions.form.typeMenu': 'نوع حرکت مالی',
+        'personalFinance.transactions.form.expenseDescription':
+            'ثبت پرداخت‌ها و مخارج',
+        'personalFinance.transactions.form.incomeDescription':
+            'ثبت دریافتی‌ها و ورودی‌ها',
+        'personalFinance.transactions.form.transferLabel': 'انتقال بین حساب‌ها',
+        'personalFinance.transactions.form.transferDescription':
+            'جابجایی وجه بدون ثبت درآمد یا هزینه',
+        'personalFinance.transactions.form.amount': 'مبلغ',
+        'personalFinance.transactions.form.sourceAccount': 'حساب مبدا',
+        'personalFinance.transactions.form.sourceAccountPlaceholder':
+            'انتخاب حساب مبدا',
+        'personalFinance.transactions.form.sourceAccountMenu': 'حساب‌های شما',
+        'personalFinance.transactions.form.sourceAccountEmpty':
+            'ابتدا یک حساب فعال ایجاد کنید.',
+        'personalFinance.transactions.form.sourceAccountHint':
+            'حساب فعال · واحد پول {currency}',
+        'personalFinance.transactions.form.destinationAccount': 'حساب مقصد',
+        'personalFinance.transactions.form.destinationAccountPlaceholder':
+            'انتخاب حساب مقصد',
+        'personalFinance.transactions.form.destinationAccountMenu':
+            'حساب‌های هم‌واحد',
+        'personalFinance.transactions.form.destinationAccountEmpty':
+            'حسابی با واحد پول مشابه موجود نیست.',
+        'personalFinance.transactions.form.destinationAccountHint':
+            'حساب مقصد · واحد پول {currency}',
+        'personalFinance.transactions.form.categoryAria': 'دسته‌بندی',
+        'personalFinance.transactions.form.categoryRequired':
+            'برای ثبت درآمد یا هزینه، یک دسته انتخاب کنید.',
+        'personalFinance.transactions.form.currency': 'واحد پول',
+        'personalFinance.transactions.form.currencyPlaceholder':
+            'با انتخاب حساب تعیین می‌شود',
+        'personalFinance.transactions.form.dateTime': 'تاریخ و زمان',
+        'personalFinance.transactions.form.descriptionLabel': 'شرح (اختیاری)',
+        'personalFinance.transactions.form.descriptionPlaceholder':
+            'شرح کوتاه تراکنش',
+        'personalFinance.transactions.form.saving': 'در حال ثبت…',
+        'personalFinance.transactions.form.submit': 'ثبت در دفتر مالی',
+        'personalFinance.transactions.form.accountRequired':
+            'ابتدا یک حساب فعال ایجاد کنید.',
+        'personalFinance.transactions.ledger.title': 'دفتر تراکنش‌ها',
+        'personalFinance.transactions.ledger.description':
+            '{count} ثبت مالی در فضای شخصی',
+        'personalFinance.transactions.ledger.searchPlaceholder':
+            'جست‌وجوی شرح، حساب یا دسته…',
+        'personalFinance.transactions.ledger.searchAria': 'جست‌وجوی تراکنش',
+        'personalFinance.transactions.ledger.typeFilterAria':
+            'فیلتر نوع تراکنش',
+        'personalFinance.transactions.ledger.typeFilterPlaceholder':
+            'همه انواع',
+        'personalFinance.transactions.ledger.typeFilterMenu': 'نمایش تراکنش‌ها',
+        'personalFinance.transactions.ledger.all': 'همه',
+        'personalFinance.transactions.ledger.allDescription':
+            'نمایش تمام تراکنش‌ها',
+        'personalFinance.transactions.ledger.incomeDescription':
+            'دریافتی‌ها و ورودی‌ها',
+        'personalFinance.transactions.ledger.expenseDescription':
+            'پرداخت‌ها و مخارج',
+        'personalFinance.transactions.ledger.transferDescription':
+            'جابجایی بین حساب‌ها',
+        'personalFinance.transactions.ledger.reversalDescription':
+            'تراکنش‌های معکوس‌شده',
+        'personalFinance.transactions.ledger.apply': 'اعمال فیلتر',
+        'personalFinance.transactions.ledger.clear': 'پاک کردن فیلترها',
+        'personalFinance.transactions.entry.reversed': 'برگشت خورده',
+        'personalFinance.transactions.entry.reversalOf': 'برگشت ثبت #{id}',
+        'personalFinance.transactions.entry.noDescription': 'بدون شرح',
+        'personalFinance.transactions.reverse.reasonPlaceholder':
+            'دلیل برگشت (اختیاری)',
+        'personalFinance.transactions.reverse.confirm': 'تأیید برگشت',
+        'personalFinance.transactions.reverse.action': 'برگشت تراکنش',
+        'personalFinance.transactions.empty.title':
+            'تراکنشی برای نمایش وجود ندارد.',
+        'personalFinance.transactions.empty.description':
+            'با ثبت اولین درآمد، هزینه یا انتقال، دفتر مالی شخصی شما تکمیل می‌شود.',
+        'personalFinance.transactions.pagination': 'صفحه‌بندی تراکنش‌ها',
         'personalFinance.shell.titleSuffix': 'امور مالی شخصی لنیا',
         'personalFinance.shell.brandSubtitle': 'امور مالی شخصی',
         'personalFinance.shell.navigationLabel': 'ناوبری امور مالی شخصی',
@@ -2247,7 +2429,564 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط اطلاعات پروژه‌هایی که در این فهرست و فضای کاری مجاز به مشاهده آن‌ها هستید، در فایل قرار می‌گیرند. اطلاعات مالی فقط با مجوز مشاهده مالی صادر می‌شود.',
         'projects.bulk.export.confirm': 'ساخت فایل CSV',
         'projects.bulk.export.cancel': 'بازگشت',
-        'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری', // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری',
+        'adminIntelligence.customer.pageTitle': 'مشتری ۳۶۰',
+        'adminIntelligence.customer.eyebrow': 'مشتری ۳۶۰ / حساب تأییدشده',
+        'adminIntelligence.customer.description':
+            'نمای تجمیعی حساب، عضویت‌ها، فضاهای کاری، اشتراک‌های متصل و تعاملات ساختاریافته ثبت‌شده در لنیا.',
+        'adminIntelligence.customer.featureKicker': 'پذیرش قابلیت‌ها',
+        'adminIntelligence.customer.featureAdoption':
+            'استفاده از قابلیت‌ها در این حساب',
+        'adminIntelligence.customer.analyticsDisabled': 'تحلیل غیرفعال',
+        'adminIntelligence.customer.consentRequired':
+            'رضایت تحلیل تجربه برای این حساب فعال نیست؛ بنابراین داده‌ای برای ارزیابی میزان استفاده از قابلیت‌ها جمع‌آوری نشده است.',
+        'adminIntelligence.customer.featuresWithEvents': 'قابلیت دارای رویداد',
+        'adminIntelligence.customer.trackedFeatures': 'قابلیت تحت ردیابی',
+        'adminIntelligence.customer.unknownFeatureKeys': 'کلید خارج از کاتالوگ',
+        'adminIntelligence.customer.partialCoverage':
+            'این گزارش فقط رویدادهای ساختاریافته‌ای را نشان می‌دهد که با رضایت کاربر ثبت شده‌اند. «ثبت نشدن» به معنی اثبات استفاده نکردن نیست؛ پوشش ردیابی هنوز کامل نیست.',
+        'adminIntelligence.customer.tableCaption':
+            'گزارش زمان و تعداد استفاده از قابلیت‌های این حساب',
+        'adminIntelligence.customer.feature': 'قابلیت',
+        'adminIntelligence.customer.section': 'بخش',
+        'adminIntelligence.customer.usageCount': 'تعداد استفاده',
+        'adminIntelligence.customer.firstUse': 'اولین استفاده',
+        'adminIntelligence.customer.lastUse': 'آخرین استفاده',
+        'adminIntelligence.customer.dataStatus': 'وضعیت داده',
+        'adminIntelligence.customer.usageRecorded': 'استفاده ثبت شده',
+        'adminIntelligence.customer.noFeatureEvent': 'رویدادی ثبت نشده',
+        'adminIntelligence.customer.unregisteredFeatures':
+            'کلیدهای ثبت‌شده خارج از کاتالوگ',
+        'adminIntelligence.customer.notAvailable': '—',
+        'adminIntelligence.customer.recordedUses': '{count} استفاده ثبت‌شده',
+        'adminIntelligence.customer.unknownFeatureSummary':
+            '{count} بار · اولین بار: {first} · آخرین بار: {last}',
+        'adminIntelligence.customer.platformAdmin': 'مدیر پلتفرم',
+        'adminIntelligence.customer.account': 'حساب کاربری',
+        'adminIntelligence.customer.memberSince': 'عضویت از {date}',
+        'adminIntelligence.customer.reportDate': 'گزارش {date}',
+        'adminIntelligence.customer.backToCustomers': 'بازگشت به فهرست مشتریان',
+        'adminIntelligence.customer.emailNotSet': 'ایمیل ثبت نشده',
+        'adminIntelligence.customer.metric.organizationMembership':
+            'عضویت سازمانی',
+        'adminIntelligence.customer.metric.organizationMembershipNote':
+            'سازمان‌های دارای عضویت فعال',
+        'adminIntelligence.customer.metric.workspaces': 'فضاهای کاری',
+        'adminIntelligence.customer.metric.workspacesNote':
+            'فضاهای قابل‌دسترسی و بایگانی‌نشده',
+        'adminIntelligence.customer.metric.activeBranches': 'شعب فعال',
+        'adminIntelligence.customer.metric.activeBranchesNote':
+            'در فضاهای کاری قابل‌دسترسی',
+        'adminIntelligence.customer.metric.trackedInteractions':
+            'تعاملات ثبت‌شده',
+        'adminIntelligence.customer.metric.trackedInteractionsNote':
+            'فقط رویدادهای ساختاریافته',
+        'adminIntelligence.customer.tenantKicker': 'سازمان و اشتراک',
+        'adminIntelligence.customer.connectedOrganizations':
+            'سازمان‌ها و اشتراک‌های متصل',
+        'adminIntelligence.customer.noActiveOrganization':
+            'عضویت سازمانی فعالی برای این حساب ثبت نشده است.',
+        'adminIntelligence.customer.rolePrefix': 'نقش:',
+        'adminIntelligence.customer.subscriptionNotRecorded': 'اشتراک ثبت نشده',
+        'adminIntelligence.customer.planPrefix': 'پلن:',
+        'adminIntelligence.customer.notDefined': 'تعریف نشده',
+        'adminIntelligence.customer.startsAt': 'شروع: {date}',
+        'adminIntelligence.customer.endsAt': 'پایان: {date}',
+        'adminIntelligence.customer.renewalStopped': 'تمدید بعدی متوقف شده است',
+        'adminIntelligence.customer.activityKicker': 'فعالیت حساب',
+        'adminIntelligence.customer.latestActivity': 'آخرین تعاملات ثبت‌شده',
+        'adminIntelligence.customer.noEvents': 'بدون رویداد',
+        'adminIntelligence.customer.noProductEvents':
+            'هنوز رویداد محصولی برای این حساب ثبت نشده است.',
+        'adminIntelligence.customer.noModule': 'بدون ماژول',
+        'adminIntelligence.customer.workspaceKicker': 'پروفایل فضای کاری',
+        'adminIntelligence.customer.workspaceProfile':
+            'فضاها، پروفایل کسب‌وکار و مجوز ماژول‌ها',
+        'adminIntelligence.customer.workspaceCount': '{count} فضای کاری',
+        'adminIntelligence.customer.noActiveWorkspaces':
+            'فضای کاری فعالی با عضویت معتبر برای این حساب یافت نشد.',
+        'adminIntelligence.customer.personalWorkspace': 'فضای شخصی',
+        'adminIntelligence.customer.businessWorkspace': 'فضای کسب‌وکاری',
+        'adminIntelligence.customer.profilePrefix': 'پروفایل:',
+        'adminIntelligence.customer.organizationRolePrefix': 'نقش سازمانی:',
+        'adminIntelligence.customer.activeBranchesPrefix': 'شعب فعال:',
+        'adminIntelligence.customer.baseProfileModules':
+            'ماژول‌های پایه پروفایل',
+        'adminIntelligence.customer.noStandardProfile':
+            'پروفایل استانداردی برای این فضا ثبت نشده است.',
+        'adminIntelligence.customer.licensedModules': 'ماژول‌های مجاز در پلن',
+        'adminIntelligence.customer.licensedModulesMissing':
+            'فهرست مجوز ماژول‌ها در پلن متصل ثبت نشده است؛ فعال بودن آن‌ها استنباط نمی‌شود.',
+        'adminIntelligence.customer.privacyNote':
+            'این نمای مدیریتی فقط از عضویت‌ها و رویدادهای مجاز استفاده می‌کند؛ متن مکالمات شعله، رمزها، اطلاعات پرداخت و پرونده‌های خصوصی کارکنان در آن نمایش داده نمی‌شود.',
+        'adminIntelligence.customer.role.owner': 'مالک',
+        'adminIntelligence.customer.role.admin': 'مدیر',
+        'adminIntelligence.customer.role.manager': 'مدیر فضای کاری',
+        'adminIntelligence.customer.role.member': 'عضو',
+        'adminIntelligence.customer.role.employee': 'کارمند',
+        'adminIntelligence.customer.subscription.active': 'فعال',
+        'adminIntelligence.customer.subscription.canceled': 'لغوشده',
+        'adminIntelligence.customer.subscription.expired': 'منقضی',
+        'adminIntelligence.customer.subscription.past_due': 'دارای بدهی',
+        'adminIntelligence.customer.subscription.suspended': 'متوقف',
+        'adminIntelligence.customer.event.user.registered': 'ثبت‌نام حساب',
+        'adminIntelligence.customer.event.workspace.created': 'ایجاد فضای کاری',
+        'adminIntelligence.customer.event.module.viewed': 'بازدید ماژول',
+        'adminIntelligence.customer.event.feature.used': 'استفاده از قابلیت',
+        'adminIntelligence.customer.module.auth': 'احراز هویت',
+        'adminIntelligence.customer.module.dashboard': 'داشبورد',
+        'adminIntelligence.customer.module.subscriptions': 'اشتراک‌ها',
+        'adminIntelligence.customer.module.growth': 'رشد',
+        'adminIntelligence.customer.module.personal-finance': 'مالی شخصی',
+        'adminIntelligence.customer.module.workspace': 'فضای کاری',
+        'adminIntelligence.customer.module.projects': 'پروژه‌ها',
+        'adminIntelligence.customer.module.store': 'فروشگاه',
+        'adminIntelligence.customer.module.operations': 'عملیات',
+        'adminIntelligence.customer.module.manufacturing': 'تولید',
+        'adminIntelligence.customer.module.restaurant': 'رستوران',
+        'adminIntelligence.customer.module.hospitality': 'مهمان‌داری',
+        'adminIntelligence.customer.module.gaming': 'گیمینگ',
+        'adminIntelligence.customer.module.payroll': 'حقوق و دستمزد',
+        'adminIntelligence.customer.module.reports': 'گزارش‌ها',
+        'adminIntelligence.customer.module.settings': 'تنظیمات',
+        'adminIntelligence.customer.module.members': 'اعضا',
+        'adminIntelligence.customer.module.integrations': 'یکپارچه‌سازی‌ها',
+        'adminIntelligence.customer.module.finance': 'مالی',
+        'adminIntelligence.customer.module.branches': 'شعب',
+        'adminIntelligence.customer.module.inventory': 'انبار',
+        'adminIntelligence.customer.module.rental': 'اجاره',
+        'adminIntelligence.customer.module.industry_workflows':
+            'گردش‌کارهای تخصصی',
+        'adminIntelligence.customer.feature.workspace.personal.provision':
+            'راه‌اندازی فضای شخصی',
+        'adminIntelligence.customer.feature.workspace.business.create':
+            'ایجاد فضای کسب‌وکار',
+        'adminIntelligence.customer.feature.workspace.branch.create':
+            'ایجاد شعبه',
+        'adminIntelligence.customer.feature.workspace.member.add':
+            'ارسال دعوت عضو فضای کاری',
+        'adminIntelligence.customer.feature.workspace.member.update':
+            'مدیریت نقش و وضعیت عضو',
+        'adminIntelligence.customer.feature.workspace.member.remove':
+            'حذف دسترسی عضو',
+        'adminIntelligence.customer.feature.workspace.role.create':
+            'ساخت نقش سفارشی',
+        'adminIntelligence.customer.feature.financial.account.create':
+            'ایجاد حساب مالی',
+        'adminIntelligence.customer.feature.financial.category.create':
+            'ایجاد دسته‌بندی مالی شخصی',
+        'adminIntelligence.customer.feature.workspace.financial-category.create':
+            'ایجاد دسته‌بندی مالی فضای کاری',
+        'adminIntelligence.customer.feature.workspace.cost-center.create':
+            'ایجاد مرکز هزینه',
+        'adminIntelligence.customer.feature.workspace.ledger.transaction.record':
+            'ثبت تراکنش دفترکل فضای کاری',
+        'adminIntelligence.customer.feature.financial.budget.create':
+            'ایجاد بودجه',
+        'adminIntelligence.customer.feature.financial.transaction.record':
+            'ثبت تراکنش مالی شخصی',
+        'adminIntelligence.customer.feature.personal-finance.saving-goal.create':
+            'ایجاد هدف پس‌انداز',
+        'adminIntelligence.customer.feature.gaming.payment.receive':
+            'ثبت دریافت وجه نشست گیمینگ',
+        'adminIntelligence.customer.feature.projects.project.create':
+            'ایجاد پروژه پیمانکاری',
+        'adminIntelligence.customer.feature.projects.contract_revision.approve':
+            'تأیید اصلاحیه قرارداد',
+        'adminIntelligence.customer.feature.projects.progress_report.approve':
+            'تأیید گزارش پیشرفت',
+        'adminIntelligence.customer.feature.projects.progress_report.reject':
+            'بازگرداندن گزارش پیشرفت برای اصلاح',
+        'adminIntelligence.customer.feature.projects.valuation.approve':
+            'تأیید صورت‌وضعیت پروژه',
+        'adminIntelligence.customer.feature.projects.stage_weights.approve':
+            'تصویب وزن مراحل پروژه',
+        'adminIntelligence.customer.feature.experience.contextual_help.view':
+            'مشاهده راهنمای زمینه‌محور',
+        'adminIntelligence.customer.feature.experience.contextual_help.dismiss':
+            'بستن یا تکمیل راهنمای زمینه‌محور',
+        'adminIntelligence.customer.feature.experience.onboarding.step.complete':
+            'تکمیل مرحله شروع کار',
+        'adminIntelligence.customer.feature.experience.onboarding.step.skip':
+            'رد کردن مرحله شروع کار',
+        'adminIntelligence.customer.feature.experience.feature_discovery.view':
+            'مشاهده مرکز کشف قابلیت‌ها',
+        'adminIntelligence.customer.feature.experience.feature_discovery.pin':
+            'سنجاق قابلیت از مرکز کشف',
+        'adminIntelligence.customer.feature.experience.feature_discovery.unpin':
+            'برداشتن سنجاق قابلیت از مرکز کشف',
+        'adminIntelligence.customer.feature.dashboard.layout.save':
+            'ذخیره چیدمان داشبورد',
+        'adminIntelligence.customer.feature.store.purchase.payment.record':
+            'ثبت پرداخت خرید فروشگاه',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.record':
+            'ثبت تسویه چک در دفترکل',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.allocate':
+            'تسویه چندسندی چک',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.reverse':
+            'برگشت سند تسویه چک',
+        'adminIntelligence.customer.feature.workspace.cheque.status.transition':
+            'تغییر وضعیت چک',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.create':
+            'ثبت یادآوری سررسید چک',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.complete':
+            'تکمیل یادآوری چک',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.cancel':
+            'لغو یادآوری چک',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.read':
+            'خواندن اعلان یادآوری چک',
+        'adminIntelligence.customer.feature.workspace.cheque.holder.transfer':
+            'انتقال دارنده چک و ثبت ظهرنویسی',
+        'adminIntelligence.customer.feature.workspace.cheque.calendar.override.disable':
+            'غیرفعال‌کردن استثنای تقویم چک',
+        'adminIntelligence.customer.feature.workspace.financial_receivable.payment.receive':
+            'ثبت دریافت مطالبات',
+        'adminIntelligence.customer.feature.workspace.financial_payable.post':
+            'ثبت سند پرداختنی در دفترکل',
+        'adminIntelligence.customer.feature.workspace.financial_payable.payment.record':
+            'ثبت پرداخت بدهی',
+        'adminIntelligence.customer.feature.operations.inventory.adjustment':
+            'ثبت تعدیل موجودی',
+        'adminIntelligence.customer.feature.operations.inventory.transfer':
+            'انتقال موجودی بین انبارها',
+        'adminIntelligence.customer.feature.operations.inventory.stocktake':
+            'ثبت موجودی‌گیری',
+        'adminIntelligence.customer.feature.operations.purchase.receive':
+            'دریافت محموله خرید',
+        'adminIntelligence.customer.feature.operations.purchase.return':
+            'ثبت مرجوعی خرید',
+        'adminIntelligence.customer.feature.operations.sale.return':
+            'ثبت مرجوعی فروش',
+        'adminIntelligence.customer.feature.operations.sale.finalize':
+            'نهایی‌سازی فروش',
+        'adminIntelligence.customer.feature.operations.pos.finalize':
+            'نهایی‌سازی فروش POS',
+        'adminIntelligence.customer.feature.operations.cash.shift.open':
+            'شروع شیفت صندوق',
+        'adminIntelligence.customer.feature.operations.cash.shift.movement':
+            'ثبت دریافت یا پرداخت صندوق',
+        'adminIntelligence.customer.feature.operations.cash.shift.close':
+            'بستن شیفت صندوق',
+        'adminIntelligence.customer.feature.workspace.member.bulk_status.update':
+            'تغییر گروهی وضعیت اعضای فضا',
+        'adminIntelligence.customer.feature.workspace.invitation.bulk_revoke':
+            'لغو گروهی دعوت‌نامه‌ها',
+        'adminIntelligence.customer.feature.workspace.branch.member.bulk_status.update':
+            'تغییر گروهی وضعیت اعضای شعبه',
+        'adminIntelligence.customer.feature.workspace.announcement.bulk_mark_read':
+            'خوانده‌شده کردن گروهی اعلان‌ها',
+        'adminIntelligence.customer.feature.workspace.announcement.mark_read':
+            'خوانده‌شده کردن یک اعلان',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.import':
+            'ورود صورت‌حساب بانکی',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.match':
+            'تطبیق تراکنش بانکی با دفترکل',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.cheque_match':
+            'تطبیق تراکنش بانکی با چک',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.allocate':
+            'تخصیص تراکنش بانکی به چند سند',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.ignore':
+            'خروج تراکنش از صف تطبیق',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.restore':
+            'بازگردانی تراکنش به صف تطبیق',
+        'adminIntelligence.customer.profile.commercial.retail':
+            'فروشگاه و خرده‌فروشی',
+        'adminIntelligence.customer.profile.commercial.restaurant': 'رستوران',
+        'adminIntelligence.customer.profile.commercial.cafe': 'کافه',
+        'adminIntelligence.customer.profile.commercial.gaming_center':
+            'گیم‌نت و مرکز بازی',
+        'adminIntelligence.customer.profile.commercial.hotel': 'هتل',
+        'adminIntelligence.customer.profile.commercial.guest_house':
+            'اقامتگاه و مهمان‌پذیر',
+        'adminIntelligence.customer.profile.commercial.rental_goods':
+            'اجاره کالا',
+        'adminIntelligence.customer.profile.commercial.auto_service':
+            'مرکز خدمات خودرو',
+        'adminIntelligence.customer.profile.commercial.sports_facility':
+            'مجموعه ورزشی',
+        'adminIntelligence.customer.profile.commercial.medical_practice':
+            'مدیریت اداری مطب',
+        'adminIntelligence.customer.profile.commercial.beauty_clinic':
+            'کلینیک زیبایی',
+        'adminIntelligence.customer.profile.commercial.insurance_agency':
+            'دفتر نمایندگی بیمه',
+        'adminIntelligence.customer.profile.commercial.distribution':
+            'شرکت پخش و توزیع',
+        'adminIntelligence.customer.profile.commercial.property_agency':
+            'مشاور املاک',
+        'adminIntelligence.customer.profile.commercial.hair_salon':
+            'آرایشگاه و سالن خدمات',
+        'adminIntelligence.customer.profile.commercial.car_wash': 'کارواش',
+        'adminIntelligence.customer.profile.commercial.after_sales':
+            'خدمات پس از فروش',
+        'adminIntelligence.customer.profile.commercial.confectionery':
+            'قنادی، آجیل و خشکبار',
+        'adminIntelligence.customer.profile.commercial.supermarket':
+            'سوپرمارکت',
+        'adminIntelligence.customer.profile.commercial.iron': 'آهن‌فروشی',
+        'adminIntelligence.customer.profile.commercial.tile_ceramic':
+            'کاشی و سرامیک',
+        'adminIntelligence.customer.profile.commercial.glass': 'شیشه‌فروشی',
+        'adminIntelligence.customer.profile.commercial.paint_tools':
+            'رنگ و ابزارفروشی',
+        'adminIntelligence.customer.profile.commercial.building_materials':
+            'مصالح و لوازم ساختمانی',
+        'adminIntelligence.customer.profile.commercial.clothing': 'پوشاک',
+        'adminIntelligence.customer.profile.commercial.bags_shoes': 'کیف و کفش',
+        'adminIntelligence.customer.profile.commercial.eyewear': 'عینک‌فروشی',
+        'adminIntelligence.customer.profile.commercial.textile_trade':
+            'بازرگانی پارچه',
+        'adminIntelligence.customer.profile.commercial.cosmetics':
+            'لوازم آرایشی و بهداشتی',
+        'adminIntelligence.customer.profile.commercial.auto_parts':
+            'لوازم یدکی خودرو',
+        'adminIntelligence.customer.profile.commercial.tire': 'فروش لاستیک',
+        'adminIntelligence.customer.profile.commercial.battery': 'باطری‌فروشی',
+        'adminIntelligence.customer.profile.commercial.computer_mobile':
+            'کامپیوتر، موبایل و ماشین‌های اداری',
+        'adminIntelligence.customer.profile.commercial.home_appliances':
+            'لوازم خانگی',
+        'adminIntelligence.customer.profile.commercial.electronics':
+            'فروشگاه الکترونیک',
+        'adminIntelligence.customer.profile.commercial.watch': 'فروشندگان ساعت',
+        'adminIntelligence.customer.profile.commercial.gold_jewelry':
+            'طلا و جواهرفروشی',
+        'adminIntelligence.customer.profile.industrial.bakery_grains':
+            'نان و فرآورده‌های غلات',
+        'adminIntelligence.customer.profile.industrial.recycling':
+            'بازیافت و ضایعات',
+        'adminIntelligence.customer.profile.industrial.wood_mdf': 'چوب و MDF',
+        'adminIntelligence.customer.profile.industrial.stone_processing':
+            'سنگ‌بری و سنگ‌فروشی',
+        'adminIntelligence.customer.profile.commercial.currency_exchange':
+            'دفتر خدمات ارزی',
+        'adminIntelligence.customer.profile.commercial.other_services':
+            'سایر مشاغل خدماتی',
+        'adminIntelligence.customer.profile.industrial.other_manufacturing':
+            'سایر واحدهای تولیدی',
+        'adminIntelligence.customer.profile.commercial.stationery':
+            'لوازم‌التحریر و کمک‌آموزشی',
+        'adminIntelligence.customer.profile.commercial.bedding': 'کالای خواب',
+        'adminIntelligence.customer.profile.commercial.carpet': 'فرش و موکت',
+        'adminIntelligence.customer.profile.commercial.protein_foods':
+            'فرآورده‌های پروتئینی',
+        'adminIntelligence.customer.profile.commercial.safety_equipment':
+            'لوازم ایمنی و آتش‌نشانی',
+        'adminIntelligence.customer.profile.commercial.haberdashery': 'خرازی',
+        'adminIntelligence.customer.profile.commercial.medical_supplies':
+            'لوازم پزشکی، آزمایشگاهی و دندانپزشکی',
+        'adminIntelligence.customer.profile.commercial.trading_company':
+            'شرکت بازرگانی',
+        'adminIntelligence.customer.profile.commercial.china_crystal':
+            'چینی، بلور و ظروف پذیرایی',
+        'adminIntelligence.customer.profile.commercial.kitchenware':
+            'لوازم و تجهیزات آشپزخانه',
+        'adminIntelligence.customer.profile.commercial.baby_goods':
+            'کالا و ملزومات کودک',
+        'adminIntelligence.customer.profile.commercial.sporting_goods':
+            'فروشگاه لوازم ورزشی',
+        'adminIntelligence.customer.profile.commercial.handicrafts':
+            'صنایع دستی و هنرهای کاربردی',
+        'adminIntelligence.customer.profile.commercial.disposable_goods':
+            'ظروف و ملزومات یک‌بارمصرف',
+        'adminIntelligence.customer.profile.commercial.animal_feed':
+            'فروش خوراک دام و طیور',
+        'adminIntelligence.customer.profile.commercial.butcher':
+            'قصابی و خرده‌فروشی گوشت',
+        'adminIntelligence.customer.profile.commercial.print_copy_center':
+            'چاپ، فتوکپی و خدمات تکثیر',
+        'adminIntelligence.customer.profile.commercial.heating_cooling':
+            'گرمایش، سرمایش و تهویه',
+        'adminIntelligence.customer.profile.industrial.tannery':
+            'دباغی و فرآوری چرم',
+        'adminIntelligence.customer.profile.commercial.produce_market':
+            'میوه و تره‌بار',
+        'adminIntelligence.customer.profile.commercial.catering':
+            'تهیه غذا و خدمات پذیرایی',
+        'adminIntelligence.customer.profile.commercial.legacy':
+            'سایر فعالیت‌های تجاری',
+        'adminIntelligence.customer.profile.industrial.factory': 'کارخانه',
+        'adminIntelligence.customer.profile.industrial.workshop':
+            'کارگاه تولیدی',
+        'adminIntelligence.customer.profile.industrial.production_unit':
+            'واحد تولید',
+        'adminIntelligence.customer.profile.industrial.assembly_unit':
+            'واحد مونتاژ',
+        'adminIntelligence.customer.profile.contracting.independent':
+            'پیمانکار مستقل',
+        'adminIntelligence.customer.profile.contracting.company':
+            'شرکت پیمانکاری',
+        'adminIntelligence.customer.profile.contracting.project_team':
+            'مجموعه پروژه‌محور',
+        'adminIntelligence.customer.module.project_accounting':
+            'حسابداری پروژه',
+        'adminIntelligence.index.title': 'مرکز هوشمندی لنیا',
+        'adminIntelligence.index.description':
+            'شناخت مبتنی بر داده از مشتریان، رفتار محصول و فرصت‌های رشد؛ بدون حدس، داده نمایشی یا ورود به محتوای خصوصی کاربران.',
+        'adminIntelligence.index.platformAccess': 'دسترسی مدیریت پلتفرم',
+        'adminIntelligence.index.updatedAt': 'به‌روزرسانی {date}',
+        'adminIntelligence.index.navigationLabel': 'بخش‌های مرکز هوشمندی',
+        'adminIntelligence.index.analyticsNavigation': 'ناوبری تحلیلی',
+        'adminIntelligence.index.privacyNotice':
+            'فقط داده‌های ضروری و ساختاریافته ذخیره می‌شوند. متن مکالمات شعله و محتوای آزاد کاربران وارد تحلیل بازاریابی نمی‌شود.',
+        'adminIntelligence.index.customerSearch': 'جست‌وجوی نام یا ایمیل مشتری',
+        'adminIntelligence.index.customers.cohortLabel': 'گروه حساب‌ها',
+        'adminIntelligence.index.customers.cohort.all': 'همه حساب‌های فعال',
+        'adminIntelligence.index.customers.cohort.new': 'حساب‌های جدید در بازه',
+        'adminIntelligence.index.customers.cohort.active':
+            'کاربران دارای رویداد رضایت‌محور در بازه',
+        'adminIntelligence.index.customers.cohort.consented':
+            'حساب‌های دارای رضایت تحلیل',
+        'adminIntelligence.index.customers.cohortCounts.all': 'کل حساب‌های فعال',
+        'adminIntelligence.index.customers.cohortCounts.new': 'حساب‌های جدید',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'ایجادشده در بازهٔ انتخاب‌شده',
+        'adminIntelligence.index.customers.cohortCounts.active': 'کاربران فعال',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'دارای رویداد رضایت‌محور در بازه',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'دارای رضایت تحلیل',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'رضایت ثبت‌شده در حساب',
+        'adminIntelligence.index.customers.cohortNote':
+            'گروه‌ها هم‌پوشانی دارند. فعالیت فقط از رویدادهای ثبت‌شده با رضایت تحلیل و در بازهٔ انتخاب‌شده محاسبه می‌شود؛ نبود رویداد به معنی عدم استفاده نیست.',
+        'adminIntelligence.index.customers.plan': 'پلن',
+        'adminIntelligence.index.customers.plan.personal': 'شخصی',
+        'adminIntelligence.index.customers.plan.business': 'کسب‌وکار',
+        'adminIntelligence.index.customers.plan.growth': 'توسعه (قدیمی)',
+        'adminIntelligence.index.customers.plan.start': 'شروع',
+        'adminIntelligence.index.customers.plan.growth_3': 'رشد',
+        'adminIntelligence.index.customers.plan.professional': 'حرفه‌ای',
+        'adminIntelligence.index.customers.plan.enterprise': 'سازمانی',
+        'adminIntelligence.index.customers.planBreakdownTitle':
+            'اشتراک‌های فعال بر اساس پلن',
+        'adminIntelligence.index.customers.planCountLabel': 'حساب',
+        'adminIntelligence.index.customers.workspaceProfileBreakdownTitle':
+            'فضاهای کسب‌وکار بر اساس نوع فعالیت',
+        'adminIntelligence.index.customers.workspaceCountLabel': 'فضا',
+        'adminIntelligence.index.customers.consentingMemberLabel':
+            'عضو دارای رضایت',
+        'adminIntelligence.index.customers.noPlanData':
+            'اشتراک فعالی تا تاریخ پایان گزارش ثبت نشده است.',
+        'adminIntelligence.index.customers.noWorkspaceProfileData':
+            'فضای کسب‌وکاری با عضو فعال دارای رضایت ثبت نشده است.',
+        'adminIntelligence.index.customers.dimensionMeasurementNote':
+            'پلن‌ها بر اساس اشتراک فعال در تاریخ پایان گزارش شمرده می‌شوند. پروفایل‌ها فقط فضاهای کسب‌وکاری غیرآرشیوی با حداقل یک عضو فعال و دارای رضایت تحلیل را نشان می‌دهند؛ این اعداد وضعیت فعلی‌اند، نه فعالیت رویدادی در بازه انتخابی.',
+        'adminIntelligence.index.customers.cohortTrendTitle':
+            'روند روزانه ثبت‌نام و فعالیت',
+        'adminIntelligence.index.customers.eventsInRange': 'رویدادها در بازه',
+        'adminIntelligence.index.fromDate': 'از تاریخ',
+        'adminIntelligence.index.toDate': 'تا تاریخ',
+        'adminIntelligence.index.applyFilters': 'اعمال فیلتر',
+        'adminIntelligence.index.downloadCsv': 'دریافت خروجی CSV',
+        'adminIntelligence.index.csvPrivacy':
+            'خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است.',
+        'adminIntelligence.index.section.overview': 'نمای کلی',
+        'adminIntelligence.index.section.customers': 'شناخت مشتریان',
+        'adminIntelligence.index.section.behavior': 'رفتار کاربران',
+        'adminIntelligence.index.section.needs': 'کشف نیازها',
+        'adminIntelligence.index.section.products': 'عملکرد محصولات',
+        'adminIntelligence.index.section.growth': 'فروش و رشد',
+        'adminIntelligence.index.section.flame': 'هوشمندی شعله',
+        'adminIntelligence.index.section.health': 'سلامت مشتری',
+        'adminIntelligence.index.section.opportunities': 'فرصت‌های رشد',
+        'adminIntelligence.index.section.personalization': 'شخصی‌سازی',
+        'adminIntelligence.index.section.feedback': 'بازخوردها',
+        'adminIntelligence.index.section.trends': 'روندها',
+        'adminIntelligence.index.section.experiments': 'آزمایش‌ها',
+        'adminIntelligence.index.section.privacy': 'حریم خصوصی',
+        'adminIntelligence.index.section.reports': 'گزارش‌ها',
+        'adminIntelligence.index.status.available': 'داده ثبت‌شده',
+        'adminIntelligence.index.status.insufficient': 'داده کافی وجود ندارد',
+        'adminIntelligence.index.empty.noSyntheticData':
+            'هیچ مقدار نمونه یا تخمینی به‌جای داده واقعی نمایش داده نمی‌شود.',
+        'adminIntelligence.index.overview.noEvents':
+            'هنوز رویدادی در بازه انتخاب‌شده ثبت نشده است.',
+        'adminIntelligence.index.overview.trendAria':
+            'تعداد رویدادهای ثبت‌شده در روزهای بازه انتخاب‌شده',
+        'adminIntelligence.index.overview.noModuleData':
+            'داده کافی برای مقایسه ماژول‌ها وجود ندارد.',
+        'adminIntelligence.index.overview.views': 'مشاهده',
+        'adminIntelligence.index.overview.users': 'کاربر',
+        'adminIntelligence.index.overview.registeredUsers': 'کاربران ثبت‌شده',
+        'adminIntelligence.index.overview.registeredUsersNote':
+            'حساب‌های فعال موجود در سامانه',
+        'adminIntelligence.index.overview.activeWorkspaces': 'فضاهای کاری فعال',
+        'adminIntelligence.index.overview.activeWorkspacesNote':
+            'فضاهای بایگانی‌نشده',
+        'adminIntelligence.index.overview.organizations': 'سازمان‌ها',
+        'adminIntelligence.index.overview.organizationsNote':
+            'Tenantهای ثبت‌شده',
+        'adminIntelligence.index.overview.behaviorEvents': 'رویدادهای رفتاری',
+        'adminIntelligence.index.overview.selectedRange': 'در بازه انتخاب‌شده',
+        'adminIntelligence.index.overview.subscriptions': 'اشتراک‌ها',
+        'adminIntelligence.index.overview.subscriptionsNote':
+            'رکوردهای اشتراک موجود',
+        'adminIntelligence.index.overview.activityTrend': 'روند فعالیت ثبت‌شده',
+        'adminIntelligence.index.overview.activeUsersCaption':
+            'کاربر فعال در داده‌های ثبت‌شده',
+        'adminIntelligence.index.overview.topModules': 'ماژول‌های پرتردد',
+        'adminIntelligence.index.overview.latestEvents':
+            'آخرین رویدادهای ثبت‌شده',
+        'adminIntelligence.index.overview.noModule': 'بدون ماژول',
+        'adminIntelligence.index.overview.subscriptionHealth': 'وضعیت اشتراک‌ها',
+        'adminIntelligence.index.overview.noSubscriptionData':
+            'داده‌ای برای وضعیت اشتراک‌ها وجود ندارد.',
+        'adminIntelligence.index.customers.totalUsers': 'کل کاربران',
+        'adminIntelligence.index.customers.totalUsersNote':
+            'از جدول اصلی کاربران',
+        'adminIntelligence.index.customers.usersWithEvents':
+            'کاربران دارای رویداد',
+        'adminIntelligence.index.customers.usersWithEventsNote':
+            'فقط بر اساس رویدادهای ثبت‌شده',
+        'adminIntelligence.index.customers.accountWorkspaceView':
+            'نمای حساب‌ها و فضای کاری',
+        'adminIntelligence.index.customers.maxResults': 'حداکثر ۵۰ نتیجه',
+        'adminIntelligence.index.customers.noSearchResults':
+            'مشتری‌ای مطابق جست‌وجو پیدا نشد.',
+        'adminIntelligence.index.customers.customer': 'مشتری',
+        'adminIntelligence.index.customers.workspaces': 'فضاها',
+        'adminIntelligence.index.customers.organizations': 'سازمان‌ها',
+        'adminIntelligence.index.customers.events': 'رویدادها',
+        'adminIntelligence.index.customers.lastActivity': 'آخرین فعالیت',
+        'adminIntelligence.index.customers.emailNotSet': 'ایمیل ثبت نشده',
+        'adminIntelligence.index.customers.openCustomerProfile':
+            'نمایه کامل مشتری',
+        'adminIntelligence.index.customers.insufficientActivity':
+            'اطلاعات حساب و عضویت‌ها موجود است، اما برای تحلیل تعامل هر مشتری هنوز رویداد کافی ثبت نشده است.',
+        'adminIntelligence.index.event.page_view': 'بازدید صفحه',
+        'adminIntelligence.index.event.cta_click': 'کلیک فراخوان',
+        'adminIntelligence.index.event.lead_submit': 'ارسال درخواست',
+        'adminIntelligence.index.event.demo_request': 'درخواست دمو',
+        'adminIntelligence.index.event.trial_activation': 'فعال‌سازی آزمایشی',
+        'adminIntelligence.index.event.purchase': 'خرید',
+        'adminIntelligence.index.event.module.viewed': 'مشاهده ماژول',
+        'adminIntelligence.index.event.feature.used': 'استفاده از قابلیت',
+        'adminIntelligence.index.event.workflow.started': 'شروع گردش‌کار',
+        'adminIntelligence.index.event.workflow.completed': 'تکمیل گردش‌کار',
+        'adminIntelligence.index.event.workflow.failed': 'شکست گردش‌کار',
+        'adminIntelligence.index.event.plan.comparison.viewed':
+            'مشاهده مقایسه پلن‌ها',
+        'adminIntelligence.index.event.checkout.started': 'شروع خرید اشتراک',
+        'adminIntelligence.index.event.subscription.activated':
+            'فعال‌سازی اشتراک',
+        'adminIntelligence.index.event.subscription.upgraded': 'ارتقای اشتراک',
+        'adminIntelligence.index.event.subscription.cancelled': 'لغو اشتراک',
+        'adminIntelligence.index.event.flame.action.completed':
+            'تکمیل عملیات شعله',
+        'adminIntelligence.index.event.search.no_results': 'جست‌وجوی بدون نتیجه',
+        'adminIntelligence.index.event.support.requested': 'درخواست پشتیبانی',
+        'accountDeletion.review.title': 'بررسی درخواست حذف حساب',
+        'accountDeletion.review.status.label': 'وضعیت',
+        'accountDeletion.review.description':
+            'اگر حساب سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.',
+        'accountDeletion.review.status.pending': 'در انتظار بررسی',
+        'accountDeletion.review.status.in_review': 'در حال بررسی',
+        'accountDeletion.review.status.approved': 'تأیید برای رسیدگی دستی',
+        'accountDeletion.review.requestedAt': 'تاریخ درخواست',
+        'accountDeletion.review.cancel': 'لغو درخواست بررسی',
+        'accountDeletion.review.submit': 'ثبت درخواست بررسی',
+        'accountDeletion.review.submitting': 'در حال ثبت درخواست...',
         'workspace.rbac.title': 'نقش‌های سفارشی',
         'workspace.rbac.description':
             'برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل واگذاری به نقش سفارشی نیست.',
@@ -2318,7 +3057,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.reports': 'گزارش‌ها',
         'workspace.rbac.group.workspace_custom': 'مجوزهای اختصاصی فضای کاری',
 
-        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'مشاهده فضای کاری',
         'workspace.rbac.permission.members.view': 'مشاهده اعضا و دعوت‌ها',
         'workspace.rbac.permission.branches.view': 'مشاهده شعب',
@@ -2379,7 +3117,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': 'مشاهده گزارش‌ها',
     },
 
+
+    },
     en: {
+        'pwa.offline.message':
+            'Your device appears to be offline. Displayed information may be out of date; actions that need the server will be available after you reconnect.',
+        'pwa.update.available': 'A new Lenya version is ready.',
+        'pwa.update.action': 'Update',
+        'pwa.update.activated': 'The new version is active.',
+        'pwa.update.reload': 'Reload',
+        'pwa.install.description': 'Install Lenya on this device.',
+        'pwa.install.action': 'Install app',
+        'pwa.install.guideAction': 'Install guide',
+        'pwa.install.guide.label': 'How to install Lenya on iPhone and iPad',
+        'pwa.install.guide.instruction':
+            'In Safari, open Share and choose “Add to Home Screen”. Review the Lenya name and icon before adding it.',
         'language.title': 'Interface language',
         'language.description':
             'Choose Lenya’s display language and writing direction.',
@@ -2417,6 +3169,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.openNavigation': 'Open navigation',
         'navigation.collapseNavigation': 'Collapse navigation',
         'navigation.activeWorkspace': 'Active workspace',
+        'navigation.primary': 'Main navigation',
+        'navigation.adminClubManagement': 'Manage Lenya Club',
+        'navigation.adminMissionManagement': 'Manage missions & rewards',
         'navigation.industryPackManagement': 'Industry pack settings',
         'navigation.brandIdentity': 'Brand identity',
         'navigation.selectedWorkspace': 'Selected workspace',
@@ -2489,6 +3244,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.saveDraft': 'Save draft',
         'ai.preview': 'Review and preview',
         'ai.savingDraft': 'Saving draft…',
+        'ai.autoSavingDraft': 'Saving draft automatically…',
+        'ai.autoSavedDraft': 'Draft changes saved automatically.',
+        'ai.unsavedDraftChanges': 'Unsaved changes',
+        'ai.autoSaveFailed': 'Automatic save failed. Use Save draft to retry.',
         'ai.preparingPreview': 'Preparing preview…',
         'ai.previewReceived':
             'A fresh preview was returned by the server. Review it.',
@@ -2628,6 +3387,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinSaved': 'Feature pinned.',
         'featureDiscovery.unpinSaved': 'Feature unpinned.',
         'featureDiscovery.pinFailed': 'Could not save this pin. Try again.',
+        'featureDiscovery.copyLink': 'Copy internal link',
+        'featureDiscovery.linkCopied': 'Internal link copied.',
+        'featureDiscovery.copyFailed':
+            'Could not copy the internal link. Try again.',
         'featureDiscovery.emptyTitle': 'No features found',
         'featureDiscovery.emptyDescription':
             'Change the search text or selected section.',
@@ -3456,6 +4219,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.finish': 'Finish guide',
         'contextualHelp.dismissAuto':
             'Do not show this guide automatically again',
+        'contextualHelp.spotlightAction': 'Spotlight this section',
+        'contextualHelp.spotlightStarted':
+            'The section for this step is highlighted briefly.',
+        'contextualHelp.spotlightUnavailable':
+            'The section for this step is not available on this page.',
+        'contextualHelp.relatedGuide': 'Guide for this section',
         'contextualHelp.learningCenter': 'Open learning center',
         'contextualHelp.saved':
             'Your guide display preference was saved to your account.',
@@ -4098,6 +4867,36 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.privacy': 'Privacy and data',
         'settings.nav.feedback': 'Product feedback',
         'settings.nav.appearance': 'Appearance',
+        'settings.nav.notifications': 'Notifications',
+        'notificationsSettings.page.title': 'Notification settings',
+        'notificationsSettings.page.description':
+            'Choose which categories of announcements appear in your inbox.',
+        'notificationsSettings.section.title': 'Delivery preferences',
+        'notificationsSettings.section.description':
+            'These choices apply to new announcements and are private to your account.',
+        'notificationsSettings.category.product.title': 'Product updates',
+        'notificationsSettings.category.product.description':
+            'New features, releases and product news.',
+        'notificationsSettings.category.workspace.title': 'Workspace activity',
+        'notificationsSettings.category.workspace.description':
+            'Invitations, member changes and general workspace notices.',
+        'notificationsSettings.category.billing.title':
+            'Subscription and billing',
+        'notificationsSettings.category.billing.description':
+            'Renewal reminders, invoices and payment status.',
+        'notificationsSettings.category.security.title': 'Account security',
+        'notificationsSettings.category.security.description':
+            'Sign-ins and security events; these notices are always enabled.',
+        'notificationsSettings.action.save': 'Save preferences',
+        'notificationsSettings.action.saving': 'Saving…',
+        'notificationsSettings.action.saved': 'Notification preferences saved.',
+        'notificationsSettings.action.failed':
+            'Could not save notification preferences. Try again.',
+        'notificationsSettings.mandatory': 'Always on',
+        'notifications.category.product': 'Product',
+        'notifications.category.workspace': 'Workspace',
+        'notifications.category.billing': 'Billing',
+        'notifications.category.security': 'Security',
         'security.page.title': 'Security settings',
         'security.password.title': 'Change password',
         'security.password.description':
@@ -4156,18 +4955,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Account deletion is currently unavailable',
         'security.delete.blocked.description':
             'Your account is connected to one or more workspaces. To protect their records, transfer ownership and resolve workspace memberships before requesting account deletion.',
-        'accountDeletion.review.title': 'Account deletion review',
-        'accountDeletion.review.status.label': 'Status',
-        'accountDeletion.review.description':
-            'If the account has Tenant, Workspace, or Branch membership or ownership history, physical deletion remains blocked until shared records are reviewed. A request starts a manual review; it does not delete the account.',
-        'accountDeletion.review.status.pending': 'Pending review',
-        'accountDeletion.review.status.in_review': 'Under review',
-        'accountDeletion.review.status.approved':
-            'Approved for manual processing',
-        'accountDeletion.review.requestedAt': 'Requested',
-        'accountDeletion.review.cancel': 'Cancel review request',
-        'accountDeletion.review.submit': 'Request a review',
-        'accountDeletion.review.submitting': 'Submitting request...',
         'security.twoFactor.title': 'Two-factor authentication',
         'security.twoFactor.description':
             'Manage two-factor sign-in settings for your account.',
@@ -4289,10 +5076,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.action.markRead': 'Mark as read',
         'announcements.page.bulk.selected': '{count} selected',
         'announcements.page.bulk.available':
-            '{count} unread on this page · up to 50 per action',
+            '{count} eligible unread announcements on this page',
         'announcements.page.bulk.clear': 'Clear selection',
         'announcements.page.bulk.toolbar': 'Announcement bulk actions',
-        'announcements.page.bulk.selectAll': 'Select unread announcements',
+        'announcements.page.bulk.selectAll':
+            'Select eligible unread announcements',
+        'announcements.page.bulk.archiveSelected': 'Archive selected',
+        'announcements.page.bulk.archiveConfirmTitle': 'Confirm bulk archive',
+        'announcements.page.bulk.archiveConfirmDescription':
+            'The selected announcements will be moved to your archive. Mandatory security announcements cannot be selected or changed by this action.',
+        'announcements.page.bulk.archiveConfirmAction': 'Move to archive',
+        'announcements.page.bulk.archiveWarning':
+            'Archiving is reversible; announcement content is not deleted and security notices remain untouched.',
+        'announcements.page.bulk.archived': 'Archived: {count}',
         'announcements.page.bulk.markSelectedRead': 'Mark selected as read',
         'announcements.page.bulk.selectItem': 'Select announcement: {title}',
         'announcements.page.bulk.confirmTitle': 'Confirm bulk mark as read',
@@ -4314,6 +5110,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'Search announcement title or message',
         'announcements.page.search.submit': 'Search',
+        'announcements.page.category.label': 'Announcement category',
+        'announcements.page.category.all': 'All categories',
         'announcements.page.view.aria': 'Filter announcements',
         'announcements.page.view.all': 'All',
         'announcements.page.view.unread': 'Unread',
@@ -4345,6 +5143,135 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.navigation.recurring': 'Recurring',
         'personalFinance.navigation.calendar': 'Financial calendar',
         'personalFinance.navigation.reports': 'Reports',
+        'personalFinance.transactions.title': 'Transactions',
+        'personalFinance.transactions.subtitle':
+            'A ledger of income, expenses and transfers in the personal workspace “{workspace}”.',
+        'personalFinance.transactions.actions.create': 'Record transaction',
+        'personalFinance.transactions.actions.addCategory': 'Add category',
+        'personalFinance.transactions.actions.cancel': 'Cancel',
+        'personalFinance.transactions.category.title': 'Add category',
+        'personalFinance.transactions.category.description':
+            'Choose the category type, name, icon and color. The saved category is immediately added and selected.',
+        'personalFinance.transactions.category.type': 'Category type',
+        'personalFinance.transactions.category.typePlaceholder':
+            'Choose a category type',
+        'personalFinance.transactions.category.typeMenu':
+            'Choose the category type',
+        'personalFinance.transactions.category.expenseDescription':
+            'Purchases, bills and other expenses',
+        'personalFinance.transactions.category.incomeDescription':
+            'Salary, sales and other income',
+        'personalFinance.transactions.category.name': 'Category name',
+        'personalFinance.transactions.category.namePlaceholder':
+            'For example, groceries or salary',
+        'personalFinance.transactions.category.iconLabel': 'Category icon',
+        'personalFinance.transactions.category.iconSelect': 'Choose an icon',
+        'personalFinance.transactions.category.iconOption':
+            'Choose the {name} icon',
+        'personalFinance.transactions.category.colorLabel': 'Category color',
+        'personalFinance.transactions.category.colorSelect': 'Choose a color',
+        'personalFinance.transactions.category.colorOption':
+            'Choose color {color}',
+        'personalFinance.transactions.category.saving': 'Saving…',
+        'personalFinance.transactions.category.create':
+            'Create and add category',
+        'personalFinance.transactions.category.toast.notFound':
+            'The category was saved but could not be found in the list. Refresh the page.',
+        'personalFinance.transactions.category.toast.created':
+            'Category “{name}” created successfully.',
+        'personalFinance.transactions.category.toast.createdDescription':
+            'Thank you for keeping your finances organized.',
+        'personalFinance.transactions.category.toast.refreshFailed':
+            'The category was saved, but the latest list could not be loaded. Refresh the page.',
+        'personalFinance.transactions.category.toast.saveFailed':
+            'The category could not be saved.',
+        'personalFinance.transactions.form.title': 'Record a new transaction',
+        'personalFinance.transactions.form.description':
+            'The transaction is posted to the double-entry ledger. It cannot be edited or deleted afterward; corrections are made through a reversal.',
+        'personalFinance.transactions.form.type': 'Transaction type',
+        'personalFinance.transactions.form.typePlaceholder':
+            'Choose a transaction type',
+        'personalFinance.transactions.form.typeMenu': 'Financial movement type',
+        'personalFinance.transactions.form.expenseDescription':
+            'Record payments and expenses',
+        'personalFinance.transactions.form.incomeDescription':
+            'Record receipts and incoming funds',
+        'personalFinance.transactions.form.transferLabel':
+            'Transfer between accounts',
+        'personalFinance.transactions.form.transferDescription':
+            'Move funds without recording income or expense',
+        'personalFinance.transactions.form.amount': 'Amount',
+        'personalFinance.transactions.form.sourceAccount': 'Source account',
+        'personalFinance.transactions.form.sourceAccountPlaceholder':
+            'Choose a source account',
+        'personalFinance.transactions.form.sourceAccountMenu': 'Your accounts',
+        'personalFinance.transactions.form.sourceAccountEmpty':
+            'Create an active account first.',
+        'personalFinance.transactions.form.sourceAccountHint':
+            'Active account · currency {currency}',
+        'personalFinance.transactions.form.destinationAccount':
+            'Destination account',
+        'personalFinance.transactions.form.destinationAccountPlaceholder':
+            'Choose a destination account',
+        'personalFinance.transactions.form.destinationAccountMenu':
+            'Accounts with the same currency',
+        'personalFinance.transactions.form.destinationAccountEmpty':
+            'No account with the same currency is available.',
+        'personalFinance.transactions.form.destinationAccountHint':
+            'Destination account · currency {currency}',
+        'personalFinance.transactions.form.categoryAria': 'Category',
+        'personalFinance.transactions.form.categoryRequired':
+            'Choose a category to record income or an expense.',
+        'personalFinance.transactions.form.currency': 'Currency',
+        'personalFinance.transactions.form.currencyPlaceholder':
+            'Set automatically from the selected account',
+        'personalFinance.transactions.form.dateTime': 'Date and time',
+        'personalFinance.transactions.form.descriptionLabel':
+            'Description (optional)',
+        'personalFinance.transactions.form.descriptionPlaceholder':
+            'Brief transaction description',
+        'personalFinance.transactions.form.saving': 'Saving…',
+        'personalFinance.transactions.form.submit': 'Post to financial ledger',
+        'personalFinance.transactions.form.accountRequired':
+            'Create an active account first.',
+        'personalFinance.transactions.ledger.title': 'Transaction ledger',
+        'personalFinance.transactions.ledger.description':
+            '{count} financial entries in the personal workspace',
+        'personalFinance.transactions.ledger.searchPlaceholder':
+            'Search descriptions, accounts or categories…',
+        'personalFinance.transactions.ledger.searchAria': 'Search transactions',
+        'personalFinance.transactions.ledger.typeFilterAria':
+            'Filter by transaction type',
+        'personalFinance.transactions.ledger.typeFilterPlaceholder':
+            'All types',
+        'personalFinance.transactions.ledger.typeFilterMenu':
+            'Show transactions',
+        'personalFinance.transactions.ledger.all': 'All',
+        'personalFinance.transactions.ledger.allDescription':
+            'Show all transactions',
+        'personalFinance.transactions.ledger.incomeDescription':
+            'Receipts and incoming funds',
+        'personalFinance.transactions.ledger.expenseDescription':
+            'Payments and expenses',
+        'personalFinance.transactions.ledger.transferDescription':
+            'Transfers between accounts',
+        'personalFinance.transactions.ledger.reversalDescription':
+            'Reversed transactions',
+        'personalFinance.transactions.ledger.apply': 'Apply filters',
+        'personalFinance.transactions.ledger.clear': 'Clear filters',
+        'personalFinance.transactions.entry.reversed': 'Reversed',
+        'personalFinance.transactions.entry.reversalOf':
+            'Reversal of entry #{id}',
+        'personalFinance.transactions.entry.noDescription': 'No description',
+        'personalFinance.transactions.reverse.reasonPlaceholder':
+            'Reason for reversal (optional)',
+        'personalFinance.transactions.reverse.confirm': 'Confirm reversal',
+        'personalFinance.transactions.reverse.action': 'Reverse transaction',
+        'personalFinance.transactions.empty.title':
+            'No transactions to display.',
+        'personalFinance.transactions.empty.description':
+            'Record your first income, expense or transfer to start your personal ledger.',
+        'personalFinance.transactions.pagination': 'Transaction pagination',
         'personalFinance.shell.titleSuffix': 'Lenya personal finance',
         'personalFinance.shell.brandSubtitle': 'Personal finance',
         'personalFinance.shell.navigationLabel': 'Personal finance navigation',
@@ -4726,7 +5653,585 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Only projects you can access in this workspace are included. Financial values are included only when you have finance-view permission.',
         'projects.bulk.export.confirm': 'Create CSV file',
         'projects.bulk.export.cancel': 'Back',
-        'projects.bulk.tableAria': 'Workspace projects', // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Workspace projects',
+        'adminIntelligence.customer.pageTitle': 'Customer 360',
+        'adminIntelligence.customer.eyebrow': 'CUSTOMER 360 / VERIFIED ACCOUNT',
+        'adminIntelligence.customer.description':
+            'A consolidated view of the account, memberships, workspaces, subscriptions and structured product activity recorded in Lenya.',
+        'adminIntelligence.customer.featureKicker': 'FEATURE ADOPTION',
+        'adminIntelligence.customer.featureAdoption':
+            'Feature usage for this account',
+        'adminIntelligence.customer.analyticsDisabled': 'Analytics disabled',
+        'adminIntelligence.customer.consentRequired':
+            'Experience analytics consent is not enabled for this account, so feature-usage data has not been collected.',
+        'adminIntelligence.customer.featuresWithEvents': 'Features with events',
+        'adminIntelligence.customer.trackedFeatures': 'Tracked features',
+        'adminIntelligence.customer.unknownFeatureKeys': 'Uncatalogued keys',
+        'adminIntelligence.customer.partialCoverage':
+            'This report includes only structured events recorded with user consent. An unobserved feature is not proof of non-use; tracking coverage is not yet complete.',
+        'adminIntelligence.customer.tableCaption':
+            'Feature usage counts and timestamps for this account',
+        'adminIntelligence.customer.feature': 'Feature',
+        'adminIntelligence.customer.section': 'Module',
+        'adminIntelligence.customer.usageCount': 'Uses',
+        'adminIntelligence.customer.firstUse': 'First use',
+        'adminIntelligence.customer.lastUse': 'Last use',
+        'adminIntelligence.customer.dataStatus': 'Data status',
+        'adminIntelligence.customer.usageRecorded': 'Usage recorded',
+        'adminIntelligence.customer.noFeatureEvent': 'No event recorded',
+        'adminIntelligence.customer.unregisteredFeatures':
+            'Recorded keys outside the catalog',
+        'adminIntelligence.customer.notAvailable': '—',
+        'adminIntelligence.customer.recordedUses': '{count} recorded uses',
+        'adminIntelligence.customer.unknownFeatureSummary':
+            '{count} uses · First: {first} · Last: {last}',
+        'adminIntelligence.customer.platformAdmin': 'Platform administrator',
+        'adminIntelligence.customer.account': 'User account',
+        'adminIntelligence.customer.memberSince': 'Member since {date}',
+        'adminIntelligence.customer.reportDate': 'Report {date}',
+        'adminIntelligence.customer.backToCustomers': 'Back to customer list',
+        'adminIntelligence.customer.emailNotSet': 'Email not provided',
+        'adminIntelligence.customer.metric.organizationMembership':
+            'Organization memberships',
+        'adminIntelligence.customer.metric.organizationMembershipNote':
+            'Tenants with active membership',
+        'adminIntelligence.customer.metric.workspaces': 'Workspaces',
+        'adminIntelligence.customer.metric.workspacesNote':
+            'Accessible, non-archived workspaces',
+        'adminIntelligence.customer.metric.activeBranches': 'Active branches',
+        'adminIntelligence.customer.metric.activeBranchesNote':
+            'Across accessible workspaces',
+        'adminIntelligence.customer.metric.trackedInteractions':
+            'Recorded interactions',
+        'adminIntelligence.customer.metric.trackedInteractionsNote':
+            'Structured events only',
+        'adminIntelligence.customer.tenantKicker': 'TENANT & SUBSCRIPTION',
+        'adminIntelligence.customer.connectedOrganizations':
+            'Connected organizations and subscriptions',
+        'adminIntelligence.customer.noActiveOrganization':
+            'No active organization membership is recorded for this account.',
+        'adminIntelligence.customer.rolePrefix': 'Role:',
+        'adminIntelligence.customer.subscriptionNotRecorded':
+            'No subscription recorded',
+        'adminIntelligence.customer.planPrefix': 'Plan:',
+        'adminIntelligence.customer.notDefined': 'Not defined',
+        'adminIntelligence.customer.startsAt': 'Starts: {date}',
+        'adminIntelligence.customer.endsAt': 'Ends: {date}',
+        'adminIntelligence.customer.renewalStopped':
+            'The next renewal is scheduled to stop',
+        'adminIntelligence.customer.activityKicker': 'ACCOUNT ACTIVITY',
+        'adminIntelligence.customer.latestActivity': 'Latest recorded activity',
+        'adminIntelligence.customer.noEvents': 'No events',
+        'adminIntelligence.customer.noProductEvents':
+            'No product events have been recorded for this account yet.',
+        'adminIntelligence.customer.noModule': 'No module',
+        'adminIntelligence.customer.workspaceKicker': 'WORKSPACE PROFILE',
+        'adminIntelligence.customer.workspaceProfile':
+            'Workspaces, business profiles and module entitlements',
+        'adminIntelligence.customer.workspaceCount': '{count} workspaces',
+        'adminIntelligence.customer.noActiveWorkspaces':
+            'No active workspace with valid membership was found for this account.',
+        'adminIntelligence.customer.personalWorkspace': 'Personal workspace',
+        'adminIntelligence.customer.businessWorkspace': 'Business workspace',
+        'adminIntelligence.customer.profilePrefix': 'Profile:',
+        'adminIntelligence.customer.organizationRolePrefix':
+            'Organization role:',
+        'adminIntelligence.customer.activeBranchesPrefix': 'Active branches:',
+        'adminIntelligence.customer.baseProfileModules': 'Base profile modules',
+        'adminIntelligence.customer.noStandardProfile':
+            'No standard profile is recorded for this workspace.',
+        'adminIntelligence.customer.licensedModules':
+            'Modules allowed by the plan',
+        'adminIntelligence.customer.licensedModulesMissing':
+            'No module entitlement list is recorded for the connected plan; activation is not inferred.',
+        'adminIntelligence.customer.privacyNote':
+            'This administrative view uses only permitted membership and event data. Flame conversation text, passwords, payment details and employees’ private records are not displayed.',
+        'adminIntelligence.customer.role.owner': 'Owner',
+        'adminIntelligence.customer.role.admin': 'Administrator',
+        'adminIntelligence.customer.role.manager': 'Workspace manager',
+        'adminIntelligence.customer.role.member': 'Member',
+        'adminIntelligence.customer.role.employee': 'Employee',
+        'adminIntelligence.customer.subscription.active': 'Active',
+        'adminIntelligence.customer.subscription.canceled': 'Canceled',
+        'adminIntelligence.customer.subscription.expired': 'Expired',
+        'adminIntelligence.customer.subscription.past_due': 'Past due',
+        'adminIntelligence.customer.subscription.suspended': 'Suspended',
+        'adminIntelligence.customer.event.user.registered':
+            'Account registered',
+        'adminIntelligence.customer.event.workspace.created':
+            'Workspace created',
+        'adminIntelligence.customer.event.module.viewed': 'Module viewed',
+        'adminIntelligence.customer.event.feature.used': 'Feature used',
+        'adminIntelligence.customer.module.auth': 'Authentication',
+        'adminIntelligence.customer.module.dashboard': 'Dashboard',
+        'adminIntelligence.customer.module.subscriptions': 'Subscriptions',
+        'adminIntelligence.customer.module.growth': 'Growth',
+        'adminIntelligence.customer.module.personal-finance':
+            'Personal finance',
+        'adminIntelligence.customer.module.workspace': 'Workspace',
+        'adminIntelligence.customer.module.projects': 'Projects',
+        'adminIntelligence.customer.module.store': 'Store',
+        'adminIntelligence.customer.module.operations': 'Operations',
+        'adminIntelligence.customer.module.manufacturing': 'Manufacturing',
+        'adminIntelligence.customer.module.restaurant': 'Restaurant',
+        'adminIntelligence.customer.module.hospitality': 'Hospitality',
+        'adminIntelligence.customer.module.gaming': 'Gaming',
+        'adminIntelligence.customer.module.payroll': 'Payroll',
+        'adminIntelligence.customer.module.reports': 'Reports',
+        'adminIntelligence.customer.module.settings': 'Settings',
+        'adminIntelligence.customer.module.members': 'Members',
+        'adminIntelligence.customer.module.integrations': 'Integrations',
+        'adminIntelligence.customer.module.finance': 'Finance',
+        'adminIntelligence.customer.module.branches': 'Branches',
+        'adminIntelligence.customer.module.inventory': 'Inventory',
+        'adminIntelligence.customer.module.rental': 'Rental',
+        'adminIntelligence.customer.module.industry_workflows':
+            'Industry workflows',
+        'adminIntelligence.customer.feature.workspace.personal.provision':
+            'Set up personal workspace',
+        'adminIntelligence.customer.feature.workspace.business.create':
+            'Create business workspace',
+        'adminIntelligence.customer.feature.workspace.branch.create':
+            'Create branch',
+        'adminIntelligence.customer.feature.workspace.member.add':
+            'Invite workspace member',
+        'adminIntelligence.customer.feature.workspace.member.update':
+            'Manage member role and status',
+        'adminIntelligence.customer.feature.workspace.member.remove':
+            'Remove member access',
+        'adminIntelligence.customer.feature.workspace.role.create':
+            'Create custom role',
+        'adminIntelligence.customer.feature.financial.account.create':
+            'Create financial account',
+        'adminIntelligence.customer.feature.financial.category.create':
+            'Create personal finance category',
+        'adminIntelligence.customer.feature.workspace.financial-category.create':
+            'Create workspace finance category',
+        'adminIntelligence.customer.feature.workspace.cost-center.create':
+            'Create cost center',
+        'adminIntelligence.customer.feature.workspace.ledger.transaction.record':
+            'Record workspace ledger transaction',
+        'adminIntelligence.customer.feature.financial.budget.create':
+            'Create budget',
+        'adminIntelligence.customer.feature.financial.transaction.record':
+            'Record personal finance transaction',
+        'adminIntelligence.customer.feature.personal-finance.saving-goal.create':
+            'Create savings goal',
+        'adminIntelligence.customer.feature.gaming.payment.receive':
+            'Record gaming session payment',
+        'adminIntelligence.customer.feature.projects.project.create':
+            'Create contracting project',
+        'adminIntelligence.customer.feature.projects.contract_revision.approve':
+            'Approve contract revision',
+        'adminIntelligence.customer.feature.projects.progress_report.approve':
+            'Approve progress report',
+        'adminIntelligence.customer.feature.projects.progress_report.reject':
+            'Return progress report for revision',
+        'adminIntelligence.customer.feature.projects.valuation.approve':
+            'Approve project valuation',
+        'adminIntelligence.customer.feature.projects.stage_weights.approve':
+            'Approve project stage weights',
+        'adminIntelligence.customer.feature.experience.contextual_help.view':
+            'View contextual help',
+        'adminIntelligence.customer.feature.experience.contextual_help.dismiss':
+            'Dismiss or complete contextual help',
+        'adminIntelligence.customer.feature.experience.onboarding.step.complete':
+            'Complete onboarding step',
+        'adminIntelligence.customer.feature.experience.onboarding.step.skip':
+            'Skip onboarding step',
+        'adminIntelligence.customer.feature.experience.feature_discovery.view':
+            'View Feature Discovery Hub',
+        'adminIntelligence.customer.feature.experience.feature_discovery.pin':
+            'Pin feature from Discovery Hub',
+        'adminIntelligence.customer.feature.experience.feature_discovery.unpin':
+            'Unpin feature from Discovery Hub',
+        'adminIntelligence.customer.feature.dashboard.layout.save':
+            'Save dashboard layout',
+        'adminIntelligence.customer.feature.store.purchase.payment.record':
+            'Record store purchase payment',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.record':
+            'Record cheque settlement in ledger',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.allocate':
+            'Allocate cheque settlement across documents',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.reverse':
+            'Reverse cheque settlement entry',
+        'adminIntelligence.customer.feature.workspace.cheque.status.transition':
+            'Change cheque status',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.create':
+            'Create cheque due-date reminder',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.complete':
+            'Complete cheque reminder',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.cancel':
+            'Cancel cheque reminder',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.read':
+            'Read cheque reminder notification',
+        'adminIntelligence.customer.feature.workspace.cheque.holder.transfer':
+            'Transfer cheque holder and record endorsement',
+        'adminIntelligence.customer.feature.workspace.cheque.calendar.override.disable':
+            'Disable cheque calendar exception',
+        'adminIntelligence.customer.feature.workspace.financial_receivable.payment.receive':
+            'Record receivables payment',
+        'adminIntelligence.customer.feature.workspace.financial_payable.post':
+            'Post accounts payable entry to ledger',
+        'adminIntelligence.customer.feature.workspace.financial_payable.payment.record':
+            'Record debt payment',
+        'adminIntelligence.customer.feature.operations.inventory.adjustment':
+            'Record inventory adjustment',
+        'adminIntelligence.customer.feature.operations.inventory.transfer':
+            'Transfer inventory between warehouses',
+        'adminIntelligence.customer.feature.operations.inventory.stocktake':
+            'Record stocktake',
+        'adminIntelligence.customer.feature.operations.purchase.receive':
+            'Receive purchase shipment',
+        'adminIntelligence.customer.feature.operations.purchase.return':
+            'Record purchase return',
+        'adminIntelligence.customer.feature.operations.sale.return':
+            'Record sales return',
+        'adminIntelligence.customer.feature.operations.sale.finalize':
+            'Finalize sale',
+        'adminIntelligence.customer.feature.operations.pos.finalize':
+            'Finalize POS sale',
+        'adminIntelligence.customer.feature.operations.cash.shift.open':
+            'Open cash shift',
+        'adminIntelligence.customer.feature.operations.cash.shift.movement':
+            'Record cash receipt or payment',
+        'adminIntelligence.customer.feature.operations.cash.shift.close':
+            'Close cash shift',
+        'adminIntelligence.customer.feature.workspace.member.bulk_status.update':
+            'Bulk update workspace member status',
+        'adminIntelligence.customer.feature.workspace.invitation.bulk_revoke':
+            'Bulk revoke invitations',
+        'adminIntelligence.customer.feature.workspace.branch.member.bulk_status.update':
+            'Bulk update branch member status',
+        'adminIntelligence.customer.feature.workspace.announcement.bulk_mark_read':
+            'Mark announcements as read in bulk',
+        'adminIntelligence.customer.feature.workspace.announcement.mark_read':
+            'Mark announcement as read',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.import':
+            'Import bank statement',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.match':
+            'Match bank transaction to ledger',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.cheque_match':
+            'Match bank transaction to cheque',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.allocate':
+            'Allocate bank transaction across multiple documents',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.ignore':
+            'Remove transaction from matching queue',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.restore':
+            'Restore transaction to matching queue',
+        'adminIntelligence.customer.profile.commercial.retail': 'Retail',
+        'adminIntelligence.customer.profile.commercial.restaurant':
+            'Restaurant',
+        'adminIntelligence.customer.profile.commercial.cafe': 'Cafe',
+        'adminIntelligence.customer.profile.commercial.gaming_center':
+            'Gaming Center',
+        'adminIntelligence.customer.profile.commercial.hotel': 'Hotel',
+        'adminIntelligence.customer.profile.commercial.guest_house':
+            'Guest House',
+        'adminIntelligence.customer.profile.commercial.rental_goods':
+            'Rental Goods',
+        'adminIntelligence.customer.profile.commercial.auto_service':
+            'Auto Service',
+        'adminIntelligence.customer.profile.commercial.sports_facility':
+            'Sports Facility',
+        'adminIntelligence.customer.profile.commercial.medical_practice':
+            'Medical Practice',
+        'adminIntelligence.customer.profile.commercial.beauty_clinic':
+            'Beauty Clinic',
+        'adminIntelligence.customer.profile.commercial.insurance_agency':
+            'Insurance Agency',
+        'adminIntelligence.customer.profile.commercial.distribution':
+            'Distribution',
+        'adminIntelligence.customer.profile.commercial.property_agency':
+            'Real Estate Agency',
+        'adminIntelligence.customer.profile.commercial.hair_salon':
+            'Hair Salon',
+        'adminIntelligence.customer.profile.commercial.car_wash': 'Car Wash',
+        'adminIntelligence.customer.profile.commercial.after_sales':
+            'After-sales Service',
+        'adminIntelligence.customer.profile.commercial.confectionery':
+            'Confectionery & Nuts',
+        'adminIntelligence.customer.profile.commercial.supermarket':
+            'Supermarket',
+        'adminIntelligence.customer.profile.commercial.iron': 'Iron Merchant',
+        'adminIntelligence.customer.profile.commercial.tile_ceramic':
+            'Tile & Ceramic',
+        'adminIntelligence.customer.profile.commercial.glass': 'Glass Merchant',
+        'adminIntelligence.customer.profile.commercial.paint_tools':
+            'Paint & Tools',
+        'adminIntelligence.customer.profile.commercial.building_materials':
+            'Building Materials',
+        'adminIntelligence.customer.profile.commercial.clothing': 'Apparel',
+        'adminIntelligence.customer.profile.commercial.bags_shoes':
+            'Bags & Shoes',
+        'adminIntelligence.customer.profile.commercial.eyewear': 'Eyewear',
+        'adminIntelligence.customer.profile.commercial.textile_trade':
+            'Textile Trade',
+        'adminIntelligence.customer.profile.commercial.cosmetics':
+            'Cosmetics & Personal Care',
+        'adminIntelligence.customer.profile.commercial.auto_parts':
+            'Auto Parts',
+        'adminIntelligence.customer.profile.commercial.tire': 'Tire Sales',
+        'adminIntelligence.customer.profile.commercial.battery':
+            'Battery Sales',
+        'adminIntelligence.customer.profile.commercial.computer_mobile':
+            'Computer & Mobile',
+        'adminIntelligence.customer.profile.commercial.home_appliances':
+            'Home Appliances',
+        'adminIntelligence.customer.profile.commercial.electronics':
+            'Electronics',
+        'adminIntelligence.customer.profile.commercial.watch': 'Watch Retail',
+        'adminIntelligence.customer.profile.commercial.gold_jewelry':
+            'Jewelry Retail',
+        'adminIntelligence.customer.profile.industrial.bakery_grains':
+            'Bakery & Grains',
+        'adminIntelligence.customer.profile.industrial.recycling': 'Recycling',
+        'adminIntelligence.customer.profile.industrial.wood_mdf': 'Wood & MDF',
+        'adminIntelligence.customer.profile.industrial.stone_processing':
+            'Stone Processing',
+        'adminIntelligence.customer.profile.commercial.currency_exchange':
+            'Currency Exchange Services',
+        'adminIntelligence.customer.profile.commercial.other_services':
+            'Other Service Businesses',
+        'adminIntelligence.customer.profile.industrial.other_manufacturing':
+            'Other Manufacturing',
+        'adminIntelligence.customer.profile.commercial.stationery':
+            'Stationery & Educational Supplies',
+        'adminIntelligence.customer.profile.commercial.bedding':
+            'Bedding Retail',
+        'adminIntelligence.customer.profile.commercial.carpet': 'Carpet & Rugs',
+        'adminIntelligence.customer.profile.commercial.protein_foods':
+            'Protein Food Retail',
+        'adminIntelligence.customer.profile.commercial.safety_equipment':
+            'Safety Equipment Retail',
+        'adminIntelligence.customer.profile.commercial.haberdashery':
+            'Haberdashery',
+        'adminIntelligence.customer.profile.commercial.medical_supplies':
+            'Medical & Dental Supplies',
+        'adminIntelligence.customer.profile.commercial.trading_company':
+            'Trading Company',
+        'adminIntelligence.customer.profile.commercial.china_crystal':
+            'Porcelain & Glassware',
+        'adminIntelligence.customer.profile.commercial.kitchenware':
+            'Kitchenware',
+        'adminIntelligence.customer.profile.commercial.baby_goods':
+            'Baby Goods',
+        'adminIntelligence.customer.profile.commercial.sporting_goods':
+            'Sporting Goods Retail',
+        'adminIntelligence.customer.profile.commercial.handicrafts':
+            'Handicrafts',
+        'adminIntelligence.customer.profile.commercial.disposable_goods':
+            'Disposable Goods',
+        'adminIntelligence.customer.profile.commercial.animal_feed':
+            'Animal Feed Retail',
+        'adminIntelligence.customer.profile.commercial.butcher':
+            'Butcher & Meat Retail',
+        'adminIntelligence.customer.profile.commercial.print_copy_center':
+            'Print & Copy Center',
+        'adminIntelligence.customer.profile.commercial.heating_cooling':
+            'Heating, Cooling & HVAC',
+        'adminIntelligence.customer.profile.industrial.tannery':
+            'Tannery & Leather Processing',
+        'adminIntelligence.customer.profile.commercial.produce_market':
+            'Fruit & Vegetable Market',
+        'adminIntelligence.customer.profile.commercial.catering':
+            'Catering Services',
+        'adminIntelligence.customer.profile.commercial.legacy':
+            'Other Commercial',
+        'adminIntelligence.customer.profile.industrial.factory': 'Factory',
+        'adminIntelligence.customer.profile.industrial.workshop': 'Workshop',
+        'adminIntelligence.customer.profile.industrial.production_unit':
+            'Production Unit',
+        'adminIntelligence.customer.profile.industrial.assembly_unit':
+            'Assembly Unit',
+        'adminIntelligence.customer.profile.contracting.independent':
+            'Independent Contractor',
+        'adminIntelligence.customer.profile.contracting.company':
+            'Contracting Company',
+        'adminIntelligence.customer.profile.contracting.project_team':
+            'Project-based Organization',
+        'adminIntelligence.customer.module.project_accounting':
+            'Project accounting',
+        'adminIntelligence.index.title': 'Lenya Intelligence Center',
+        'adminIntelligence.index.description':
+            'Data-led insight into customers, product behaviour and growth opportunities—without guesswork, demo data or access to private user content.',
+        'adminIntelligence.index.platformAccess':
+            'Platform administration access',
+        'adminIntelligence.index.updatedAt': 'Updated {date}',
+        'adminIntelligence.index.navigationLabel':
+            'Intelligence Center sections',
+        'adminIntelligence.index.analyticsNavigation': 'Analytics navigation',
+        'adminIntelligence.index.privacyNotice':
+            'Only necessary structured data is stored. Flame conversation text and users’ free-form content are not included in marketing analytics.',
+        'adminIntelligence.index.customerSearch':
+            'Search customer name or email',
+        'adminIntelligence.index.customers.cohortLabel': 'Account cohort',
+        'adminIntelligence.index.customers.cohort.all': 'All active accounts',
+        'adminIntelligence.index.customers.cohort.new': 'New accounts in range',
+        'adminIntelligence.index.customers.cohort.active':
+            'Users with consented events in range',
+        'adminIntelligence.index.customers.cohort.consented':
+            'Accounts with analytics consent',
+        'adminIntelligence.index.customers.cohortCounts.all':
+            'All active accounts',
+        'adminIntelligence.index.customers.cohortCounts.new': 'New accounts',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'Created in the selected date range',
+        'adminIntelligence.index.customers.cohortCounts.active': 'Active users',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'Consented events in the selected range',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'Analytics consent',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'Current account consent setting',
+        'adminIntelligence.index.customers.cohortNote':
+            'Cohorts overlap. Activity uses only consented events in the selected date range; no observed event is not evidence of non-use.',
+        'adminIntelligence.index.customers.plan': 'Plan',
+        'adminIntelligence.index.customers.plan.personal': 'Personal',
+        'adminIntelligence.index.customers.plan.business': 'Business (legacy)',
+        'adminIntelligence.index.customers.plan.growth': 'Growth (legacy)',
+        'adminIntelligence.index.customers.plan.start': 'Start',
+        'adminIntelligence.index.customers.plan.growth_3':
+            'Growth (3 workspaces)',
+        'adminIntelligence.index.customers.plan.professional': 'Professional',
+        'adminIntelligence.index.customers.plan.enterprise': 'Enterprise',
+        'adminIntelligence.index.customers.planBreakdownTitle':
+            'Active subscriptions by plan',
+        'adminIntelligence.index.customers.planCountLabel': 'accounts',
+        'adminIntelligence.index.customers.workspaceProfileBreakdownTitle':
+            'Business workspaces by profile',
+        'adminIntelligence.index.customers.workspaceCountLabel': 'workspaces',
+        'adminIntelligence.index.customers.consentingMemberLabel':
+            'consenting members',
+        'adminIntelligence.index.customers.noPlanData':
+            'No active subscriptions were found by the report end date.',
+        'adminIntelligence.index.customers.noWorkspaceProfileData':
+            'No business workspace with an active consenting member was found.',
+        'adminIntelligence.index.customers.dimensionMeasurementNote':
+            'Plans are counted when their subscription is active at the report end date. Profiles include only non-archived business workspaces with at least one active member who consented to analytics; these are current-state aggregates, not activity events in the selected window.',
+        'adminIntelligence.index.customers.cohortTrendTitle':
+            'Daily sign-ups and activity',
+        'adminIntelligence.index.customers.eventsInRange': 'Events in range',
+        'adminIntelligence.index.fromDate': 'From date',
+        'adminIntelligence.index.toDate': 'To date',
+        'adminIntelligence.index.applyFilters': 'Apply filters',
+        'adminIntelligence.index.downloadCsv': 'Download CSV export',
+        'adminIntelligence.index.csvPrivacy':
+            'The export contains aggregated, non-identifying metrics only.',
+        'adminIntelligence.index.section.overview': 'Overview',
+        'adminIntelligence.index.section.customers': 'Customer insights',
+        'adminIntelligence.index.section.behavior': 'User behaviour',
+        'adminIntelligence.index.section.needs': 'Needs discovery',
+        'adminIntelligence.index.section.products': 'Product performance',
+        'adminIntelligence.index.section.growth': 'Sales and growth',
+        'adminIntelligence.index.section.flame': 'Flame intelligence',
+        'adminIntelligence.index.section.health': 'Customer health',
+        'adminIntelligence.index.section.opportunities': 'Growth opportunities',
+        'adminIntelligence.index.section.personalization': 'Personalization',
+        'adminIntelligence.index.section.feedback': 'Feedback',
+        'adminIntelligence.index.section.trends': 'Trends',
+        'adminIntelligence.index.section.experiments': 'Experiments',
+        'adminIntelligence.index.section.privacy': 'Privacy',
+        'adminIntelligence.index.section.reports': 'Reports',
+        'adminIntelligence.index.status.available': 'Data recorded',
+        'adminIntelligence.index.status.insufficient': 'Insufficient data',
+        'adminIntelligence.index.empty.noSyntheticData':
+            'Sample or estimated values are never shown as real data.',
+        'adminIntelligence.index.overview.noEvents':
+            'No events have been recorded in the selected range yet.',
+        'adminIntelligence.index.overview.trendAria':
+            'Number of events recorded on each day in the selected range',
+        'adminIntelligence.index.overview.noModuleData':
+            'There is not enough data to compare modules.',
+        'adminIntelligence.index.overview.views': 'views',
+        'adminIntelligence.index.overview.users': 'users',
+        'adminIntelligence.index.overview.registeredUsers': 'Registered users',
+        'adminIntelligence.index.overview.registeredUsersNote':
+            'Active accounts in the system',
+        'adminIntelligence.index.overview.activeWorkspaces':
+            'Active workspaces',
+        'adminIntelligence.index.overview.activeWorkspacesNote':
+            'Non-archived workspaces',
+        'adminIntelligence.index.overview.organizations': 'Organizations',
+        'adminIntelligence.index.overview.organizationsNote':
+            'Registered tenants',
+        'adminIntelligence.index.overview.behaviorEvents': 'Behaviour events',
+        'adminIntelligence.index.overview.selectedRange': 'In selected range',
+        'adminIntelligence.index.overview.subscriptions': 'Subscriptions',
+        'adminIntelligence.index.overview.subscriptionsNote':
+            'Existing subscription records',
+        'adminIntelligence.index.overview.activityTrend':
+            'Recorded activity trend',
+        'adminIntelligence.index.overview.activeUsersCaption':
+            'active users in recorded data',
+        'adminIntelligence.index.overview.topModules': 'Most-viewed modules',
+        'adminIntelligence.index.overview.latestEvents':
+            'Latest recorded events',
+        'adminIntelligence.index.overview.noModule': 'No module',
+        'adminIntelligence.index.overview.subscriptionHealth':
+            'Subscription status',
+        'adminIntelligence.index.overview.noSubscriptionData':
+            'No subscription status data is available.',
+        'adminIntelligence.index.customers.totalUsers': 'Total users',
+        'adminIntelligence.index.customers.totalUsersNote':
+            'From the main users table',
+        'adminIntelligence.index.customers.usersWithEvents':
+            'Users with events',
+        'adminIntelligence.index.customers.usersWithEventsNote':
+            'Based only on recorded events',
+        'adminIntelligence.index.customers.accountWorkspaceView':
+            'Accounts and workspaces',
+        'adminIntelligence.index.customers.maxResults': 'Up to 50 results',
+        'adminIntelligence.index.customers.noSearchResults':
+            'No customers match your search.',
+        'adminIntelligence.index.customers.customer': 'Customer',
+        'adminIntelligence.index.customers.workspaces': 'Workspaces',
+        'adminIntelligence.index.customers.organizations': 'Organizations',
+        'adminIntelligence.index.customers.events': 'Events',
+        'adminIntelligence.index.customers.lastActivity': 'Last activity',
+        'adminIntelligence.index.customers.emailNotSet': 'Email not provided',
+        'adminIntelligence.index.customers.openCustomerProfile':
+            'Open customer profile',
+        'adminIntelligence.index.customers.insufficientActivity':
+            'Account and membership data is available, but not enough events have been recorded to analyse each customer’s engagement.',
+        'adminIntelligence.index.event.page_view': 'Page viewed',
+        'adminIntelligence.index.event.cta_click': 'Call-to-action clicked',
+        'adminIntelligence.index.event.lead_submit': 'Lead submitted',
+        'adminIntelligence.index.event.demo_request': 'Demo requested',
+        'adminIntelligence.index.event.trial_activation': 'Trial activated',
+        'adminIntelligence.index.event.purchase': 'Purchase',
+        'adminIntelligence.index.event.module.viewed': 'Module viewed',
+        'adminIntelligence.index.event.feature.used': 'Feature used',
+        'adminIntelligence.index.event.workflow.started': 'Workflow started',
+        'adminIntelligence.index.event.workflow.completed':
+            'Workflow completed',
+        'adminIntelligence.index.event.workflow.failed': 'Workflow failed',
+        'adminIntelligence.index.event.plan.comparison.viewed':
+            'Plan comparison viewed',
+        'adminIntelligence.index.event.checkout.started': 'Checkout started',
+        'adminIntelligence.index.event.subscription.activated':
+            'Subscription activated',
+        'adminIntelligence.index.event.subscription.upgraded':
+            'Subscription upgraded',
+        'adminIntelligence.index.event.subscription.cancelled':
+            'Subscription cancelled',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Flame action completed',
+        'adminIntelligence.index.event.search.no_results':
+            'Search returned no results',
+        'adminIntelligence.index.event.support.requested': 'Support requested',
+        'accountDeletion.review.title': 'Account deletion review',
+        'accountDeletion.review.status.label': 'Status',
+        'accountDeletion.review.description':
+            'If the account has Tenant, Workspace, or Branch membership or ownership history, physical deletion remains blocked until shared records are reviewed. A request starts a manual review; it does not delete the account.',
+        'accountDeletion.review.status.pending': 'Pending review',
+        'accountDeletion.review.status.in_review': 'Under review',
+        'accountDeletion.review.status.approved':
+            'Approved for manual processing',
+        'accountDeletion.review.requestedAt': 'Requested',
+        'accountDeletion.review.cancel': 'Cancel review request',
+        'accountDeletion.review.submit': 'Request a review',
+        'accountDeletion.review.submitting': 'Submitting request...',
         'workspace.rbac.title': 'Custom roles',
         'workspace.rbac.description':
             'Choose only the access each role needs. Workspace ownership, member administration and subscription control cannot be delegated to custom roles.',
@@ -4801,7 +6306,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.workspace_custom':
             'Workspace-specific permissions',
 
-        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'View Workspace',
         'workspace.rbac.permission.members.view':
             'View members and invitations',
@@ -4872,7 +6376,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': 'View reports',
     },
 
+
+    },
     zh: {
+        'pwa.offline.message':
+            '当前设备似乎处于离线状态。显示的信息可能不是最新内容；需要服务器的操作将在重新连接后恢复。',
+        'pwa.update.available': 'Lenya 新版本已就绪。',
+        'pwa.update.action': '更新',
+        'pwa.update.activated': '新版本已启用。',
+        'pwa.update.reload': '重新加载',
+        'pwa.install.description': '在此设备上安装 Lenya。',
+        'pwa.install.action': '安装应用',
+        'pwa.install.guideAction': '安装指南',
+        'pwa.install.guide.label': '在 iPhone 和 iPad 上安装 Lenya',
+        'pwa.install.guide.instruction':
+            '在 Safari 中打开“分享”，然后选择“添加到主屏幕”。添加前请确认 Lenya 的名称和图标。',
         'language.title': '界面语言',
         'language.description': '选择 Lenya 的显示语言和文字方向。',
         'language.label': '应用语言',
@@ -4907,6 +6425,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.openNavigation': '打开导航',
         'navigation.collapseNavigation': '收起导航',
         'navigation.activeWorkspace': '当前工作区',
+        'navigation.primary': '主导航',
+        'navigation.adminClubManagement': '管理 Lenya Club',
+        'navigation.adminMissionManagement': '管理任务与奖励',
         'navigation.industryPackManagement': '行业包管理',
         'navigation.brandIdentity': '品牌形象',
         'navigation.selectedWorkspace': '已选择的工作区',
@@ -4977,6 +6498,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.saveDraft': '保存草稿',
         'ai.preview': '检查并预览',
         'ai.savingDraft': '正在保存草稿…',
+        'ai.autoSavingDraft': '正在自动保存草稿…',
+        'ai.autoSavedDraft': '草稿更改已自动保存。',
+        'ai.unsavedDraftChanges': '有未保存的更改',
+        'ai.autoSaveFailed': '自动保存失败。请使用“保存草稿”重试。',
         'ai.preparingPreview': '正在准备预览…',
         'ai.previewReceived': '服务器已返回最新预览，请检查。',
         'ai.draftSaved': '草稿已保存，尚未执行任何操作。',
@@ -5112,6 +6637,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.pinSaved': '功能已固定。',
         'featureDiscovery.unpinSaved': '已取消固定。',
         'featureDiscovery.pinFailed': '无法保存固定设置，请重试。',
+        'featureDiscovery.copyLink': '复制内部链接',
+        'featureDiscovery.linkCopied': '内部链接已复制。',
+        'featureDiscovery.copyFailed': '无法复制内部链接，请重试。',
         'featureDiscovery.emptyTitle': '未找到功能',
         'featureDiscovery.emptyDescription': '请更改搜索内容或所选模块。',
         'featureDiscovery.noWorkspace':
@@ -5864,6 +7392,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.next': '下一步',
         'contextualHelp.finish': '完成指南',
         'contextualHelp.dismissAuto': '不再自动显示此指南',
+        'contextualHelp.spotlightAction': '突出显示此区域',
+        'contextualHelp.spotlightStarted': '此步骤对应的区域已短暂突出显示。',
+        'contextualHelp.spotlightUnavailable': '当前页面没有此步骤对应的区域。',
+        'contextualHelp.relatedGuide': '此部分的相关指南',
         'contextualHelp.learningCenter': '打开学习中心',
         'contextualHelp.saved': '指南显示偏好已保存到您的账户。',
         'contextualHelp.local': '账户同步不可用；本次会话中将隐藏此指南。',
@@ -6368,6 +7900,34 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.privacy': '隐私与数据',
         'settings.nav.feedback': '产品反馈',
         'settings.nav.appearance': '外观',
+        'settings.nav.notifications': '通知',
+        'notificationsSettings.page.title': '通知设置',
+        'notificationsSettings.page.description':
+            '选择要在收件箱中显示的公告类别。',
+        'notificationsSettings.section.title': '接收偏好',
+        'notificationsSettings.section.description':
+            '这些选择仅对新公告生效，并且按账户独立保存。',
+        'notificationsSettings.category.product.title': '产品更新',
+        'notificationsSettings.category.product.description':
+            '新功能、版本发布和产品消息。',
+        'notificationsSettings.category.workspace.title': '工作区动态',
+        'notificationsSettings.category.workspace.description':
+            '邀请、成员变更和工作区公告。',
+        'notificationsSettings.category.billing.title': '订阅与账单',
+        'notificationsSettings.category.billing.description':
+            '续订提醒、发票和付款状态。',
+        'notificationsSettings.category.security.title': '账户安全',
+        'notificationsSettings.category.security.description':
+            '登录和安全事件；此类通知始终开启。',
+        'notificationsSettings.action.save': '保存设置',
+        'notificationsSettings.action.saving': '正在保存…',
+        'notificationsSettings.action.saved': '通知偏好已保存。',
+        'notificationsSettings.action.failed': '无法保存通知偏好，请重试。',
+        'notificationsSettings.mandatory': '始终开启',
+        'notifications.category.product': '产品',
+        'notifications.category.workspace': '工作区',
+        'notifications.category.billing': '账单',
+        'notifications.category.security': '安全',
         'security.page.title': '安全设置',
         'security.password.title': '更改密码',
         'security.password.description':
@@ -6420,17 +7980,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': '目前无法删除账户',
         'security.delete.blocked.description':
             '您的账户仍连接到一个或多个工作区。为保护这些工作区的记录，请先转移所有权并处理工作区成员关系，然后再申请删除账户。',
-        'accountDeletion.review.title': '账户删除审核',
-        'accountDeletion.review.status.label': '状态',
-        'accountDeletion.review.description':
-            '如果账户具有 Tenant、工作区或分支成员关系或所有权记录，在共享记录完成审核前不会执行物理删除。提交请求仅启动人工审核，不会删除账户。',
-        'accountDeletion.review.status.pending': '待审核',
-        'accountDeletion.review.status.in_review': '审核中',
-        'accountDeletion.review.status.approved': '已批准进行人工处理',
-        'accountDeletion.review.requestedAt': '申请时间',
-        'accountDeletion.review.cancel': '取消审核申请',
-        'accountDeletion.review.submit': '申请审核',
-        'accountDeletion.review.submitting': '正在提交...',
         'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
@@ -6536,10 +8085,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.action.markRead': '标记为已读',
         'announcements.page.bulk.selected': '已选择 {count} 项',
         'announcements.page.bulk.available':
-            '本页有 {count} 条未读公告 · 每次最多 50 条',
+            '本页有 {count} 条可批量处理的未读公告',
         'announcements.page.bulk.clear': '清除选择',
         'announcements.page.bulk.toolbar': '公告批量操作',
-        'announcements.page.bulk.selectAll': '选择未读公告',
+        'announcements.page.bulk.selectAll': '选择可批量处理的未读公告',
+        'announcements.page.bulk.archiveSelected': '归档所选公告',
+        'announcements.page.bulk.archiveConfirmTitle': '确认批量归档',
+        'announcements.page.bulk.archiveConfirmDescription':
+            '所选公告将移至归档。强制安全公告不能通过此操作选择或更改。',
+        'announcements.page.bulk.archiveConfirmAction': '移至归档',
+        'announcements.page.bulk.archiveWarning':
+            '归档可以恢复；公告内容不会被删除，安全公告保持不变。',
+        'announcements.page.bulk.archived': '已归档：{count}',
         'announcements.page.bulk.markSelectedRead': '将所选标记为已读',
         'announcements.page.bulk.selectItem': '选择公告：{title}',
         'announcements.page.bulk.confirmTitle': '确认批量标记为已读',
@@ -6559,6 +8116,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.label': '搜索公告',
         'announcements.page.search.placeholder': '搜索公告标题或内容',
         'announcements.page.search.submit': '搜索',
+        'announcements.page.category.label': '公告类别',
+        'announcements.page.category.all': '所有类别',
         'announcements.page.view.aria': '筛选公告',
         'announcements.page.view.all': '全部',
         'announcements.page.view.unread': '未读',
@@ -6585,6 +8144,118 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.navigation.recurring': '定期项目',
         'personalFinance.navigation.calendar': '财务日历',
         'personalFinance.navigation.reports': '报告',
+        'personalFinance.transactions.title': '交易',
+        'personalFinance.transactions.subtitle':
+            '个人空间“{workspace}”中的收入、支出和转账账簿。',
+        'personalFinance.transactions.actions.create': '记录交易',
+        'personalFinance.transactions.actions.addCategory': '添加类别',
+        'personalFinance.transactions.actions.cancel': '取消',
+        'personalFinance.transactions.category.title': '添加类别',
+        'personalFinance.transactions.category.description':
+            '一次选择类别类型、名称、图标和颜色；保存后会立即添加并选中。',
+        'personalFinance.transactions.category.type': '类别类型',
+        'personalFinance.transactions.category.typePlaceholder': '选择类别类型',
+        'personalFinance.transactions.category.typeMenu': '选择类别类型',
+        'personalFinance.transactions.category.expenseDescription':
+            '购物、账单及其他支出',
+        'personalFinance.transactions.category.incomeDescription':
+            '工资、销售及其他收入',
+        'personalFinance.transactions.category.name': '类别名称',
+        'personalFinance.transactions.category.namePlaceholder':
+            '例如：食品或工资',
+        'personalFinance.transactions.category.iconLabel': '类别图标',
+        'personalFinance.transactions.category.iconSelect': '选择图标',
+        'personalFinance.transactions.category.iconOption': '选择{name}图标',
+        'personalFinance.transactions.category.colorLabel': '类别颜色',
+        'personalFinance.transactions.category.colorSelect': '选择颜色',
+        'personalFinance.transactions.category.colorOption': '选择颜色 {color}',
+        'personalFinance.transactions.category.saving': '正在保存…',
+        'personalFinance.transactions.category.create': '创建并添加类别',
+        'personalFinance.transactions.category.toast.notFound':
+            '类别已保存，但未在列表中找到。请刷新页面。',
+        'personalFinance.transactions.category.toast.created':
+            '已成功创建类别“{name}”。',
+        'personalFinance.transactions.category.toast.createdDescription':
+            '感谢您花时间整理财务。',
+        'personalFinance.transactions.category.toast.refreshFailed':
+            '类别已保存，但无法加载最新列表。请刷新页面。',
+        'personalFinance.transactions.category.toast.saveFailed':
+            '类别保存失败。',
+        'personalFinance.transactions.form.title': '记录新交易',
+        'personalFinance.transactions.form.description':
+            '交易将记入复式账簿，提交后不可编辑或删除；如需更正，请创建冲销交易。',
+        'personalFinance.transactions.form.type': '交易类型',
+        'personalFinance.transactions.form.typePlaceholder': '选择交易类型',
+        'personalFinance.transactions.form.typeMenu': '财务变动类型',
+        'personalFinance.transactions.form.expenseDescription':
+            '记录付款和支出',
+        'personalFinance.transactions.form.incomeDescription':
+            '记录收款和资金流入',
+        'personalFinance.transactions.form.transferLabel': '账户间转账',
+        'personalFinance.transactions.form.transferDescription':
+            '转移资金，不记为收入或支出',
+        'personalFinance.transactions.form.amount': '金额',
+        'personalFinance.transactions.form.sourceAccount': 'Исходный счёт',
+        'personalFinance.transactions.form.sourceAccountPlaceholder':
+            '选择转出账户',
+        'personalFinance.transactions.form.sourceAccountMenu': '您的账户',
+        'personalFinance.transactions.form.sourceAccountEmpty':
+            '请先创建一个有效账户。',
+        'personalFinance.transactions.form.sourceAccountHint':
+            '有效账户 · 货币 {currency}',
+        'personalFinance.transactions.form.destinationAccount': '目标账户',
+        'personalFinance.transactions.form.destinationAccountPlaceholder':
+            '选择转入账户',
+        'personalFinance.transactions.form.destinationAccountMenu':
+            '相同币种的账户',
+        'personalFinance.transactions.form.destinationAccountEmpty':
+            '没有可用的相同币种账户。',
+        'personalFinance.transactions.form.destinationAccountHint':
+            '目标账户 · 货币 {currency}',
+        'personalFinance.transactions.form.categoryAria': '类别',
+        'personalFinance.transactions.form.categoryRequired':
+            '记录收入或支出时，请选择一个类别。',
+        'personalFinance.transactions.form.currency': '货币',
+        'personalFinance.transactions.form.currencyPlaceholder':
+            '根据所选账户自动确定',
+        'personalFinance.transactions.form.dateTime': '日期和时间',
+        'personalFinance.transactions.form.descriptionLabel': '说明（可选）',
+        'personalFinance.transactions.form.descriptionPlaceholder':
+            '交易简要说明',
+        'personalFinance.transactions.form.saving': '正在提交…',
+        'personalFinance.transactions.form.submit': '记入财务账簿',
+        'personalFinance.transactions.form.accountRequired':
+            '请先创建一个有效账户。',
+        'personalFinance.transactions.ledger.title': '交易账簿',
+        'personalFinance.transactions.ledger.description':
+            '个人空间中的财务记录：{count} 条',
+        'personalFinance.transactions.ledger.searchPlaceholder':
+            '搜索说明、账户或类别…',
+        'personalFinance.transactions.ledger.searchAria': '搜索交易',
+        'personalFinance.transactions.ledger.typeFilterAria': '按交易类型筛选',
+        'personalFinance.transactions.ledger.typeFilterPlaceholder': '所有类型',
+        'personalFinance.transactions.ledger.typeFilterMenu': '显示交易',
+        'personalFinance.transactions.ledger.all': '全部',
+        'personalFinance.transactions.ledger.allDescription': '显示所有交易',
+        'personalFinance.transactions.ledger.incomeDescription':
+            '收款和资金流入',
+        'personalFinance.transactions.ledger.expenseDescription': '付款和支出',
+        'personalFinance.transactions.ledger.transferDescription': '账户间转账',
+        'personalFinance.transactions.ledger.reversalDescription':
+            '已冲销的交易',
+        'personalFinance.transactions.ledger.apply': '应用筛选',
+        'personalFinance.transactions.ledger.clear': '清除筛选',
+        'personalFinance.transactions.entry.reversed': '已冲销',
+        'personalFinance.transactions.entry.reversalOf': '冲销记录 #{id}',
+        'personalFinance.transactions.entry.noDescription': '无说明',
+        'personalFinance.transactions.reverse.reasonPlaceholder':
+            '冲销原因（可选）',
+        'personalFinance.transactions.reverse.confirm': '确认冲销',
+        'personalFinance.transactions.reverse.action': '冲销交易',
+        'personalFinance.transactions.empty.title': '没有可显示的交易。',
+        'personalFinance.transactions.empty.description':
+            '记录第一笔收入、支出或转账，开始使用个人财务账簿。',
+        'personalFinance.transactions.pagination': '交易分页',
         'personalFinance.shell.titleSuffix': 'Lenya 个人财务',
         'personalFinance.shell.brandSubtitle': '个人财务',
         'personalFinance.shell.navigationLabel': '个人财务导航',
@@ -6926,7 +8597,545 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '仅导出你在此工作区有权查看的项目。只有拥有财务查看权限时才会包含财务数据。',
         'projects.bulk.export.confirm': '创建 CSV 文件',
         'projects.bulk.export.cancel': '返回',
-        'projects.bulk.tableAria': '工作区项目', // Workspace role-based access controls.
+        'projects.bulk.tableAria': '工作区项目',
+        'adminIntelligence.customer.pageTitle': '客户 360',
+        'adminIntelligence.customer.eyebrow': '客户 360 / 已验证账户',
+        'adminIntelligence.customer.description':
+            '汇总展示账户、成员关系、工作区、关联订阅以及 Lenya 中记录的结构化产品活动。',
+        'adminIntelligence.customer.featureKicker': '功能采用情况',
+        'adminIntelligence.customer.featureAdoption': '此账户的功能使用情况',
+        'adminIntelligence.customer.analyticsDisabled': '分析已关闭',
+        'adminIntelligence.customer.consentRequired':
+            '此账户尚未启用体验分析授权，因此未收集功能使用数据。',
+        'adminIntelligence.customer.featuresWithEvents': '有事件的功能',
+        'adminIntelligence.customer.trackedFeatures': '已跟踪功能',
+        'adminIntelligence.customer.unknownFeatureKeys': '目录外的键',
+        'adminIntelligence.customer.partialCoverage':
+            '本报告仅显示经用户授权记录的结构化事件。未观察到某项功能并不能证明用户没有使用；跟踪覆盖尚不完整。',
+        'adminIntelligence.customer.tableCaption':
+            '此账户功能使用次数和时间报告',
+        'adminIntelligence.customer.feature': '功能',
+        'adminIntelligence.customer.section': '模块',
+        'adminIntelligence.customer.usageCount': '使用次数',
+        'adminIntelligence.customer.firstUse': '首次使用',
+        'adminIntelligence.customer.lastUse': '最近使用',
+        'adminIntelligence.customer.dataStatus': '数据状态',
+        'adminIntelligence.customer.usageRecorded': '已记录使用',
+        'adminIntelligence.customer.noFeatureEvent': '未记录事件',
+        'adminIntelligence.customer.unregisteredFeatures': '目录之外的已记录键',
+        'adminIntelligence.customer.notAvailable': '—',
+        'adminIntelligence.customer.recordedUses': '已记录 {count} 次使用',
+        'adminIntelligence.customer.unknownFeatureSummary':
+            '使用 {count} 次 · 首次：{first} · 最近：{last}',
+        'adminIntelligence.customer.platformAdmin': '平台管理员',
+        'adminIntelligence.customer.account': '用户账户',
+        'adminIntelligence.customer.memberSince': '加入时间：{date}',
+        'adminIntelligence.customer.reportDate': '报告日期：{date}',
+        'adminIntelligence.customer.backToCustomers': '返回客户列表',
+        'adminIntelligence.customer.emailNotSet': '未提供邮箱',
+        'adminIntelligence.customer.metric.organizationMembership':
+            '组织成员关系',
+        'adminIntelligence.customer.metric.organizationMembershipNote':
+            '具有有效成员身份的租户',
+        'adminIntelligence.customer.metric.workspaces': '工作区',
+        'adminIntelligence.customer.metric.workspacesNote':
+            '可访问且未归档的工作区',
+        'adminIntelligence.customer.metric.activeBranches': '活跃分支',
+        'adminIntelligence.customer.metric.activeBranchesNote':
+            '所有可访问工作区',
+        'adminIntelligence.customer.metric.trackedInteractions': '已记录交互',
+        'adminIntelligence.customer.metric.trackedInteractionsNote':
+            '仅结构化事件',
+        'adminIntelligence.customer.tenantKicker': '组织与订阅',
+        'adminIntelligence.customer.connectedOrganizations': '关联组织与订阅',
+        'adminIntelligence.customer.noActiveOrganization':
+            '此账户没有记录有效的组织成员关系。',
+        'adminIntelligence.customer.rolePrefix': '角色：',
+        'adminIntelligence.customer.subscriptionNotRecorded': '未记录订阅',
+        'adminIntelligence.customer.planPrefix': '方案：',
+        'adminIntelligence.customer.notDefined': '未定义',
+        'adminIntelligence.customer.startsAt': '开始：{date}',
+        'adminIntelligence.customer.endsAt': '结束：{date}',
+        'adminIntelligence.customer.renewalStopped': '下一次续订将停止',
+        'adminIntelligence.customer.activityKicker': '账户活动',
+        'adminIntelligence.customer.latestActivity': '最近记录的活动',
+        'adminIntelligence.customer.noEvents': '暂无事件',
+        'adminIntelligence.customer.noProductEvents':
+            '此账户尚未记录产品事件。',
+        'adminIntelligence.customer.noModule': '无模块',
+        'adminIntelligence.customer.workspaceKicker': '工作区资料',
+        'adminIntelligence.customer.workspaceProfile':
+            '工作区、业务资料与模块授权',
+        'adminIntelligence.customer.workspaceCount': '{count} 个工作区',
+        'adminIntelligence.customer.noActiveWorkspaces':
+            '未找到具有有效成员关系的活跃工作区。',
+        'adminIntelligence.customer.personalWorkspace': '个人工作区',
+        'adminIntelligence.customer.businessWorkspace': '业务工作区',
+        'adminIntelligence.customer.profilePrefix': '资料：',
+        'adminIntelligence.customer.organizationRolePrefix': '组织角色：',
+        'adminIntelligence.customer.activeBranchesPrefix': '活跃分支：',
+        'adminIntelligence.customer.baseProfileModules': '资料基础模块',
+        'adminIntelligence.customer.noStandardProfile':
+            '此工作区未记录标准资料。',
+        'adminIntelligence.customer.licensedModules': '方案允许的模块',
+        'adminIntelligence.customer.licensedModulesMissing':
+            '未记录所关联方案的模块授权列表；不会推断模块已启用。',
+        'adminIntelligence.customer.privacyNote':
+            '此管理视图仅使用获准的成员关系和事件数据，不显示 Flame 对话文本、密码、付款详情或员工私人记录。',
+        'adminIntelligence.customer.role.owner': '所有者',
+        'adminIntelligence.customer.role.admin': '管理员',
+        'adminIntelligence.customer.role.manager': '工作区管理员',
+        'adminIntelligence.customer.role.member': '成员',
+        'adminIntelligence.customer.role.employee': '员工',
+        'adminIntelligence.customer.subscription.active': '有效',
+        'adminIntelligence.customer.subscription.canceled': '已取消',
+        'adminIntelligence.customer.subscription.expired': '已过期',
+        'adminIntelligence.customer.subscription.past_due': '逾期',
+        'adminIntelligence.customer.subscription.suspended': '已暂停',
+        'adminIntelligence.customer.event.user.registered': '账户已注册',
+        'adminIntelligence.customer.event.workspace.created': '已创建工作区',
+        'adminIntelligence.customer.event.module.viewed': '查看模块',
+        'adminIntelligence.customer.event.feature.used': '使用功能',
+        'adminIntelligence.customer.module.auth': '身份验证',
+        'adminIntelligence.customer.module.dashboard': '仪表板',
+        'adminIntelligence.customer.module.subscriptions': '订阅',
+        'adminIntelligence.customer.module.growth': '增长',
+        'adminIntelligence.customer.module.personal-finance': '个人财务',
+        'adminIntelligence.customer.module.workspace': '工作区',
+        'adminIntelligence.customer.module.projects': '项目',
+        'adminIntelligence.customer.module.store': '商店',
+        'adminIntelligence.customer.module.operations': '运营',
+        'adminIntelligence.customer.module.manufacturing': '制造',
+        'adminIntelligence.customer.module.restaurant': '餐饮',
+        'adminIntelligence.customer.module.hospitality': '酒店服务',
+        'adminIntelligence.customer.module.gaming': '游戏',
+        'adminIntelligence.customer.module.payroll': '薪资',
+        'adminIntelligence.customer.module.reports': '报告',
+        'adminIntelligence.customer.module.settings': '设置',
+        'adminIntelligence.customer.module.members': '成员',
+        'adminIntelligence.customer.module.integrations': '集成',
+        'adminIntelligence.customer.module.finance': '财务',
+        'adminIntelligence.customer.module.branches': '分支机构',
+        'adminIntelligence.customer.module.inventory': '库存',
+        'adminIntelligence.customer.module.rental': '租赁',
+        'adminIntelligence.customer.module.industry_workflows': '行业工作流',
+        'adminIntelligence.customer.feature.workspace.personal.provision':
+            '设置个人工作区',
+        'adminIntelligence.customer.feature.workspace.business.create':
+            '创建业务工作区',
+        'adminIntelligence.customer.feature.workspace.branch.create':
+            '创建分支机构',
+        'adminIntelligence.customer.feature.workspace.member.add':
+            '邀请工作区成员',
+        'adminIntelligence.customer.feature.workspace.member.update':
+            '管理成员角色和状态',
+        'adminIntelligence.customer.feature.workspace.member.remove':
+            '移除成员访问权限',
+        'adminIntelligence.customer.feature.workspace.role.create':
+            '创建自定义角色',
+        'adminIntelligence.customer.feature.financial.account.create':
+            '创建财务账户',
+        'adminIntelligence.customer.feature.financial.category.create':
+            '创建个人财务类别',
+        'adminIntelligence.customer.feature.workspace.financial-category.create':
+            '创建工作区财务类别',
+        'adminIntelligence.customer.feature.workspace.cost-center.create':
+            '创建成本中心',
+        'adminIntelligence.customer.feature.workspace.ledger.transaction.record':
+            '记录工作区总账交易',
+        'adminIntelligence.customer.feature.financial.budget.create':
+            '创建预算',
+        'adminIntelligence.customer.feature.financial.transaction.record':
+            '记录个人财务交易',
+        'adminIntelligence.customer.feature.personal-finance.saving-goal.create':
+            '创建储蓄目标',
+        'adminIntelligence.customer.feature.gaming.payment.receive':
+            '记录游戏时段收款',
+        'adminIntelligence.customer.feature.projects.project.create':
+            '创建承包项目',
+        'adminIntelligence.customer.feature.projects.contract_revision.approve':
+            '批准合同修订',
+        'adminIntelligence.customer.feature.projects.progress_report.approve':
+            '批准进度报告',
+        'adminIntelligence.customer.feature.projects.progress_report.reject':
+            '退回进度报告以供修改',
+        'adminIntelligence.customer.feature.projects.valuation.approve':
+            '批准项目工程量结算',
+        'adminIntelligence.customer.feature.projects.stage_weights.approve':
+            '批准项目阶段权重',
+        'adminIntelligence.customer.feature.experience.contextual_help.view':
+            '查看情境帮助',
+        'adminIntelligence.customer.feature.experience.contextual_help.dismiss':
+            '关闭或完成情境帮助',
+        'adminIntelligence.customer.feature.experience.onboarding.step.complete':
+            '完成入门步骤',
+        'adminIntelligence.customer.feature.experience.onboarding.step.skip':
+            '跳过入门步骤',
+        'adminIntelligence.customer.feature.experience.feature_discovery.view':
+            '查看功能探索中心',
+        'adminIntelligence.customer.feature.experience.feature_discovery.pin':
+            '从探索中心固定功能',
+        'adminIntelligence.customer.feature.experience.feature_discovery.unpin':
+            '从探索中心取消固定功能',
+        'adminIntelligence.customer.feature.dashboard.layout.save':
+            '保存仪表板布局',
+        'adminIntelligence.customer.feature.store.purchase.payment.record':
+            '记录商店购买付款',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.record':
+            '在总账中记录支票结算',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.allocate':
+            '将支票结算分配到多个单据',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.reverse':
+            '冲销支票结算凭证',
+        'adminIntelligence.customer.feature.workspace.cheque.status.transition':
+            '更改支票状态',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.create':
+            '创建支票到期提醒',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.complete':
+            '完成支票提醒',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.cancel':
+            '取消支票提醒',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.read':
+            '阅读支票提醒通知',
+        'adminIntelligence.customer.feature.workspace.cheque.holder.transfer':
+            '转让支票持有人并记录背书',
+        'adminIntelligence.customer.feature.workspace.cheque.calendar.override.disable':
+            '停用支票日历例外',
+        'adminIntelligence.customer.feature.workspace.financial_receivable.payment.receive':
+            '记录应收款收款',
+        'adminIntelligence.customer.feature.workspace.financial_payable.post':
+            '将应付款凭证过账到总账',
+        'adminIntelligence.customer.feature.workspace.financial_payable.payment.record':
+            '记录债务付款',
+        'adminIntelligence.customer.feature.operations.inventory.adjustment':
+            '记录库存调整',
+        'adminIntelligence.customer.feature.operations.inventory.transfer':
+            '在仓库之间调拨库存',
+        'adminIntelligence.customer.feature.operations.inventory.stocktake':
+            '记录库存盘点',
+        'adminIntelligence.customer.feature.operations.purchase.receive':
+            '接收采购货物',
+        'adminIntelligence.customer.feature.operations.purchase.return':
+            '记录采购退货',
+        'adminIntelligence.customer.feature.operations.sale.return':
+            '记录销售退货',
+        'adminIntelligence.customer.feature.operations.sale.finalize':
+            '完成销售',
+        'adminIntelligence.customer.feature.operations.pos.finalize':
+            '完成 POS 销售',
+        'adminIntelligence.customer.feature.operations.cash.shift.open':
+            '开始收银班次',
+        'adminIntelligence.customer.feature.operations.cash.shift.movement':
+            '记录现金收款或付款',
+        'adminIntelligence.customer.feature.operations.cash.shift.close':
+            '关闭收银班次',
+        'adminIntelligence.customer.feature.workspace.member.bulk_status.update':
+            '批量更新工作区成员状态',
+        'adminIntelligence.customer.feature.workspace.invitation.bulk_revoke':
+            '批量撤销邀请',
+        'adminIntelligence.customer.feature.workspace.branch.member.bulk_status.update':
+            '批量更新分支机构成员状态',
+        'adminIntelligence.customer.feature.workspace.announcement.bulk_mark_read':
+            '批量将公告标记为已读',
+        'adminIntelligence.customer.feature.workspace.announcement.mark_read':
+            '将公告标记为已读',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.import':
+            '导入银行对账单',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.match':
+            '将银行交易与总账匹配',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.cheque_match':
+            '将银行交易与支票匹配',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.allocate':
+            '将银行交易分配到多个单据',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.ignore':
+            '将交易移出匹配队列',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.restore':
+            '将交易恢复到匹配队列',
+        'adminIntelligence.customer.profile.commercial.retail': '零售',
+        'adminIntelligence.customer.profile.commercial.restaurant': '餐厅',
+        'adminIntelligence.customer.profile.commercial.cafe': '咖啡馆',
+        'adminIntelligence.customer.profile.commercial.gaming_center':
+            '游戏中心',
+        'adminIntelligence.customer.profile.commercial.hotel': '酒店',
+        'adminIntelligence.customer.profile.commercial.guest_house': '宾馆',
+        'adminIntelligence.customer.profile.commercial.rental_goods':
+            '商品租赁',
+        'adminIntelligence.customer.profile.commercial.auto_service':
+            '汽车维修服务中心',
+        'adminIntelligence.customer.profile.commercial.sports_facility':
+            '体育场馆',
+        'adminIntelligence.customer.profile.commercial.medical_practice':
+            '医疗诊所管理',
+        'adminIntelligence.customer.profile.commercial.beauty_clinic':
+            '美容诊所',
+        'adminIntelligence.customer.profile.commercial.insurance_agency':
+            '保险代理机构',
+        'adminIntelligence.customer.profile.commercial.distribution':
+            '配送与分销',
+        'adminIntelligence.customer.profile.commercial.property_agency':
+            '房地产中介',
+        'adminIntelligence.customer.profile.commercial.hair_salon': '美发沙龙',
+        'adminIntelligence.customer.profile.commercial.car_wash': '洗车服务',
+        'adminIntelligence.customer.profile.commercial.after_sales': '售后服务',
+        'adminIntelligence.customer.profile.commercial.confectionery':
+            '糖果与坚果零售',
+        'adminIntelligence.customer.profile.commercial.supermarket': '超市',
+        'adminIntelligence.customer.profile.commercial.iron': '钢铁材料商店',
+        'adminIntelligence.customer.profile.commercial.tile_ceramic':
+            '瓷砖与陶瓷',
+        'adminIntelligence.customer.profile.commercial.glass': '玻璃商店',
+        'adminIntelligence.customer.profile.commercial.paint_tools':
+            '油漆与工具商店',
+        'adminIntelligence.customer.profile.commercial.building_materials':
+            '建筑材料',
+        'adminIntelligence.customer.profile.commercial.clothing': '服装',
+        'adminIntelligence.customer.profile.commercial.bags_shoes':
+            '箱包与鞋类',
+        'adminIntelligence.customer.profile.commercial.eyewear': '眼镜零售',
+        'adminIntelligence.customer.profile.commercial.textile_trade':
+            '纺织品贸易',
+        'adminIntelligence.customer.profile.commercial.cosmetics':
+            '化妆品与个人护理',
+        'adminIntelligence.customer.profile.commercial.auto_parts':
+            '汽车零配件',
+        'adminIntelligence.customer.profile.commercial.tire': '轮胎销售',
+        'adminIntelligence.customer.profile.commercial.battery': '电池商店',
+        'adminIntelligence.customer.profile.commercial.computer_mobile':
+            '电脑与手机',
+        'adminIntelligence.customer.profile.commercial.home_appliances':
+            '家用电器',
+        'adminIntelligence.customer.profile.commercial.electronics': '电子产品',
+        'adminIntelligence.customer.profile.commercial.watch': '手表零售',
+        'adminIntelligence.customer.profile.commercial.gold_jewelry':
+            '黄金与珠宝零售',
+        'adminIntelligence.customer.profile.industrial.bakery_grains':
+            '烘焙与谷物',
+        'adminIntelligence.customer.profile.industrial.recycling': '回收与废料',
+        'adminIntelligence.customer.profile.industrial.wood_mdf':
+            '木材与中密度纤维板',
+        'adminIntelligence.customer.profile.industrial.stone_processing':
+            '石材加工',
+        'adminIntelligence.customer.profile.commercial.currency_exchange':
+            '外汇服务',
+        'adminIntelligence.customer.profile.commercial.other_services':
+            '其他服务行业',
+        'adminIntelligence.customer.profile.industrial.other_manufacturing':
+            '其他制造业',
+        'adminIntelligence.customer.profile.commercial.stationery':
+            '文具与教育用品',
+        'adminIntelligence.customer.profile.commercial.bedding': '床上用品',
+        'adminIntelligence.customer.profile.commercial.carpet': '地毯与地垫',
+        'adminIntelligence.customer.profile.commercial.protein_foods':
+            '蛋白类食品零售',
+        'adminIntelligence.customer.profile.commercial.safety_equipment':
+            '安全与消防设备',
+        'adminIntelligence.customer.profile.commercial.haberdashery':
+            '缝纫辅料',
+        'adminIntelligence.customer.profile.commercial.medical_supplies':
+            '医疗、实验室与牙科用品',
+        'adminIntelligence.customer.profile.commercial.trading_company':
+            '贸易公司',
+        'adminIntelligence.customer.profile.commercial.china_crystal':
+            '瓷器、玻璃器皿与餐具',
+        'adminIntelligence.customer.profile.commercial.kitchenware':
+            '厨房用品与设备',
+        'adminIntelligence.customer.profile.commercial.baby_goods':
+            '婴幼儿用品',
+        'adminIntelligence.customer.profile.commercial.sporting_goods':
+            '体育用品零售',
+        'adminIntelligence.customer.profile.commercial.handicrafts':
+            '手工艺与应用艺术',
+        'adminIntelligence.customer.profile.commercial.disposable_goods':
+            '一次性用品',
+        'adminIntelligence.customer.profile.commercial.animal_feed':
+            '动物饲料零售',
+        'adminIntelligence.customer.profile.commercial.butcher':
+            '肉店与肉类零售',
+        'adminIntelligence.customer.profile.commercial.print_copy_center':
+            '印刷与复印中心',
+        'adminIntelligence.customer.profile.commercial.heating_cooling':
+            '供暖、制冷与暖通空调',
+        'adminIntelligence.customer.profile.industrial.tannery':
+            '制革与皮革加工',
+        'adminIntelligence.customer.profile.commercial.produce_market':
+            '水果与蔬菜市场',
+        'adminIntelligence.customer.profile.commercial.catering':
+            '餐饮与宴会服务',
+        'adminIntelligence.customer.profile.commercial.legacy': '其他商业活动',
+        'adminIntelligence.customer.profile.industrial.factory': '工厂',
+        'adminIntelligence.customer.profile.industrial.workshop': '生产车间',
+        'adminIntelligence.customer.profile.industrial.production_unit':
+            '生产单位',
+        'adminIntelligence.customer.profile.industrial.assembly_unit':
+            '装配单位',
+        'adminIntelligence.customer.profile.contracting.independent':
+            '独立承包商',
+        'adminIntelligence.customer.profile.contracting.company':
+            '工程承包公司',
+        'adminIntelligence.customer.profile.contracting.project_team':
+            '项目制组织',
+        'adminIntelligence.customer.module.project_accounting': '项目会计',
+        'adminIntelligence.index.title': 'Lenya 智能中心',
+        'adminIntelligence.index.description':
+            '以数据洞察客户、产品行为和增长机会，不依赖猜测或演示数据，也不访问用户私人内容。',
+        'adminIntelligence.index.platformAccess': '平台管理权限',
+        'adminIntelligence.index.updatedAt': '更新于 {date}',
+        'adminIntelligence.index.navigationLabel': '智能中心版块',
+        'adminIntelligence.index.analyticsNavigation': '分析导航',
+        'adminIntelligence.index.privacyNotice':
+            '仅存储必要的结构化数据。Flame 对话文本和用户自由输入的内容不会用于营销分析。',
+        'adminIntelligence.index.customerSearch': '搜索客户姓名或邮箱',
+        'adminIntelligence.index.customers.cohortLabel': '账户群组',
+        'adminIntelligence.index.customers.cohort.all': '所有活跃账户',
+        'adminIntelligence.index.customers.cohort.new':
+            '所选时间范围内的新账户',
+        'adminIntelligence.index.customers.cohort.active':
+            '所选时间范围内有授权事件的用户',
+        'adminIntelligence.index.customers.cohort.consented':
+            '已同意分析的账户',
+        'adminIntelligence.index.customers.cohortCounts.all': '活跃账户总数',
+        'adminIntelligence.index.customers.cohortCounts.new': '新账户',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            '在所选日期范围内创建',
+        'adminIntelligence.index.customers.cohortCounts.active': '活跃用户',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            '所选范围内的授权事件',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            '已同意分析',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            '账户当前的授权设置',
+        'adminIntelligence.index.customers.cohortNote':
+            '群组可能重叠。活跃情况仅依据所选日期范围内、经用户同意记录的事件；没有观察到事件并不代表用户未使用。',
+        'adminIntelligence.index.customers.plan': '套餐',
+        'adminIntelligence.index.customers.plan.personal': '个人',
+        'adminIntelligence.index.customers.plan.business': '企业（旧版）',
+        'adminIntelligence.index.customers.plan.growth': '成长（旧版）',
+        'adminIntelligence.index.customers.plan.start': '起步',
+        'adminIntelligence.index.customers.plan.growth_3':
+            '成长（三个工作空间）',
+        'adminIntelligence.index.customers.plan.professional': '专业版',
+        'adminIntelligence.index.customers.plan.enterprise': '企业版',
+        'adminIntelligence.index.customers.planBreakdownTitle':
+            '按套餐统计的有效订阅',
+        'adminIntelligence.index.customers.planCountLabel': '账户',
+        'adminIntelligence.index.customers.workspaceProfileBreakdownTitle':
+            '按行业类型统计的企业工作空间',
+        'adminIntelligence.index.customers.workspaceCountLabel': '工作空间',
+        'adminIntelligence.index.customers.consentingMemberLabel':
+            '已同意分析的成员',
+        'adminIntelligence.index.customers.noPlanData':
+            '报告结束日期没有有效订阅。',
+        'adminIntelligence.index.customers.noWorkspaceProfileData':
+            '没有找到包含有效且同意分析成员的企业工作空间。',
+        'adminIntelligence.index.customers.dimensionMeasurementNote':
+            '套餐按报告结束日期仍有效的订阅统计。行业类型仅统计未归档、至少有一名有效且同意分析成员的企业工作空间；这是当前状态汇总，而非所选时间范围内的活动事件。',
+        'adminIntelligence.index.customers.cohortTrendTitle':
+            '每日注册与活跃情况',
+        'adminIntelligence.index.customers.eventsInRange': '所选范围内的事件',
+        'adminIntelligence.index.fromDate': '开始日期',
+        'adminIntelligence.index.toDate': '结束日期',
+        'adminIntelligence.index.applyFilters': '应用筛选',
+        'adminIntelligence.index.downloadCsv': '下载 CSV',
+        'adminIntelligence.index.csvPrivacy':
+            '导出内容仅包含汇总且不可识别个人身份的指标。',
+        'adminIntelligence.index.section.overview': '概览',
+        'adminIntelligence.index.section.customers': '客户洞察',
+        'adminIntelligence.index.section.behavior': '用户行为',
+        'adminIntelligence.index.section.needs': '需求发现',
+        'adminIntelligence.index.section.products': '产品表现',
+        'adminIntelligence.index.section.growth': '销售与增长',
+        'adminIntelligence.index.section.flame': 'Flame 智能分析',
+        'adminIntelligence.index.section.health': '客户健康度',
+        'adminIntelligence.index.section.opportunities': '增长机会',
+        'adminIntelligence.index.section.personalization': '个性化',
+        'adminIntelligence.index.section.feedback': '反馈',
+        'adminIntelligence.index.section.trends': '趋势',
+        'adminIntelligence.index.section.experiments': '实验',
+        'adminIntelligence.index.section.privacy': '隐私',
+        'adminIntelligence.index.section.reports': '报告',
+        'adminIntelligence.index.status.available': '已记录数据',
+        'adminIntelligence.index.status.insufficient': '数据不足',
+        'adminIntelligence.index.empty.noSyntheticData':
+            '不会以样例或估算值替代真实数据。',
+        'adminIntelligence.index.overview.noEvents':
+            '所选时间范围内尚无事件记录。',
+        'adminIntelligence.index.overview.trendAria':
+            '所选时间范围内每日记录的事件数量',
+        'adminIntelligence.index.overview.noModuleData':
+            '没有足够的数据来比较模块。',
+        'adminIntelligence.index.overview.views': '次查看',
+        'adminIntelligence.index.overview.users': '位用户',
+        'adminIntelligence.index.overview.registeredUsers': '注册用户',
+        'adminIntelligence.index.overview.registeredUsersNote':
+            '系统中的活跃账户',
+        'adminIntelligence.index.overview.activeWorkspaces': '活跃工作区',
+        'adminIntelligence.index.overview.activeWorkspacesNote':
+            '未归档的工作区',
+        'adminIntelligence.index.overview.organizations': '组织',
+        'adminIntelligence.index.overview.organizationsNote': '已注册的租户',
+        'adminIntelligence.index.overview.behaviorEvents': '行为事件',
+        'adminIntelligence.index.overview.selectedRange': '在所选时间范围内',
+        'adminIntelligence.index.overview.subscriptions': '订阅',
+        'adminIntelligence.index.overview.subscriptionsNote': '现有订阅记录',
+        'adminIntelligence.index.overview.activityTrend': '已记录活动趋势',
+        'adminIntelligence.index.overview.activeUsersCaption':
+            '位活跃用户（已记录数据）',
+        'adminIntelligence.index.overview.topModules': '访问量最高的模块',
+        'adminIntelligence.index.overview.latestEvents': '最新记录的事件',
+        'adminIntelligence.index.overview.noModule': '无模块',
+        'adminIntelligence.index.overview.subscriptionHealth': '订阅状态',
+        'adminIntelligence.index.overview.noSubscriptionData':
+            '没有可用的订阅状态数据。',
+        'adminIntelligence.index.customers.totalUsers': '用户总数',
+        'adminIntelligence.index.customers.totalUsersNote': '来自用户主表',
+        'adminIntelligence.index.customers.usersWithEvents': '有事件的用户',
+        'adminIntelligence.index.customers.usersWithEventsNote':
+            '仅依据已记录的事件',
+        'adminIntelligence.index.customers.accountWorkspaceView':
+            '账户与工作区',
+        'adminIntelligence.index.customers.maxResults': '最多 50 条结果',
+        'adminIntelligence.index.customers.noSearchResults':
+            '没有找到符合搜索条件的客户。',
+        'adminIntelligence.index.customers.customer': '客户',
+        'adminIntelligence.index.customers.workspaces': '工作区',
+        'adminIntelligence.index.customers.organizations': '组织',
+        'adminIntelligence.index.customers.events': '事件',
+        'adminIntelligence.index.customers.lastActivity': '最近活动',
+        'adminIntelligence.index.customers.emailNotSet': '未提供邮箱',
+        'adminIntelligence.index.customers.openCustomerProfile': '打开客户资料',
+        'adminIntelligence.index.customers.insufficientActivity':
+            '账户和成员关系数据可用，但记录的事件尚不足以分析每位客户的互动情况。',
+        'adminIntelligence.index.event.page_view': '页面浏览',
+        'adminIntelligence.index.event.cta_click': '点击行动按钮',
+        'adminIntelligence.index.event.lead_submit': '提交潜在客户表单',
+        'adminIntelligence.index.event.demo_request': '申请演示',
+        'adminIntelligence.index.event.trial_activation': '试用已激活',
+        'adminIntelligence.index.event.purchase': '购买',
+        'adminIntelligence.index.event.module.viewed': '查看模块',
+        'adminIntelligence.index.event.feature.used': '使用功能',
+        'adminIntelligence.index.event.workflow.started': '工作流已启动',
+        'adminIntelligence.index.event.workflow.completed': '工作流已完成',
+        'adminIntelligence.index.event.workflow.failed': '工作流失败',
+        'adminIntelligence.index.event.plan.comparison.viewed': '查看方案对比',
+        'adminIntelligence.index.event.checkout.started': '开始结账',
+        'adminIntelligence.index.event.subscription.activated': '订阅已激活',
+        'adminIntelligence.index.event.subscription.upgraded': '订阅已升级',
+        'adminIntelligence.index.event.subscription.cancelled': '订阅已取消',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Flame 操作已完成',
+        'adminIntelligence.index.event.search.no_results': '搜索无结果',
+        'adminIntelligence.index.event.support.requested': '请求支持',
+        'accountDeletion.review.title': '账户删除审核',
+        'accountDeletion.review.status.label': '状态',
+        'accountDeletion.review.description':
+            '如果账户具有 Tenant、工作区或分支成员关系或所有权记录，在共享记录完成审核前不会执行物理删除。提交请求仅启动人工审核，不会删除账户。',
+        'accountDeletion.review.status.pending': '待审核',
+        'accountDeletion.review.status.in_review': '审核中',
+        'accountDeletion.review.status.approved': '已批准进行人工处理',
+        'accountDeletion.review.requestedAt': '申请时间',
+        'accountDeletion.review.cancel': '取消审核申请',
+        'accountDeletion.review.submit': '申请审核',
+        'accountDeletion.review.submitting': '正在提交...',
         'workspace.rbac.title': '自定义角色',
         'workspace.rbac.description':
             '仅选择每个角色所需的访问权限。工作区所有权、成员管理和订阅控制不能委派给自定义角色。',
@@ -6996,7 +9205,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.reports': '报表',
         'workspace.rbac.group.workspace_custom': '工作区专属权限',
 
-        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': '查看工作区',
         'workspace.rbac.permission.members.view': '查看成员和邀请',
         'workspace.rbac.permission.branches.view': '查看分支',
@@ -7044,7 +9252,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': '查看报表',
     },
 
+
+    },
     fr: {
+        'pwa.offline.message':
+            'Votre appareil semble hors ligne. Les informations affichées peuvent ne pas être à jour ; les actions nécessitant le serveur seront disponibles après la reconnexion.',
+        'pwa.update.available': 'Une nouvelle version de Lenya est prête.',
+        'pwa.update.action': 'Mettre à jour',
+        'pwa.update.activated': 'La nouvelle version est activée.',
+        'pwa.update.reload': 'Recharger',
+        'pwa.install.description': 'Installer Lenya sur cet appareil.',
+        'pwa.install.action': 'Installer l’application',
+        'pwa.install.guideAction': 'Guide d’installation',
+        'pwa.install.guide.label': 'Installer Lenya sur iPhone et iPad',
+        'pwa.install.guide.instruction':
+            'Dans Safari, ouvrez Partager puis choisissez « Sur l’écran d’accueil ». Vérifiez le nom et l’icône de Lenya avant l’ajout.',
         'language.title': 'Langue de l’interface',
         'language.description':
             'Choisissez la langue d’affichage et le sens d’écriture de Lenya.',
@@ -7083,6 +9305,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.openNavigation': 'Ouvrir la navigation',
         'navigation.collapseNavigation': 'Réduire la navigation',
         'navigation.activeWorkspace': 'Espace actif',
+        'navigation.primary': 'Navigation principale',
+        'navigation.adminClubManagement': 'Gérer Lenya Club',
+        'navigation.adminMissionManagement': 'Gérer les missions et récompenses',
         'navigation.industryPackManagement': 'Gestion du pack métier',
         'navigation.brandIdentity': 'Identité de marque',
         'navigation.selectedWorkspace': 'Espace de travail sélectionné',
@@ -7156,6 +9381,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.saveDraft': 'Enregistrer le brouillon',
         'ai.preview': 'Vérifier et prévisualiser',
         'ai.savingDraft': 'Enregistrement du brouillon…',
+        'ai.autoSavingDraft': 'Enregistrement automatique du brouillon…',
+        'ai.autoSavedDraft':
+            'Modifications du brouillon enregistrées automatiquement.',
+        'ai.unsavedDraftChanges': 'Modifications non enregistrées',
+        'ai.autoSaveFailed':
+            'L’enregistrement automatique a échoué. Utilisez Enregistrer le brouillon pour réessayer.',
         'ai.preparingPreview': 'Préparation de l’aperçu…',
         'ai.previewReceived':
             'Le serveur a renvoyé un nouvel aperçu. Veuillez le vérifier.',
@@ -7300,6 +9531,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.unpinSaved': 'Épingle retirée.',
         'featureDiscovery.pinFailed':
             'Impossible d’enregistrer cette épingle. Réessayez.',
+        'featureDiscovery.copyLink': 'Copier le lien interne',
+        'featureDiscovery.linkCopied': 'Lien interne copié.',
+        'featureDiscovery.copyFailed':
+            'Impossible de copier le lien interne. Réessayez.',
         'featureDiscovery.emptyTitle': 'Aucune fonctionnalité trouvée',
         'featureDiscovery.emptyDescription':
             'Modifiez la recherche ou la section sélectionnée.',
@@ -8163,6 +10398,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.finish': 'Terminer le guide',
         'contextualHelp.dismissAuto':
             'Ne plus afficher automatiquement ce guide',
+        'contextualHelp.spotlightAction': 'Mettre cette section en évidence',
+        'contextualHelp.spotlightStarted':
+            'La section correspondant à cette étape est brièvement mise en évidence.',
+        'contextualHelp.spotlightUnavailable':
+            'La section de cette étape n’est pas disponible sur cette page.',
+        'contextualHelp.relatedGuide': 'Guide pour cette section',
         'contextualHelp.learningCenter': 'Ouvrir le centre d’apprentissage',
         'contextualHelp.saved':
             'Votre préférence d’affichage du guide a été enregistrée.',
@@ -8826,6 +11067,38 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.privacy': 'Confidentialité et données',
         'settings.nav.feedback': 'Retour sur le produit',
         'settings.nav.appearance': 'Apparence',
+        'settings.nav.notifications': 'Notifications',
+        'notificationsSettings.page.title': 'Paramètres des notifications',
+        'notificationsSettings.page.description':
+            'Choisissez les catégories d’annonces affichées dans votre boîte de réception.',
+        'notificationsSettings.section.title': 'Préférences de réception',
+        'notificationsSettings.section.description':
+            'Ces choix s’appliquent aux nouvelles annonces et restent propres à votre compte.',
+        'notificationsSettings.category.product.title': 'Actualités du produit',
+        'notificationsSettings.category.product.description':
+            'Nouvelles fonctionnalités, versions et actualités du produit.',
+        'notificationsSettings.category.workspace.title':
+            'Activité de l’espace de travail',
+        'notificationsSettings.category.workspace.description':
+            'Invitations, changements de membres et annonces générales.',
+        'notificationsSettings.category.billing.title':
+            'Abonnement et facturation',
+        'notificationsSettings.category.billing.description':
+            'Rappels de renouvellement, factures et état des paiements.',
+        'notificationsSettings.category.security.title': 'Sécurité du compte',
+        'notificationsSettings.category.security.description':
+            'Connexions et événements de sécurité ; ces avis restent toujours activés.',
+        'notificationsSettings.action.save': 'Enregistrer les préférences',
+        'notificationsSettings.action.saving': 'Enregistrement…',
+        'notificationsSettings.action.saved':
+            'Préférences de notification enregistrées.',
+        'notificationsSettings.action.failed':
+            'Impossible d’enregistrer les préférences. Réessayez.',
+        'notificationsSettings.mandatory': 'Toujours activé',
+        'notifications.category.product': 'Produit',
+        'notifications.category.workspace': 'Espace de travail',
+        'notifications.category.billing': 'Facturation',
+        'notifications.category.security': 'Sécurité',
         'security.page.title': 'Paramètres de sécurité',
         'security.password.title': 'Changer le mot de passe',
         'security.password.description':
@@ -8885,18 +11158,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La suppression du compte est actuellement indisponible',
         'security.delete.blocked.description':
             'Votre compte est associé à un ou plusieurs espaces de travail. Pour protéger leurs données, transférez la propriété et réglez les adhésions aux espaces avant de demander la suppression du compte.',
-        'accountDeletion.review.title': 'Examen de la demande de suppression',
-        'accountDeletion.review.status.label': 'Statut',
-        'accountDeletion.review.description':
-            'Si le compte possède un historique d’appartenance ou de propriété dans un Tenant, un espace de travail ou une branche, sa suppression physique reste bloquée jusqu’à l’examen des données partagées. La demande ouvre un examen manuel sans supprimer le compte.',
-        'accountDeletion.review.status.pending': 'En attente d’examen',
-        'accountDeletion.review.status.in_review': 'En cours d’examen',
-        'accountDeletion.review.status.approved':
-            'Approuvée pour traitement manuel',
-        'accountDeletion.review.requestedAt': 'Demandée le',
-        'accountDeletion.review.cancel': 'Annuler la demande',
-        'accountDeletion.review.submit': 'Demander un examen',
-        'accountDeletion.review.submitting': 'Envoi de la demande...',
         'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
@@ -9027,11 +11288,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.action.markRead': 'Marquer comme lu',
         'announcements.page.bulk.selected': '{count} sélectionné(s)',
         'announcements.page.bulk.available':
-            '{count} non lue(s) sur cette page · 50 maximum par action',
+            '{count} annonce(s) non lue(s) éligible(s) sur cette page',
         'announcements.page.bulk.clear': 'Effacer la sélection',
         'announcements.page.bulk.toolbar': 'Actions groupées des annonces',
         'announcements.page.bulk.selectAll':
-            'Sélectionner les annonces non lues',
+            'Sélectionner les annonces non lues éligibles',
+        'announcements.page.bulk.archiveSelected': 'Archiver la sélection',
+        'announcements.page.bulk.archiveConfirmTitle':
+            'Confirmer l’archivage groupé',
+        'announcements.page.bulk.archiveConfirmDescription':
+            'Les annonces sélectionnées seront déplacées dans vos archives. Les annonces de sécurité obligatoires ne peuvent pas être sélectionnées ou modifiées par cette action.',
+        'announcements.page.bulk.archiveConfirmAction':
+            'Déplacer vers les archives',
+        'announcements.page.bulk.archiveWarning':
+            'L’archivage est réversible ; le contenu n’est pas supprimé et les annonces de sécurité restent intactes.',
+        'announcements.page.bulk.archived': 'Archivées : {count}',
         'announcements.page.bulk.markSelectedRead':
             'Marquer la sélection comme lue',
         'announcements.page.bulk.selectItem':
@@ -9056,6 +11327,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'Rechercher dans le titre ou le message',
         'announcements.page.search.submit': 'Rechercher',
+        'announcements.page.category.label': 'Catégorie d’annonce',
+        'announcements.page.category.all': 'Toutes les catégories',
         'announcements.page.view.aria': 'Filtrer les annonces',
         'announcements.page.view.all': 'Toutes',
         'announcements.page.view.unread': 'Non lues',
@@ -9088,6 +11361,147 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.navigation.recurring': 'Récurrences',
         'personalFinance.navigation.calendar': 'Calendrier financier',
         'personalFinance.navigation.reports': 'Rapports',
+        'personalFinance.transactions.title': 'Transactions',
+        'personalFinance.transactions.subtitle':
+            'Registre des revenus, dépenses et transferts de l’espace personnel « {workspace} ».',
+        'personalFinance.transactions.actions.create':
+            'Enregistrer une transaction',
+        'personalFinance.transactions.actions.addCategory':
+            'Ajouter une catégorie',
+        'personalFinance.transactions.actions.cancel': 'Annuler',
+        'personalFinance.transactions.category.title': 'Ajouter une catégorie',
+        'personalFinance.transactions.category.description':
+            'Choisissez le type, le nom, l’icône et la couleur. La catégorie sera ajoutée et sélectionnée après l’enregistrement.',
+        'personalFinance.transactions.category.type': 'Type de catégorie',
+        'personalFinance.transactions.category.typePlaceholder':
+            'Choisir un type de catégorie',
+        'personalFinance.transactions.category.typeMenu':
+            'Choisir le type de catégorie',
+        'personalFinance.transactions.category.expenseDescription':
+            'Achats, factures et autres dépenses',
+        'personalFinance.transactions.category.incomeDescription':
+            'Salaires, ventes et autres revenus',
+        'personalFinance.transactions.category.name': 'Nom de la catégorie',
+        'personalFinance.transactions.category.namePlaceholder':
+            'Par exemple, alimentation ou salaire',
+        'personalFinance.transactions.category.iconLabel': 'Icône de catégorie',
+        'personalFinance.transactions.category.iconSelect': 'Choisir une icône',
+        'personalFinance.transactions.category.iconOption':
+            'Choisir l’icône {name}',
+        'personalFinance.transactions.category.colorLabel':
+            'Couleur de catégorie',
+        'personalFinance.transactions.category.colorSelect':
+            'Choisir une couleur',
+        'personalFinance.transactions.category.colorOption':
+            'Choisir la couleur {color}',
+        'personalFinance.transactions.category.saving': 'Enregistrement…',
+        'personalFinance.transactions.category.create':
+            'Créer et ajouter la catégorie',
+        'personalFinance.transactions.category.toast.notFound':
+            'La catégorie a été enregistrée, mais reste introuvable dans la liste. Actualisez la page.',
+        'personalFinance.transactions.category.toast.created':
+            'La catégorie « {name} » a été créée.',
+        'personalFinance.transactions.category.toast.createdDescription':
+            'Merci de prendre soin de votre organisation financière.',
+        'personalFinance.transactions.category.toast.refreshFailed':
+            'La catégorie a été enregistrée, mais la liste n’a pas pu être actualisée. Rechargez la page.',
+        'personalFinance.transactions.category.toast.saveFailed':
+            'La catégorie n’a pas pu être enregistrée.',
+        'personalFinance.transactions.form.title':
+            'Enregistrer une nouvelle transaction',
+        'personalFinance.transactions.form.description':
+            'La transaction est inscrite dans le grand livre en partie double. Elle ne peut ensuite être ni modifiée ni supprimée ; les corrections se font par contrepassation.',
+        'personalFinance.transactions.form.type': 'Type de transaction',
+        'personalFinance.transactions.form.typePlaceholder':
+            'Choisir un type de transaction',
+        'personalFinance.transactions.form.typeMenu':
+            'Type de mouvement financier',
+        'personalFinance.transactions.form.expenseDescription':
+            'Enregistrer les paiements et dépenses',
+        'personalFinance.transactions.form.incomeDescription':
+            'Enregistrer les recettes et entrées de fonds',
+        'personalFinance.transactions.form.transferLabel':
+            'Transfert entre comptes',
+        'personalFinance.transactions.form.transferDescription':
+            'Déplacer des fonds sans enregistrer de revenu ni de dépense',
+        'personalFinance.transactions.form.amount': 'Montant',
+        'personalFinance.transactions.form.sourceAccount': 'Compte source',
+        'personalFinance.transactions.form.sourceAccountPlaceholder':
+            'Choisir un compte source',
+        'personalFinance.transactions.form.sourceAccountMenu': 'Vos comptes',
+        'personalFinance.transactions.form.sourceAccountEmpty':
+            'Créez d’abord un compte actif.',
+        'personalFinance.transactions.form.sourceAccountHint':
+            'Compte actif · devise {currency}',
+        'personalFinance.transactions.form.destinationAccount':
+            'Compte destinataire',
+        'personalFinance.transactions.form.destinationAccountPlaceholder':
+            'Choisir un compte destinataire',
+        'personalFinance.transactions.form.destinationAccountMenu':
+            'Comptes dans la même devise',
+        'personalFinance.transactions.form.destinationAccountEmpty':
+            'Aucun compte dans la même devise n’est disponible.',
+        'personalFinance.transactions.form.destinationAccountHint':
+            'Compte destinataire · devise {currency}',
+        'personalFinance.transactions.form.categoryAria': 'Catégorie',
+        'personalFinance.transactions.form.categoryRequired':
+            'Choisissez une catégorie pour enregistrer un revenu ou une dépense.',
+        'personalFinance.transactions.form.currency': 'Devise',
+        'personalFinance.transactions.form.currencyPlaceholder':
+            'Définie automatiquement selon le compte choisi',
+        'personalFinance.transactions.form.dateTime': 'Date et heure',
+        'personalFinance.transactions.form.descriptionLabel':
+            'Description (facultative)',
+        'personalFinance.transactions.form.descriptionPlaceholder':
+            'Brève description de la transaction',
+        'personalFinance.transactions.form.saving': 'Enregistrement…',
+        'personalFinance.transactions.form.submit':
+            'Inscrire dans le registre financier',
+        'personalFinance.transactions.form.accountRequired':
+            'Créez d’abord un compte actif.',
+        'personalFinance.transactions.ledger.title':
+            'Registre des transactions',
+        'personalFinance.transactions.ledger.description':
+            '{count} écritures financières dans l’espace personnel',
+        'personalFinance.transactions.ledger.searchPlaceholder':
+            'Rechercher des descriptions, comptes ou catégories…',
+        'personalFinance.transactions.ledger.searchAria':
+            'Rechercher des transactions',
+        'personalFinance.transactions.ledger.typeFilterAria':
+            'Filtrer par type de transaction',
+        'personalFinance.transactions.ledger.typeFilterPlaceholder':
+            'Tous les types',
+        'personalFinance.transactions.ledger.typeFilterMenu':
+            'Afficher les transactions',
+        'personalFinance.transactions.ledger.all': 'Tous',
+        'personalFinance.transactions.ledger.allDescription':
+            'Afficher toutes les transactions',
+        'personalFinance.transactions.ledger.incomeDescription':
+            'Recettes et entrées de fonds',
+        'personalFinance.transactions.ledger.expenseDescription':
+            'Paiements et dépenses',
+        'personalFinance.transactions.ledger.transferDescription':
+            'Transferts entre comptes',
+        'personalFinance.transactions.ledger.reversalDescription':
+            'Transactions contrepassées',
+        'personalFinance.transactions.ledger.apply': 'Appliquer les filtres',
+        'personalFinance.transactions.ledger.clear': 'Effacer les filtres',
+        'personalFinance.transactions.entry.reversed': 'Contrepassée',
+        'personalFinance.transactions.entry.reversalOf':
+            'Contrepassation de l’écriture #{id}',
+        'personalFinance.transactions.entry.noDescription': 'Sans description',
+        'personalFinance.transactions.reverse.reasonPlaceholder':
+            'Motif de contrepassation (facultatif)',
+        'personalFinance.transactions.reverse.confirm':
+            'Confirmer la contrepassation',
+        'personalFinance.transactions.reverse.action':
+            'Contrepasser la transaction',
+        'personalFinance.transactions.empty.title':
+            'Aucune transaction à afficher.',
+        'personalFinance.transactions.empty.description':
+            'Enregistrez votre premier revenu, dépense ou transfert pour commencer votre registre personnel.',
+        'personalFinance.transactions.pagination':
+            'Pagination des transactions',
         'personalFinance.shell.titleSuffix': 'Finances personnelles Lenya',
         'personalFinance.shell.brandSubtitle': 'Finances personnelles',
         'personalFinance.shell.navigationLabel':
@@ -9488,7 +11902,618 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Seuls les projets accessibles dans cet espace sont exportés. Les données financières sont incluses uniquement avec l’autorisation de consultation financière.',
         'projects.bulk.export.confirm': 'Créer le fichier CSV',
         'projects.bulk.export.cancel': 'Retour',
-        'projects.bulk.tableAria': 'Projets de l’espace de travail', // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Projets de l’espace de travail',
+        'adminIntelligence.customer.pageTitle': 'Customer 360',
+        'adminIntelligence.customer.eyebrow': 'CUSTOMER 360 / COMPTE VÉRIFIÉ',
+        'adminIntelligence.customer.description':
+            'Vue consolidée du compte, des adhésions, des espaces de travail, des abonnements et des activités produit structurées de Lenya.',
+        'adminIntelligence.customer.featureKicker':
+            'ADOPTION DES FONCTIONNALITÉS',
+        'adminIntelligence.customer.featureAdoption':
+            'Utilisation des fonctionnalités pour ce compte',
+        'adminIntelligence.customer.analyticsDisabled': 'Analytique désactivée',
+        'adminIntelligence.customer.consentRequired':
+            'Le consentement à l’analyse de l’expérience n’est pas activé pour ce compte ; aucune donnée d’utilisation n’a été collectée.',
+        'adminIntelligence.customer.featuresWithEvents':
+            'Fonctionnalités avec événements',
+        'adminIntelligence.customer.trackedFeatures': 'Fonctionnalités suivies',
+        'adminIntelligence.customer.unknownFeatureKeys': 'Clés hors catalogue',
+        'adminIntelligence.customer.partialCoverage':
+            'Ce rapport présente uniquement les événements structurés enregistrés avec le consentement de l’utilisateur. Une fonctionnalité non observée ne prouve pas sa non-utilisation ; le suivi reste incomplet.',
+        'adminIntelligence.customer.tableCaption':
+            'Nombre et dates d’utilisation des fonctionnalités pour ce compte',
+        'adminIntelligence.customer.feature': 'Fonctionnalité',
+        'adminIntelligence.customer.section': 'Module',
+        'adminIntelligence.customer.usageCount': 'Utilisations',
+        'adminIntelligence.customer.firstUse': 'Première utilisation',
+        'adminIntelligence.customer.lastUse': 'Dernière utilisation',
+        'adminIntelligence.customer.dataStatus': 'État des données',
+        'adminIntelligence.customer.usageRecorded': 'Utilisation enregistrée',
+        'adminIntelligence.customer.noFeatureEvent':
+            'Aucun événement enregistré',
+        'adminIntelligence.customer.unregisteredFeatures':
+            'Clés enregistrées hors catalogue',
+        'adminIntelligence.customer.notAvailable': '—',
+        'adminIntelligence.customer.recordedUses':
+            '{count} utilisations enregistrées',
+        'adminIntelligence.customer.unknownFeatureSummary':
+            '{count} utilisations · Première : {first} · Dernière : {last}',
+        'adminIntelligence.customer.platformAdmin':
+            'Administrateur de la plateforme',
+        'adminIntelligence.customer.account': 'Compte utilisateur',
+        'adminIntelligence.customer.memberSince': 'Membre depuis le {date}',
+        'adminIntelligence.customer.reportDate': 'Rapport du {date}',
+        'adminIntelligence.customer.backToCustomers':
+            'Retour à la liste des clients',
+        'adminIntelligence.customer.emailNotSet':
+            'Adresse e-mail non renseignée',
+        'adminIntelligence.customer.metric.organizationMembership':
+            'Adhésions aux organisations',
+        'adminIntelligence.customer.metric.organizationMembershipNote':
+            'Locataires avec une adhésion active',
+        'adminIntelligence.customer.metric.workspaces': 'Espaces de travail',
+        'adminIntelligence.customer.metric.workspacesNote':
+            'Espaces accessibles et non archivés',
+        'adminIntelligence.customer.metric.activeBranches': 'Branches actives',
+        'adminIntelligence.customer.metric.activeBranchesNote':
+            'Dans les espaces accessibles',
+        'adminIntelligence.customer.metric.trackedInteractions':
+            'Interactions enregistrées',
+        'adminIntelligence.customer.metric.trackedInteractionsNote':
+            'Événements structurés uniquement',
+        'adminIntelligence.customer.tenantKicker': 'ORGANISATION ET ABONNEMENT',
+        'adminIntelligence.customer.connectedOrganizations':
+            'Organisations et abonnements associés',
+        'adminIntelligence.customer.noActiveOrganization':
+            'Aucune adhésion active à une organisation n’est enregistrée pour ce compte.',
+        'adminIntelligence.customer.rolePrefix': 'Rôle :',
+        'adminIntelligence.customer.subscriptionNotRecorded':
+            'Aucun abonnement enregistré',
+        'adminIntelligence.customer.planPrefix': 'Offre :',
+        'adminIntelligence.customer.notDefined': 'Non défini',
+        'adminIntelligence.customer.startsAt': 'Début : {date}',
+        'adminIntelligence.customer.endsAt': 'Fin : {date}',
+        'adminIntelligence.customer.renewalStopped':
+            'Le prochain renouvellement sera arrêté',
+        'adminIntelligence.customer.activityKicker': 'ACTIVITÉ DU COMPTE',
+        'adminIntelligence.customer.latestActivity':
+            'Dernières activités enregistrées',
+        'adminIntelligence.customer.noEvents': 'Aucun événement',
+        'adminIntelligence.customer.noProductEvents':
+            'Aucun événement produit n’a encore été enregistré pour ce compte.',
+        'adminIntelligence.customer.noModule': 'Aucun module',
+        'adminIntelligence.customer.workspaceKicker': 'PROFIL DE L’ESPACE',
+        'adminIntelligence.customer.workspaceProfile':
+            'Espaces, profils métier et droits des modules',
+        'adminIntelligence.customer.workspaceCount':
+            '{count} espaces de travail',
+        'adminIntelligence.customer.noActiveWorkspaces':
+            'Aucun espace actif avec une adhésion valide n’a été trouvé pour ce compte.',
+        'adminIntelligence.customer.personalWorkspace': 'Espace personnel',
+        'adminIntelligence.customer.businessWorkspace': 'Espace professionnel',
+        'adminIntelligence.customer.profilePrefix': 'Profil :',
+        'adminIntelligence.customer.organizationRolePrefix':
+            'Rôle dans l’organisation :',
+        'adminIntelligence.customer.activeBranchesPrefix': 'Branches actives :',
+        'adminIntelligence.customer.baseProfileModules':
+            'Modules du profil de base',
+        'adminIntelligence.customer.noStandardProfile':
+            'Aucun profil standard n’est enregistré pour cet espace.',
+        'adminIntelligence.customer.licensedModules':
+            'Modules autorisés par l’offre',
+        'adminIntelligence.customer.licensedModulesMissing':
+            'Aucune liste de droits des modules n’est enregistrée pour l’offre associée ; leur activation n’est pas supposée.',
+        'adminIntelligence.customer.privacyNote':
+            'Cette vue administrative utilise uniquement les adhésions et événements autorisés. Le texte des conversations Flame, les mots de passe, les données de paiement et les dossiers privés des employés ne sont pas affichés.',
+        'adminIntelligence.customer.role.owner': 'Propriétaire',
+        'adminIntelligence.customer.role.admin': 'Administrateur',
+        'adminIntelligence.customer.role.manager': 'Gestionnaire de l’espace',
+        'adminIntelligence.customer.role.member': 'Membre',
+        'adminIntelligence.customer.role.employee': 'Employé',
+        'adminIntelligence.customer.subscription.active': 'Actif',
+        'adminIntelligence.customer.subscription.canceled': 'Annulé',
+        'adminIntelligence.customer.subscription.expired': 'Expiré',
+        'adminIntelligence.customer.subscription.past_due': 'En retard',
+        'adminIntelligence.customer.subscription.suspended': 'Suspendu',
+        'adminIntelligence.customer.event.user.registered': 'Compte créé',
+        'adminIntelligence.customer.event.workspace.created': 'Espace créé',
+        'adminIntelligence.customer.event.module.viewed': 'Module consulté',
+        'adminIntelligence.customer.event.feature.used':
+            'Fonctionnalité utilisée',
+        'adminIntelligence.customer.module.auth': 'Authentification',
+        'adminIntelligence.customer.module.dashboard': 'Tableau de bord',
+        'adminIntelligence.customer.module.subscriptions': 'Abonnements',
+        'adminIntelligence.customer.module.growth': 'Croissance',
+        'adminIntelligence.customer.module.personal-finance':
+            'Finances personnelles',
+        'adminIntelligence.customer.module.workspace': 'Espace de travail',
+        'adminIntelligence.customer.module.projects': 'Projets',
+        'adminIntelligence.customer.module.store': 'Boutique',
+        'adminIntelligence.customer.module.operations': 'Opérations',
+        'adminIntelligence.customer.module.manufacturing': 'Production',
+        'adminIntelligence.customer.module.restaurant': 'Restaurant',
+        'adminIntelligence.customer.module.hospitality': 'Hôtellerie',
+        'adminIntelligence.customer.module.gaming': 'Jeux',
+        'adminIntelligence.customer.module.payroll': 'Paie',
+        'adminIntelligence.customer.module.reports': 'Rapports',
+        'adminIntelligence.customer.module.settings': 'Paramètres',
+        'adminIntelligence.customer.module.members': 'Membres',
+        'adminIntelligence.customer.module.integrations': 'Intégrations',
+        'adminIntelligence.customer.module.finance': 'Finance',
+        'adminIntelligence.customer.module.branches': 'Agences',
+        'adminIntelligence.customer.module.inventory': 'Stocks',
+        'adminIntelligence.customer.module.rental': 'Location',
+        'adminIntelligence.customer.module.industry_workflows':
+            'Flux sectoriels',
+        'adminIntelligence.customer.feature.workspace.personal.provision':
+            'Configurer l’espace personnel',
+        'adminIntelligence.customer.feature.workspace.business.create':
+            'Créer un espace professionnel',
+        'adminIntelligence.customer.feature.workspace.branch.create':
+            'Créer une agence',
+        'adminIntelligence.customer.feature.workspace.member.add':
+            'Inviter un membre de l’espace',
+        'adminIntelligence.customer.feature.workspace.member.update':
+            'Gérer le rôle et le statut du membre',
+        'adminIntelligence.customer.feature.workspace.member.remove':
+            'Supprimer l’accès du membre',
+        'adminIntelligence.customer.feature.workspace.role.create':
+            'Créer un rôle personnalisé',
+        'adminIntelligence.customer.feature.financial.account.create':
+            'Créer un compte financier',
+        'adminIntelligence.customer.feature.financial.category.create':
+            'Créer une catégorie de finances personnelles',
+        'adminIntelligence.customer.feature.workspace.financial-category.create':
+            'Créer une catégorie financière de l’espace',
+        'adminIntelligence.customer.feature.workspace.cost-center.create':
+            'Créer un centre de coûts',
+        'adminIntelligence.customer.feature.workspace.ledger.transaction.record':
+            'Enregistrer une transaction du grand livre de l’espace',
+        'adminIntelligence.customer.feature.financial.budget.create':
+            'Créer un budget',
+        'adminIntelligence.customer.feature.financial.transaction.record':
+            'Enregistrer une transaction personnelle',
+        'adminIntelligence.customer.feature.personal-finance.saving-goal.create':
+            'Créer un objectif d’épargne',
+        'adminIntelligence.customer.feature.gaming.payment.receive':
+            'Enregistrer le paiement d’une session de jeu',
+        'adminIntelligence.customer.feature.projects.project.create':
+            'Créer un projet de sous-traitance',
+        'adminIntelligence.customer.feature.projects.contract_revision.approve':
+            'Approuver la révision du contrat',
+        'adminIntelligence.customer.feature.projects.progress_report.approve':
+            'Approuver le rapport d’avancement',
+        'adminIntelligence.customer.feature.projects.progress_report.reject':
+            'Renvoyer le rapport d’avancement pour correction',
+        'adminIntelligence.customer.feature.projects.valuation.approve':
+            'Approuver le décompte du projet',
+        'adminIntelligence.customer.feature.projects.stage_weights.approve':
+            'Approuver les pondérations des étapes du projet',
+        'adminIntelligence.customer.feature.experience.contextual_help.view':
+            'Consulter l’aide contextuelle',
+        'adminIntelligence.customer.feature.experience.contextual_help.dismiss':
+            'Fermer ou terminer l’aide contextuelle',
+        'adminIntelligence.customer.feature.experience.onboarding.step.complete':
+            'Terminer une étape de prise en main',
+        'adminIntelligence.customer.feature.experience.onboarding.step.skip':
+            'Ignorer une étape de prise en main',
+        'adminIntelligence.customer.feature.experience.feature_discovery.view':
+            'Consulter le centre de découverte des fonctionnalités',
+        'adminIntelligence.customer.feature.experience.feature_discovery.pin':
+            'Épingler une fonctionnalité depuis le centre',
+        'adminIntelligence.customer.feature.experience.feature_discovery.unpin':
+            'Désépingler une fonctionnalité du centre',
+        'adminIntelligence.customer.feature.dashboard.layout.save':
+            'Enregistrer la disposition du tableau de bord',
+        'adminIntelligence.customer.feature.store.purchase.payment.record':
+            'Enregistrer le paiement d’un achat en boutique',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.record':
+            'Enregistrer le règlement du chèque dans le grand livre',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.allocate':
+            'Ventiler le règlement du chèque entre plusieurs pièces',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.reverse':
+            'Contrepasser l’écriture de règlement du chèque',
+        'adminIntelligence.customer.feature.workspace.cheque.status.transition':
+            'Modifier le statut du chèque',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.create':
+            'Créer un rappel d’échéance de chèque',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.complete':
+            'Terminer le rappel de chèque',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.cancel':
+            'Annuler le rappel de chèque',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.read':
+            'Lire la notification de rappel de chèque',
+        'adminIntelligence.customer.feature.workspace.cheque.holder.transfer':
+            'Transférer le bénéficiaire du chèque et enregistrer l’endossement',
+        'adminIntelligence.customer.feature.workspace.cheque.calendar.override.disable':
+            'Désactiver l’exception du calendrier des chèques',
+        'adminIntelligence.customer.feature.workspace.financial_receivable.payment.receive':
+            'Enregistrer le paiement d’une créance',
+        'adminIntelligence.customer.feature.workspace.financial_payable.post':
+            'Comptabiliser une écriture fournisseur dans le grand livre',
+        'adminIntelligence.customer.feature.workspace.financial_payable.payment.record':
+            'Enregistrer le paiement d’une dette',
+        'adminIntelligence.customer.feature.operations.inventory.adjustment':
+            'Enregistrer un ajustement de stock',
+        'adminIntelligence.customer.feature.operations.inventory.transfer':
+            'Transférer le stock entre entrepôts',
+        'adminIntelligence.customer.feature.operations.inventory.stocktake':
+            'Enregistrer un inventaire physique',
+        'adminIntelligence.customer.feature.operations.purchase.receive':
+            'Réceptionner une livraison d’achat',
+        'adminIntelligence.customer.feature.operations.purchase.return':
+            'Enregistrer un retour fournisseur',
+        'adminIntelligence.customer.feature.operations.sale.return':
+            'Enregistrer un retour client',
+        'adminIntelligence.customer.feature.operations.sale.finalize':
+            'Finaliser la vente',
+        'adminIntelligence.customer.feature.operations.pos.finalize':
+            'Finaliser la vente au point de vente',
+        'adminIntelligence.customer.feature.operations.cash.shift.open':
+            'Ouvrir une session de caisse',
+        'adminIntelligence.customer.feature.operations.cash.shift.movement':
+            'Enregistrer une entrée ou sortie de caisse',
+        'adminIntelligence.customer.feature.operations.cash.shift.close':
+            'Clôturer une session de caisse',
+        'adminIntelligence.customer.feature.workspace.member.bulk_status.update':
+            'Modifier en masse le statut des membres de l’espace',
+        'adminIntelligence.customer.feature.workspace.invitation.bulk_revoke':
+            'Révoquer plusieurs invitations',
+        'adminIntelligence.customer.feature.workspace.branch.member.bulk_status.update':
+            'Modifier en masse le statut des membres de l’agence',
+        'adminIntelligence.customer.feature.workspace.announcement.bulk_mark_read':
+            'Marquer plusieurs annonces comme lues',
+        'adminIntelligence.customer.feature.workspace.announcement.mark_read':
+            'Marquer une annonce comme lue',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.import':
+            'Importer un relevé bancaire',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.match':
+            'Rapprocher une transaction bancaire avec le grand livre',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.cheque_match':
+            'Rapprocher une transaction bancaire avec un chèque',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.allocate':
+            'Ventiler une transaction bancaire entre plusieurs pièces',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.ignore':
+            'Retirer une transaction de la file de rapprochement',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.restore':
+            'Rétablir une transaction dans la file de rapprochement',
+        'adminIntelligence.customer.profile.commercial.retail':
+            'Commerce de détail',
+        'adminIntelligence.customer.profile.commercial.restaurant':
+            'Restaurant',
+        'adminIntelligence.customer.profile.commercial.cafe': 'Café',
+        'adminIntelligence.customer.profile.commercial.gaming_center':
+            'Centre de jeux',
+        'adminIntelligence.customer.profile.commercial.hotel': 'Hôtel',
+        'adminIntelligence.customer.profile.commercial.guest_house':
+            'Maison d’hôtes',
+        'adminIntelligence.customer.profile.commercial.rental_goods':
+            'Location de biens',
+        'adminIntelligence.customer.profile.commercial.auto_service':
+            'Centre de services automobiles',
+        'adminIntelligence.customer.profile.commercial.sports_facility':
+            'Installation sportive',
+        'adminIntelligence.customer.profile.commercial.medical_practice':
+            'Gestion de cabinet médical',
+        'adminIntelligence.customer.profile.commercial.beauty_clinic':
+            'Clinique esthétique',
+        'adminIntelligence.customer.profile.commercial.insurance_agency':
+            'Agence d’assurance',
+        'adminIntelligence.customer.profile.commercial.distribution':
+            'Distribution',
+        'adminIntelligence.customer.profile.commercial.property_agency':
+            'Agence immobilière',
+        'adminIntelligence.customer.profile.commercial.hair_salon':
+            'Salon de coiffure',
+        'adminIntelligence.customer.profile.commercial.car_wash':
+            'Lavage automobile',
+        'adminIntelligence.customer.profile.commercial.after_sales':
+            'Service après-vente',
+        'adminIntelligence.customer.profile.commercial.confectionery':
+            'Confiserie et fruits à coque',
+        'adminIntelligence.customer.profile.commercial.supermarket':
+            'Supermarché',
+        'adminIntelligence.customer.profile.commercial.iron':
+            'Commerce de produits sidérurgiques',
+        'adminIntelligence.customer.profile.commercial.tile_ceramic':
+            'Carrelage et céramique',
+        'adminIntelligence.customer.profile.commercial.glass':
+            'Commerce de verre',
+        'adminIntelligence.customer.profile.commercial.paint_tools':
+            'Peinture et outillage',
+        'adminIntelligence.customer.profile.commercial.building_materials':
+            'Matériaux de construction',
+        'adminIntelligence.customer.profile.commercial.clothing': 'Habillement',
+        'adminIntelligence.customer.profile.commercial.bags_shoes':
+            'Sacs et chaussures',
+        'adminIntelligence.customer.profile.commercial.eyewear': 'Optique',
+        'adminIntelligence.customer.profile.commercial.textile_trade':
+            'Commerce de textiles',
+        'adminIntelligence.customer.profile.commercial.cosmetics':
+            'Cosmétiques et soins personnels',
+        'adminIntelligence.customer.profile.commercial.auto_parts':
+            'Pièces automobiles',
+        'adminIntelligence.customer.profile.commercial.tire': 'Vente de pneus',
+        'adminIntelligence.customer.profile.commercial.battery':
+            'Commerce de batteries',
+        'adminIntelligence.customer.profile.commercial.computer_mobile':
+            'Informatique et téléphonie mobile',
+        'adminIntelligence.customer.profile.commercial.home_appliances':
+            'Électroménager',
+        'adminIntelligence.customer.profile.commercial.electronics':
+            'Électronique',
+        'adminIntelligence.customer.profile.commercial.watch': 'Horlogerie',
+        'adminIntelligence.customer.profile.commercial.gold_jewelry':
+            'Bijouterie et joaillerie',
+        'adminIntelligence.customer.profile.industrial.bakery_grains':
+            'Boulangerie et céréales',
+        'adminIntelligence.customer.profile.industrial.recycling':
+            'Recyclage et déchets',
+        'adminIntelligence.customer.profile.industrial.wood_mdf': 'Bois et MDF',
+        'adminIntelligence.customer.profile.industrial.stone_processing':
+            'Transformation de la pierre',
+        'adminIntelligence.customer.profile.commercial.currency_exchange':
+            'Services de change',
+        'adminIntelligence.customer.profile.commercial.other_services':
+            'Autres services',
+        'adminIntelligence.customer.profile.industrial.other_manufacturing':
+            'Autres activités manufacturières',
+        'adminIntelligence.customer.profile.commercial.stationery':
+            'Papeterie et fournitures éducatives',
+        'adminIntelligence.customer.profile.commercial.bedding': 'Literie',
+        'adminIntelligence.customer.profile.commercial.carpet':
+            'Tapis et moquettes',
+        'adminIntelligence.customer.profile.commercial.protein_foods':
+            'Commerce de produits protéinés',
+        'adminIntelligence.customer.profile.commercial.safety_equipment':
+            'Équipements de sécurité et d’incendie',
+        'adminIntelligence.customer.profile.commercial.haberdashery':
+            'Mercerie',
+        'adminIntelligence.customer.profile.commercial.medical_supplies':
+            'Fournitures médicales, de laboratoire et dentaires',
+        'adminIntelligence.customer.profile.commercial.trading_company':
+            'Société commerciale',
+        'adminIntelligence.customer.profile.commercial.china_crystal':
+            'Porcelaine, cristal et arts de la table',
+        'adminIntelligence.customer.profile.commercial.kitchenware':
+            'Articles et équipements de cuisine',
+        'adminIntelligence.customer.profile.commercial.baby_goods':
+            'Articles pour bébés',
+        'adminIntelligence.customer.profile.commercial.sporting_goods':
+            'Articles de sport',
+        'adminIntelligence.customer.profile.commercial.handicrafts':
+            'Artisanat et arts appliqués',
+        'adminIntelligence.customer.profile.commercial.disposable_goods':
+            'Articles jetables',
+        'adminIntelligence.customer.profile.commercial.animal_feed':
+            'Vente d’aliments pour animaux',
+        'adminIntelligence.customer.profile.commercial.butcher':
+            'Boucherie et vente de viande',
+        'adminIntelligence.customer.profile.commercial.print_copy_center':
+            'Centre d’impression et de photocopie',
+        'adminIntelligence.customer.profile.commercial.heating_cooling':
+            'Chauffage, refroidissement et CVC',
+        'adminIntelligence.customer.profile.industrial.tannery':
+            'Tannerie et traitement du cuir',
+        'adminIntelligence.customer.profile.commercial.produce_market':
+            'Marché de fruits et légumes',
+        'adminIntelligence.customer.profile.commercial.catering':
+            'Restauration et services traiteur',
+        'adminIntelligence.customer.profile.commercial.legacy':
+            'Autres activités commerciales',
+        'adminIntelligence.customer.profile.industrial.factory': 'Usine',
+        'adminIntelligence.customer.profile.industrial.workshop':
+            'Atelier de production',
+        'adminIntelligence.customer.profile.industrial.production_unit':
+            'Unité de production',
+        'adminIntelligence.customer.profile.industrial.assembly_unit':
+            'Unité d’assemblage',
+        'adminIntelligence.customer.profile.contracting.independent':
+            'Entrepreneur indépendant',
+        'adminIntelligence.customer.profile.contracting.company':
+            'Entreprise de construction',
+        'adminIntelligence.customer.profile.contracting.project_team':
+            'Organisation axée sur les projets',
+        'adminIntelligence.customer.module.project_accounting':
+            'Comptabilité de projet',
+        'adminIntelligence.index.title': 'Centre d’intelligence Lenya',
+        'adminIntelligence.index.description':
+            'Des informations fondées sur les données concernant les clients, l’usage du produit et les opportunités de croissance, sans suppositions ni accès aux contenus privés.',
+        'adminIntelligence.index.platformAccess':
+            'Accès administrateur de la plateforme',
+        'adminIntelligence.index.updatedAt': 'Mis à jour le {date}',
+        'adminIntelligence.index.navigationLabel':
+            'Sections du centre d’intelligence',
+        'adminIntelligence.index.analyticsNavigation': 'Navigation analytique',
+        'adminIntelligence.index.privacyNotice':
+            'Seules les données structurées nécessaires sont conservées. Le texte des conversations Flame et le contenu libre des utilisateurs ne sont pas inclus dans les analyses marketing.',
+        'adminIntelligence.index.customerSearch':
+            'Rechercher le nom ou l’adresse e-mail du client',
+        'adminIntelligence.index.customers.cohortLabel': 'Groupe de comptes',
+        'adminIntelligence.index.customers.cohort.all':
+            'Tous les comptes actifs',
+        'adminIntelligence.index.customers.cohort.new':
+            'Nouveaux comptes sur la période',
+        'adminIntelligence.index.customers.cohort.active':
+            'Utilisateurs avec événements consentis sur la période',
+        'adminIntelligence.index.customers.cohort.consented':
+            'Comptes ayant consenti aux analyses',
+        'adminIntelligence.index.customers.cohortCounts.all': 'Comptes actifs',
+        'adminIntelligence.index.customers.cohortCounts.new':
+            'Nouveaux comptes',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'Créés pendant la période sélectionnée',
+        'adminIntelligence.index.customers.cohortCounts.active':
+            'Utilisateurs actifs',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'Événements consentis sur la période',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'Consentement aux analyses',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'Consentement actuel du compte',
+        'adminIntelligence.index.customers.cohortNote':
+            'Les groupes peuvent se chevaucher. L’activité repose uniquement sur les événements consentis pendant la période sélectionnée ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
+        'adminIntelligence.index.customers.plan': 'Offre',
+        'adminIntelligence.index.customers.plan.personal': 'Personnel',
+        'adminIntelligence.index.customers.plan.business':
+            'Entreprise (ancienne offre)',
+        'adminIntelligence.index.customers.plan.growth':
+            'Croissance (ancienne offre)',
+        'adminIntelligence.index.customers.plan.start': 'Départ',
+        'adminIntelligence.index.customers.plan.growth_3':
+            'Croissance (3 espaces)',
+        'adminIntelligence.index.customers.plan.professional': 'Professionnel',
+        'adminIntelligence.index.customers.plan.enterprise': 'Entreprise',
+        'adminIntelligence.index.customers.planBreakdownTitle':
+            'Abonnements actifs par offre',
+        'adminIntelligence.index.customers.planCountLabel': 'comptes',
+        'adminIntelligence.index.customers.workspaceProfileBreakdownTitle':
+            'Espaces professionnels par profil',
+        'adminIntelligence.index.customers.workspaceCountLabel': 'espaces',
+        'adminIntelligence.index.customers.consentingMemberLabel':
+            'membres ayant consenti',
+        'adminIntelligence.index.customers.noPlanData':
+            'Aucun abonnement actif à la date de fin du rapport.',
+        'adminIntelligence.index.customers.noWorkspaceProfileData':
+            'Aucun espace professionnel avec membre actif ayant consenti.',
+        'adminIntelligence.index.customers.dimensionMeasurementNote':
+            'Les offres sont comptées si leur abonnement est actif à la fin de la période. Les profils incluent uniquement les espaces professionnels non archivés avec au moins un membre actif ayant consenti; il s’agit d’un état actuel, pas des événements de la période sélectionnée.',
+        'adminIntelligence.index.customers.cohortTrendTitle':
+            'Inscriptions et activité quotidiennes',
+        'adminIntelligence.index.customers.eventsInRange':
+            'Événements sur la période',
+        'adminIntelligence.index.fromDate': 'Du',
+        'adminIntelligence.index.toDate': 'Au',
+        'adminIntelligence.index.applyFilters': 'Appliquer les filtres',
+        'adminIntelligence.index.downloadCsv': 'Télécharger le CSV',
+        'adminIntelligence.index.csvPrivacy':
+            'L’export ne contient que des indicateurs agrégés et non identifiants.',
+        'adminIntelligence.index.section.overview': 'Vue d’ensemble',
+        'adminIntelligence.index.section.customers': 'Connaissance client',
+        'adminIntelligence.index.section.behavior':
+            'Comportement des utilisateurs',
+        'adminIntelligence.index.section.needs': 'Découverte des besoins',
+        'adminIntelligence.index.section.products': 'Performance des produits',
+        'adminIntelligence.index.section.growth': 'Ventes et croissance',
+        'adminIntelligence.index.section.flame': 'Intelligence Flame',
+        'adminIntelligence.index.section.health': 'Santé client',
+        'adminIntelligence.index.section.opportunities':
+            'Opportunités de croissance',
+        'adminIntelligence.index.section.personalization': 'Personnalisation',
+        'adminIntelligence.index.section.feedback': 'Retours',
+        'adminIntelligence.index.section.trends': 'Tendances',
+        'adminIntelligence.index.section.experiments': 'Expériences',
+        'adminIntelligence.index.section.privacy': 'Confidentialité',
+        'adminIntelligence.index.section.reports': 'Rapports',
+        'adminIntelligence.index.status.available': 'Données enregistrées',
+        'adminIntelligence.index.status.insufficient': 'Données insuffisantes',
+        'adminIntelligence.index.empty.noSyntheticData':
+            'Aucune valeur d’exemple ou estimée n’est présentée comme une donnée réelle.',
+        'adminIntelligence.index.overview.noEvents':
+            'Aucun événement n’a encore été enregistré sur la période sélectionnée.',
+        'adminIntelligence.index.overview.trendAria':
+            'Nombre d’événements enregistrés chaque jour sur la période sélectionnée',
+        'adminIntelligence.index.overview.noModuleData':
+            'Les données sont insuffisantes pour comparer les modules.',
+        'adminIntelligence.index.overview.views': 'vues',
+        'adminIntelligence.index.overview.users': 'utilisateurs',
+        'adminIntelligence.index.overview.registeredUsers':
+            'Utilisateurs inscrits',
+        'adminIntelligence.index.overview.registeredUsersNote':
+            'Comptes actifs dans le système',
+        'adminIntelligence.index.overview.activeWorkspaces':
+            'Espaces de travail actifs',
+        'adminIntelligence.index.overview.activeWorkspacesNote':
+            'Espaces non archivés',
+        'adminIntelligence.index.overview.organizations': 'Organisations',
+        'adminIntelligence.index.overview.organizationsNote':
+            'Locataires enregistrés',
+        'adminIntelligence.index.overview.behaviorEvents':
+            'Événements comportementaux',
+        'adminIntelligence.index.overview.selectedRange':
+            'Sur la période sélectionnée',
+        'adminIntelligence.index.overview.subscriptions': 'Abonnements',
+        'adminIntelligence.index.overview.subscriptionsNote':
+            'Enregistrements d’abonnement existants',
+        'adminIntelligence.index.overview.activityTrend':
+            'Tendance de l’activité enregistrée',
+        'adminIntelligence.index.overview.activeUsersCaption':
+            'utilisateurs actifs dans les données enregistrées',
+        'adminIntelligence.index.overview.topModules':
+            'Modules les plus consultés',
+        'adminIntelligence.index.overview.latestEvents':
+            'Derniers événements enregistrés',
+        'adminIntelligence.index.overview.noModule': 'Aucun module',
+        'adminIntelligence.index.overview.subscriptionHealth':
+            'État des abonnements',
+        'adminIntelligence.index.overview.noSubscriptionData':
+            'Aucune donnée de statut d’abonnement n’est disponible.',
+        'adminIntelligence.index.customers.totalUsers':
+            'Nombre total d’utilisateurs',
+        'adminIntelligence.index.customers.totalUsersNote':
+            'Depuis la table principale des utilisateurs',
+        'adminIntelligence.index.customers.usersWithEvents':
+            'Utilisateurs avec événements',
+        'adminIntelligence.index.customers.usersWithEventsNote':
+            'Basé uniquement sur les événements enregistrés',
+        'adminIntelligence.index.customers.accountWorkspaceView':
+            'Comptes et espaces de travail',
+        'adminIntelligence.index.customers.maxResults': 'Jusqu’à 50 résultats',
+        'adminIntelligence.index.customers.noSearchResults':
+            'Aucun client ne correspond à la recherche.',
+        'adminIntelligence.index.customers.customer': 'Client',
+        'adminIntelligence.index.customers.workspaces': 'Espaces',
+        'adminIntelligence.index.customers.organizations': 'Organisations',
+        'adminIntelligence.index.customers.events': 'Événements',
+        'adminIntelligence.index.customers.lastActivity': 'Dernière activité',
+        'adminIntelligence.index.customers.emailNotSet':
+            'Adresse e-mail non renseignée',
+        'adminIntelligence.index.customers.openCustomerProfile':
+            'Ouvrir le profil du client',
+        'adminIntelligence.index.customers.insufficientActivity':
+            'Les données du compte et des adhésions sont disponibles, mais les événements sont insuffisants pour analyser l’engagement de chaque client.',
+        'adminIntelligence.index.event.page_view': 'Page consultée',
+        'adminIntelligence.index.event.cta_click':
+            'Clic sur l’appel à l’action',
+        'adminIntelligence.index.event.lead_submit': 'Demande envoyée',
+        'adminIntelligence.index.event.demo_request': 'Démo demandée',
+        'adminIntelligence.index.event.trial_activation': 'Essai activé',
+        'adminIntelligence.index.event.purchase': 'Achat',
+        'adminIntelligence.index.event.module.viewed': 'Module consulté',
+        'adminIntelligence.index.event.feature.used': 'Fonctionnalité utilisée',
+        'adminIntelligence.index.event.workflow.started':
+            'Flux de travail démarré',
+        'adminIntelligence.index.event.workflow.completed':
+            'Flux de travail terminé',
+        'adminIntelligence.index.event.workflow.failed':
+            'Échec du flux de travail',
+        'adminIntelligence.index.event.plan.comparison.viewed':
+            'Comparaison des offres consultée',
+        'adminIntelligence.index.event.checkout.started': 'Paiement commencé',
+        'adminIntelligence.index.event.subscription.activated':
+            'Abonnement activé',
+        'adminIntelligence.index.event.subscription.upgraded':
+            'Abonnement mis à niveau',
+        'adminIntelligence.index.event.subscription.cancelled':
+            'Abonnement annulé',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Action Flame terminée',
+        'adminIntelligence.index.event.search.no_results':
+            'Recherche sans résultat',
+        'adminIntelligence.index.event.support.requested':
+            'Assistance demandée',
+        'accountDeletion.review.title': 'Examen de la demande de suppression',
+        'accountDeletion.review.status.label': 'Statut',
+        'accountDeletion.review.description':
+            'Si le compte possède un historique d’appartenance ou de propriété dans un Tenant, un espace de travail ou une branche, sa suppression physique reste bloquée jusqu’à l’examen des données partagées. La demande ouvre un examen manuel sans supprimer le compte.',
+        'accountDeletion.review.status.pending': 'En attente d’examen',
+        'accountDeletion.review.status.in_review': 'En cours d’examen',
+        'accountDeletion.review.status.approved':
+            'Approuvée pour traitement manuel',
+        'accountDeletion.review.requestedAt': 'Demandée le',
+        'accountDeletion.review.cancel': 'Annuler la demande',
+        'accountDeletion.review.submit': 'Demander un examen',
+        'accountDeletion.review.submitting': 'Envoi de la demande...',
         'workspace.rbac.title': 'Rôles personnalisés',
         'workspace.rbac.description':
             'Choisissez uniquement les accès nécessaires à chaque rôle. La propriété de l’espace, l’administration des membres et le contrôle de l’abonnement ne peuvent pas être délégués à un rôle personnalisé.',
@@ -9564,7 +12589,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.workspace_custom':
             'Autorisations propres à l’espace',
 
-        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view':
             'Afficher l’espace de travail',
         'workspace.rbac.permission.members.view':
@@ -9641,7 +12665,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
     },
 
+
+    },
     ru: {
+        'pwa.offline.message':
+            'Устройство, похоже, не подключено к интернету. Отображаемые данные могут быть неактуальными; действия, требующие сервера, станут доступны после восстановления соединения.',
+        'pwa.update.available': 'Доступна новая версия Lenya.',
+        'pwa.update.action': 'Обновить',
+        'pwa.update.activated': 'Новая версия активирована.',
+        'pwa.update.reload': 'Перезагрузить',
+        'pwa.install.description': 'Установите Lenya на это устройство.',
+        'pwa.install.action': 'Установить приложение',
+        'pwa.install.guideAction': 'Инструкция по установке',
+        'pwa.install.guide.label': 'Как установить Lenya на iPhone и iPad',
+        'pwa.install.guide.instruction':
+            'В Safari откройте меню «Поделиться» и выберите «На экран Домой». Перед добавлением проверьте название и значок Lenya.',
         'language.title': 'Язык интерфейса',
         'language.description':
             'Выберите язык отображения и направление письма в Lenya.',
@@ -9680,6 +12718,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.openNavigation': 'Открыть навигацию',
         'navigation.collapseNavigation': 'Свернуть навигацию',
         'navigation.activeWorkspace': 'Активное пространство',
+        'navigation.primary': 'Основная навигация',
+        'navigation.adminClubManagement': 'Управление Lenya Club',
+        'navigation.adminMissionManagement': 'Управление заданиями и наградами',
         'navigation.industryPackManagement': 'Управление отраслевым пакетом',
         'navigation.brandIdentity': 'Фирменный стиль',
         'navigation.selectedWorkspace': 'Выбранное пространство',
@@ -9737,6 +12778,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ai.saveDraft': 'Сохранить черновик',
         'ai.preview': 'Проверить и просмотреть',
         'ai.savingDraft': 'Сохранение черновика…',
+        'ai.autoSavingDraft': 'Черновик автоматически сохраняется…',
+        'ai.autoSavedDraft': 'Изменения черновика сохранены автоматически.',
+        'ai.unsavedDraftChanges': 'Есть несохранённые изменения',
+        'ai.autoSaveFailed':
+            'Не удалось автоматически сохранить. Нажмите «Сохранить черновик», чтобы повторить попытку.',
         'ai.preparingPreview': 'Подготовка предварительного просмотра…',
         'ai.previewReceived':
             'Сервер вернул обновлённый предварительный просмотр. Проверьте его.',
@@ -9891,6 +12937,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.unpinSaved': 'Закрепление снято.',
         'featureDiscovery.pinFailed':
             'Не удалось сохранить закрепление. Повторите попытку.',
+        'featureDiscovery.copyLink': 'Скопировать внутреннюю ссылку',
+        'featureDiscovery.linkCopied': 'Внутренняя ссылка скопирована.',
+        'featureDiscovery.copyFailed':
+            'Не удалось скопировать внутреннюю ссылку. Повторите попытку.',
         'featureDiscovery.emptyTitle': 'Функции не найдены',
         'featureDiscovery.emptyDescription':
             'Измените поисковый запрос или выбранный раздел.',
@@ -10731,6 +13781,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.finish': 'Завершить руководство',
         'contextualHelp.dismissAuto':
             'Больше не показывать это руководство автоматически',
+        'contextualHelp.spotlightAction': 'Выделить этот раздел',
+        'contextualHelp.spotlightStarted':
+            'Раздел для этого шага ненадолго выделен.',
+        'contextualHelp.spotlightUnavailable':
+            'Раздел для этого шага недоступен на этой странице.',
+        'contextualHelp.relatedGuide': 'Руководство по этому разделу',
         'contextualHelp.learningCenter': 'Открыть центр обучения',
         'contextualHelp.saved':
             'Настройка показа руководства сохранена в аккаунте.',
@@ -11382,6 +14438,38 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.privacy': 'Конфиденциальность и данные',
         'settings.nav.feedback': 'Отзыв о продукте',
         'settings.nav.appearance': 'Внешний вид',
+        'settings.nav.notifications': 'Уведомления',
+        'notificationsSettings.page.title': 'Настройки уведомлений',
+        'notificationsSettings.page.description':
+            'Выберите категории объявлений, которые будут отображаться во входящих.',
+        'notificationsSettings.section.title': 'Настройки получения',
+        'notificationsSettings.section.description':
+            'Эти параметры действуют для новых объявлений и сохраняются отдельно для аккаунта.',
+        'notificationsSettings.category.product.title': 'Обновления продукта',
+        'notificationsSettings.category.product.description':
+            'Новые функции, выпуски и новости продукта.',
+        'notificationsSettings.category.workspace.title':
+            'Активность рабочего пространства',
+        'notificationsSettings.category.workspace.description':
+            'Приглашения, изменения участников и общие объявления.',
+        'notificationsSettings.category.billing.title': 'Подписка и оплата',
+        'notificationsSettings.category.billing.description':
+            'Напоминания о продлении, счета и статус платежей.',
+        'notificationsSettings.category.security.title':
+            'Безопасность аккаунта',
+        'notificationsSettings.category.security.description':
+            'Входы и события безопасности; такие уведомления всегда включены.',
+        'notificationsSettings.action.save': 'Сохранить настройки',
+        'notificationsSettings.action.saving': 'Сохранение…',
+        'notificationsSettings.action.saved':
+            'Настройки уведомлений сохранены.',
+        'notificationsSettings.action.failed':
+            'Не удалось сохранить настройки уведомлений. Повторите попытку.',
+        'notificationsSettings.mandatory': 'Всегда включено',
+        'notifications.category.product': 'Продукт',
+        'notifications.category.workspace': 'Рабочее пространство',
+        'notifications.category.billing': 'Оплата',
+        'notifications.category.security': 'Безопасность',
         'security.page.title': 'Настройки безопасности',
         'security.password.title': 'Изменить пароль',
         'security.password.description':
@@ -11440,18 +14528,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': 'Удаление аккаунта сейчас недоступно',
         'security.delete.blocked.description':
             'Ваш аккаунт связан с одним или несколькими рабочими пространствами. Чтобы сохранить их данные, сначала передайте владение и урегулируйте членство в пространствах, а затем запросите удаление аккаунта.',
-        'accountDeletion.review.title': 'Проверка запроса на удаление аккаунта',
-        'accountDeletion.review.status.label': 'Статус',
-        'accountDeletion.review.description':
-            'Если у аккаунта есть история членства или владения в Tenant, рабочем пространстве или филиале, физическое удаление заблокировано до проверки общих данных. Запрос запускает ручную проверку и не удаляет аккаунт.',
-        'accountDeletion.review.status.pending': 'Ожидает проверки',
-        'accountDeletion.review.status.in_review': 'На рассмотрении',
-        'accountDeletion.review.status.approved':
-            'Одобрено для ручной обработки',
-        'accountDeletion.review.requestedAt': 'Дата запроса',
-        'accountDeletion.review.cancel': 'Отменить запрос',
-        'accountDeletion.review.submit': 'Запросить проверку',
-        'accountDeletion.review.submitting': 'Отправка запроса...',
         'security.twoFactor.title': 'Двухфакторная аутентификация',
         'security.twoFactor.description':
             'Управление настройками двухфакторного входа в аккаунт.',
@@ -11574,10 +14650,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.action.markRead': 'Отметить как прочитанное',
         'announcements.page.bulk.selected': 'Выбрано: {count}',
         'announcements.page.bulk.available':
-            'Непрочитанных на странице: {count} · не более 50 за действие',
+            'На этой странице доступно для групповой обработки: {count}',
         'announcements.page.bulk.clear': 'Снять выделение',
         'announcements.page.bulk.toolbar': 'Групповые действия с объявлениями',
-        'announcements.page.bulk.selectAll': 'Выбрать непрочитанные объявления',
+        'announcements.page.bulk.selectAll':
+            'Выбрать подходящие непрочитанные объявления',
+        'announcements.page.bulk.archiveSelected': 'Архивировать выбранное',
+        'announcements.page.bulk.archiveConfirmTitle':
+            'Подтвердите групповую архивацию',
+        'announcements.page.bulk.archiveConfirmDescription':
+            'Выбранные объявления будут перемещены в архив. Обязательные уведомления безопасности нельзя выбрать или изменить этим действием.',
+        'announcements.page.bulk.archiveConfirmAction': 'Переместить в архив',
+        'announcements.page.bulk.archiveWarning':
+            'Архивацию можно отменить; содержимое не удаляется, уведомления безопасности остаются без изменений.',
+        'announcements.page.bulk.archived': 'В архиве: {count}',
         'announcements.page.bulk.markSelectedRead':
             'Отметить выбранное как прочитанное',
         'announcements.page.bulk.selectItem': 'Выбрать объявление: {title}',
@@ -11602,6 +14688,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'Поиск по заголовку или тексту объявления',
         'announcements.page.search.submit': 'Найти',
+        'announcements.page.category.label': 'Категория объявления',
+        'announcements.page.category.all': 'Все категории',
         'announcements.page.view.aria': 'Фильтр объявлений',
         'announcements.page.view.all': 'Все',
         'announcements.page.view.unread': 'Непрочитанные',
@@ -11632,6 +14720,137 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.navigation.recurring': 'Регулярные операции',
         'personalFinance.navigation.calendar': 'Финансовый календарь',
         'personalFinance.navigation.reports': 'Отчёты',
+        'personalFinance.transactions.title': 'Операции',
+        'personalFinance.transactions.subtitle':
+            'Журнал доходов, расходов и переводов в личном пространстве «{workspace}».',
+        'personalFinance.transactions.actions.create': 'Добавить операцию',
+        'personalFinance.transactions.actions.addCategory':
+            'Добавить категорию',
+        'personalFinance.transactions.actions.cancel': 'Отмена',
+        'personalFinance.transactions.category.title': 'Добавить категорию',
+        'personalFinance.transactions.category.description':
+            'Выберите тип, название, значок и цвет. После сохранения категория сразу добавится и будет выбрана.',
+        'personalFinance.transactions.category.type': 'Тип категории',
+        'personalFinance.transactions.category.typePlaceholder':
+            'Выберите тип категории',
+        'personalFinance.transactions.category.typeMenu':
+            'Выберите тип категории',
+        'personalFinance.transactions.category.expenseDescription':
+            'Покупки, счета и другие расходы',
+        'personalFinance.transactions.category.incomeDescription':
+            'Зарплата, продажи и другие поступления',
+        'personalFinance.transactions.category.name': 'Название категории',
+        'personalFinance.transactions.category.namePlaceholder':
+            'Например, продукты или зарплата',
+        'personalFinance.transactions.category.iconLabel': 'Значок категории',
+        'personalFinance.transactions.category.iconSelect': 'Выбрать значок',
+        'personalFinance.transactions.category.iconOption':
+            'Выбрать значок {name}',
+        'personalFinance.transactions.category.colorLabel': 'Цвет категории',
+        'personalFinance.transactions.category.colorSelect': 'Выбрать цвет',
+        'personalFinance.transactions.category.colorOption':
+            'Выбрать цвет {color}',
+        'personalFinance.transactions.category.saving': 'Сохранение…',
+        'personalFinance.transactions.category.create':
+            'Создать и добавить категорию',
+        'personalFinance.transactions.category.toast.notFound':
+            'Категория сохранена, но не найдена в списке. Обновите страницу.',
+        'personalFinance.transactions.category.toast.created':
+            'Категория «{name}» успешно создана.',
+        'personalFinance.transactions.category.toast.createdDescription':
+            'Спасибо, что уделяете время порядку в финансах.',
+        'personalFinance.transactions.category.toast.refreshFailed':
+            'Категория сохранена, но обновить список не удалось. Обновите страницу.',
+        'personalFinance.transactions.category.toast.saveFailed':
+            'Не удалось сохранить категорию.',
+        'personalFinance.transactions.form.title': 'Новая операция',
+        'personalFinance.transactions.form.description':
+            'Операция записывается в двойную бухгалтерскую книгу. После записи её нельзя изменить или удалить; исправление выполняется сторнированием.',
+        'personalFinance.transactions.form.type': 'Тип операции',
+        'personalFinance.transactions.form.typePlaceholder':
+            'Выберите тип операции',
+        'personalFinance.transactions.form.typeMenu':
+            'Тип финансового движения',
+        'personalFinance.transactions.form.expenseDescription':
+            'Запись платежей и расходов',
+        'personalFinance.transactions.form.incomeDescription':
+            'Запись поступлений и входящих средств',
+        'personalFinance.transactions.form.transferLabel':
+            'Перевод между счетами',
+        'personalFinance.transactions.form.transferDescription':
+            'Перемещение средств без записи дохода или расхода',
+        'personalFinance.transactions.form.amount': 'Сумма',
+        'personalFinance.transactions.form.sourceAccount': 'Счёт списания',
+        'personalFinance.transactions.form.sourceAccountPlaceholder':
+            'Выберите исходный счёт',
+        'personalFinance.transactions.form.sourceAccountMenu': 'Ваши счета',
+        'personalFinance.transactions.form.sourceAccountEmpty':
+            'Сначала создайте активный счёт.',
+        'personalFinance.transactions.form.sourceAccountHint':
+            'Активный счёт · валюта {currency}',
+        'personalFinance.transactions.form.destinationAccount':
+            'Счёт назначения',
+        'personalFinance.transactions.form.destinationAccountPlaceholder':
+            'Выберите счёт назначения',
+        'personalFinance.transactions.form.destinationAccountMenu':
+            'Счета в той же валюте',
+        'personalFinance.transactions.form.destinationAccountEmpty':
+            'Нет доступных счетов в той же валюте.',
+        'personalFinance.transactions.form.destinationAccountHint':
+            'Счёт назначения · валюта {currency}',
+        'personalFinance.transactions.form.categoryAria': 'Категория',
+        'personalFinance.transactions.form.categoryRequired':
+            'Выберите категорию для записи дохода или расхода.',
+        'personalFinance.transactions.form.currency': 'Валюта',
+        'personalFinance.transactions.form.currencyPlaceholder':
+            'Определяется автоматически по выбранному счёту',
+        'personalFinance.transactions.form.dateTime': 'Дата и время',
+        'personalFinance.transactions.form.descriptionLabel':
+            'Описание (необязательно)',
+        'personalFinance.transactions.form.descriptionPlaceholder':
+            'Краткое описание операции',
+        'personalFinance.transactions.form.saving': 'Сохранение…',
+        'personalFinance.transactions.form.submit':
+            'Записать в финансовый журнал',
+        'personalFinance.transactions.form.accountRequired':
+            'Сначала создайте активный счёт.',
+        'personalFinance.transactions.ledger.title': 'Журнал операций',
+        'personalFinance.transactions.ledger.description':
+            'Финансовых записей в личном пространстве: {count}',
+        'personalFinance.transactions.ledger.searchPlaceholder':
+            'Поиск по описаниям, счетам или категориям…',
+        'personalFinance.transactions.ledger.searchAria': 'Поиск операций',
+        'personalFinance.transactions.ledger.typeFilterAria':
+            'Фильтр по типу операции',
+        'personalFinance.transactions.ledger.typeFilterPlaceholder': 'Все типы',
+        'personalFinance.transactions.ledger.typeFilterMenu':
+            'Показать операции',
+        'personalFinance.transactions.ledger.all': 'Все',
+        'personalFinance.transactions.ledger.allDescription':
+            'Показать все операции',
+        'personalFinance.transactions.ledger.incomeDescription':
+            'Поступления и входящие средства',
+        'personalFinance.transactions.ledger.expenseDescription':
+            'Платежи и расходы',
+        'personalFinance.transactions.ledger.transferDescription':
+            'Переводы между счетами',
+        'personalFinance.transactions.ledger.reversalDescription':
+            'Сторнированные операции',
+        'personalFinance.transactions.ledger.apply': 'Применить фильтры',
+        'personalFinance.transactions.ledger.clear': 'Сбросить фильтры',
+        'personalFinance.transactions.entry.reversed': 'Сторнирована',
+        'personalFinance.transactions.entry.reversalOf': 'Сторно записи №{id}',
+        'personalFinance.transactions.entry.noDescription': 'Без описания',
+        'personalFinance.transactions.reverse.reasonPlaceholder':
+            'Причина сторнирования (необязательно)',
+        'personalFinance.transactions.reverse.confirm': 'Подтвердить сторно',
+        'personalFinance.transactions.reverse.action': 'Сторнировать операцию',
+        'personalFinance.transactions.empty.title':
+            'Нет операций для отображения.',
+        'personalFinance.transactions.empty.description':
+            'Добавьте первый доход, расход или перевод, чтобы начать вести личный журнал.',
+        'personalFinance.transactions.pagination':
+            'Постраничная навигация по операциям',
         'personalFinance.shell.titleSuffix': 'Личные финансы Lenya',
         'personalFinance.shell.brandSubtitle': 'Личные финансы',
         'personalFinance.shell.navigationLabel': 'Навигация по личным финансам',
@@ -12019,7 +15238,611 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Экспортируются только проекты, доступные вам в этой рабочей области. Финансовые данные включаются только при наличии права на их просмотр.',
         'projects.bulk.export.confirm': 'Создать CSV-файл',
         'projects.bulk.export.cancel': 'Назад',
-        'projects.bulk.tableAria': 'Проекты рабочей области', // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Проекты рабочей области',
+        'adminIntelligence.customer.pageTitle': 'Customer 360',
+        'adminIntelligence.customer.eyebrow':
+            'CUSTOMER 360 / ПОДТВЕРЖДЁННАЯ УЧЁТНАЯ ЗАПИСЬ',
+        'adminIntelligence.customer.description':
+            'Сводная информация об учётной записи, членстве, рабочих пространствах, подписках и структурированных действиях в Lenya.',
+        'adminIntelligence.customer.featureKicker': 'ИСПОЛЬЗОВАНИЕ ФУНКЦИЙ',
+        'adminIntelligence.customer.featureAdoption':
+            'Использование функций этой учётной записью',
+        'adminIntelligence.customer.analyticsDisabled': 'Аналитика отключена',
+        'adminIntelligence.customer.consentRequired':
+            'Для этой учётной записи не включено согласие на анализ опыта, поэтому данные об использовании не собирались.',
+        'adminIntelligence.customer.featuresWithEvents': 'Функции с событиями',
+        'adminIntelligence.customer.trackedFeatures': 'Отслеживаемые функции',
+        'adminIntelligence.customer.unknownFeatureKeys': 'Ключи вне каталога',
+        'adminIntelligence.customer.partialCoverage':
+            'В отчёте показаны только структурированные события, зарегистрированные с согласия пользователя. Отсутствие наблюдений не доказывает, что функция не использовалась; покрытие пока неполное.',
+        'adminIntelligence.customer.tableCaption':
+            'Количество и время использования функций этой учётной записи',
+        'adminIntelligence.customer.feature': 'Функция',
+        'adminIntelligence.customer.section': 'Раздел',
+        'adminIntelligence.customer.usageCount': 'Использований',
+        'adminIntelligence.customer.firstUse': 'Первое использование',
+        'adminIntelligence.customer.lastUse': 'Последнее использование',
+        'adminIntelligence.customer.dataStatus': 'Состояние данных',
+        'adminIntelligence.customer.usageRecorded':
+            'Использование зарегистрировано',
+        'adminIntelligence.customer.noFeatureEvent':
+            'Событие не зарегистрировано',
+        'adminIntelligence.customer.unregisteredFeatures':
+            'Зарегистрированные ключи вне каталога',
+        'adminIntelligence.customer.notAvailable': '—',
+        'adminIntelligence.customer.recordedUses':
+            'Зафиксировано использований: {count}',
+        'adminIntelligence.customer.unknownFeatureSummary':
+            'Использований: {count} · Первое: {first} · Последнее: {last}',
+        'adminIntelligence.customer.platformAdmin': 'Администратор платформы',
+        'adminIntelligence.customer.account': 'Учётная запись',
+        'adminIntelligence.customer.memberSince': 'Дата регистрации: {date}',
+        'adminIntelligence.customer.reportDate': 'Отчёт от {date}',
+        'adminIntelligence.customer.backToCustomers':
+            'Вернуться к списку клиентов',
+        'adminIntelligence.customer.emailNotSet':
+            'Электронная почта не указана',
+        'adminIntelligence.customer.metric.organizationMembership':
+            'Членство в организациях',
+        'adminIntelligence.customer.metric.organizationMembershipNote':
+            'Тенанты с активным членством',
+        'adminIntelligence.customer.metric.workspaces': 'Рабочие пространства',
+        'adminIntelligence.customer.metric.workspacesNote':
+            'Доступные и не архивные пространства',
+        'adminIntelligence.customer.metric.activeBranches': 'Активные филиалы',
+        'adminIntelligence.customer.metric.activeBranchesNote':
+            'Во всех доступных пространствах',
+        'adminIntelligence.customer.metric.trackedInteractions':
+            'Зафиксированные действия',
+        'adminIntelligence.customer.metric.trackedInteractionsNote':
+            'Только структурированные события',
+        'adminIntelligence.customer.tenantKicker': 'ОРГАНИЗАЦИИ И ПОДПИСКИ',
+        'adminIntelligence.customer.connectedOrganizations':
+            'Подключённые организации и подписки',
+        'adminIntelligence.customer.noActiveOrganization':
+            'Для этой учётной записи не зарегистрировано активное членство в организации.',
+        'adminIntelligence.customer.rolePrefix': 'Роль:',
+        'adminIntelligence.customer.subscriptionNotRecorded':
+            'Подписка не зарегистрирована',
+        'adminIntelligence.customer.planPrefix': 'Тариф:',
+        'adminIntelligence.customer.notDefined': 'Не определено',
+        'adminIntelligence.customer.startsAt': 'Начало: {date}',
+        'adminIntelligence.customer.endsAt': 'Окончание: {date}',
+        'adminIntelligence.customer.renewalStopped':
+            'Следующее продление будет остановлено',
+        'adminIntelligence.customer.activityKicker':
+            'АКТИВНОСТЬ УЧЁТНОЙ ЗАПИСИ',
+        'adminIntelligence.customer.latestActivity':
+            'Последние зарегистрированные действия',
+        'adminIntelligence.customer.noEvents': 'Нет событий',
+        'adminIntelligence.customer.noProductEvents':
+            'Для этой учётной записи пока не зарегистрированы события продукта.',
+        'adminIntelligence.customer.noModule': 'Без модуля',
+        'adminIntelligence.customer.workspaceKicker':
+            'ПРОФИЛЬ РАБОЧЕГО ПРОСТРАНСТВА',
+        'adminIntelligence.customer.workspaceProfile':
+            'Пространства, бизнес-профили и разрешения модулей',
+        'adminIntelligence.customer.workspaceCount':
+            'Рабочих пространств: {count}',
+        'adminIntelligence.customer.noActiveWorkspaces':
+            'Для этой учётной записи не найдено активное рабочее пространство с действительным членством.',
+        'adminIntelligence.customer.personalWorkspace': 'Личное пространство',
+        'adminIntelligence.customer.businessWorkspace':
+            'Рабочее пространство бизнеса',
+        'adminIntelligence.customer.profilePrefix': 'Профиль:',
+        'adminIntelligence.customer.organizationRolePrefix':
+            'Роль в организации:',
+        'adminIntelligence.customer.activeBranchesPrefix': 'Активные филиалы:',
+        'adminIntelligence.customer.baseProfileModules':
+            'Основные модули профиля',
+        'adminIntelligence.customer.noStandardProfile':
+            'Для этого пространства не зарегистрирован стандартный профиль.',
+        'adminIntelligence.customer.licensedModules':
+            'Модули, разрешённые тарифом',
+        'adminIntelligence.customer.licensedModulesMissing':
+            'Для подключённого тарифа не зарегистрирован список разрешённых модулей; их активация не предполагается.',
+        'adminIntelligence.customer.privacyNote':
+            'В этом административном представлении используются только разрешённые данные о членстве и событиях. Текст разговоров Flame, пароли, платёжные данные и личные записи сотрудников не отображаются.',
+        'adminIntelligence.customer.role.owner': 'Владелец',
+        'adminIntelligence.customer.role.admin': 'Администратор',
+        'adminIntelligence.customer.role.manager': 'Менеджер пространства',
+        'adminIntelligence.customer.role.member': 'Участник',
+        'adminIntelligence.customer.role.employee': 'Сотрудник',
+        'adminIntelligence.customer.subscription.active': 'Активна',
+        'adminIntelligence.customer.subscription.canceled': 'Отменена',
+        'adminIntelligence.customer.subscription.expired': 'Истекла',
+        'adminIntelligence.customer.subscription.past_due': 'Просрочена',
+        'adminIntelligence.customer.subscription.suspended': 'Приостановлена',
+        'adminIntelligence.customer.event.user.registered':
+            'Учётная запись создана',
+        'adminIntelligence.customer.event.workspace.created':
+            'Рабочее пространство создано',
+        'adminIntelligence.customer.event.module.viewed': 'Просмотр раздела',
+        'adminIntelligence.customer.event.feature.used': 'Функция использована',
+        'adminIntelligence.customer.module.auth': 'Аутентификация',
+        'adminIntelligence.customer.module.dashboard': 'Панель управления',
+        'adminIntelligence.customer.module.subscriptions': 'Подписки',
+        'adminIntelligence.customer.module.growth': 'Развитие',
+        'adminIntelligence.customer.module.personal-finance': 'Личные финансы',
+        'adminIntelligence.customer.module.workspace': 'Рабочее пространство',
+        'adminIntelligence.customer.module.projects': 'Проекты',
+        'adminIntelligence.customer.module.store': 'Магазин',
+        'adminIntelligence.customer.module.operations': 'Операции',
+        'adminIntelligence.customer.module.manufacturing': 'Производство',
+        'adminIntelligence.customer.module.restaurant': 'Ресторан',
+        'adminIntelligence.customer.module.hospitality': 'Гостиничный бизнес',
+        'adminIntelligence.customer.module.gaming': 'Игры',
+        'adminIntelligence.customer.module.payroll': 'Расчёт зарплаты',
+        'adminIntelligence.customer.module.reports': 'Отчёты',
+        'adminIntelligence.customer.module.settings': 'Настройки',
+        'adminIntelligence.customer.module.members': 'Участники',
+        'adminIntelligence.customer.module.integrations': 'Интеграции',
+        'adminIntelligence.customer.module.finance': 'Финансы',
+        'adminIntelligence.customer.module.branches': 'Филиалы',
+        'adminIntelligence.customer.module.inventory': 'Склад',
+        'adminIntelligence.customer.module.rental': 'Аренда',
+        'adminIntelligence.customer.module.industry_workflows':
+            'Отраслевые процессы',
+        'adminIntelligence.customer.feature.workspace.personal.provision':
+            'Настроить личное пространство',
+        'adminIntelligence.customer.feature.workspace.business.create':
+            'Создать рабочее пространство бизнеса',
+        'adminIntelligence.customer.feature.workspace.branch.create':
+            'Создать филиал',
+        'adminIntelligence.customer.feature.workspace.member.add':
+            'Пригласить участника пространства',
+        'adminIntelligence.customer.feature.workspace.member.update':
+            'Управлять ролью и статусом участника',
+        'adminIntelligence.customer.feature.workspace.member.remove':
+            'Удалить доступ участника',
+        'adminIntelligence.customer.feature.workspace.role.create':
+            'Создать пользовательскую роль',
+        'adminIntelligence.customer.feature.financial.account.create':
+            'Создать финансовый счёт',
+        'adminIntelligence.customer.feature.financial.category.create':
+            'Создать категорию личных финансов',
+        'adminIntelligence.customer.feature.workspace.financial-category.create':
+            'Создать финансовую категорию пространства',
+        'adminIntelligence.customer.feature.workspace.cost-center.create':
+            'Создать центр затрат',
+        'adminIntelligence.customer.feature.workspace.ledger.transaction.record':
+            'Записать операцию в главной книге пространства',
+        'adminIntelligence.customer.feature.financial.budget.create':
+            'Создать бюджет',
+        'adminIntelligence.customer.feature.financial.transaction.record':
+            'Записать личную финансовую операцию',
+        'adminIntelligence.customer.feature.personal-finance.saving-goal.create':
+            'Создать цель накопления',
+        'adminIntelligence.customer.feature.gaming.payment.receive':
+            'Записать оплату игрового сеанса',
+        'adminIntelligence.customer.feature.projects.project.create':
+            'Создать подрядный проект',
+        'adminIntelligence.customer.feature.projects.contract_revision.approve':
+            'Утвердить изменение договора',
+        'adminIntelligence.customer.feature.projects.progress_report.approve':
+            'Утвердить отчёт о ходе работ',
+        'adminIntelligence.customer.feature.projects.progress_report.reject':
+            'Вернуть отчёт о ходе работ на исправление',
+        'adminIntelligence.customer.feature.projects.valuation.approve':
+            'Утвердить акт выполненных работ',
+        'adminIntelligence.customer.feature.projects.stage_weights.approve':
+            'Утвердить веса этапов проекта',
+        'adminIntelligence.customer.feature.experience.contextual_help.view':
+            'Посмотреть контекстную справку',
+        'adminIntelligence.customer.feature.experience.contextual_help.dismiss':
+            'Закрыть или завершить контекстную справку',
+        'adminIntelligence.customer.feature.experience.onboarding.step.complete':
+            'Завершить этап начальной настройки',
+        'adminIntelligence.customer.feature.experience.onboarding.step.skip':
+            'Пропустить этап начальной настройки',
+        'adminIntelligence.customer.feature.experience.feature_discovery.view':
+            'Открыть центр поиска функций',
+        'adminIntelligence.customer.feature.experience.feature_discovery.pin':
+            'Закрепить функцию из центра открытий',
+        'adminIntelligence.customer.feature.experience.feature_discovery.unpin':
+            'Открепить функцию из центра открытий',
+        'adminIntelligence.customer.feature.dashboard.layout.save':
+            'Сохранить макет панели',
+        'adminIntelligence.customer.feature.store.purchase.payment.record':
+            'Записать оплату покупки в магазине',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.record':
+            'Записать погашение чека в главной книге',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.allocate':
+            'Распределить погашение чека по нескольким документам',
+        'adminIntelligence.customer.feature.workspace.cheque.settlement.reverse':
+            'Сторнировать запись о погашении чека',
+        'adminIntelligence.customer.feature.workspace.cheque.status.transition':
+            'Изменить статус чека',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.create':
+            'Создать напоминание о сроке чека',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.complete':
+            'Завершить напоминание о чеке',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.cancel':
+            'Отменить напоминание о чеке',
+        'adminIntelligence.customer.feature.workspace.cheque.reminder.read':
+            'Прочитать уведомление о чеке',
+        'adminIntelligence.customer.feature.workspace.cheque.holder.transfer':
+            'Передать держателя чека и зарегистрировать индоссамент',
+        'adminIntelligence.customer.feature.workspace.cheque.calendar.override.disable':
+            'Отключить исключение календаря чеков',
+        'adminIntelligence.customer.feature.workspace.financial_receivable.payment.receive':
+            'Записать оплату дебиторской задолженности',
+        'adminIntelligence.customer.feature.workspace.financial_payable.post':
+            'Провести запись кредиторской задолженности в главную книгу',
+        'adminIntelligence.customer.feature.workspace.financial_payable.payment.record':
+            'Записать погашение задолженности',
+        'adminIntelligence.customer.feature.operations.inventory.adjustment':
+            'Записать корректировку запасов',
+        'adminIntelligence.customer.feature.operations.inventory.transfer':
+            'Переместить запасы между складами',
+        'adminIntelligence.customer.feature.operations.inventory.stocktake':
+            'Записать результаты инвентаризации',
+        'adminIntelligence.customer.feature.operations.purchase.receive':
+            'Принять закупочную поставку',
+        'adminIntelligence.customer.feature.operations.purchase.return':
+            'Записать возврат поставщику',
+        'adminIntelligence.customer.feature.operations.sale.return':
+            'Записать возврат от покупателя',
+        'adminIntelligence.customer.feature.operations.sale.finalize':
+            'Завершить продажу',
+        'adminIntelligence.customer.feature.operations.pos.finalize':
+            'Завершить продажу через POS',
+        'adminIntelligence.customer.feature.operations.cash.shift.open':
+            'Открыть кассовую смену',
+        'adminIntelligence.customer.feature.operations.cash.shift.movement':
+            'Записать поступление или выплату наличных',
+        'adminIntelligence.customer.feature.operations.cash.shift.close':
+            'Закрыть кассовую смену',
+        'adminIntelligence.customer.feature.workspace.member.bulk_status.update':
+            'Массово изменить статус участников пространства',
+        'adminIntelligence.customer.feature.workspace.invitation.bulk_revoke':
+            'Массово отозвать приглашения',
+        'adminIntelligence.customer.feature.workspace.branch.member.bulk_status.update':
+            'Массово изменить статус участников филиала',
+        'adminIntelligence.customer.feature.workspace.announcement.bulk_mark_read':
+            'Массово отметить объявления как прочитанные',
+        'adminIntelligence.customer.feature.workspace.announcement.mark_read':
+            'Отметить объявление как прочитанное',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.import':
+            'Импортировать банковскую выписку',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.match':
+            'Сопоставить банковскую операцию с главной книгой',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.cheque_match':
+            'Сопоставить банковскую операцию с чеком',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.allocate':
+            'Распределить банковскую операцию по нескольким документам',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.ignore':
+            'Убрать операцию из очереди сопоставления',
+        'adminIntelligence.customer.feature.workspace.bank_reconciliation.restore':
+            'Вернуть операцию в очередь сопоставления',
+        'adminIntelligence.customer.profile.commercial.retail':
+            'Розничная торговля',
+        'adminIntelligence.customer.profile.commercial.restaurant': 'Ресторан',
+        'adminIntelligence.customer.profile.commercial.cafe': 'Кафе',
+        'adminIntelligence.customer.profile.commercial.gaming_center':
+            'Игровой центр',
+        'adminIntelligence.customer.profile.commercial.hotel': 'Отель',
+        'adminIntelligence.customer.profile.commercial.guest_house':
+            'Гостевой дом',
+        'adminIntelligence.customer.profile.commercial.rental_goods':
+            'Прокат товаров',
+        'adminIntelligence.customer.profile.commercial.auto_service':
+            'Автосервис',
+        'adminIntelligence.customer.profile.commercial.sports_facility':
+            'Спортивный комплекс',
+        'adminIntelligence.customer.profile.commercial.medical_practice':
+            'Администрирование медицинской практики',
+        'adminIntelligence.customer.profile.commercial.beauty_clinic':
+            'Клиника эстетической медицины',
+        'adminIntelligence.customer.profile.commercial.insurance_agency':
+            'Страховое агентство',
+        'adminIntelligence.customer.profile.commercial.distribution':
+            'Дистрибуция',
+        'adminIntelligence.customer.profile.commercial.property_agency':
+            'Агентство недвижимости',
+        'adminIntelligence.customer.profile.commercial.hair_salon':
+            'Салон красоты',
+        'adminIntelligence.customer.profile.commercial.car_wash': 'Автомойка',
+        'adminIntelligence.customer.profile.commercial.after_sales':
+            'Послепродажное обслуживание',
+        'adminIntelligence.customer.profile.commercial.confectionery':
+            'Кондитерские изделия и орехи',
+        'adminIntelligence.customer.profile.commercial.supermarket':
+            'Супермаркет',
+        'adminIntelligence.customer.profile.commercial.iron':
+            'Магазин металлопроката',
+        'adminIntelligence.customer.profile.commercial.tile_ceramic':
+            'Плитка и керамика',
+        'adminIntelligence.customer.profile.commercial.glass': 'Магазин стекла',
+        'adminIntelligence.customer.profile.commercial.paint_tools':
+            'Магазин красок и инструментов',
+        'adminIntelligence.customer.profile.commercial.building_materials':
+            'Строительные материалы',
+        'adminIntelligence.customer.profile.commercial.clothing': 'Одежда',
+        'adminIntelligence.customer.profile.commercial.bags_shoes':
+            'Сумки и обувь',
+        'adminIntelligence.customer.profile.commercial.eyewear': 'Оптика',
+        'adminIntelligence.customer.profile.commercial.textile_trade':
+            'Торговля текстилем',
+        'adminIntelligence.customer.profile.commercial.cosmetics':
+            'Косметика и средства личного ухода',
+        'adminIntelligence.customer.profile.commercial.auto_parts':
+            'Автозапчасти',
+        'adminIntelligence.customer.profile.commercial.tire': 'Продажа шин',
+        'adminIntelligence.customer.profile.commercial.battery':
+            'Магазин аккумуляторов',
+        'adminIntelligence.customer.profile.commercial.computer_mobile':
+            'Компьютеры и мобильные устройства',
+        'adminIntelligence.customer.profile.commercial.home_appliances':
+            'Бытовая техника',
+        'adminIntelligence.customer.profile.commercial.electronics':
+            'Электроника',
+        'adminIntelligence.customer.profile.commercial.watch': 'Продажа часов',
+        'adminIntelligence.customer.profile.commercial.gold_jewelry':
+            'Ювелирные изделия',
+        'adminIntelligence.customer.profile.industrial.bakery_grains':
+            'Выпечка и зерновые',
+        'adminIntelligence.customer.profile.industrial.recycling':
+            'Переработка и вторсырьё',
+        'adminIntelligence.customer.profile.industrial.wood_mdf':
+            'Дерево и МДФ',
+        'adminIntelligence.customer.profile.industrial.stone_processing':
+            'Обработка камня',
+        'adminIntelligence.customer.profile.commercial.currency_exchange':
+            'Обмен валют',
+        'adminIntelligence.customer.profile.commercial.other_services':
+            'Прочие услуги',
+        'adminIntelligence.customer.profile.industrial.other_manufacturing':
+            'Прочее производство',
+        'adminIntelligence.customer.profile.commercial.stationery':
+            'Канцелярские и учебные товары',
+        'adminIntelligence.customer.profile.commercial.bedding':
+            'Постельные принадлежности',
+        'adminIntelligence.customer.profile.commercial.carpet':
+            'Ковры и ковровые покрытия',
+        'adminIntelligence.customer.profile.commercial.protein_foods':
+            'Продажа белковых продуктов',
+        'adminIntelligence.customer.profile.commercial.safety_equipment':
+            'Средства безопасности и пожарное оборудование',
+        'adminIntelligence.customer.profile.commercial.haberdashery':
+            'Галантерея',
+        'adminIntelligence.customer.profile.commercial.medical_supplies':
+            'Медицинские, лабораторные и стоматологические товары',
+        'adminIntelligence.customer.profile.commercial.trading_company':
+            'Торговая компания',
+        'adminIntelligence.customer.profile.commercial.china_crystal':
+            'Фарфор, стекло и столовая посуда',
+        'adminIntelligence.customer.profile.commercial.kitchenware':
+            'Кухонные принадлежности и оборудование',
+        'adminIntelligence.customer.profile.commercial.baby_goods':
+            'Товары для детей',
+        'adminIntelligence.customer.profile.commercial.sporting_goods':
+            'Спортивные товары',
+        'adminIntelligence.customer.profile.commercial.handicrafts':
+            'Ремёсла и прикладное искусство',
+        'adminIntelligence.customer.profile.commercial.disposable_goods':
+            'Одноразовые товары',
+        'adminIntelligence.customer.profile.commercial.animal_feed':
+            'Продажа кормов для животных',
+        'adminIntelligence.customer.profile.commercial.butcher':
+            'Мясная лавка и продажа мяса',
+        'adminIntelligence.customer.profile.commercial.print_copy_center':
+            'Центр печати и копирования',
+        'adminIntelligence.customer.profile.commercial.heating_cooling':
+            'Отопление, охлаждение и HVAC',
+        'adminIntelligence.customer.profile.industrial.tannery':
+            'Дубление и обработка кожи',
+        'adminIntelligence.customer.profile.commercial.produce_market':
+            'Рынок фруктов и овощей',
+        'adminIntelligence.customer.profile.commercial.catering':
+            'Кейтеринг и питание',
+        'adminIntelligence.customer.profile.commercial.legacy':
+            'Прочая коммерческая деятельность',
+        'adminIntelligence.customer.profile.industrial.factory': 'Завод',
+        'adminIntelligence.customer.profile.industrial.workshop':
+            'Производственная мастерская',
+        'adminIntelligence.customer.profile.industrial.production_unit':
+            'Производственное подразделение',
+        'adminIntelligence.customer.profile.industrial.assembly_unit':
+            'Сборочное подразделение',
+        'adminIntelligence.customer.profile.contracting.independent':
+            'Независимый подрядчик',
+        'adminIntelligence.customer.profile.contracting.company':
+            'Подрядная компания',
+        'adminIntelligence.customer.profile.contracting.project_team':
+            'Проектная организация',
+        'adminIntelligence.customer.module.project_accounting':
+            'Проектный учёт',
+        'adminIntelligence.index.title': 'Центр аналитики Lenya',
+        'adminIntelligence.index.description':
+            'Аналитика клиентов, поведения продукта и возможностей роста на основе данных — без догадок, демонстрационных данных и доступа к личному содержимому пользователей.',
+        'adminIntelligence.index.platformAccess':
+            'Доступ администратора платформы',
+        'adminIntelligence.index.updatedAt': 'Обновлено {date}',
+        'adminIntelligence.index.navigationLabel': 'Разделы центра аналитики',
+        'adminIntelligence.index.analyticsNavigation': 'Навигация по аналитике',
+        'adminIntelligence.index.privacyNotice':
+            'Сохраняются только необходимые структурированные данные. Текст бесед Flame и свободный пользовательский контент не включаются в маркетинговую аналитику.',
+        'adminIntelligence.index.customerSearch':
+            'Поиск клиента по имени или электронной почте',
+        'adminIntelligence.index.customers.cohortLabel': 'Группа аккаунтов',
+        'adminIntelligence.index.customers.cohort.all': 'Все активные аккаунты',
+        'adminIntelligence.index.customers.cohort.new':
+            'Новые аккаунты за период',
+        'adminIntelligence.index.customers.cohort.active':
+            'Пользователи с событиями по согласию за период',
+        'adminIntelligence.index.customers.cohort.consented':
+            'Аккаунты с согласием на аналитику',
+        'adminIntelligence.index.customers.cohortCounts.all':
+            'Все активные аккаунты',
+        'adminIntelligence.index.customers.cohortCounts.new': 'Новые аккаунты',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'Созданы в выбранном периоде',
+        'adminIntelligence.index.customers.cohortCounts.active':
+            'Активные пользователи',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'События с согласием за выбранный период',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'Согласие на аналитику',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'Текущее согласие аккаунта',
+        'adminIntelligence.index.customers.cohortNote':
+            'Группы могут пересекаться. Активность учитывает только события, записанные с согласием за выбранный период; отсутствие события не означает отсутствие использования.',
+        'adminIntelligence.index.customers.plan': 'Тариф',
+        'adminIntelligence.index.customers.plan.personal': 'Личный',
+        'adminIntelligence.index.customers.plan.business': 'Бизнес (старый)',
+        'adminIntelligence.index.customers.plan.growth': 'Рост (старый)',
+        'adminIntelligence.index.customers.plan.start': 'Старт',
+        'adminIntelligence.index.customers.plan.growth_3':
+            'Рост (3 пространства)',
+        'adminIntelligence.index.customers.plan.professional':
+            'Профессиональный',
+        'adminIntelligence.index.customers.plan.enterprise': 'Корпоративный',
+        'adminIntelligence.index.customers.planBreakdownTitle':
+            'Активные подписки по тарифам',
+        'adminIntelligence.index.customers.planCountLabel': 'аккаунтов',
+        'adminIntelligence.index.customers.workspaceProfileBreakdownTitle':
+            'Бизнес-пространства по профилям',
+        'adminIntelligence.index.customers.workspaceCountLabel': 'пространств',
+        'adminIntelligence.index.customers.consentingMemberLabel':
+            'участников с согласием',
+        'adminIntelligence.index.customers.noPlanData':
+            'На дату окончания отчета активные подписки не найдены.',
+        'adminIntelligence.index.customers.noWorkspaceProfileData':
+            'Не найдено бизнес-пространств с активным участником, давшим согласие.',
+        'adminIntelligence.index.customers.dimensionMeasurementNote':
+            'Тарифы учитываются, если подписка активна на дату окончания отчета. Профили включают только неархивные бизнес-пространства хотя бы с одним активным участником с согласием на аналитику; это текущие агрегаты, а не события за выбранный период.',
+        'adminIntelligence.index.customers.cohortTrendTitle':
+            'Ежедневные регистрации и активность',
+        'adminIntelligence.index.customers.eventsInRange': 'События за период',
+        'adminIntelligence.index.fromDate': 'С даты',
+        'adminIntelligence.index.toDate': 'По дату',
+        'adminIntelligence.index.applyFilters': 'Применить фильтры',
+        'adminIntelligence.index.downloadCsv': 'Скачать CSV',
+        'adminIntelligence.index.csvPrivacy':
+            'Экспорт содержит только агрегированные показатели, не позволяющие идентифицировать пользователей.',
+        'adminIntelligence.index.section.overview': 'Обзор',
+        'adminIntelligence.index.section.customers': 'Аналитика клиентов',
+        'adminIntelligence.index.section.behavior': 'Поведение пользователей',
+        'adminIntelligence.index.section.needs': 'Выявление потребностей',
+        'adminIntelligence.index.section.products': 'Эффективность продуктов',
+        'adminIntelligence.index.section.growth': 'Продажи и рост',
+        'adminIntelligence.index.section.flame': 'Аналитика Flame',
+        'adminIntelligence.index.section.health': 'Здоровье клиентов',
+        'adminIntelligence.index.section.opportunities': 'Возможности роста',
+        'adminIntelligence.index.section.personalization': 'Персонализация',
+        'adminIntelligence.index.section.feedback': 'Отзывы',
+        'adminIntelligence.index.section.trends': 'Тенденции',
+        'adminIntelligence.index.section.experiments': 'Эксперименты',
+        'adminIntelligence.index.section.privacy': 'Конфиденциальность',
+        'adminIntelligence.index.section.reports': 'Отчёты',
+        'adminIntelligence.index.status.available': 'Данные записаны',
+        'adminIntelligence.index.status.insufficient': 'Недостаточно данных',
+        'adminIntelligence.index.empty.noSyntheticData':
+            'Примерные или расчётные значения не выдаются за реальные данные.',
+        'adminIntelligence.index.overview.noEvents':
+            'За выбранный период события ещё не зарегистрированы.',
+        'adminIntelligence.index.overview.trendAria':
+            'Количество событий, зарегистрированных за каждый день выбранного периода',
+        'adminIntelligence.index.overview.noModuleData':
+            'Недостаточно данных для сравнения модулей.',
+        'adminIntelligence.index.overview.views': 'просмотров',
+        'adminIntelligence.index.overview.users': 'пользователей',
+        'adminIntelligence.index.overview.registeredUsers':
+            'Зарегистрированные пользователи',
+        'adminIntelligence.index.overview.registeredUsersNote':
+            'Активные учётные записи в системе',
+        'adminIntelligence.index.overview.activeWorkspaces':
+            'Активные рабочие пространства',
+        'adminIntelligence.index.overview.activeWorkspacesNote':
+            'Неархивные пространства',
+        'adminIntelligence.index.overview.organizations': 'Организации',
+        'adminIntelligence.index.overview.organizationsNote':
+            'Зарегистрированные организации',
+        'adminIntelligence.index.overview.behaviorEvents': 'События поведения',
+        'adminIntelligence.index.overview.selectedRange': 'За выбранный период',
+        'adminIntelligence.index.overview.subscriptions': 'Подписки',
+        'adminIntelligence.index.overview.subscriptionsNote':
+            'Существующие записи о подписках',
+        'adminIntelligence.index.overview.activityTrend':
+            'Динамика зарегистрированной активности',
+        'adminIntelligence.index.overview.activeUsersCaption':
+            'активных пользователей по зарегистрированным данным',
+        'adminIntelligence.index.overview.topModules':
+            'Самые посещаемые модули',
+        'adminIntelligence.index.overview.latestEvents':
+            'Последние зарегистрированные события',
+        'adminIntelligence.index.overview.noModule': 'Без модуля',
+        'adminIntelligence.index.overview.subscriptionHealth':
+            'Статус подписок',
+        'adminIntelligence.index.overview.noSubscriptionData':
+            'Нет данных о состоянии подписок.',
+        'adminIntelligence.index.customers.totalUsers': 'Всего пользователей',
+        'adminIntelligence.index.customers.totalUsersNote':
+            'Из основной таблицы пользователей',
+        'adminIntelligence.index.customers.usersWithEvents':
+            'Пользователи с событиями',
+        'adminIntelligence.index.customers.usersWithEventsNote':
+            'Только на основе зарегистрированных событий',
+        'adminIntelligence.index.customers.accountWorkspaceView':
+            'Аккаунты и рабочие пространства',
+        'adminIntelligence.index.customers.maxResults': 'До 50 результатов',
+        'adminIntelligence.index.customers.noSearchResults':
+            'Клиенты по запросу не найдены.',
+        'adminIntelligence.index.customers.customer': 'Клиент',
+        'adminIntelligence.index.customers.workspaces': 'Пространства',
+        'adminIntelligence.index.customers.organizations': 'Организации',
+        'adminIntelligence.index.customers.events': 'События',
+        'adminIntelligence.index.customers.lastActivity':
+            'Последняя активность',
+        'adminIntelligence.index.customers.emailNotSet':
+            'Электронная почта не указана',
+        'adminIntelligence.index.customers.openCustomerProfile':
+            'Открыть профиль клиента',
+        'adminIntelligence.index.customers.insufficientActivity':
+            'Данные об аккаунтах и членстве доступны, но зарегистрированных событий пока недостаточно для анализа взаимодействия каждого клиента.',
+        'adminIntelligence.index.event.page_view': 'Просмотр страницы',
+        'adminIntelligence.index.event.cta_click': 'Нажатие призыва к действию',
+        'adminIntelligence.index.event.lead_submit': 'Отправка заявки',
+        'adminIntelligence.index.event.demo_request': 'Запрос демонстрации',
+        'adminIntelligence.index.event.trial_activation':
+            'Пробный период активирован',
+        'adminIntelligence.index.event.purchase': 'Покупка',
+        'adminIntelligence.index.event.module.viewed': 'Просмотр модуля',
+        'adminIntelligence.index.event.feature.used': 'Использование функции',
+        'adminIntelligence.index.event.workflow.started':
+            'Рабочий процесс запущен',
+        'adminIntelligence.index.event.workflow.completed':
+            'Рабочий процесс завершён',
+        'adminIntelligence.index.event.workflow.failed':
+            'Сбой рабочего процесса',
+        'adminIntelligence.index.event.plan.comparison.viewed':
+            'Просмотр сравнения тарифов',
+        'adminIntelligence.index.event.checkout.started':
+            'Начало оформления заказа',
+        'adminIntelligence.index.event.subscription.activated':
+            'Подписка активирована',
+        'adminIntelligence.index.event.subscription.upgraded':
+            'Подписка обновлена',
+        'adminIntelligence.index.event.subscription.cancelled':
+            'Подписка отменена',
+        'adminIntelligence.index.event.flame.action.completed':
+            'Действие Flame завершено',
+        'adminIntelligence.index.event.search.no_results':
+            'Поиск не дал результатов',
+        'adminIntelligence.index.event.support.requested': 'Запрос поддержки',
+        'accountDeletion.review.title': 'Проверка запроса на удаление аккаунта',
+        'accountDeletion.review.status.label': 'Статус',
+        'accountDeletion.review.description':
+            'Если у аккаунта есть история членства или владения в Tenant, рабочем пространстве или филиале, физическое удаление заблокировано до проверки общих данных. Запрос запускает ручную проверку и не удаляет аккаунт.',
+        'accountDeletion.review.status.pending': 'Ожидает проверки',
+        'accountDeletion.review.status.in_review': 'На рассмотрении',
+        'accountDeletion.review.status.approved':
+            'Одобрено для ручной обработки',
+        'accountDeletion.review.requestedAt': 'Дата запроса',
+        'accountDeletion.review.cancel': 'Отменить запрос',
+        'accountDeletion.review.submit': 'Запросить проверку',
+        'accountDeletion.review.submitting': 'Отправка запроса...',
         'workspace.rbac.title': 'Пользовательские роли',
         'workspace.rbac.description':
             'Выбирайте только те права, которые нужны каждой роли. Владение рабочей областью, управление участниками и подпиской нельзя делегировать пользовательской роли.',
@@ -12093,7 +15916,6 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.reports': 'Отчёты',
         'workspace.rbac.group.workspace_custom': 'Разрешения рабочей области',
 
-        // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'Просмотр рабочей области',
         'workspace.rbac.permission.members.view':
             'Просмотр участников и приглашений',
@@ -12165,6 +15987,97 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.manage':
             'Управление активами, бронированием, выдачей и возвратом',
         'workspace.rbac.permission.reports.view': 'Просмотр отчётов',
+    },
+};
+
+export function normalizeLocale(value: unknown): LenyaLocale {
+    return typeof value === 'string' &&
+        SUPPORTED_LOCALES.includes(value as LenyaLocale)
+        ? (value as LenyaLocale)
+        : 'fa';
+}
+
+export function localeDirection(value: unknown): TextDirection {
+    return normalizeLocale(value) === 'fa' ? 'rtl' : 'ltr';
+}
+
+export function translate(
+    locale: unknown,
+    key: string,
+    replacements?: Readonly<Record<string, string | number>>,
+): string {
+    const normalized = normalizeLocale(locale);
+    const message = messages[normalized][key] ?? messages.fa[key] ?? key;
+
+    if (!replacements) {
+        return message;
+    }
+
+    return message.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+        if (!Object.prototype.hasOwnProperty.call(replacements, name)) {
+            return placeholder;
+        }
+
+        return String(replacements[name]);
+    });
+}
+
+function localeTag(locale: LenyaLocale): string {
+    switch (locale) {
+        case 'fa':
+            return 'fa-IR';
+        case 'zh':
+            return 'zh-CN';
+        case 'fr':
+            return 'fr-FR';
+        case 'ru':
+            return 'ru-RU';
+        default:
+            return 'en-GB';
+    }
+}
+
+export function getUserTimeZone(): string {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch {
+        return 'UTC';
+    }
+}
+
+function toDate(
+    value: Date | string | number,
+): { date: Date; dateOnly: boolean } | null {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        const [year, month, day] = value.split('-').map(Number);
+
+        return {
+            date: new Date(Date.UTC(year, month - 1, day, 12)),
+            dateOnly: true,
+        };
+    }
+
+    const date =
+        value instanceof Date ? new Date(value.getTime()) : new Date(value);
+
+    return Number.isNaN(date.getTime()) ? null : { date, dateOnly: false };
+}
+
+export function formatLocaleDate(
+    value: Date | string | number,
+    locale: unknown,
+    timeZone = getUserTimeZone(),
+): string {
+    const normalized = normalizeLocale(locale);
+    const parsed = toDate(value);
+
+    if (!parsed) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(localeTag(normalized), {
+        calendar: normalized === 'fa' ? 'persian' : 'gregory',
+        dateStyle: 'medium',
     },
 };
 

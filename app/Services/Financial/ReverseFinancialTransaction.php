@@ -25,6 +25,8 @@ class ReverseFinancialTransaction
         LedgerEntry $entry,
         User $actor,
         ?string $reason = null,
+        bool $allowFinancialDocumentPayment = false,
+        bool $allowPayrollRunCorrection = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -34,6 +36,8 @@ class ReverseFinancialTransaction
             $entry,
             $actor,
             $reason,
+            $allowFinancialDocumentPayment,
+            $allowPayrollRunCorrection,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -55,6 +59,76 @@ class ReverseFinancialTransaction
                 $actor,
                 $original->branch_id === null ? null : (int) $original->branch_id,
             );
+
+            // Protect specialized subledgers from journal-only reversals.
+            // These records own balances, source references and reconciliation
+            // state that must be adjusted by their own compensating workflow.
+            $immutableEvidenceTables = [
+                'financial_payables' => ['journal_entry_id'],
+                'financial_receivables' => ['journal_entry_id'],
+                'financial_payable_payments' => ['journal_entry_id'],
+                'financial_receivable_payments' => ['journal_entry_id'],
+                'financial_cheque_settlement_allocations' => ['journal_entry_id'],
+                'financial_bank_transaction_allocations' => ['journal_entry_id'],
+                'financial_bank_cheque_reconciliation_items' => ['journal_entry_id'],
+                'financial_bank_transactions' => ['matched_ledger_entry_id'],
+                'financial_balance_items' => ['journal_entry_id'],
+                'payroll_runs' => ['journal_entry_id'],
+                'payroll_payable_events' => ['journal_entry_id'],
+                'payroll_run_corrections' => [
+                    'original_journal_entry_id',
+                    'journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'manufacturing_cost_ledger_links' => ['ledger_entry_id'],
+                'operations_inventory_cost_journal_links' => ['ledger_entry_id'],
+                'operations_cash_movements' => ['ledger_entry_id'],
+                'operations_sales_orders' => ['ledger_entry_id'],
+                'operations_sales_returns' => ['ledger_entry_id'],
+                'operations_purchase_returns' => ['ledger_entry_id'],
+            ];
+
+            foreach ($immutableEvidenceTables as $table => $entryColumns) {
+                if ($allowFinancialDocumentPayment
+                    && in_array($table, [
+                        'financial_payable_payments',
+                        'financial_receivable_payments',
+                        'financial_cheque_settlement_allocations',
+                        'financial_bank_cheque_reconciliation_items',
+                    ], true)) {
+                    continue;
+                }
+
+                if ($allowPayrollRunCorrection
+                    && in_array($table, [
+                        'financial_payables',
+                        'payroll_runs',
+                        'payroll_payable_events',
+                        'payroll_run_corrections',
+                    ], true)) {
+                    continue;
+                }
+
+                $hasEvidence = DB::table($table)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where(function ($query) use ($entryColumns, $original): void {
+                        foreach ($entryColumns as $index => $entryColumn) {
+                            if ($index === 0) {
+                                $query->where($entryColumn, $original->getKey());
+                            } else {
+                                $query->orWhere($entryColumn, $original->getKey());
+                            }
+                        }
+                    })
+                    ->exists();
+
+                if ($hasEvidence) {
+                    throw ValidationException::withMessages([
+                        'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، حقوق‌ودستمزد، تولید، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست.',
+                    ]);
+                }
+            }
 
             if ($original->type === 'reversal') {
                 throw ValidationException::withMessages([

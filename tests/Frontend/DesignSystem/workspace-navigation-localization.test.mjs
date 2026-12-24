@@ -4,10 +4,14 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const read = (path) => readFileSync(fromRoot('../../../' + path), 'utf8');
 const topNav = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
 );
+const appSidebar = read('resources/js/components/app-sidebar.tsx');
+const appNavMain = read('resources/js/components/nav-main.tsx');
+const appNavFooter = read('resources/js/components/nav-footer.tsx');
 const workspaceNav = readFileSync(
     fromRoot('../../../resources/js/components/app-workspace-navigation.tsx'),
     'utf8',
@@ -22,7 +26,7 @@ void test('all workspace shortcut and group titles exist in all supported locale
         topNav,
         /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/,
     );
-    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 104);
+    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 105);
     assert.match(
         topNav,
         /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
@@ -331,6 +335,72 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
             'navigation.shortcutPinned',
             'navigation.shortcutUnpinned',
             'navigation.pinError',
+        ]) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
+        }
+    }
+});
+
+void test('legacy sidebar and footer use account locale with internal SPA navigation', () => {
+    assert.ok(appSidebar.includes('normalizeLocale(localePreference)'));
+    assert.ok(appSidebar.includes("translate(locale, 'header.dashboard')"));
+    assert.ok(
+        appSidebar.includes("translate(locale, 'navigation.activeWorkspace')"),
+    );
+    assert.ok(
+        appSidebar.includes("translate(locale, 'navigation.selectTenant')"),
+    );
+    assert.ok(
+        appSidebar.includes("translate(locale, 'navigation.adminMissions')"),
+    );
+    assert.ok(
+        appSidebar.includes(
+            "translate(locale, 'navigation.adminMissionManagement')",
+        ),
+    );
+    assert.ok(
+        appSidebar.includes(
+            "translate(locale, 'navigation.adminClubManagement')",
+        ),
+    );
+    assert.ok(
+        appSidebar.includes(
+            "translate(locale, 'contextualHelp.learningCenter')",
+        ),
+    );
+    assert.ok(appSidebar.includes("href: '/docs'"));
+    assert.ok(appSidebar.includes('growth.isPlatformAdmin'));
+    assert.ok(appSidebar.includes("router.post('/tenant/switch'"));
+    assert.ok(appNavMain.includes("translate(locale, 'navigation.primary')"));
+    assert.ok(appNavFooter.includes('const href = toUrl(item.href);'));
+    assert.ok(appNavFooter.includes('href={href}'));
+    assert.ok(!appNavFooter.includes('String(item.href)'));
+    assert.ok(appNavFooter.includes('isExternal ?'));
+    assert.ok(appNavFooter.includes('<Link href={item.href} prefetch>'));
+    assert.ok(appNavFooter.includes('target="_blank"'));
+
+    for (const component of [appSidebar, appNavMain]) {
+        assert.ok(!/[؀-ۿ]/.test(component));
+    }
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of [
+            'navigation.primary',
+            'navigation.adminClubManagement',
+            'navigation.adminMissionManagement',
         ]) {
             assert.ok(
                 dictionary.includes(`'${key}':`),

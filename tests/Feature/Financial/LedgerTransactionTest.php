@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -785,6 +786,71 @@ class LedgerTransactionTest extends TestCase
             ['currency' => 'USD', 'reversal_of_id' => $original->getKey()],
             $reversalAudit->metadata,
         );
+    }
+
+
+
+    public function test_opening_balance_journal_cannot_be_reversed_without_its_balance_item_workflow(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        $accounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $asset = $accounts->get('1500');
+        $equity = $accounts->get('3000');
+
+        $this->assertNotNull($asset);
+        $this->assertNotNull($equity);
+
+        $balanceId = app(FinancialDocumentService::class)->createBalanceItem(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'kind' => 'asset',
+                'amount' => '1250.0000',
+                'account_id' => (int) $asset->id,
+                'counter_chart_account_id' => (int) $equity->id,
+                'name' => 'دارایی افتتاحیه آزمایشی',
+                'reference' => 'OPENING-REVERSAL-TEST-01',
+                'effective_date' => now()->toDateString(),
+                'branch_id' => null,
+                'idempotency_key' => 'opening-balance-generic-reversal-0001',
+            ],
+        );
+
+        $balance = DB::table('financial_balance_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $balanceId)
+            ->firstOrFail();
+        $entry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $balance->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $entry,
+                $owner,
+                'تلاش برای برگشت عمومی مانده افتتاحیه',
+            );
+            $this->fail('An opening-balance journal must be reversed only through its balance-item workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_balance_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $balanceId,
+            'journal_entry_id' => $entry->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $entry->getKey(),
+        ]);
     }
 
     public function test_transaction_can_only_be_reversed_once(): void

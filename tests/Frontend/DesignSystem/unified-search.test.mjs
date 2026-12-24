@@ -19,8 +19,9 @@ void test('command center fetches debounced same-origin unified results and canc
     assert.ok(navigation.includes("setGlobalSearchStatus('loading')"));
     assert.ok(navigation.includes("setGlobalSearchStatus('error')"));
     assert.ok(navigation.includes("setGlobalSearchStatus('ready')"));
-    assert.ok(navigation.includes("!item.href.startsWith('//')"));
-    assert.ok(navigation.includes("item.href.startsWith('/')"));
+    assert.ok(navigation.includes("!item.href.startsWith('/')"));
+    assert.ok(navigation.includes("item.href.startsWith('//')"));
+    assert.ok(navigation.includes("item.href.includes('\\\\')"));
 });
 
 void test('command center renders accessible global results while preserving local shortcuts', () => {
@@ -31,7 +32,7 @@ void test('command center renders accessible global results while preserving loc
     assert.ok(navigation.includes('navigation.globalSearchError'));
     assert.ok(navigation.includes('navigation.globalSearchEmpty'));
     assert.ok(navigation.includes('navigation.globalSearchType.'));
-    assert.ok(navigation.includes('onClick={closeCommandCenter}'));
+    assert.match(navigation, /onClick=\{\s*closeCommandCenter\s*\}/);
     assert.ok(navigation.includes('renderShortcutCard(item)'));
     assert.ok(
         navigation.includes('aria-labelledby="lenya-global-search-results"'),

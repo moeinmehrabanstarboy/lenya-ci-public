@@ -380,6 +380,7 @@ export default function AssistantContextPanel({
         <section
             className="max-h-[42dvh] shrink-0 overflow-y-auto border-b bg-muted/20 p-3 sm:p-4"
             aria-label="مدیریت حافظه و منابع دانش"
+            data-lenya-tour-target="assistant-context"
             dir="rtl"
         >
             <header className="flex items-center justify-between gap-3">

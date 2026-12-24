@@ -519,6 +519,7 @@ export default function DashboardLayoutBuilder({
         <section
             className="dashboard-layout-builder"
             aria-label={translate(locale, 'dashboard.layout.title')}
+            data-lenya-tour-target="dashboard-layout"
         >
             <div className="dashboard-layout-toolbar">
                 <div className="min-w-0">

@@ -131,7 +131,10 @@ export default function PlatformAdminDashboard({
                             نمای متمرکز وضعیت پلتفرم، حساب‌ها، فضاهای کاری و
                             ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.
                         </p>
-                        <div className="admin-console-hero-actions">
+                        <div
+                            className="admin-console-hero-actions"
+                            data-lenya-tour-target="admin-shortcuts"
+                        >
                             <Link
                                 href="/admin/intelligence"
                                 className="admin-console-primary-action"
@@ -178,6 +181,7 @@ export default function PlatformAdminDashboard({
                     className="admin-console-section"
                     aria-labelledby="admin-overview-title"
                     data-dashboard-reveal
+                    data-lenya-tour-target="admin-overview"
                 >
                     <div className="admin-console-section-heading">
                         <div>
@@ -252,6 +256,7 @@ export default function PlatformAdminDashboard({
                     <section
                         className="admin-console-panel"
                         aria-labelledby="admin-users-title"
+                        data-lenya-tour-target="admin-users"
                     >
                         <div className="admin-console-panel-heading">
                             <div>
@@ -314,6 +319,12 @@ export default function PlatformAdminDashboard({
                         </div>
                         <div className="admin-console-shortcuts">
                             <Shortcut
+                                href="/admin/account-deletion-requests"
+                                title="درخواست‌های حذف حساب"
+                                description="بررسی دستی درخواست‌ها و حفظ سوابق مشترک"
+                                icon={<ClipboardCheck aria-hidden="true" />}
+                            />
+                            <Shortcut
                                 href="/admin/growth"
                                 title="مرکز رشد"
                                 description="شاخص‌ها، جذب و تبدیل مشتری"
@@ -342,12 +353,6 @@ export default function PlatformAdminDashboard({
                                 title="سرنخ‌ها"
                                 description="پیگیری سرنخ‌های ورودی پلتفرم"
                                 icon={<Megaphone aria-hidden="true" />}
-                            />
-                            <Shortcut
-                                href="/admin/account-deletion-requests"
-                                title="درخواست‌های حذف حساب"
-                                description="بررسی دستی درخواست‌ها و حفظ سوابق مشترک"
-                                icon={<ClipboardCheck aria-hidden="true" />}
                             />
                         </div>
                     </section>

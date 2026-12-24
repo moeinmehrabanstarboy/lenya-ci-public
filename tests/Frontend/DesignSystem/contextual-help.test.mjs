@@ -16,12 +16,84 @@ const shell = readFileSync(
     fromRoot('../../../resources/js/components/app-shell.tsx'),
     'utf8',
 );
+const navigationCss = readFileSync(
+    fromRoot('../../../resources/css/app-navigation.css'),
+    'utf8',
+);
 const preferenceService = readFileSync(
     fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'),
     'utf8',
 );
 const preferenceRoute = readFileSync(
     fromRoot('../../../routes/settings.php'),
+    'utf8',
+);
+const docsCatalog = readFileSync(fromRoot('../../../config/docs.php'), 'utf8');
+
+const dashboardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/dashboard.tsx'),
+    'utf8',
+);
+const dashboardLayout = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/dashboard/dashboard-layout-builder.tsx',
+    ),
+    'utf8',
+);
+const appearanceTabs = readFileSync(
+    fromRoot('../../../resources/js/components/appearance-tabs.tsx'),
+    'utf8',
+);
+const appearancePalette = readFileSync(
+    fromRoot('../../../resources/js/components/appearance-palette.tsx'),
+    'utf8',
+);
+const appearanceLanguage = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/appearance-language-selector.tsx',
+    ),
+    'utf8',
+);
+const assistantChat = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-chat.tsx'),
+    'utf8',
+);
+const assistantComposer = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-composer.tsx'),
+    'utf8',
+);
+const assistantContext = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-context-panel.tsx'),
+    'utf8',
+);
+const financeOverview = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/index.tsx',
+    ),
+    'utf8',
+);
+const financeTransactions = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    ),
+    'utf8',
+);
+const financeReports = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/reports/index.tsx',
+    ),
+    'utf8',
+);
+const workspacePage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
+    'utf8',
+);
+const adminDashboard = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/dashboard.tsx'),
+    'utf8',
+);
+const featureDiscovery = readFileSync(
+    fromRoot('../../../resources/js/pages/features/index.tsx'),
     'utf8',
 );
 
@@ -59,6 +131,10 @@ void test('every contextual guide and control is translated in all supported loc
         'finish',
         'dismissAuto',
         'learningCenter',
+        'relatedGuide',
+        'spotlightAction',
+        'spotlightStarted',
+        'spotlightUnavailable',
         'saved',
         'local',
         'saving',
@@ -160,10 +236,12 @@ void test('contextual help accessible name begins with its visible button label 
         ],
     ];
 
+    const normalizedLocaleMessages = localeMessages.replace(/\s+/g, ' ');
+
     for (const [visibleLabel, accessibleName] of expectedLabels) {
-        assert.ok(localeMessages.includes(visibleLabel));
+        assert.ok(normalizedLocaleMessages.includes(visibleLabel));
         assert.ok(
-            localeMessages.includes(accessibleName),
+            normalizedLocaleMessages.includes(accessibleName),
             accessibleName + ' must include the visible button label',
         );
         assert.ok(
@@ -174,4 +252,99 @@ void test('contextual help accessible name begins with its visible button label 
     }
 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
+});
+
+void test('every contextual tour step resolves to a real page element', () => {
+    const targets = [
+        ['dashboard-profile', dashboardPage],
+        ['dashboard-layout', dashboardLayout],
+        ['dashboard-workspaces', dashboardPage],
+        ['appearance-mode', appearanceTabs],
+        ['appearance-palette', appearancePalette],
+        ['appearance-language', appearanceLanguage],
+        ['assistant-chat', assistantChat],
+        ['assistant-composer', assistantComposer],
+        ['assistant-context', assistantContext],
+        ['finance-overview', financeOverview],
+        ['finance-transactions', financeTransactions],
+        ['finance-reports', financeReports],
+        ['workspace-overview', workspacePage],
+        ['workspace-list', workspacePage],
+        ['workspace-actions', workspacePage],
+        ['admin-overview', adminDashboard],
+        ['admin-users', adminDashboard],
+        ['admin-shortcuts', adminDashboard],
+        ['general-overview', featureDiscovery],
+        ['general-search', featureDiscovery],
+        ['general-guides', featureDiscovery],
+    ];
+
+    for (const [target, source] of targets) {
+        assert.ok(
+            guide.includes("'" + target + "'"),
+            'The contextual guide must map ' + target,
+        );
+        assert.ok(
+            source.includes('data-lenya-tour-target="' + target + '"') ||
+                (target === 'dashboard-workspaces' &&
+                    source.includes('data-lenya-tour-target={') &&
+                    source.includes("'dashboard-workspaces'")),
+            'The target element is missing: ' + target,
+        );
+    }
+
+    assert.equal(targets.length, 21);
+});
+
+void test('guided steps provide a keyboard-safe spotlight with reduced-motion behavior', () => {
+    assert.ok(guide.includes('GUIDE_SPOTLIGHT_TARGETS'));
+    assert.ok(guide.includes('data-lenya-tour-target'));
+    assert.ok(guide.includes('scrollIntoView'));
+    assert.ok(guide.includes('target.focus({ preventScroll: true })'));
+    assert.ok(guide.includes('prefers-reduced-motion: reduce'));
+    assert.ok(guide.includes('spotlightPreviousTabIndex'));
+    assert.ok(guide.includes('spotlightUnavailable'));
+    assert.ok(navigationCss.includes('.lenya-contextual-spotlight'));
+    assert.ok(navigationCss.includes('prefers-reduced-motion: reduce'));
+});
+
+void test('contextual help links supported operations to their published public guides', () => {
+    const contextualArticles = [
+        ['/personal-finance/transactions', 'personal-finance'],
+        ['/ai/chat', 'flame-assistant'],
+        [
+            '/workspaces/12/branches/3/restaurant/orders',
+            'restaurant-operations',
+        ],
+        [
+            '/workspaces/12/branches/3/hospitality/reservations',
+            'hospitality-operations',
+        ],
+        ['/workspaces/12/manufacturing/orders', 'manufacturing-and-production'],
+        ['/workspaces/12/projects/4', 'project-accounting'],
+        [
+            '/workspaces/12/store-catalog/products',
+            'store-catalog-and-inventory',
+        ],
+        ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
+        ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
+        ['/workspaces/12/operations/inventory', 'business-operations'],
+        ['/workspaces', 'workspaces-and-branches'],
+    ];
+
+    for (const [path, slug] of contextualArticles) {
+        assert.ok(
+            guide.includes("slug: '" + slug + "'"),
+            'Missing mapping for ' + path,
+        );
+        assert.ok(
+            docsCatalog.includes("'slug' => '" + slug + "'"),
+            'Missing public doc: ' + slug,
+        );
+    }
+
+    assert.ok(guide.includes('function resolveContextualArticle(url: string)'));
+    assert.ok(guide.includes('contextualArticleSlug ? ('));
+    assert.ok(guide.includes("href={'/docs/' + contextualArticleSlug}"));
+    assert.ok(guide.includes('href="/docs"'));
 });

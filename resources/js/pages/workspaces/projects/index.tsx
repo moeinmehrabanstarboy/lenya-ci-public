@@ -251,7 +251,17 @@ export default function ProjectsIndex() {
     const [bulkExportOpen, setBulkExportOpen] = useState(false);
     const startBulkExport = () => {
         if (projectSelection.validSelectedIds.length === 0) return;
-        window.location.assign(exportUrl);
+
+        // This endpoint returns an attachment, so use a same-origin download
+        // link instead of leaving the Inertia application through window.location.
+        const downloadLink = document.createElement('a');
+        downloadLink.href = exportUrl;
+        downloadLink.download = '';
+        downloadLink.hidden = true;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+
         setBulkExportOpen(false);
     };
     const form = useForm<ProjectForm>({

@@ -43,7 +43,7 @@ const keys = [
 ];
 
 void test('announcement inbox uses the active five-locale dictionary and document direction', () => {
-    assert.match(page, /usePage<{ locale\?: string }>\(\)/);
+    assert.match(page, /usePage<Props & \{ locale\?: string \}>\(\)/);
     assert.match(page, /normalizeLocale\(localePreference\)/);
     assert.match(page, /localeDirection\(locale\)/);
     assert.match(

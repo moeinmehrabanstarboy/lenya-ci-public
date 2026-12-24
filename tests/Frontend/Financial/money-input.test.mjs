@@ -46,7 +46,10 @@ void test('money input component exposes translated live toman preview and reduc
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
     const component = await readFile(
-        path.resolve(process.cwd(), 'resources/js/components/ui/money-input.tsx'),
+        path.resolve(
+            process.cwd(),
+            'resources/js/components/ui/money-input.tsx',
+        ),
         'utf8',
     );
     const styles = await readFile(
@@ -180,7 +183,6 @@ void test('hospitality reservation deposit is deduplicated and can resume after 
     assert.ok(controller.includes('branchIsActiveInWorkspace'));
 });
 
-
 void test('formats the money field with the active locale while preserving a canonical decimal payload', () => {
     assert.equal(normalizeMoneyInput('1,234.50', 4, 'en'), '1234.50');
     assert.equal(formatMoneyInput('1234.50', 4, 'en'), '1,234.50');
@@ -224,8 +226,18 @@ void test('money input component uses the active language for copy and validatio
         'utf8',
     );
     assert.match(component, /normalizeLocale\(usePage/);
-    assert.match(component, /moneyInput\.toman\.title/);
-    assert.match(component, /moneyInput\.error\.minimum/);
+    assert.match(component, /translate\(locale, 'moneyInput\.' \+ key/);
+    assert.match(component, /t\('toman\.title'\)/);
+    assert.match(component, /return t\('minimum', \{/);
+    const locale = await readFile(
+        path.resolve(process.cwd(), 'resources/js/lib/locale.ts'),
+        'utf8',
+    );
+    assert.equal(
+        (locale.match(/'moneyInput\.error\.minimum'\s*:/g) ?? []).length,
+        5,
+        'Minimum-amount validation must be translated in all five locales.',
+    );
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
     assert.match(component, /dir=\{locale === 'fa' \? 'rtl' : 'ltr'\}/);

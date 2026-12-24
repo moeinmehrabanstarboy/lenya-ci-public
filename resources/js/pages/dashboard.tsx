@@ -179,6 +179,9 @@ function WorkspaceGroup({
             className="dashboard-workspace-section space-y-4"
             data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
+            data-lenya-tour-target={
+                kind === 'personal' ? 'dashboard-workspaces' : undefined
+            }
         >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -319,6 +322,7 @@ function PersonalProfileCard({
             className="dashboard-profile-card"
             aria-labelledby="dashboard-profile-title"
             data-dashboard-reveal
+            data-lenya-tour-target="dashboard-profile"
         >
             <div className="dashboard-profile-heading">
                 <span className="dashboard-profile-kicker">

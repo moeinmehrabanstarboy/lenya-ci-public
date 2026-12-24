@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, LoaderCircle, Save } from 'lucide-react';
 
 import { AiApiError, aiClient } from '@/lib/ai/client';
@@ -116,7 +116,13 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         useState<Record<string, FormValue>>(initialValues);
     const [persistedValues, setPersistedValues] =
         useState<Record<string, FormValue>>(initialValues);
-    const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
+    const [busy, setBusy] = useState<'save' | 'autosave' | 'preview' | null>(
+        null,
+    );
+    const pendingPreview = useRef(false);
+    const [autoSaveBlockedSignature, setAutoSaveBlockedSignature] = useState<
+        string | null
+    >(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [validationErrors, setValidationErrors] = useState<
@@ -125,11 +131,22 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
+        pendingPreview.current = false;
         setValues(initialValues);
         setPersistedValues(initialValues);
         setValidationErrors({});
         setPreview(null);
+        setAutoSaveBlockedSignature(null);
+        setNotice(null);
+        setError(null);
     }, [initialValues]);
+
+    const valuesSignature = useMemo(() => JSON.stringify(values), [values]);
+    const persistedValuesSignature = useMemo(
+        () => JSON.stringify(persistedValues),
+        [persistedValues],
+    );
+    const hasUnsavedChanges = valuesSignature !== persistedValuesSignature;
 
     const missingFields = useMemo(
         () =>
@@ -148,120 +165,194 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         [draft.fields, values],
     );
 
-    async function saveDraft(showPreview: boolean) {
-        if (busy) {
-            return;
-        }
-
-        if (showPreview && missingFields.length > 0) {
-            const requiredErrors = Object.fromEntries(
-                missingFields.map((field) => [
-                    field.key,
-                    translate(locale, 'ai.requiredField'),
-                ]),
-            );
-
-            setValidationErrors((current) => ({
-                ...current,
-                ...requiredErrors,
-            }));
-            setError(null);
-            setNotice(null);
-            setPreview(null);
-            document
-                .getElementById(`ai-field-${draft.id}-${missingFields[0].key}`)
-                ?.focus();
-
-            return;
-        }
-
-        setBusy(showPreview ? 'preview' : 'save');
-        setNotice(null);
-        setError(null);
-        setValidationErrors({});
-
-        try {
-            const submittedEntries: Array<[string, FormValue | null]> = [];
-
-            for (const [key, value] of Object.entries(values)) {
-                if (value !== '') {
-                    submittedEntries.push([key, value]);
-                    continue;
+    const saveDraft = useCallback(
+        async (showPreview: boolean, automatic = false): Promise<void> => {
+            if (busy) {
+                if (showPreview && busy === 'autosave') {
+                    pendingPreview.current = true;
                 }
 
-                const previouslyPersisted = persistedValues[key];
-
-                if (
-                    previouslyPersisted !== undefined &&
-                    previouslyPersisted !== ''
-                ) {
-                    submittedEntries.push([key, null]);
-                }
+                return;
             }
 
-            const submittedValues = Object.fromEntries(submittedEntries);
-
-            await aiClient.updateFormDraft(String(draft.id), submittedValues);
-            setPersistedValues(values);
-
-            if (showPreview) {
-                const result = await aiClient.previewFormDraft<unknown>(
-                    String(draft.id),
+            if (showPreview && missingFields.length > 0) {
+                const requiredErrors = Object.fromEntries(
+                    missingFields.map((field) => [
+                        field.key,
+                        translate(locale, 'ai.requiredField'),
+                    ]),
                 );
-                setPreview(normalizePreview(result, locale));
-                setNotice(translate(locale, 'ai.previewReceived'));
-            } else {
+
+                setValidationErrors((current) => ({
+                    ...current,
+                    ...requiredErrors,
+                }));
+                setError(null);
+                setNotice(null);
                 setPreview(null);
-                setNotice(translate(locale, 'ai.draftSaved'));
+                document
+                    .getElementById(
+                        'ai-field-' + draft.id + '-' + missingFields[0].key,
+                    )
+                    ?.focus();
+
+                return;
             }
-        } catch (reason) {
-            if (reason instanceof AiApiError) {
-                const mappedErrors: Record<string, string> = {};
 
-                for (const path of Object.keys(reason.fieldErrors)) {
-                    const message = reason.fieldErrors[path];
-                    const key = path.startsWith('fields.')
-                        ? path.slice('fields.'.length)
-                        : path;
+            const submittedValues = values;
+            const submittedSignature = valuesSignature;
+            let draftWasPersisted = false;
 
-                    if (draft.fields.some((field) => field.key === key)) {
-                        mappedErrors[key] = message;
+            setBusy(showPreview ? 'preview' : automatic ? 'autosave' : 'save');
+            setNotice(null);
+            setError(null);
+            if (!automatic) {
+                setValidationErrors({});
+                setAutoSaveBlockedSignature(null);
+            }
+
+            try {
+                const submittedEntries: Array<[string, FormValue | null]> = [];
+
+                for (const [key, value] of Object.entries(submittedValues)) {
+                    if (value !== '') {
+                        submittedEntries.push([key, value]);
+                        continue;
+                    }
+
+                    const previouslyPersisted = persistedValues[key];
+
+                    if (
+                        previouslyPersisted !== undefined &&
+                        previouslyPersisted !== ''
+                    ) {
+                        submittedEntries.push([key, null]);
                     }
                 }
 
-                setValidationErrors(mappedErrors);
+                const submittedPayload = Object.fromEntries(submittedEntries);
 
-                const firstInvalidField = Object.keys(mappedErrors)[0];
-                if (firstInvalidField) {
-                    document
-                        .getElementById(
-                            `ai-field-${draft.id}-${firstInvalidField}`,
-                        )
-                        ?.focus();
+                await aiClient.updateFormDraft(
+                    String(draft.id),
+                    submittedPayload,
+                );
+                draftWasPersisted = true;
+                setPersistedValues(submittedValues);
+                setAutoSaveBlockedSignature(null);
+
+                if (showPreview) {
+                    const result = await aiClient.previewFormDraft<unknown>(
+                        String(draft.id),
+                    );
+                    setPreview(normalizePreview(result, locale));
+                    setNotice(translate(locale, 'ai.previewReceived'));
+                } else {
+                    setPreview(null);
+                    setNotice(
+                        translate(
+                            locale,
+                            automatic ? 'ai.autoSavedDraft' : 'ai.draftSaved',
+                        ),
+                    );
                 }
-            }
+            } catch (reason) {
+                let hasMappedFieldErrors = false;
 
-            setError(
-                reason instanceof AiApiError &&
-                    Object.keys(reason.fieldErrors).some((path) => {
+                if (reason instanceof AiApiError) {
+                    const mappedErrors: Record<string, string> = {};
+
+                    for (const path of Object.keys(reason.fieldErrors)) {
+                        const message = reason.fieldErrors[path];
                         const key = path.startsWith('fields.')
                             ? path.slice('fields.'.length)
                             : path;
 
-                        return draft.fields.some((field) => field.key === key);
-                    })
-                    ? null
-                    : reason instanceof Error
-                      ? reason.message
-                      : translate(locale, 'ai.saveFailed'),
-            );
-        } finally {
-            setBusy(null);
+                        if (draft.fields.some((field) => field.key === key)) {
+                            mappedErrors[key] = message;
+                        }
+                    }
+
+                    setValidationErrors(mappedErrors);
+                    hasMappedFieldErrors = Object.keys(mappedErrors).length > 0;
+
+                    const firstInvalidField = Object.keys(mappedErrors)[0];
+                    if (firstInvalidField && !automatic) {
+                        document
+                            .getElementById(
+                                'ai-field-' +
+                                    draft.id +
+                                    '-' +
+                                    firstInvalidField,
+                            )
+                            ?.focus();
+                    }
+                }
+
+                if (!draftWasPersisted) {
+                    setAutoSaveBlockedSignature(submittedSignature);
+                }
+
+                setError(
+                    hasMappedFieldErrors
+                        ? null
+                        : automatic
+                          ? translate(locale, 'ai.autoSaveFailed')
+                          : reason instanceof Error
+                            ? reason.message
+                            : translate(locale, 'ai.saveFailed'),
+                );
+            } finally {
+                setBusy(null);
+            }
+        },
+        [
+            busy,
+            draft.fields,
+            draft.id,
+            locale,
+            missingFields,
+            persistedValues,
+            values,
+            valuesSignature,
+        ],
+    );
+
+    useEffect(() => {
+        if (busy !== null || !pendingPreview.current) {
+            return;
         }
-    }
+
+        pendingPreview.current = false;
+        void saveDraft(true);
+    }, [busy, saveDraft]);
+
+    useEffect(() => {
+        if (
+            !hasUnsavedChanges ||
+            busy !== null ||
+            Boolean(preview?.actionPreview) ||
+            autoSaveBlockedSignature === valuesSignature
+        ) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            void saveDraft(false, true);
+        }, 800);
+
+        return () => window.clearTimeout(timeout);
+    }, [
+        autoSaveBlockedSignature,
+        busy,
+        hasUnsavedChanges,
+        preview?.actionPreview,
+        saveDraft,
+        valuesSignature,
+    ]);
 
     function updateValue(key: string, value: FormValue) {
         setValues((current) => ({ ...current, [key]: value }));
+        setAutoSaveBlockedSignature(null);
         setValidationErrors((current) => {
             if (!(key in current)) {
                 return current;
@@ -465,6 +556,24 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 </p>
             ) : null}
 
+            {busy === 'autosave' ? (
+                <p
+                    className="mt-3 text-sm text-muted-foreground"
+                    role="status"
+                    aria-live="polite"
+                >
+                    {translate(locale, 'ai.autoSavingDraft')}
+                </p>
+            ) : hasUnsavedChanges ? (
+                <p
+                    className="mt-3 text-sm text-muted-foreground"
+                    role="status"
+                    aria-live="polite"
+                >
+                    {translate(locale, 'ai.unsavedDraftChanges')}
+                </p>
+            ) : null}
+
             <div className="mt-4 flex flex-wrap gap-2">
                 <button
                     type="button"
@@ -484,7 +593,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 <button
                     type="button"
                     onClick={() => void saveDraft(true)}
-                    disabled={Boolean(busy) || Boolean(preview?.actionPreview)}
+                    disabled={
+                        (busy !== null && busy !== 'autosave') ||
+                        Boolean(preview?.actionPreview)
+                    }
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     {busy === 'preview' ? (
@@ -498,7 +610,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 </button>
             </div>
 
-            {notice ? (
+            {notice && !hasUnsavedChanges ? (
                 <p
                     className="mt-3 text-sm text-emerald-700 dark:text-emerald-300"
                     role="status"

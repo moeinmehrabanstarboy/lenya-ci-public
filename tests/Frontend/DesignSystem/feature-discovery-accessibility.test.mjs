@@ -54,3 +54,71 @@ void test('feature discovery result count is localized in all supported language
         );
     }
 });
+
+void test('feature discovery copies only same-origin internal links and announces clipboard outcomes', () => {
+    const page = read('resources/js/pages/features/index.tsx');
+    const locale = read('resources/js/lib/locale.ts');
+
+    assert.ok(page.includes("!href.startsWith('/')"));
+    assert.ok(page.includes("href.startsWith('//')"));
+    assert.ok(page.includes("href.includes('\\\\')"));
+    assert.ok(page.includes('new URL(href, origin)'));
+    assert.ok(page.includes('url.origin === origin'));
+    assert.ok(page.includes('useClipboard'));
+    assert.ok(page.includes('copyText(shareUrl)'));
+    assert.ok(page.includes("'featureDiscovery.copyLink'"));
+    assert.ok(page.includes("'featureDiscovery.linkCopied'"));
+    assert.ok(page.includes("'featureDiscovery.copyFailed'"));
+    assert.ok(page.includes('aria-label={translate('));
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const expected = {
+        fa: ['کپی پیوند داخلی', 'پیوند داخلی کپی شد.'],
+        en: ['Copy internal link', 'Internal link copied.'],
+        zh: ['复制内部链接', '内部链接已复制。'],
+        fr: ['Copier le lien interne', 'Lien interne copié.'],
+        ru: ['Скопировать внутреннюю ссылку', 'Внутренняя ссылка скопирована.'],
+    };
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of [
+            'featureDiscovery.copyLink',
+            'featureDiscovery.linkCopied',
+            'featureDiscovery.copyFailed',
+        ]) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' must define ' + key,
+            );
+        }
+
+        assert.ok(dictionary.includes(expected[language][0]), language);
+        assert.ok(dictionary.includes(expected[language][1]), language);
+    }
+});
+
+void test('shared clipboard hook is SSR-safe and ignores stale concurrent completions', () => {
+    const clipboardHook = read('resources/js/hooks/use-clipboard.ts');
+
+    assert.ok(clipboardHook.includes("typeof navigator === 'undefined'"));
+    assert.ok(
+        clipboardHook.includes(
+            "typeof navigator.clipboard?.writeText !== 'function'",
+        ),
+    );
+    assert.ok(clipboardHook.includes('latestRequest'));
+    assert.ok(clipboardHook.includes('requestId === latestRequest.current'));
+    assert.ok(!clipboardHook.includes('console.warn'));
+});

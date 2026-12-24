@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Sparkles } from 'lucide-react';
+import { Bell, Sparkles } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ const sidebarNavItems: NavItem[] = [
         href: '/settings/privacy',
         icon: null,
     },
+    { title: 'settings.nav.notifications', href: '/settings/notifications', icon: Bell },
     {
         title: 'settings.nav.feedback',
         href: '/settings/feedback',

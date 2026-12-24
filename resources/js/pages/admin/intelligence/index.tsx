@@ -1,5 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    formatLocaleDate,
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 import {
     Activity,
     ArrowDownLeft,
@@ -46,6 +52,17 @@ type Section =
 
 type NavigationItem = { key: Section; label: string };
 type TrendPoint = { date: string; count: number };
+type PlanBreakdownMetric = { plan_code: string; tenants: number };
+type WorkspaceProfileBreakdownMetric = {
+    profile_id: string;
+    workspaces: number;
+    consenting_members: number;
+};
+type CohortTrendPoint = {
+    date: string;
+    new_users: number;
+    active_users: number;
+};
 type ModuleMetric = { module: string; views: number; users: number };
 type FeatureUsageMetric = { feature_key: string; uses: number; users: number };
 type EventMetric = { event_name: string; total: number };
@@ -186,6 +203,17 @@ type IntelligenceData = {
     feature_usage?: FeatureUsageMetric[];
     event_breakdown?: EventMetric[];
     recent_activity?: ActivityItem[];
+    cohort_trend?: CohortTrendPoint[];
+    plan_breakdown?: PlanBreakdownMetric[];
+    workspace_profile_breakdown?: WorkspaceProfileBreakdownMetric[];
+    cohort_counts?: {
+        all: number;
+        new: number;
+        active: number;
+        consented: number;
+    };
+    selected_cohort?: 'all' | 'new' | 'active' | 'consented';
+    filtered_users?: number;
     customers?: Customer[];
     subscription_statuses?: StatusMetric[];
     payment_statuses?: StatusMetric[];
@@ -215,7 +243,12 @@ type IntelligenceData = {
 type Props = {
     section: Section;
     sectionLabel: string;
-    filters: { from: string; to: string; search: string };
+    filters: {
+        from: string;
+        to: string;
+        search: string;
+        cohort: 'all' | 'new' | 'active' | 'consented';
+    };
     data: IntelligenceData;
     navigation: NavigationItem[];
     generatedAt: string;
@@ -263,10 +296,57 @@ const eventLabels: Record<string, string> = {
     'support.requested': 'درخواست پشتیبانی',
 };
 
-const formatNumber = (value: number | undefined) =>
-    (value ?? 0).toLocaleString('fa-IR');
-const formatDate = (value: string | null | undefined) => formatPersianDate(value);
-const formatDateTime = (value: string) => formatPersianDateTime(value);
+const formatNumber = (value: number | undefined, locale: string = 'fa') =>
+    new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(
+        value ?? 0,
+    );
+const formatDate = (value: string | null | undefined, locale: string = 'fa') =>
+    value ? formatLocaleDate(value, locale) : '—';
+const formatDateTime = (value: string, locale: string = 'fa') =>
+    formatLocaleDateTime(value, locale) || '—';
+
+function localizedCenterValue(
+    locale: string,
+    scope: 'section' | 'module' | 'event' | 'subscription',
+    value: string,
+    fallback?: string,
+): string {
+    const key = 'adminIntelligence.index.' + scope + '.' + value;
+    const translated = translate(locale, key);
+    if (translated !== key) return translated;
+
+    if (scope !== 'section') {
+        const catalogKey = 'adminIntelligence.customer.' + scope + '.' + value;
+        const catalogValue = translate(locale, catalogKey);
+        if (catalogValue !== catalogKey) return catalogValue;
+    }
+
+    const legacy =
+        scope === 'module'
+            ? labels[value]
+            : scope === 'event'
+              ? eventLabels[value]
+              : undefined;
+
+    return fallback ?? legacy ?? value;
+}
+
+function localizedPlanLabel(locale: string, planCode: string): string {
+    const key = 'adminIntelligence.index.customers.plan' + '.' + planCode;
+    const translated = translate(locale, key);
+
+    return translated === key ? planCode : translated;
+}
+
+function localizedWorkspaceProfileLabel(
+    locale: string,
+    profileId: string,
+): string {
+    const key = 'adminIntelligence.customer.profile.' + profileId;
+    const translated = translate(locale, key);
+
+    return translated === key ? profileId : translated;
+}
 
 function Metric({
     title,
@@ -274,12 +354,14 @@ function Metric({
     note,
     icon,
     tone,
+    locale = 'fa',
 }: {
     title: string;
     value: number | undefined;
     note: string;
     icon: ReactNode;
     tone: string;
+    locale?: string;
 }) {
     return (
         <article className={'intelligence-metric intelligence-metric--' + tone}>
@@ -287,7 +369,7 @@ function Metric({
             <div className="min-w-0">
                 <p className="intelligence-muted">{title}</p>
                 <p className="intelligence-metric-value">
-                    {formatNumber(value)}
+                    {formatNumber(value, locale)}
                 </p>
                 <p className="intelligence-metric-note">{note}</p>
             </div>
@@ -295,12 +377,18 @@ function Metric({
     );
 }
 
-function TrendChart({ points }: { points: TrendPoint[] }) {
+function TrendChart({
+    points,
+    locale = 'fa',
+}: {
+    points: TrendPoint[];
+    locale?: string;
+}) {
     const max = Math.max(0, ...points.map((point) => point.count));
     if (max === 0) {
         return (
             <div className="intelligence-empty-inline">
-                هنوز رویدادی در بازه انتخاب‌شده ثبت نشده است.
+                {translate(locale, 'adminIntelligence.index.overview.noEvents')}
             </div>
         );
     }
@@ -309,16 +397,19 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
         <div
             className="intelligence-trend-chart"
             role="img"
-            aria-label="تعداد رویدادهای ثبت‌شده در روزهای بازه انتخاب‌شده"
+            aria-label={translate(
+                locale,
+                'adminIntelligence.index.overview.trendAria',
+            )}
         >
             {points.map((point) => (
                 <div
                     key={point.date}
                     className="intelligence-trend-column"
                     title={
-                        formatDate(point.date) +
+                        formatDate(point.date, locale) +
                         ' · ' +
-                        formatNumber(point.count)
+                        formatNumber(point.count, locale)
                     }
                 >
                     <span
@@ -334,12 +425,259 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
     );
 }
 
-function ModuleList({ modules }: { modules: ModuleMetric[] }) {
+function CohortTrendChart({
+    points,
+    locale = 'fa',
+}: {
+    points: CohortTrendPoint[];
+    locale?: string;
+}) {
+    const max = Math.max(
+        0,
+        ...points.flatMap((point) => [point.new_users, point.active_users]),
+    );
+
+    if (max === 0) {
+        return (
+            <div className="intelligence-empty-inline">
+                {translate(locale, 'adminIntelligence.index.overview.noEvents')}
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className="intelligence-cohort-trend"
+            role="img"
+            aria-label={translate(
+                locale,
+                'adminIntelligence.index.customers.cohortTrendTitle',
+            )}
+        >
+            {points.map((point) => {
+                const dayLabel = formatDate(point.date, locale);
+                const newUsers = formatNumber(point.new_users, locale);
+                const activeUsers = formatNumber(point.active_users, locale);
+
+                return (
+                    <div
+                        key={point.date}
+                        className="intelligence-cohort-trend-day"
+                        title={
+                            dayLabel +
+                            ' · ' +
+                            translate(
+                                locale,
+                                'adminIntelligence.index.customers.cohortCounts.new',
+                            ) +
+                            ': ' +
+                            newUsers +
+                            ' · ' +
+                            translate(
+                                locale,
+                                'adminIntelligence.index.customers.cohortCounts.active',
+                            ) +
+                            ': ' +
+                            activeUsers
+                        }
+                    >
+                        <span
+                            className="intelligence-cohort-trend-bar intelligence-cohort-trend-bar--new"
+                            style={{
+                                height:
+                                    point.new_users > 0
+                                        ? Math.max(
+                                              2,
+                                              (point.new_users / max) * 100,
+                                          ) + '%'
+                                        : '0%',
+                            }}
+                        />
+                        <span
+                            className="intelligence-cohort-trend-bar intelligence-cohort-trend-bar--active"
+                            style={{
+                                height:
+                                    point.active_users > 0
+                                        ? Math.max(
+                                              2,
+                                              (point.active_users / max) * 100,
+                                          ) + '%'
+                                        : '0%',
+                            }}
+                        />
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function PlanBreakdownPanel({
+    items,
+    locale = 'fa',
+}: {
+    items: PlanBreakdownMetric[];
+    locale?: string;
+}) {
+    const max = Math.max(1, ...items.map((item) => item.tenants));
+
+    return (
+        <article className="intelligence-panel">
+            <div className="intelligence-panel-heading">
+                <div>
+                    <span className="intelligence-kicker">
+                        SUBSCRIPTION MIX
+                    </span>
+                    <h3>
+                        {translate(
+                            locale,
+                            'adminIntelligence.index.customers.planBreakdownTitle',
+                        )}
+                    </h3>
+                </div>
+            </div>
+            {items.length === 0 ? (
+                <div className="intelligence-empty-inline">
+                    {translate(
+                        locale,
+                        'adminIntelligence.index.customers.noPlanData',
+                    )}
+                </div>
+            ) : (
+                <div className="intelligence-breakdown-list">
+                    {items.map((item) => (
+                        <div
+                            className="intelligence-breakdown-item"
+                            key={item.plan_code}
+                        >
+                            <div className="intelligence-breakdown-item-heading">
+                                <strong>
+                                    {localizedPlanLabel(locale, item.plan_code)}
+                                </strong>
+                                <span>
+                                    {formatNumber(item.tenants, locale)}{' '}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.planCountLabel',
+                                    )}
+                                </span>
+                            </div>
+                            <div
+                                className="intelligence-breakdown-track"
+                                aria-hidden="true"
+                            >
+                                <span
+                                    className="intelligence-breakdown-fill"
+                                    style={{
+                                        width: (item.tenants / max) * 100 + '%',
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </article>
+    );
+}
+
+function WorkspaceProfileBreakdownPanel({
+    items,
+    locale = 'fa',
+}: {
+    items: WorkspaceProfileBreakdownMetric[];
+    locale?: string;
+}) {
+    const max = Math.max(1, ...items.map((item) => item.workspaces));
+
+    return (
+        <article className="intelligence-panel">
+            <div className="intelligence-panel-heading">
+                <div>
+                    <span className="intelligence-kicker">
+                        WORKSPACE PROFILE
+                    </span>
+                    <h3>
+                        {translate(
+                            locale,
+                            'adminIntelligence.index.customers.workspaceProfileBreakdownTitle',
+                        )}
+                    </h3>
+                </div>
+            </div>
+            {items.length === 0 ? (
+                <div className="intelligence-empty-inline">
+                    {translate(
+                        locale,
+                        'adminIntelligence.index.customers.noWorkspaceProfileData',
+                    )}
+                </div>
+            ) : (
+                <div className="intelligence-breakdown-list">
+                    {items.map((item) => (
+                        <div
+                            className="intelligence-breakdown-item"
+                            key={item.profile_id}
+                        >
+                            <div className="intelligence-breakdown-item-heading">
+                                <strong>
+                                    {localizedWorkspaceProfileLabel(
+                                        locale,
+                                        item.profile_id,
+                                    )}
+                                </strong>
+                                <span>
+                                    {formatNumber(item.workspaces, locale)}{' '}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.workspaceCountLabel',
+                                    )}
+                                    {' · '}
+                                    {formatNumber(
+                                        item.consenting_members,
+                                        locale,
+                                    )}{' '}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.consentingMemberLabel',
+                                    )}
+                                </span>
+                            </div>
+                            <div
+                                className="intelligence-breakdown-track"
+                                aria-hidden="true"
+                            >
+                                <span
+                                    className="intelligence-breakdown-fill"
+                                    style={{
+                                        width:
+                                            (item.workspaces / max) * 100 + '%',
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </article>
+    );
+}
+
+function ModuleList({
+    modules,
+    locale = 'fa',
+}: {
+    modules: ModuleMetric[];
+    locale?: string;
+}) {
     const max = Math.max(1, ...modules.map((item) => item.views));
     if (modules.length === 0) {
         return (
             <div className="intelligence-empty-inline">
-                داده کافی برای مقایسه ماژول‌ها وجود ندارد.
+                {translate(
+                    locale,
+                    'adminIntelligence.index.overview.noModuleData',
+                )}
             </div>
         );
     }
@@ -349,15 +687,36 @@ function ModuleList({ modules }: { modules: ModuleMetric[] }) {
             {modules.map((item) => (
                 <div className="intelligence-ranking-row" key={item.module}>
                     <div className="intelligence-ranking-label">
-                        <strong>{labels[item.module] ?? item.module}</strong>
+                        <strong>
+                            {localizedCenterValue(
+                                locale,
+                                'module',
+                                item.module,
+                            )}
+                        </strong>
                         <span>
-                            {formatNumber(item.views)} مشاهده ·{' '}
-                            {formatNumber(item.users)} کاربر
+                            {formatNumber(item.views, locale)}{' '}
+                            {translate(
+                                locale,
+                                'adminIntelligence.index.overview.views',
+                            )}{' '}
+                            · {formatNumber(item.users, locale)}{' '}
+                            {translate(
+                                locale,
+                                'adminIntelligence.index.overview.users',
+                            )}
                         </span>
                     </div>
                     <div
                         className="intelligence-ranking-track"
-                        aria-label={formatNumber(item.views) + ' مشاهده'}
+                        aria-label={
+                            formatNumber(item.views, locale) +
+                            ' ' +
+                            translate(
+                                locale,
+                                'adminIntelligence.index.overview.views',
+                            )
+                        }
                     >
                         <span
                             style={{ width: (item.views / max) * 100 + '%' }}
@@ -369,7 +728,13 @@ function ModuleList({ modules }: { modules: ModuleMetric[] }) {
     );
 }
 
-function StatusLine({ status }: { status: string }) {
+function StatusLine({
+    status,
+    locale = 'fa',
+}: {
+    status: string;
+    locale?: string;
+}) {
     const available = status === 'available';
     return (
         <span
@@ -383,22 +748,38 @@ function StatusLine({ status }: { status: string }) {
             ) : (
                 <CircleAlert aria-hidden="true" />
             )}
-            {available ? 'داده ثبت‌شده' : 'داده کافی وجود ندارد'}
+            {available
+                ? translate(locale, 'adminIntelligence.index.status.available')
+                : translate(
+                      locale,
+                      'adminIntelligence.index.status.insufficient',
+                  )}
         </span>
     );
 }
 
-function EmptySection({ title, message }: { title: string; message: string }) {
+function EmptySection({
+    title,
+    message,
+    locale = 'fa',
+}: {
+    title: string;
+    message: string;
+    locale?: string;
+}) {
     return (
         <section className="intelligence-empty-state">
             <span className="intelligence-empty-icon">
                 <BrainCircuit aria-hidden="true" />
             </span>
-            <StatusLine status="insufficient_data" />
+            <StatusLine status="insufficient_data" locale={locale} />
             <h2>{title}</h2>
             <p>{message}</p>
             <span className="intelligence-empty-footnote">
-                هیچ مقدار نمونه یا تخمینی به‌جای داده واقعی نمایش داده نمی‌شود.
+                {translate(
+                    locale,
+                    'adminIntelligence.index.empty.noSyntheticData',
+                )}
             </span>
         </section>
     );
@@ -414,6 +795,17 @@ export default function LenyaIntelligenceCenter({
 }: Props) {
     const isOverview = section === 'overview' || section === 'reports';
     const isBehavior = section === 'behavior' || section === 'trends';
+    const selectedLocale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
+    const localizedSection = isOverview || section === 'customers';
+    const locale = localizedSection ? selectedLocale : 'fa';
+    const localizedSectionLabel = localizedCenterValue(
+        locale,
+        'section',
+        section,
+        sectionLabel,
+    );
     const action =
         section === 'overview'
             ? '/admin/intelligence'
@@ -426,28 +818,48 @@ export default function LenyaIntelligenceCenter({
 
     return (
         <>
-            <Head title={sectionLabel + ' · مرکز هوشمندی لنیا'} />
-            <main className="lenya-intelligence" dir="rtl">
+            <Head
+                title={
+                    localizedSectionLabel +
+                    ' · ' +
+                    translate(locale, 'adminIntelligence.index.title')
+                }
+            />
+            <main
+                className="lenya-intelligence"
+                dir={localeDirection(locale)}
+                lang={locale}
+            >
                 <header className="intelligence-hero">
                     <div className="intelligence-hero-copy">
                         <span className="intelligence-eyebrow">
                             <Sparkles aria-hidden="true" /> LENYA INTELLIGENCE
                             CENTER
                         </span>
-                        <h1>مرکز هوشمندی لنیا</h1>
+                        <h1>
+                            {translate(locale, 'adminIntelligence.index.title')}
+                        </h1>
                         <p>
-                            شناخت مبتنی بر داده از مشتریان، رفتار محصول و
-                            فرصت‌های رشد؛ بدون حدس، داده نمایشی یا ورود به محتوای
-                            خصوصی کاربران.
+                            {translate(
+                                locale,
+                                'adminIntelligence.index.description',
+                            )}
                         </p>
                         <div className="intelligence-hero-meta">
                             <span>
-                                <ShieldCheck aria-hidden="true" /> دسترسی مدیریت
-                                پلتفرم
+                                <ShieldCheck aria-hidden="true" />{' '}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.platformAccess',
+                                )}
                             </span>
                             <span>
-                                <Clock3 aria-hidden="true" /> به‌روزرسانی{' '}
-                                {formatDate(generatedAt)}
+                                <Clock3 aria-hidden="true" />{' '}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.updatedAt',
+                                    { date: formatDate(generatedAt, locale) },
+                                )}
                             </span>
                         </div>
                     </div>
@@ -466,11 +878,19 @@ export default function LenyaIntelligenceCenter({
                 <div className="intelligence-layout">
                     <aside
                         className="intelligence-sidebar"
-                        aria-label="بخش‌های مرکز هوشمندی"
+                        aria-label={translate(
+                            locale,
+                            'adminIntelligence.index.navigationLabel',
+                        )}
                     >
                         <div className="intelligence-sidebar-heading">
                             <span>INTELLIGENCE</span>
-                            <strong>ناوبری تحلیلی</strong>
+                            <strong>
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.analyticsNavigation',
+                                )}
+                            </strong>
                         </div>
                         <nav className="intelligence-nav">
                             {navigation.map((item) => (
@@ -493,7 +913,14 @@ export default function LenyaIntelligenceCenter({
                                             : undefined
                                     }
                                 >
-                                    <span>{item.label}</span>
+                                    <span>
+                                        {localizedCenterValue(
+                                            locale,
+                                            'section',
+                                            item.key,
+                                            item.label,
+                                        )}
+                                    </span>
                                     <ArrowDownLeft aria-hidden="true" />
                                 </Link>
                             ))}
@@ -501,9 +928,10 @@ export default function LenyaIntelligenceCenter({
                         <div className="intelligence-privacy-note">
                             <LockKeyhole aria-hidden="true" />
                             <p>
-                                فقط داده‌های ضروری و ساختاریافته ذخیره می‌شوند.
-                                متن مکالمات شعله و محتوای آزاد کاربران وارد
-                                تحلیل بازاریابی نمی‌شود.
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.privacyNotice',
+                                )}
                             </p>
                         </div>
                     </aside>
@@ -514,7 +942,7 @@ export default function LenyaIntelligenceCenter({
                                 <span className="intelligence-kicker">
                                     PLATFORM INTELLIGENCE
                                 </span>
-                                <h2>{sectionLabel}</h2>
+                                <h2>{localizedSectionLabel}</h2>
                             </div>
                             <StatusLine status={data.status} />
                         </div>
@@ -525,19 +953,98 @@ export default function LenyaIntelligenceCenter({
                             action={action}
                         >
                             {section === 'customers' ? (
-                                <label className="intelligence-search">
-                                    <Search aria-hidden="true" />
-                                    <input
-                                        name="search"
-                                        type="search"
-                                        defaultValue={filters.search}
-                                        placeholder="جست‌وجوی نام یا ایمیل مشتری"
-                                    />
-                                </label>
+                                <>
+                                    <label className="intelligence-search">
+                                        <Search aria-hidden="true" />
+                                        <input
+                                            name="search"
+                                            type="search"
+                                            defaultValue={filters.search}
+                                            placeholder={translate(
+                                                locale,
+                                                'adminIntelligence.index.customerSearch',
+                                            )}
+                                        />
+                                    </label>
+                                    <div className="intelligence-date-filters">
+                                        <label>
+                                            <span>
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.fromDate',
+                                                )}
+                                            </span>
+                                            <Input
+                                                name="from"
+                                                type="date"
+                                                defaultValue={filters.from}
+                                            />
+                                        </label>
+                                        <label>
+                                            <span>
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.toDate',
+                                                )}
+                                            </span>
+                                            <Input
+                                                name="to"
+                                                type="date"
+                                                defaultValue={filters.to}
+                                            />
+                                        </label>
+                                    </div>
+                                    <label className="intelligence-cohort-filter">
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.customers.cohortLabel',
+                                            )}
+                                        </span>
+                                        <select
+                                            name="cohort"
+                                            defaultValue={filters.cohort}
+                                            aria-label={translate(
+                                                locale,
+                                                'adminIntelligence.index.customers.cohortLabel',
+                                            )}
+                                        >
+                                            <option value="all">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.all',
+                                                )}
+                                            </option>
+                                            <option value="new">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.new',
+                                                )}
+                                            </option>
+                                            <option value="active">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.active',
+                                                )}
+                                            </option>
+                                            <option value="consented">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.consented',
+                                                )}
+                                            </option>
+                                        </select>
+                                    </label>
+                                </>
                             ) : (
                                 <div className="intelligence-date-filters">
                                     <label>
-                                        <span>از تاریخ</span>
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.fromDate',
+                                            )}
+                                        </span>
                                         <Input
                                             name="from"
                                             type="date"
@@ -545,7 +1052,12 @@ export default function LenyaIntelligenceCenter({
                                         />
                                     </label>
                                     <label>
-                                        <span>تا تاریخ</span>
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.toDate',
+                                            )}
+                                        </span>
                                         <Input
                                             name="to"
                                             type="date"
@@ -554,18 +1066,32 @@ export default function LenyaIntelligenceCenter({
                                     </label>
                                 </div>
                             )}
-                            <button type="submit">اعمال فیلتر</button>
+                            <button type="submit">
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.applyFilters',
+                                )}
+                            </button>
                             {section !== 'customers' &&
                                 section !== 'privacy' && (
                                     <a
                                         href={exportHref}
                                         download
                                         className="intelligence-export-button"
-                                        aria-label="دریافت خروجی تجمیعی CSV"
-                                        title="خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است."
+                                        aria-label={translate(
+                                            locale,
+                                            'adminIntelligence.index.downloadCsv',
+                                        )}
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.csvPrivacy',
+                                        )}
                                     >
                                         <Download aria-hidden="true" />
-                                        دریافت CSV
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.index.downloadCsv',
+                                        )}
                                     </a>
                                 )}
                         </form>
@@ -579,6 +1105,7 @@ export default function LenyaIntelligenceCenter({
                                         note="حساب‌های فعال موجود در سامانه"
                                         icon={<Users />}
                                         tone="blue"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="فضاهای کاری فعال"
@@ -586,6 +1113,7 @@ export default function LenyaIntelligenceCenter({
                                         note="فضاهای بایگانی‌نشده"
                                         icon={<Layers3 />}
                                         tone="mint"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="سازمان‌ها"
@@ -593,6 +1121,7 @@ export default function LenyaIntelligenceCenter({
                                         note="Tenantهای ثبت‌شده"
                                         icon={<Building2 />}
                                         tone="violet"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="رویدادهای رفتاری"
@@ -600,6 +1129,7 @@ export default function LenyaIntelligenceCenter({
                                         note="در بازه انتخاب‌شده"
                                         icon={<Activity />}
                                         tone="amber"
+                                        locale={locale}
                                     />
                                     <Metric
                                         title="اشتراک‌ها"
@@ -607,6 +1137,7 @@ export default function LenyaIntelligenceCenter({
                                         note="رکوردهای اشتراک موجود"
                                         icon={<ChartNoAxesCombined />}
                                         tone="slate"
+                                        locale={locale}
                                     />
                                 </div>
                                 <div className="intelligence-panel-grid">
@@ -672,11 +1203,15 @@ export default function LenyaIntelligenceCenter({
                                                             <span className="intelligence-activity-dot" />
                                                             <div>
                                                                 <strong>
-                                                                    {eventLabels[
-                                                                        item
-                                                                            .event_name
-                                                                    ] ??
-                                                                        item.event_name}
+                                                                    {localizedCenterValue(
+                                                                        locale,
+                                                                        'event',
+                                                                        item.event_name,
+                                                                        eventLabels[
+                                                                            item
+                                                                                .event_name
+                                                                        ],
+                                                                    )}
                                                                 </strong>
                                                                 <span>
                                                                     {item.module
@@ -737,22 +1272,134 @@ export default function LenyaIntelligenceCenter({
                             </>
                         ) : section === 'customers' ? (
                             <>
-                                <div className="intelligence-metrics-grid intelligence-metrics-grid--two">
+                                <div className="intelligence-metrics-grid intelligence-metrics-grid--four">
                                     <Metric
-                                        title="کل کاربران"
-                                        value={data.summary?.users}
-                                        note="از جدول اصلی کاربران"
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.all',
+                                        )}
+                                        value={
+                                            data.cohort_counts?.all ??
+                                            data.summary?.users ??
+                                            0
+                                        }
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.totalUsersNote',
+                                        )}
                                         icon={<Users />}
                                         tone="blue"
+                                        locale={locale}
                                     />
                                     <Metric
-                                        title="کاربران دارای رویداد"
-                                        value={data.summary?.tracked_users}
-                                        note="فقط بر اساس رویدادهای ثبت‌شده"
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.new',
+                                        )}
+                                        value={data.cohort_counts?.new ?? 0}
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.newNote',
+                                        )}
+                                        icon={<ChartNoAxesCombined />}
+                                        tone="violet"
+                                        locale={locale}
+                                    />
+                                    <Metric
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.active',
+                                        )}
+                                        value={
+                                            data.cohort_counts?.active ??
+                                            data.summary?.tracked_users ??
+                                            0
+                                        }
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.activeNote',
+                                        )}
                                         icon={<Activity />}
                                         tone="mint"
+                                        locale={locale}
+                                    />
+                                    <Metric
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.consented',
+                                        )}
+                                        value={
+                                            data.cohort_counts?.consented ?? 0
+                                        }
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.consentedNote',
+                                        )}
+                                        icon={<ShieldCheck />}
+                                        tone="amber"
+                                        locale={locale}
                                     />
                                 </div>
+                                <article className="intelligence-panel intelligence-panel--wide">
+                                    <div className="intelligence-panel-heading">
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                CUSTOMER ADOPTION
+                                            </span>
+                                            <h3>
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohortTrendTitle',
+                                                )}
+                                            </h3>
+                                        </div>
+                                        <div className="intelligence-cohort-trend-legend">
+                                            <span>
+                                                <i className="intelligence-cohort-trend-swatch intelligence-cohort-trend-swatch--new" />
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohortCounts.new',
+                                                )}
+                                            </span>
+                                            <span>
+                                                <i className="intelligence-cohort-trend-swatch intelligence-cohort-trend-swatch--active" />
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohortCounts.active',
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <CohortTrendChart
+                                        points={data.cohort_trend ?? []}
+                                        locale={locale}
+                                    />
+                                </article>
+                                <div className="intelligence-breakdown-grid">
+                                    <PlanBreakdownPanel
+                                        items={data.plan_breakdown ?? []}
+                                        locale={locale}
+                                    />
+                                    <WorkspaceProfileBreakdownPanel
+                                        items={
+                                            data.workspace_profile_breakdown ??
+                                            []
+                                        }
+                                        locale={locale}
+                                    />
+                                </div>
+                                <p className="intelligence-inline-note">
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.cohortNote',
+                                    )}
+                                </p>
+                                <p className="intelligence-inline-note">
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.dimensionMeasurementNote',
+                                    )}
+                                </p>
                                 <article className="intelligence-panel">
                                     <div className="intelligence-panel-heading">
                                         <div>
@@ -767,7 +1414,10 @@ export default function LenyaIntelligenceCenter({
                                     </div>
                                     {(data.customers ?? []).length === 0 ? (
                                         <div className="intelligence-empty-inline">
-                                            مشتری‌ای مطابق جست‌وجو پیدا نشد.
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.customers.noSearchResults',
+                                            )}
                                         </div>
                                     ) : (
                                         <div className="intelligence-table-wrap">
@@ -777,7 +1427,12 @@ export default function LenyaIntelligenceCenter({
                                                         <th>مشتری</th>
                                                         <th>فضاها</th>
                                                         <th>سازمان‌ها</th>
-                                                        <th>رویدادها</th>
+                                                        <th>
+                                                            {translate(
+                                                                locale,
+                                                                'adminIntelligence.index.customers.eventsInRange',
+                                                            )}
+                                                        </th>
                                                         <th>آخرین فعالیت</th>
                                                     </tr>
                                                 </thead>
@@ -898,10 +1553,15 @@ export default function LenyaIntelligenceCenter({
                                                 (item) => (
                                                     <div key={item.event_name}>
                                                         <span>
-                                                            {eventLabels[
-                                                                item.event_name
-                                                            ] ??
-                                                                item.event_name}
+                                                            {localizedCenterValue(
+                                                                locale,
+                                                                'event',
+                                                                item.event_name,
+                                                                eventLabels[
+                                                                    item
+                                                                        .event_name
+                                                                ],
+                                                            )}
                                                         </span>
                                                         <strong>
                                                             {formatNumber(
@@ -1729,11 +2389,15 @@ export default function LenyaIntelligenceCenter({
                                                             }
                                                         >
                                                             <span>
-                                                                {eventLabels[
-                                                                    item
-                                                                        .event_name
-                                                                ] ??
-                                                                    item.event_name}{' '}
+                                                                {localizedCenterValue(
+                                                                    locale,
+                                                                    'event',
+                                                                    item.event_name,
+                                                                    eventLabels[
+                                                                        item
+                                                                            .event_name
+                                                                    ],
+                                                                )}{' '}
                                                                 ·{' '}
                                                                 {formatNumber(
                                                                     item.unique_visitors,

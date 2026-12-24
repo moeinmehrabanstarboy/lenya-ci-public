@@ -200,3 +200,80 @@ void test('command-center shortcut preferences use supported Inertia reload opti
     );
     assert.ok(!handler.includes('preserveState'));
 });
+
+void test('AI form changes are debounced and autosaved to the server without browser storage', () => {
+    assert.ok(form.includes('window.setTimeout'));
+    assert.ok(form.includes('window.clearTimeout'));
+    assert.ok(form.includes('saveDraft(false, true)'));
+    assert.ok(form.includes('aiClient.updateFormDraft'));
+    assert.ok(form.includes('autoSaveBlockedSignature'));
+    assert.ok(form.includes("busy === 'autosave'"));
+    assert.ok(form.includes('hasUnsavedChanges'));
+    assert.doesNotMatch(form, /\b(?:localStorage|sessionStorage)\b/);
+
+    const backendModel = readFileSync(
+        fromRoot('../../../app/Ai/Forms/Models/AiFormDraft.php'),
+        'utf8',
+    );
+    const backendService = readFileSync(
+        fromRoot('../../../app/Ai/Forms/FormDraftService.php'),
+        'utf8',
+    );
+
+    assert.match(backendModel, /'draft_data' => 'encrypted:array'/);
+    assert.match(backendService, /where\('user_id', \$actor->getKey\(\)\)/);
+    assert.match(backendService, /where\('tenant_id', \$tenant->getKey\(\)\)/);
+    assert.match(
+        backendService,
+        /where\('workspace_id', \$workspace->getKey\(\)\)/,
+    );
+
+    const keys = [
+        'ai.autoSavingDraft',
+        'ai.autoSavedDraft',
+        'ai.unsavedDraftChanges',
+        'ai.autoSaveFailed',
+    ];
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf('    ' + language + ': {');
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' must define ' + key,
+            );
+        }
+    }
+});
+
+void test('a preview requested during autosave is queued and replayed after persistence settles', () => {
+    assert.match(form, /const pendingPreview = useRef\(false\)/);
+    assert.match(
+        form,
+        /if \(showPreview && busy === 'autosave'\)\s*\{\s*pendingPreview\.current = true;/,
+    );
+    assert.match(
+        form,
+        /if \(busy !== null \|\| !pendingPreview\.current\)\s*\{\s*return;/,
+    );
+    assert.match(
+        form,
+        /pendingPreview\.current = false;\s*void saveDraft\(true\);/,
+    );
+    assert.match(form, /aiClient\.previewFormDraft/);
+    assert.match(
+        form,
+        /disabled=\{\s*\(busy !== null && busy !== 'autosave'\)\s*\|\|\s*Boolean\(preview\?\.actionPreview\)\s*\}/,
+    );
+});

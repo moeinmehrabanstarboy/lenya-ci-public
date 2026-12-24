@@ -725,7 +725,8 @@ class HandleInertiaRequests extends Middleware
 
         $announcementTablesReady = Schema::hasTable('platform_announcements')
             && Schema::hasTable('platform_announcement_user')
-            && Schema::hasColumn('platform_announcement_user', 'archived_at');
+            && Schema::hasColumn('platform_announcement_user', 'archived_at')
+            && Schema::hasColumn('platform_announcements', 'category');
 
         return [
             ...parent::share($request),
@@ -751,7 +752,7 @@ class HandleInertiaRequests extends Middleware
                     ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
                     ->where('recipient.user_id', $user->getKey())
                     ->whereNull('recipient.archived_at')
-                    ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'recipient.read_at')
+                    ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'announcement.category', 'recipient.read_at')
                     ->orderByDesc('announcement.created_at')->limit(5)->get(),
             ] : ['unreadCount' => 0, 'recent' => []],
             'tenancy' => [

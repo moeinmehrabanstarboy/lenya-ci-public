@@ -57,7 +57,8 @@ void test('receivable payment retries reuse an idempotency key across reloads wi
 
     assert.notEqual(methodStart, -1);
     assert.ok(source.includes('async function paymentPayloadFingerprint('));
-    assert.ok(source.includes('globalThis.crypto?.subtle.digest('));
+    assert.ok(source.includes('if (!globalThis.crypto?.subtle)'));
+    assert.ok(source.includes('globalThis.crypto.subtle.digest('));
     assert.ok(source.includes("'SHA-256'"));
     assert.ok(source.includes('lenya:financial-receivable-payment:'));
     assert.ok(source.includes('sessionStorage.getItem(sessionKey)'));
@@ -218,17 +219,13 @@ void test('cash register movements retain retry keys and localize financial conf
     }
 });
 
-
 void test('store purchase payment confirmation and feedback use all supported locales', () => {
     const source = read(
         'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
     );
     const locale = read('resources/js/lib/locale.ts');
 
-    assert.match(
-        source,
-        /financialPayment\.purchase\.confirm/,
-    );
+    assert.match(source, /financialPayment\.purchase\.confirm/);
     assert.match(source, /financialPayment\.purchase\.result\.saved/);
     assert.match(source, /financialPayment\.purchase\.result\.failed/);
     assert.match(source, /window\.confirm\(/);

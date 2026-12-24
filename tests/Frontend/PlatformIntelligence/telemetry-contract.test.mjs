@@ -52,8 +52,8 @@ void test('Customer 360 feature adoption table exposes first and last use with a
     const customer = read('resources/js/pages/admin/intelligence/customer.tsx');
 
     assert.match(customer, /<caption className="sr-only">/);
-    assert.ok(customer.includes('<th scope="col">اولین استفاده</th>'));
-    assert.ok(customer.includes('<th scope="col">آخرین استفاده</th>'));
+    assert.ok(customer.includes('adminIntelligence.customer.firstUse'));
+    assert.ok(customer.includes('adminIntelligence.customer.lastUse'));
     assert.ok(customer.includes('feature.first_used_at'));
     assert.ok(customer.includes('feature.last_used_at'));
 });
@@ -70,8 +70,14 @@ void test('Customer 360 feature adoption is consent-gated and exposes only struc
     assert.ok(customer.includes('data.analytics_consent'));
     assert.ok(customer.includes('data.feature_usage_summary'));
     assert.ok(customer.includes('data.feature_usage.map'));
+    assert.ok(
+        customer.includes(
+            "localizedValue(locale, 'feature', feature.feature_key)",
+        ),
+    );
+    assert.equal(customer.includes('{feature.label}'), false);
     assert.ok(customer.includes('data.unknown_features'));
-    assert.ok(customer.includes('ثبت نشدن» به معنی اثبات'));
+    assert.ok(customer.includes('adminIntelligence.customer.partialCoverage'));
     assert.ok(metrics.includes("->where('event_name', 'feature.used')"));
     assert.ok(
         metrics.includes(

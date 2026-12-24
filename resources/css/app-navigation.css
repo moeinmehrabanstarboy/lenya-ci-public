@@ -266,7 +266,7 @@
 .lenya-app-skip-link {
     position: fixed;
     top: 0.75rem;
-    right: 0.75rem;
+    inset-inline-start: 0.75rem;
     z-index: 100;
     display: inline-flex;
     min-height: 2.75rem;
@@ -290,7 +290,9 @@
 }
 
 #main-content:focus {
-    outline: none;
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+    border-radius: var(--lenya-radius-card);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -946,7 +948,6 @@
     font-size: 0.62rem;
 }
 
-
 /* Pinned and ranked shortcut actions in the command center */
 .lenya-command-card-row {
     display: grid;
@@ -1032,5 +1033,24 @@
     .lenya-command-card-row *,
     .lenya-command-quick-section * {
         transition: none !important;
+    }
+}
+
+/* Short-lived contextual-tour spotlight with a visible keyboard focus handoff. */
+.lenya-contextual-spotlight {
+    position: relative;
+    z-index: 30;
+    border-radius: max(var(--lenya-radius-card), 0.75rem);
+    outline: 3px solid var(--lenya-color-interactive) !important;
+    outline-offset: 6px !important;
+    box-shadow: 0 0 0 6px
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-contextual-spotlight {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
     }
 }

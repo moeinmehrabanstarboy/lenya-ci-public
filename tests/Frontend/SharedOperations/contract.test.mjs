@@ -159,27 +159,48 @@ void test('retail vertical routes resolve to live shared operations pages', () =
 
 void test('shared operations mutations use a single-flight request guard and visible processing state', () => {
     const content = source(componentPath);
+    const locale = source('resources/js/lib/locale.ts');
     assert.match(content, /useRef/);
     assert.match(content, /if \(!allowed \|\| processingRef\.current\) return/);
     assert.match(
         content,
-        /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/,
+        /const allowed =\s*canManage \|\|\s*\(inventoryWrite && canManageInventory\) \|\|\s*cashRegisterWrite/,
     );
     assert.match(content, /processingRef\.current = true/);
     assert.match(content, /onFinish:/);
     assert.match(content, /setProcessing\(false\)/);
-    assert.match(content, /در حال ثبت عملیات/);
-    assert.match(content, /disabled=\{!canManage \|\| processing\}/);
+    assert.match(
+        content,
+        /translate\(locale, 'operations\.result\.processing'\)/,
+    );
+    assert.equal(
+        (locale.match(/'operations\.result\.processing'\s*:/g) ?? []).length,
+        5,
+        'Processing feedback must be translated in all five locales.',
+    );
+    assert.match(content, /disabled=\{!canManageInventory \|\| processing\}/);
+    assert.match(content, /disabled=\{!canManageFinancials \|\| processing\}/);
 });
 
 void test('shared operations confirms high-impact inventory, sales and cash mutations', () => {
     const content = source(componentPath);
+    const locale = source('resources/js/lib/locale.ts');
     assert.ok(content.includes('const confirmAndSend'));
-    assert.ok(content.includes('const submitConfirmed'));
+    assert.ok(content.includes('const confirmAndSend'));
     assert.ok(content.includes('window.confirm(message)'));
     assert.ok(content.includes('گردش موجودی ثبت شود'));
     assert.ok(content.includes('انتقال موجودی ثبت شود'));
-    assert.ok(content.includes('شیفت صندوق بسته شود'));
+    assert.ok(
+        content.includes(
+            "translate(locale, 'operations.cash.confirm.closeShift'",
+        ),
+    );
+    assert.equal(
+        (locale.match(/'operations\.cash\.confirm\.closeShift'\s*:/g) ?? [])
+            .length,
+        5,
+        'Cash-shift closure confirmation must be translated in all five locales.',
+    );
 });
 
 void test('purchase and sales returns require a user-entered reason', () => {
@@ -194,17 +215,16 @@ void test('purchase and sales returns require a user-entered reason', () => {
 
 void test('confirmed shared operations preserve unrelated form drafts', () => {
     const content = source(componentPath);
-    const start = content.indexOf('const submitConfirmed');
-    const end = content.indexOf('const confirmAndSend', start);
-    assert.ok(start >= 0 && end > start, 'Confirmed form helper should exist.');
-    const helper = content.slice(start, end);
-    assert.ok(
-        helper.includes("send(path, build(), 'post')"),
-        'Confirmed actions should preserve other form drafts.',
-    );
-    assert.ok(
-        !helper.includes("send(path, build(), 'post', true)"),
-        'Confirmed actions must not clear every form.',
+    const sendStart = content.indexOf('const send =');
+    const confirmStart = content.indexOf('const confirmAndSend');
+    assert.ok(sendStart >= 0 && confirmStart > sendStart);
+    const sendHelper = content.slice(sendStart, confirmStart);
+    const confirmHelper = content.slice(confirmStart, confirmStart + 360);
+    assert.match(sendHelper, /clearDrafts = false/);
+    assert.match(sendHelper, /if \(clearDrafts\) \{[\s\S]*?setValues\(\{\}\)/);
+    assert.match(
+        confirmHelper,
+        /send\(path, data, method, afterSuccess === undefined, afterSuccess\)/,
     );
 });
 
@@ -278,7 +298,7 @@ void test('catalog and inventory workflows are wired through immutable backend r
     assert.match(component, /path\.startsWith\('\/inventory\/'\)/);
     assert.match(
         component,
-        /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/,
+        /const allowed =\s*canManage \|\|\s*\(inventoryWrite && canManageInventory\) \|\|\s*cashRegisterWrite/,
     );
     assert.match(
         component,
@@ -427,8 +447,12 @@ void test('operations result feedback is localized in all supported locales', ()
     const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
 
     for (const key of keys) {
-        assert.ok(
-            component.includes("translate(locale, '" + key + "')"),
+        const translationPattern = new RegExp(
+            'translate\\(\\s*locale,\\s*[\'"]' + key + '[\'"]',
+        );
+        assert.match(
+            component,
+            translationPattern,
             'Operations UI does not consume ' + key,
         );
     }

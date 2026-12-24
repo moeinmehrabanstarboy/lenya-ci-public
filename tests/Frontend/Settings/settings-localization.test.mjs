@@ -18,6 +18,12 @@ const appearanceTabs = read(
 );
 const avatar = read('../../../resources/js/pages/settings/avatar.tsx');
 const locale = read('../../../resources/js/lib/locale.ts');
+const settingsBrowserRouter = read(
+    '../../../tests/Browser/Settings/router.php',
+);
+const settingsBrowserWorkflow = read(
+    '../../../.github/workflows/settings-browser.yml',
+);
 
 const settingsShellKeys = [
     'settings.layout.title',
@@ -110,9 +116,19 @@ const settingsKeys = [
     'feedback.feature.workspacePersonal',
     'feedback.feature.workspaceBusiness',
     'feedback.feature.workspaceBranch',
+    'accountDeletion.review.title',
+    'accountDeletion.review.status.label',
+    'accountDeletion.review.description',
+    'accountDeletion.review.status.pending',
+    'accountDeletion.review.status.in_review',
+    'accountDeletion.review.status.approved',
+    'accountDeletion.review.requestedAt',
+    'accountDeletion.review.cancel',
+    'accountDeletion.review.submit',
+    'accountDeletion.review.submitting',
 ];
 
-void test('profile settings preserve localized copy and account controls', () => {
+void test('profile settings use locale-aware copy and preserve email verification and profile controls', () => {
     assert.match(profile, /normalizeLocale\(localePreference\)/);
     assert.match(profile, /localeDirection\(locale\)/);
     assert.match(profile, /dir=\{direction\}/);
@@ -124,6 +140,11 @@ void test('profile settings preserve localized copy and account controls', () =>
     assert.match(profile, /value=\{profileForm\.data\.name\}/);
     assert.match(profile, /value=\{profileForm\.data\.email\}/);
     assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
+    assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
+    assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
+    assert.match(profile, /role="status"/);
+    assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
+    assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
     assert.match(
         profile,
         /accountDeletionRequest \? \([\s\S]*?\) : canRequestDeletionReview \? \(/,
@@ -136,14 +157,9 @@ void test('profile settings preserve localized copy and account controls', () =>
         /deletionRequestForm\.delete\('\/settings\/profile\/deletion-request'/,
     );
     assert.match(profile, /settings\/profile\/deletion-request/);
-    assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
-    assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
-    assert.match(profile, /role="status"/);
-    assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
-    assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
 });
 
-void test('privacy controls keep opt-in consent and transparent retention details', () => {
+void test('privacy controls keep opt-in default, consent endpoint and transparent retention details', () => {
     assert.match(privacy, /useForm\(\{ analytics_consent: true \}\)/);
     assert.match(privacy, /useForm\(\{ analytics_consent: false \}\)/);
     assert.match(privacy, /\/settings\/privacy\/intelligence-consent/);
@@ -176,18 +192,20 @@ void test('appearance controls retain accessible selection and locale wiring', (
     assert.match(appearance, /dir=\{localeDirection\(locale\)\}/);
     assert.match(appearanceTabs, /role="group"/);
     assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
-    assert.match(appearanceTabs, /onClick=\{\(\) => \{/);
-    assert.match(appearanceTabs, /if \(appearance === value\) return;/);
-    assert.match(appearanceTabs, /updateAppearance\(value\);/);
-    assert.match(appearanceTabs, /markOnboardingStepCompleted\('appearance'\)/);
+    assert.match(
+        appearanceTabs,
+        /onClick=\{\(\) => \{\s*if \(appearance === value\) return;\s*updateAppearance\(value\);\s*void markOnboardingStepCompleted\('appearance'\);?\s*\}\}/,
+    );
 });
 
-void test('avatar gallery keeps localized labels, XP requirements, and save status', () => {
+void test('avatar gallery uses localized figure names, XP requirements, and save status', () => {
     assert.match(avatar, /normalizeLocale\(localePreference\)/);
     assert.match(avatar, /localeDirection\(locale\)/);
     assert.match(avatar, /dir=\{direction\}/);
-    assert.match(avatar, /new Intl\.NumberFormat\(/);
-    assert.match(avatar, /locale === 'fa' \? 'fa-IR' : locale/);
+    assert.match(
+        avatar,
+        /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/,
+    );
     assert.match(avatar, /router\.patch\(\s*'\/settings\/avatar'/);
     assert.match(avatar, /flame_avatar_figure: draftAvatar/);
     assert.match(avatar, /disabled=\{locked\}/);
@@ -284,4 +302,34 @@ void test('settings localization keys are present in every supported locale', ()
             );
         }
     }
+});
+
+void test('Settings browser QA serves Inertia settings routes through its isolated fixture router', () => {
+    for (const route of [
+        '/settings/profile',
+        '/settings/appearance',
+        '/settings/security',
+        '/settings/avatar',
+        '/settings/notifications',
+    ]) {
+        assert.ok(
+            settingsBrowserRouter.includes("'" + route + "'"),
+            'The fixture router must serve ' + route,
+        );
+    }
+
+    assert.ok(
+        settingsBrowserWorkflow.includes(
+            'php -S 127.0.0.1:4175 -t . tests/Browser/Settings/router.php',
+        ),
+        'The Settings browser workflow must start the PHP fixture router.',
+    );
+    assert.ok(
+        settingsBrowserRouter.includes("isset($_SERVER['HTTP_X_INERTIA'])"),
+    );
+    assert.ok(
+        settingsBrowserRouter.includes(
+            "header('X-Inertia-Location: ' . $path)",
+        ),
+    );
 });

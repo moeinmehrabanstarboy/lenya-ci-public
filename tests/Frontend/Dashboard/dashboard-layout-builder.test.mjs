@@ -84,8 +84,8 @@ void test('profile and activity calendar widgets share per-profile resizable lay
     assert.match(builder, /const proposedSpans/);
     assert.match(builder, /activeProfile\.spans\[id\] \?\? item\.span/);
     assert.match(builder, /const setWidgetSpan/);
-    assert.match(builder, /aria-pressed=\{currentSpan === 'half'\}/);
-    assert.match(builder, /aria-pressed=\{currentSpan === 'full'\}/);
+    assert.match(builder, /aria-pressed=\{\s*currentSpan === 'half'\s*\}/);
+    assert.match(builder, /aria-pressed=\{\s*currentSpan === 'full'\s*\}/);
     assert.match(builder, /dashboard\.layout\.widgetWidthChanged/);
     assert.match(builder, /data-dashboard-layout-widget=\{item\.id\}/);
     assert.match(dashboard, /is-dashboard-visible/);

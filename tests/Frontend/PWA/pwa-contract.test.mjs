@@ -14,6 +14,7 @@ const [
     icon512,
     draftsModule,
     pwaStatus,
+    localeSource,
 ] = await Promise.all([
     readFile(
         new URL('../../../public/manifest.webmanifest', import.meta.url),
@@ -48,6 +49,10 @@ const [
             '../../../resources/js/components/pwa/pwa-status.tsx',
             import.meta.url,
         ),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/lib/locale.ts', import.meta.url),
         'utf8',
     ),
 ]);
@@ -116,7 +121,48 @@ void test('service worker validates network and cached asset MIME types before s
 void test('offline document contains no account data and offers a retry action', () => {
     assert.match(offlinePage, /lang="fa-IR" dir="rtl"/);
     assert.match(offlinePage, /window\.location\.reload\(\)/);
+    assert.match(offlinePage, /role="status"[\s\S]*?aria-live="polite"/);
     assert.doesNotMatch(offlinePage, /data-page|csrf-token|auth\/user/i);
+});
+
+void test('offline fallback restores only an allow-listed locale and localizes every visible string', () => {
+    assert.match(pwaStatus, /OFFLINE_LOCALE_STORAGE_KEY = 'lenya-locale'/);
+    assert.match(
+        pwaStatus,
+        /localStorage\.setItem\(OFFLINE_LOCALE_STORAGE_KEY, locale\)/,
+    );
+    assert.match(offlinePage, /localStorage\.getItem\('lenya-locale'\)/);
+    assert.match(
+        offlinePage,
+        /Object\.prototype\.hasOwnProperty\.call\(\s*messages\s*,\s*storedLocale\s*,?\s*\)/,
+    );
+    assert.match(offlinePage, /document\.documentElement\.lang = copy\.lang/);
+    assert.match(offlinePage, /document\.documentElement\.dir = copy\.dir/);
+    assert.match(
+        offlinePage,
+        /getElementById\('offline-message'\)\.textContent/,
+    );
+
+    const translatedLabels = [
+        ['fa-IR', 'اتصال اینترنت برقرار نیست', 'تلاش دوباره'],
+        ['en', 'You are offline', 'Try again'],
+        ['zh-CN', '当前处于离线状态', '重试'],
+        ['fr-FR', 'Vous êtes hors ligne', 'Réessayer'],
+        ['ru-RU', 'Нет подключения к интернету', 'Повторить'],
+    ];
+
+    for (const [language, heading, retry] of translatedLabels) {
+        assert.ok(offlinePage.includes("lang: '" + language + "'"), language);
+        assert.ok(offlinePage.includes("heading: '" + heading + "'"), language);
+        assert.ok(offlinePage.includes("retry: '" + retry + "'"), language);
+    }
+
+    assert.match(offlinePage, /catch \{/);
+    assert.match(offlinePage, /selectedLocale = 'fa'/);
+    assert.doesNotMatch(
+        offlinePage,
+        /innerHTML|data-page|csrf-token|auth\/user/i,
+    );
 });
 
 void test('Laravel root view exposes manifest and platform installation metadata', () => {
@@ -197,4 +243,63 @@ void test('user draft cleanup is propagated between application tabs', () => {
     assert.match(draftsModule, /announceUserPurge/);
     assert.match(pwaStatus, /openDraftCleanupChannel/);
     assert.match(pwaStatus, /cleanupChannel\?\.announceUserPurge/);
+});
+
+void test('PWA connection, update and install prompts follow the selected locale', () => {
+    assert.match(pwaStatus, /normalizeLocale\(pageProps\.locale\)/);
+    assert.match(pwaStatus, /localeDirection\(locale\)/);
+    assert.match(pwaStatus, /dir=\{direction\}/);
+    assert.match(pwaStatus, /pwa\.offline\.message/);
+    assert.match(pwaStatus, /pwa\.update\.available/);
+    assert.match(pwaStatus, /pwa\.install\.guide\.instruction/);
+    assert.match(pwaStatus, /aria-live="polite"/);
+
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    const keys = [
+        'pwa.offline.message',
+        'pwa.update.available',
+        'pwa.update.action',
+        'pwa.update.activated',
+        'pwa.update.reload',
+        'pwa.install.description',
+        'pwa.install.action',
+        'pwa.install.guideAction',
+        'pwa.install.guide.label',
+        'pwa.install.guide.instruction',
+    ];
+
+    for (const [index, language] of languages.entries()) {
+        const start = localeSource.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .slice(index + 1)
+            .map((candidate) =>
+                localeSource.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .find((position) => position > start);
+        const dictionary = localeSource.slice(
+            start,
+            nextLocale ?? localeSource.length,
+        );
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' dictionary is missing ' + key,
+            );
+        }
+    }
+
+    for (const legacyCopy of [
+        'اتصال اینترنت برقرار نیست؛ اطلاعات حساب',
+        'نسخه تازه Lenya آماده است.',
+        'Lenya را روی دستگاه خود نصب کنید.',
+        'در Safari، گزینه Share را باز کنید',
+    ]) {
+        assert.ok(
+            !pwaStatus.includes(legacyCopy),
+            'Untranslated PWA copy remains: ' + legacyCopy,
+        );
+    }
 });

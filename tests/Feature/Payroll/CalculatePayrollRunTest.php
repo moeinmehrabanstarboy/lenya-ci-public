@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Payroll;
 
+use App\Models\LedgerEntry;
 use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\PayrollComponent;
@@ -14,6 +15,7 @@ use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Payroll\ActivatePayrollContract;
 use App\Services\Payroll\ActivatePayrollRuleSet;
 use App\Services\Payroll\ApprovePayrollRun;
@@ -1070,6 +1072,25 @@ class CalculatePayrollRunTest extends TestCase
             $this->createPostedLockedPayrollRunForCorrection('maker-checker');
 
         app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $originalEntry,
+                $owner,
+                'تلاش برای برگشت عمومی سند اجرای حقوق',
+            );
+            $this->fail('A payroll-run journal must only be reversed through an independently reviewed correction.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $originalEntry->getKey(),
+        ]);
+
         $service = app(PayrollRunCorrectionService::class);
         $correction = $service->create($workspace, $owner, [
             'run_id' => (int) $run->getKey(),
@@ -1378,12 +1399,11 @@ class CalculatePayrollRunTest extends TestCase
         );
         $this->assertSame('locked', $lockedPeriod->status);
 
-        $originalEntry = DB::table('ledger_entries')
+        $originalEntry = LedgerEntry::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('id', $posted->journal_entry_id)
-            ->first();
-        $this->assertNotNull($originalEntry);
+            ->whereKey((int) $posted->journal_entry_id)
+            ->firstOrFail();
 
         $slip = DB::table('payroll_slips')
             ->where('tenant_id', $tenant->getKey())
