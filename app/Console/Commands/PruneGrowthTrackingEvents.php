@@ -45,6 +45,8 @@ final class PruneGrowthTrackingEvents extends Command
             }
 
             do {
+                $runStatus->heartbeat($runToken);
+
                 $ids = DB::table('growth_tracking_events')
                     ->where('occurred_at', '<', $cutoff)
                     ->orderBy('id')
