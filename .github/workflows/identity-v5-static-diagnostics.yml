@@ -9,6 +9,7 @@ on:
       - resources/js/lib/locale.ts
       - resources/js/pages/workspaces/members/index.tsx
       - tests/Frontend/Workspaces/workspace-members-roles-localization.test.mjs
+      - package.json
 
 permissions:
   contents: read
@@ -48,6 +49,11 @@ jobs:
           php artisan key:generate
           npm ci
           php artisan wayfinder:generate --with-form
+
+      - name: Apply Oxfmt to the RBAC frontend files and show the patch
+        run: |
+          vp fmt resources/js/lib/locale.ts resources/js/pages/workspaces/members/index.tsx
+          git diff --no-ext-diff --unified=2 -- resources/js/lib/locale.ts resources/js/pages/workspaces/members/index.tsx
 
       - name: Diagnose each static quality command
         shell: bash
