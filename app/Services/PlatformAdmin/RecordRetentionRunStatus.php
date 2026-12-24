@@ -30,15 +30,15 @@ final class RecordRetentionRunStatus
             $run = DB::table('platform_retention_status')
                 ->where('job_key', $jobKey)
                 ->lockForUpdate()
-                ->first(['id', 'last_run_status', 'last_run_started_at']);
+                ->first(['id', 'last_run_status', 'updated_at']);
 
             if (! $run) {
                 throw new \RuntimeException('Could not initialize platform retention status.');
             }
 
             if ($run->last_run_status === 'running'
-                && $run->last_run_started_at !== null
-                && \Illuminate\Support\Carbon::parse((string) $run->last_run_started_at)
+                && $run->updated_at !== null
+                && \Illuminate\Support\Carbon::parse((string) $run->updated_at)
                     ->greaterThan($now->copy()->subMinutes(30))) {
                 throw new \RuntimeException('A retention run is already active.');
             }
@@ -61,6 +61,18 @@ final class RecordRetentionRunStatus
 
             return (int) $run->id;
         }, attempts: 1);
+    }
+
+    public function heartbeat(?int $runId): void
+    {
+        if ($runId === null) {
+            return;
+        }
+
+        DB::table('platform_retention_status')
+            ->where('id', $runId)
+            ->where('last_run_status', 'running')
+            ->update(['updated_at' => now()]);
     }
 
     public function complete(
