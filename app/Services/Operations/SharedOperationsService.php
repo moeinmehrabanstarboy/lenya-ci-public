@@ -336,12 +336,20 @@ class SharedOperationsService
         return $this->branchIdsForWarehouses($workspaceId, [(int) $warehouseId]);
     }
 
+    private function lockWorkspaceForFinanceOperation(int $workspaceId): void
+    {
+        $tenant = $this->currentTenant->require();
+
+        Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
     private function assertFinanceWritePermission(int $workspaceId, User $actor): void
     {
         $tenant = $this->currentTenant->require();
-        // This method is called inside the surrounding write transaction.
-        // Use a current locking read so it does not establish a stale
-        // REPEATABLE READ snapshot before the Workspace serialization lock.
         $role = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
@@ -7019,6 +7027,7 @@ class SharedOperationsService
     public function openShift(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
+            $this->lockWorkspaceForFinanceOperation($workspaceId);
             $this->assertFinanceWritePermission($workspaceId, $actor);
             $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
@@ -7122,6 +7131,7 @@ class SharedOperationsService
     public function cashMovement(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            $this->lockWorkspaceForFinanceOperation($workspaceId);
             $this->assertFinanceWritePermission($workspaceId, $actor);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
@@ -7131,17 +7141,6 @@ class SharedOperationsService
                 ]);
             }
             $tenantForShift = $this->currentTenant->require();
-            // Acquire the same Workspace write lock used by cashMovement before
-            // any consistent read. Under MySQL REPEATABLE READ, an earlier
-            // non-locking branch lookup could otherwise freeze a snapshot
-            // before a concurrent movement commits, even after this transaction
-            // later waits for the Workspace/shift locks.
-            Workspace::query()
-                ->where('tenant_id', $tenantForShift->getKey())
-                ->whereKey($workspaceId)
-                ->lockForUpdate()
-                ->firstOrFail();
-
             $shiftBranchIds = DB::table('operations_cash_shifts')
                 ->where('tenant_id', $tenantForShift->getKey())
                 ->where('workspace_id', $workspaceId)
@@ -7306,6 +7305,10 @@ class SharedOperationsService
     public function closeShift(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            // Use Workspace-first locking before the first consistent read so
+            // MySQL REPEATABLE READ cannot freeze a snapshot ahead of a
+            // concurrent cash movement that committed while this lock waited.
+            $this->lockWorkspaceForFinanceOperation($workspaceId);
             $this->assertFinanceWritePermission($workspaceId, $actor);
             $tenantForShift = $this->currentTenant->require();
             $shiftBranchIds = DB::table('operations_cash_shifts')
