@@ -8310,3 +8310,11 @@ Six tests were added for:
 - Updated `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md` row 19. Related code/tests are still yellow until exact-head CI and browser acceptance pass.
 - No other branch changes incorporated or rewritten. No PR, merge or rebase. `main` unchanged.
 - Next: run exact-head formatter, frontend contracts, PHPUnit, MySQL and security; fix only reproducible failures, then continue remaining inline editing and responsive/accessibility scope.
+
+## UX CI polling update — 2026-12-24
+
+- Latest development before this documentation-only update: 56f30ac891b3e75716c716a099b94b878499baa1; exact app/test SHA under validation: 59de9f3809fc7210895a6487abc09021c8c263fd.
+- On 59de9f3, Security Audit succeeded (#51655484876). The Tests workflow (#51655479390) and Operations/MySQL (#51655482120) are both in progress; SQLite and MySQL Laravel suites are running. No final result is claimed until these workflows complete.
+- The earlier tests run on 926bf70 completed its quality job successfully: full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests and frontend build all passed. It covers the Tenant action feedback and Project WBS editor slices, but predates the Tenant Members contextual-tour change.
+- Frontend formatter on application/test SHA 22b21196 succeeded and created only the formatter commit 59de9f3. The 59de9f3 Security Audit succeeded. This checkpoint update is documentation-only.
+- Protected main remains 0339f608ea3055254128e7008210a1311838a14d unchanged.
