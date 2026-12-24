@@ -57,9 +57,22 @@ final class PlatformIntelligenceMetrics
         ];
     }
 
-    public function customers(?string $search = null): array
-    {
+    public function customers(
+        ?string $search = null,
+        ?CarbonImmutable $from = null,
+        ?CarbonImmutable $to = null,
+        string $cohort = 'all',
+    ): array {
+        $to ??= CarbonImmutable::now()->endOfDay();
+        $from ??= $to->subDays(29)->startOfDay();
+
+        if (! in_array($cohort, ['all', 'new', 'active', 'consented'], true)) {
+            $cohort = 'all';
+        }
+
+        // Activity is always measured from consented events in the selected window.
         $activity = $this->consentedEvents()
+            ->whereBetween('occurred_at', [$from, $to])
             ->select('user_id')
             ->selectRaw('COUNT(*) as event_count, MAX(occurred_at) as last_active_at')
             ->whereNotNull('user_id')
@@ -77,6 +90,27 @@ final class PlatformIntelligenceMetrics
             ->selectRaw('COUNT(DISTINCT workspace_id) as workspace_count')
             ->groupBy('user_id');
 
+        $enabledUsers = DB::table('users')->whereNull('disabled_at');
+        $totalUsers = (clone $enabledUsers)->count();
+        $newUsers = (clone $enabledUsers)
+            ->whereBetween('created_at', [$from, $to])
+            ->count();
+        $consentedUsers = (clone $enabledUsers)
+            ->whereNotNull('intelligence_analytics_consent_at')
+            ->count();
+
+        $activeUsers = $this->consentedEvents()
+            ->whereBetween('occurred_at', [$from, $to])
+            ->whereNotNull('user_id')
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('users as enabled_users')
+                    ->whereColumn('enabled_users.id', 'platform_intelligence_events.user_id')
+                    ->whereNull('enabled_users.disabled_at');
+            })
+            ->distinct()
+            ->count('user_id');
+
         $query = DB::table('users')
             ->leftJoinSub($activity, 'activity', 'activity.user_id', '=', 'users.id')
             ->leftJoinSub($tenantMemberships, 'tenant_stats', 'tenant_stats.user_id', '=', 'users.id')
@@ -93,6 +127,13 @@ final class PlatformIntelligenceMetrics
             ->selectRaw('COALESCE(tenant_stats.tenant_count, 0) as tenant_count')
             ->selectRaw('COALESCE(workspace_stats.workspace_count, 0) as workspace_count');
 
+        match ($cohort) {
+            'new' => $query->whereBetween('users.created_at', [$from, $to]),
+            'active' => $query->whereNotNull('activity.last_active_at'),
+            'consented' => $query->whereNotNull('users.intelligence_analytics_consent_at'),
+            default => null,
+        };
+
         if ($search !== null && trim($search) !== '') {
             $needle = '%'.trim($search).'%';
             $query->where(function ($builder) use ($needle): void {
@@ -101,6 +142,7 @@ final class PlatformIntelligenceMetrics
             });
         }
 
+        $filteredUsers = (clone $query)->count('users.id');
         $customers = $query
             ->orderByDesc('activity.last_active_at')
             ->orderByDesc('users.created_at')
@@ -117,20 +159,24 @@ final class PlatformIntelligenceMetrics
                 'workspace_count' => (int) $row->workspace_count,
             ])->all();
 
-        $trackedUsers = $this->consentedEvents()
-            ->whereNotNull('user_id')
-            ->distinct()
-            ->count('user_id');
-
         return [
             'status' => 'available',
             'summary' => [
-                'users' => DB::table('users')->whereNull('disabled_at')->count(),
-                'tracked_users' => $trackedUsers,
+                'users' => $totalUsers,
+                'tracked_users' => $activeUsers,
             ],
-            'activity_status' => $trackedUsers > 0 ? 'available' : 'insufficient_data',
+            'cohort_counts' => [
+                'all' => $totalUsers,
+                'new' => $newUsers,
+                'active' => $activeUsers,
+                'consented' => $consentedUsers,
+            ],
+            'selected_cohort' => $cohort,
+            'filtered_users' => $filteredUsers,
+            'activity_status' => $activeUsers > 0 ? 'available' : 'insufficient_data',
             'customers' => $customers,
             'limit' => 50,
+            'measurement_note' => 'Cohorts overlap. Active users are counted only from consented events in the selected date range; no observed event is not evidence of non-use.',
         ];
     }
 

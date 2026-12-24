@@ -7919,3 +7919,14 @@ Six tests were added for:
 - Corrected `tests/Frontend/PlatformIntelligence/intelligence-center-localization.test.mjs` to assert the stable source components separately, including selected-account locale resolution and its section scope. This preserves the behavior check without binding the contract to formatter line wrapping.
 - Existing broad CI evidence on predecessor `3456db9`: SQLite 1,941 tests / 23,466 assertions / 13 skipped, 638 frontend contracts passed, frontend build passed, MySQL 8.4 1,939 tests / 22,802 assertions / 2 skipped, and Composer/npm audits passed. The new `92ffeed3` Intelligence localization changes still require a fresh exact-head full test/build run.
 - Next: run exact-head Tests after this source-contract fix; inspect any remaining failure, then continue aggregate/cohort analytics and broader keyboard/screen-reader/responsive review.
+
+
+## Customer 360 cohort backend — 2026-12-24
+
+- Active branch: development; base HEAD: 15342412dc0c3247b0129762f9ffbe7bd190100c. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- The Admin Intelligence controller validates only supported cohorts: all, new, active, consented. It preserves the selection and selected date window in Inertia filters.
+- PlatformIntelligenceMetrics calculates aggregate counts for enabled accounts, accounts created in the selected window, enabled accounts with consent, and users with consented telemetry in the selected window.
+- Customer list filters use only server-validated cohort values. Active membership comes from the same consented event scope as the telemetry dashboard and is bounded by the selected dates. Search, masked email, the 50-row cap and prohibition on Customer 360 CSV exports remain.
+- Added feature regression data including a legacy event attached to an account without analytics consent to ensure it is not counted.
+- Frontend controls, five-locale copy, responsive styling and frontend contracts are a separate next implementation step.
+- No PR, merge, rebase or change to main.

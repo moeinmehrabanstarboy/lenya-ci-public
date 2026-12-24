@@ -45,6 +45,68 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_customer_cohorts_are_date_bounded_and_only_use_consented_activity(): void
+    {
+        $admin = User::factory()->create();
+        $activeCustomer = User::factory()->create();
+        $quietConsentedCustomer = User::factory()->create();
+        $unconsentedNewCustomer = User::factory()->create();
+        $oldCustomer = User::factory()->create();
+
+        $activeCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $quietConsentedCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $oldCustomer->forceFill(['created_at' => now()->subDays(60)])->save();
+
+        PlatformIntelligenceEvent::query()->create([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $activeCustomer->getKey(),
+            'module' => 'dashboard',
+            'source' => 'web',
+            'session_fingerprint' => hash('sha256', 'active-customer-session'),
+            'schema_version' => 1,
+            'occurred_at' => now()->subDays(2),
+        ]);
+
+        // A legacy event from a user without consent must never enter a cohort count.
+        PlatformIntelligenceEvent::query()->create([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $unconsentedNewCustomer->getKey(),
+            'module' => 'dashboard',
+            'source' => 'web',
+            'session_fingerprint' => hash('sha256', 'unconsented-customer-session'),
+            'schema_version' => 1,
+            'occurred_at' => now()->subDays(2),
+        ]);
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $from = now()->subDays(14)->toDateString();
+        $to = now()->toDateString();
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers?from='.$from.'&to='.$to.'&cohort=active')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('filters.cohort', 'active')
+                ->where('data.cohort_counts.all', 5)
+                ->where('data.cohort_counts.new', 4)
+                ->where('data.cohort_counts.active', 1)
+                ->where('data.cohort_counts.consented', 2)
+                ->where('data.summary.tracked_users', 1)
+                ->where('data.filtered_users', 1)
+                ->where('data.customers.0.id', (int) $activeCustomer->getKey())
+                ->missing('data.customers.1'));
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers?from='.$from.'&to='.$to.'&cohort=consented')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.cohort', 'consented')
+                ->where('data.filtered_users', 2));
+    }
+
     public function test_each_intelligence_section_uses_the_same_platform_admin_guard(): void
     {
         $user = User::factory()->create();
