@@ -2,8 +2,8 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import InputError from '@/components/input-error';
-import { formatCurrencyAmount } from '@/lib/finance';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { formatCurrencyAmount } from '@/lib/finance';
 
 type RateOption = {
     id: number;
@@ -77,7 +77,7 @@ function LegacyFxEntryCard({
     return (
         <article className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                     <div className="font-semibold">
                         #{entry.id} · {entry.type === 'income' ? 'درآمد' : 'هزینه'} · {entry.currency}
                     </div>
@@ -88,62 +88,73 @@ function LegacyFxEntryCard({
                         تاریخ مؤثر: {entry.effectiveOn} · زمان ثبت: {entry.occurredAt}
                     </p>
                 </div>
-                <div className="text-left font-semibold" dir="ltr">
+                <div className="shrink-0 text-left font-semibold" dir="ltr">
                     {formatCurrencyAmount(entry.amount, entry.currency)}
-                {canManage ? (
+                </div>
+            </div>
+
+            {canManage ? (
+                <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">نرخ مرجع معتبر برای تاریخ ثبت</span>
+                        <select
+                            className="h-10 w-full rounded-md border bg-background px-3"
+                            value={form.data.source_exchange_rate_id}
+                            onChange={(event) => form.setData('source_exchange_rate_id', event.target.value)}
+                            required
+                            disabled={entry.rateOptions.length === 0 || form.processing}
+                        >
+                            <option value="">انتخاب نرخ</option>
+                            {entry.rateOptions.map((rate) => (
+                                <option key={rate.id} value={String(rate.id)}>
+                                    {rate.rate} · {rate.effectiveOn} · نسخه {rate.revision} · {sourceLabel(rate.source)}
+                                    {rate.sourceReference ? ' · ' + rate.sourceReference : ''}
+                                </option>
+                            ))}
+                        </select>
+                        <InputError message={form.errors.source_exchange_rate_id} />
+                    </label>
+
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">دلیل ثبت Snapshot اصلاحی</span>
+                        <input
+                            className="h-10 w-full rounded-md border bg-background px-3"
+                            value={form.data.reason}
+                            onChange={(event) => form.setData('reason', event.target.value)}
+                            maxLength={255}
+                            required
+                            disabled={form.processing}
+                            placeholder="مثلاً تکمیل نرخ تاریخی بر اساس مرجع ثبت‌شده"
+                        />
+                        <InputError message={form.errors.reason} />
+                    </label>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
+                        <p className="text-xs text-muted-foreground" role="status">
+                            {entry.rateOptions.length > 0
+                                ? 'نرخ انتخابی به سند تاریخی متصل و غیرقابل‌ویرایش خواهد شد.'
+                                : 'برای این ارز و تاریخ، نرخ مرجع معتبر ثبت نشده است.'}
+                        </p>
+                        <Button
+                            type="submit"
+                            disabled={
+                                !form.data.source_exchange_rate_id
+                                || form.processing
+                                || !form.data.reason.trim()
+                                || entry.rateOptions.length === 0
+                            }
+                        >
+                            {form.processing ? 'در حال ثبت…' : 'ثبت Snapshot ارزی'}
+                        </Button>
                     </div>
-                                </div>
-                    
-                                <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
-                                    <label className="space-y-1 text-sm">
-                                        <span className="font-medium">نرخ مرجع معتبر برای تاریخ ثبت</span>
-                                        <select
-                                            className="h-10 w-full rounded-md border bg-background px-3"
-                                            value={form.data.source_exchange_rate_id}
-                                            onChange={(event) => form.setData('source_exchange_rate_id', event.target.value)}
-                                            required
-                                        >
-                                            <option value="">انتخاب نرخ</option>
-                                            {entry.rateOptions.map((rate) => (
-                                                <option key={rate.id} value={String(rate.id)}>
-                                                    {rate.rate} · {rate.effectiveOn} · نسخه {rate.revision} · {sourceLabel(rate.source)}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError message={form.errors.source_exchange_rate_id} />
-                                    </label>
-                    
-                                    <label className="space-y-1 text-sm">
-                                        <span className="font-medium">دلیل ثبت Snapshot اصلاحی</span>
-                                        <input
-                                            className="h-10 w-full rounded-md border bg-background px-3"
-                                            value={form.data.reason}
-                                            onChange={(event) => form.setData('reason', event.target.value)}
-                                            maxLength={255}
-                                            required
-                                            placeholder="مثلاً تکمیل نرخ تاریخی بر اساس مرجع ثبت‌شده"
-                                        />
-                                        <InputError message={form.errors.reason} />
-                                    </label>
-                    
-                                    <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
-                                        <div className="text-xs text-muted-foreground">
-                                            {entry.rateOptions.length > 0
-                                                ? 'نرخ انتخابی به سند تاریخی متصل و غیرقابل‌ویرایش خواهد شد.'
-                                                : 'برای این ارز و تاریخ، نرخ مرجع معتبر ثبت نشده است.'}
-                                        </div>
-                                        <Button type="submit" disabled={!form.data.source_exchange_rate_id || form.processing || !form.data.reason.trim()}>
-                                            {form.processing ? 'در حال ثبت…' : 'ثبت Snapshot ارزی'}
-                                        </Button>
-                                    </div>
-                                    <InputError message={form.errors.entry} />
-                                    <InputError message={form.errors.
-                ) : (
-                    <p role="status" className="mt-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-                        دسترسی شما فقط مشاهده است؛ برای ثبت Snapshot اصلاحی به مجوز مدیریت مالی در سطح Workspace نیاز دارید.
-                    </p>
-                )}idempotency_key} />
-            </form>
+                    <InputError message={form.errors.entry} />
+                    <InputError message={form.errors.idempotency_key} />
+                </form>
+            ) : (
+                <p role="status" className="mt-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                    دسترسی شما فقط مشاهده است؛ برای ثبت Snapshot اصلاحی به مجوز مدیریت مالی در سطح Workspace نیاز دارید.
+                </p>
+            )}
         </article>
     );
 }
