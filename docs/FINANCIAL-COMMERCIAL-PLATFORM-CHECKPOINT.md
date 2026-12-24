@@ -2272,3 +2272,25 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The previous `9728998` SQLite run was still running when this checkpoint was updated; its test fixture predates the prior-period adjustment and is not the final candidate.
 - Latest observed Git state: `development` HEAD `ec5be7c45d51b31f9507259f443c72db13dfd275`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1120**, behind **745**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no merge/rebase/cherry-pick/PR.
 - Next: finish SQLite/MySQL and frontend checks on `413030b`, resolve failures, then continue remaining commercial, integration and platform gaps. Progress estimate remains Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**.
+
+
+## Exact-head CI failure triage and regression corrections — 2026-12-24
+
+- Baseline candidate inspected: `413030b033302e8ad23e89cc1966ee3a93826240`.
+- Exact candidate CI:
+  - Security audit run `51610758845`: **passed** (Composer and npm audit).
+  - SQLite full suite run `51610758956`: **failed with 2 errors** across 2,050 tests (24,732 assertions; 22 skipped):
+    1. `SharedOperationsServiceTest::test_customer_credit_can_be_paid_out_once_and_only_remaining_value_can_be_applied`: undefined `$return` while calculating the bank statement date. The correct source record is the already-loaded customer credit refund `$refund`.
+    2. `SharedOperationsServiceTest::test_purchase_return_idempotency_replays_once_and_rejects_changed_financial_payload`: the test moved the frozen clock to the day before subscription `starts_at`, so the active subscription disappeared and the correct quota guard made the Workspace read-only.
+  - MySQL 8.4 run `51610758849`: migrations passed; migration rollback/reapply passed; full Laravel suite **failed 4 tests** (2,043 passed, 4 failed, 3 skipped):
+    1. The receivable-payment/cash-shift assertion omitted the 2.00 opening balance; correct expected closing amount is 4.00 when the 2.00 receivable payment commits before close, or 2.00 when it commits after close.
+    2. The same-key cash movement test incorrectly expected an idempotent identical replay to raise a conflict. The service correctly acknowledges the replay as success while persisting one movement and one journal.
+    3–4. The two SQLite errors above.
+- Corrective test-only commits on the dedicated feature branch:
+  - `3b9fd8f67b2a82bee686be66e55f20a59046c928`: use `$refund->created_at` for customer credit refund bank date; move subscription `starts_at` two days earlier before freezing the historical posting clock.
+  - `546bde30341d514e3490105bf76e364f297133a0`: align receivable/cash-shift expected balance and assert two successful acknowledgements (one idempotent replay) with exactly one persisted movement.
+- No production code was changed in this triage. The concurrency service's Workspace-first lock and idempotent replay behavior remain intact; no race fix is claimed from the prior test output.
+- CI for the first corrective commit `3b9fd8f` queued MySQL run `51613728178`, security audit `51613728107` (in progress at inspection), and tests run `51613728116` (queued). These runs were created before the second correction commit and are **not exact-head validation** for `546bde3`.
+- Current implementation progress remains Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**. The corrections are test-fixture/assertion changes only.
+- Latest observed `development` HEAD during triage: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33`; latest observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`. Branch remains diverged; no merge, rebase, cherry-pick, PR, or protected-branch update.
+- Next: trigger/collect exact-head CI for the combined branch state after `546bde3`; resolve all remaining test failures. Then continue the outstanding financial FX/statutory policy, commercial reconciliation, provider adapter/recovery, and platform lifecycle/backup/support work before the final comprehensive validation phase.
