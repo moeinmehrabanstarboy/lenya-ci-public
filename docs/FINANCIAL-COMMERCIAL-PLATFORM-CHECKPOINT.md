@@ -2217,3 +2217,28 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest implementation commit: `7c0fea6c3d155d6a3582f168f66c4ade2667ef82`. Latest observed `development` HEAD: `87ccc61f4bcbd6d82d56509c2615be65af158e83`; feature ahead **1100**, behind **742**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. `main` was not modified. No merge/rebase/cherry-pick/PR.
 - Validation for `7c0fea6`: workflow run has not appeared in the Actions listing at checkpoint update time; no passing result is claimed.
 - Next: verify CI for `7c0fea6` including the full SQLite and MySQL suites, then continue remaining supplier cash-refund compensation and integration/platform gaps. Preserve the existing failing advisory as an explicit release blocker until resolved safely.
+
+
+## Supplier cash-refund compensation and operations UI — 2026-12-24
+
+- Implementation candidate: `2a7b43cf740c40dc068d38626dc26e64d114ba63`.
+- Completed the dedicated compensation path for a supplier cash refund created by a purchase return:
+  - New migration `2026_12_24_000300_create_financial_purchase_return_refund_reversals.php` stores immutable, tenant/workspace/branch-scoped reversal evidence, unique per original refund and idempotency key, with SQLite/MySQL update/delete triggers and rollback protection.
+  - `FinancialDocumentService::reversePurchaseReturnCashRefund` validates the purchase order, return, refund evidence, branch, original journal, account type/currency, reason and idempotency payload; posts the exact opposite journal through the guarded reversal service; retains the original return/refund rows; and records an audit event.
+  - `ReverseFinancialTransaction` permits bypass of the purchase-return source/refund guards only for this dedicated compensation workflow. Generic journal reversal remains blocked.
+  - Added a throttled workspace route and controller action.
+  - Operations data now includes purchase-return cash refund/reversal history. The purchasing document UI shows the amount/currency, reversal status and a reason-required compensation action. The action's client permission gate explicitly allows finance managers without granting broader operations write access.
+  - Added feature coverage for exact opposite journal lines, replay idempotency, changed-payload rejection, immutable evidence, protected migration rollback and generic-reversal rejection.
+- Other fixes in this work interval:
+  - Corrected the supplier-credit payable-card test's decimal serialization expectation (`"8"`, not `"8.0000"`) without changing production amount precision.
+  - Corrected a test-only PHP namespace escaping error discovered by CI.
+  - Corrected the cash-refund reversal UI to accept shared cash accounts with a null branch, consistent with the original refund posting policy.
+- Files changed for this section: `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Financial/ReverseFinancialTransaction.php`, `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`, `routes/advanced-finance.php`, `database/migrations/2026_12_24_000300_create_financial_purchase_return_refund_reversals.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, `app/Services/Operations/SharedOperationsService.php`, `resources/js/components/workspaces/operations/operations-live-page.tsx`.
+- CI and validation:
+  - MySQL 8.4 migration step passed on run `51607787907`; the full Laravel suite was still running when recorded.
+  - SQLite full PHPUnit suite on run `51607787927` was still running when recorded. Its earlier candidate `e489ce7` failed before tests executed due to the test-only PHP namespace escaping typo; fixed in `65e8826`.
+  - Latest exact-head tests run `51608168691` for `2a7b43c` was queued/pending at checkpoint time. No full-suite pass is claimed.
+  - Security audit `51608168674` continues to fail on medium advisory `PKSA-5fcg-ymjr-sx1z` affecting `spomky-labs/pki-framework` 1.6.4 (affected `>=1.6.2,<1.6.5)); three abandoned-package notices also remain. No advisory suppression or lockfile hand-edit was applied.
+- Progress estimate: Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**. Remaining major work includes bank/branch settlement edge cases, commercial purchase/sales concurrency and approval coverage, integration recovery/configuration gaps, and platform lifecycle/retention/support gaps.
+- Git state before checkpoint commit: `development` HEAD `b60f3521d32763beb023669ca9e39fd13d446035`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1113**, behind **744**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Only the dedicated feature branch was changed; no merge/rebase/cherry-pick/PR.
+- Next: collect the exact-head SQLite, MySQL and frontend results; fix any regressions. Then continue the remaining commercial and integration/platform work. Keep the Composer advisory visible as a release blocker until a compatible patched dependency resolution is verified.
