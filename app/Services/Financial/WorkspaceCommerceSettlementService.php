@@ -44,17 +44,23 @@ final class WorkspaceCommerceSettlementService
         $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
 
         $lineCounts = DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'batch_id')
             ->selectRaw('COUNT(*) AS total_line_count')
             ->selectRaw("SUM(CASE WHEN line_type IN ('sale', 'refund', 'chargeback') THEN 1 ELSE 0 END) AS source_line_count")
             ->groupBy('tenant_id', 'workspace_id', 'batch_id');
 
         $matchCounts = DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'batch_id')
             ->selectRaw('COUNT(*) AS matched_source_line_count')
             ->groupBy('tenant_id', 'workspace_id', 'batch_id');
 
         $bankMatches = DB::table('financial_commerce_settlement_bank_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'batch_id')
             ->selectRaw('COUNT(*) AS bank_match_count')
             ->groupBy('tenant_id', 'workspace_id', 'batch_id');
