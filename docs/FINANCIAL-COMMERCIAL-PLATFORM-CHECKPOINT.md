@@ -2192,3 +2192,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Updated progress estimate: Financial **89%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **61%**.
 - Git state at this implementation candidate: `development` HEAD `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1095**, behind **737**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was modified; no merge/rebase/cherry-pick/PR.
 - Next: complete the queued MySQL rerun, obtain an exact-head quality/test run after the current workflow queue clears, and fix any failures. Then continue the supplier cash-refund compensation gap and the remaining integration/platform work.
+
+
+## MySQL concurrency regression — 2026-12-24
+
+- MySQL 8.4 run `51581471581` completed with migrations and rollback/reapply **passing**, but the full Laravel suite reported **2045 passed, 1 failed, 3 skipped** (24,206 assertions).
+- Sole failure: `OperationsConcurrencyTest::test_cash_shift_close_serializes_with_a_concurrent_cash_movement`; one cash movement and its ledger entry existed, but the closed shift retained `expected_closing_amount=0.0000` instead of `15.0000`.
+- Root cause: `lockWorkspaceForFinanceOperation()` called `CurrentTenant::require()` before acquiring the workspace row lock. `require()` performs a tenant SELECT, which could establish a stale MySQL REPEATABLE READ snapshot before waiting for the workspace lock.
+- Fix commit `77f95cdd6a3fc6d6afa84cfd679054a7f8c76cbe`: resolve the already-established tenant ID via `CurrentTenant::id()` (no database read), then acquire the workspace `FOR UPDATE` lock before any consistent read. Existing cash-shift concurrency test is the regression guard.
+- New MySQL 8.4 validation run `51584801302` is queued for the fix. Do not mark the concurrency case passed until this run completes.
+- Latest implementation commit: `77f95cdd6a3fc6d6afa84cfd679054a7f8c76cbe`; current `development` HEAD `c0a8d6dea7ec45fb08408ee22372f93c4a2cf4fe`; current `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1097**, behind **739**. Main and development remain untouched.
+- The sales discount approval feature test added after the earlier MySQL candidate still awaits an exact-head test run.
+- Next: verify MySQL concurrency regression fix; if green, run/review the full current-head quality and test matrix, then continue remaining supplier refund, platform account lifecycle and support SLA gaps.
