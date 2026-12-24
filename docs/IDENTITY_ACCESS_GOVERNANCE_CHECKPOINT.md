@@ -365,3 +365,13 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - Exact-head candidate `801f199`: AI Core SQLite regression tests passed; Security Audit passed; Assistant 4 validation passed; payment gateway passed; non-Moadian review passed; WAMP AI setup passed. Static PHP formatting had one remaining `ordered_imports` finding in `routes/settings.php`, corrected in the next commit. Full suite, MySQL and browser jobs were still running/pending; previous successful subtests are not substitutes for full suite results.
 - The current exact candidate must re-run static, full SQLite, MySQL 8.4, settings/browser, security and the relevant workspace RBAC contracts after the import correction and latest-development sync.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Assistant 3 identity integration sync — development HEAD 9104e7f — 2026-12-24
+
+- Synced the latest `development` history at `9104e7f86608dd2e467ad772f1f832d85fc733cd`, including the adaptive-density source-contract correction and repository Oxfmt formatting. The updated UX roadmap, root checkpoint and density contract test are preserved from the latest base.
+- Identity frontend formatter run used the pinned repository Oxfmt binary: locale and density contract files now pass Oxfmt; PHP Pint had passed for all 39 touched PHP files and Oxlint passed across 396 JS/TS files on the prior exact candidate.
+- The invalid density component regex was replaced with a literal string assertion, then the current `development` version of that test was incorporated.
+- Temporary `.github/workflows/identity-temporary-frontend-formatter.yml` has been removed. No permanent formatter workflow changes remain from this workstream.
+- Latest validation before this sync: AI Core SQLite feature + unit tests passed; Security Audit and payment validation passed; Assistant 4 and WAMP validation passed; full-suite SQLite, MySQL 8.4 and settings/docs browser jobs were still in progress/pending on the previous candidate. An earlier static failure was solely caused by the invalid density test assertion; the candidate now carries the corrected test and the repository formatter output. All exact-head checks must be verified again after this sync.
+- PR #177 remains the authorized route to `development`; current feature base is now `9104e7f86608dd2e467ad772f1f832d85fc733cd`, with no intended changes to `main`.
