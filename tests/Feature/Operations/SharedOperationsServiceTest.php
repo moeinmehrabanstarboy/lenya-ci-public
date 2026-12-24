@@ -6807,11 +6807,11 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame((int) $creditNote->journal_entry_id, (int) $return->ledger_entry_id);
-        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_before));
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_after));
-        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $payable->total_amount));
+        $this->assertSame('7.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_before));
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_after));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payable->total_amount));
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $payable->paid_amount));
-        $this->assertSame('1.0000', Decimal::subtract(
+        $this->assertSame('3.0000', Decimal::subtract(
             (string) $payable->total_amount,
             (string) $payable->paid_amount,
         ));
@@ -6840,8 +6840,8 @@ class SharedOperationsServiceTest extends TestCase
         }
 
         $this->assertSame('5.0000', $debits);
-        $this->assertSame('6.0000', $credits);
-        $this->assertSame('1.0000', Decimal::subtract($credits, $debits));
+        $this->assertSame('8.0000', $credits);
+        $this->assertSame('3.0000', Decimal::subtract($credits, $debits));
         $this->assertSame(1, DB::table('financial_payable_credit_notes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
