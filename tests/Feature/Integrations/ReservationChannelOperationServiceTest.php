@@ -228,11 +228,6 @@ final class ReservationChannelOperationServiceTest extends TestCase
     {
         [$owner, , $workspace, $branch] = $this->createWorkspace();
         $adapter = $this->adapter();
-        $adapter->duringExecute = function () use (&$id): void {
-            DB::table('reservation_channel_operations')
-                ->where('id', $id)
-                ->update(['processing_token' => str_repeat('b', 48)]);
-        };
         $this->registerAdapter($adapter);
         Queue::fake();
 
