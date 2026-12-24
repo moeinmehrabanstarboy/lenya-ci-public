@@ -24,12 +24,6 @@ final class WorkspaceCommerceSettlementService
     ) {}
 
     /**
-     * Import a normalized provider batch as immutable financial evidence.
-     * This method intentionally creates no income, expense, refund or journal.
-     *
-     * @return array{id:int, line_count:int, net_payout:string, payload_hash:string, replayed:bool}
-     */
-    /**
      * Branch-scoped read-only settlement evidence for the Workspace UI.
      *
      * @return array{workspace: array{id:int,name:string}, summary: array{batch_count:int,unmatched_source_lines:int,unlinked_payouts:int}, batches:list<array<string,mixed>>}
@@ -171,6 +165,12 @@ final class WorkspaceCommerceSettlementService
         ];
     }
 
+    /**
+     * Import a normalized provider batch as immutable financial evidence.
+     * This method intentionally creates no income, expense, refund or journal.
+     *
+     * @return array{id:int, line_count:int, net_payout:string, payload_hash:string, replayed:bool}
+     */
     public function ingest(int $workspaceId, User $actor, array $data): array
     {
         [$tenant, $workspace] = $this->authorizedWorkspace($workspaceId, $actor);
