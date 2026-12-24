@@ -877,7 +877,7 @@ class VandarSubscriptionBillingService
                                     try {
                                         $confirmedAbsent = Carbon::parse($notFoundAt)
                                             ->lessThanOrEqualTo(now()->subMinutes(15));
-                                    } catch (\\Throwable) {
+                                    } catch (\Throwable) {
                                         $confirmedAbsent = false;
                                     }
                                 }
