@@ -124,8 +124,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('restaurant_orders', function (Blueprint $table): void {
-            $table->dropUnique('restaurant_orders_reservation_unique');
+            // MySQL requires the supporting unique index while the composite
+            // foreign key exists, so remove the FK before its backing index.
             $table->dropForeign('restaurant_orders_reservation_fk');
+            $table->dropUnique('restaurant_orders_reservation_unique');
             $table->dropColumn('reservation_id');
         });
 
