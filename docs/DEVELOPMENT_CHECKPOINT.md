@@ -7854,3 +7854,22 @@ Six tests were added for:
 - Fixed only the stale contract identifier in `tests/Frontend/BulkActions/bulk-action-confirm-dialog.test.mjs`; commit `b9c53056cea0934c388a38eab49bf4eb19bd95f0`. Current exact-head formatter/tests/security/MySQL workflows were queued when this checkpoint was prepared; their results are not yet known.
 - Remaining: collect exact-head tests/formatter/MySQL/security results; repair only evidence-backed failures; finish browser/keyboard/screen-reader/responsive acceptance for Customer 360, bulk actions and the notification inbox; continue remaining 38-mission gaps.
 - No PR, merge, rebase or change to `main`.
+
+
+## Assistant 2 continuation — five-locale Customer 360 profile metadata — 2026-12-24
+
+- Active branch: `development`; exact application/test candidate after repository Oxfmt: `67bad140d4bfc2aff39555d19e1c2582b5b27e9e`.
+- Protected `main` was re-read as `0339f608ea3055254128e7008210a1311838a14d`; it remains untouched.
+- Customer 360 backend now exposes stable `profile_id`, `profile_name_en`, `profile_module_keys` and `licensed_module_keys`, while retaining the legacy Persian display fields for compatibility.
+- Customer 360 renders workspace profile names through the central locale registry and maps profile/licensed module keys to the active locale. Added 73 named workspace-profile labels and the missing `project_accounting` module key to fa/en/zh/fr/ru (74 new keys per language).
+- Tests expanded:
+  - `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php` now asserts the stable retail profile ID/name and both module-key arrays while retaining assertions for existing legacy display labels.
+  - `tests/Frontend/PlatformIntelligence/customer-localization.test.mjs` now derives the 73 profile IDs and 15 module keys from the real PHP catalog and verifies every profile/module/feature label exists in all five central locale dictionaries.
+- Exact-head formatting: formatter run `51538409218` on predecessor `c66042b0b71c2f3c941974d17509c9954978aae8` succeeded and produced Oxfmt-only HEAD `67bad140`. The current files were re-read after that commit and the stable metadata keys, translated profile helper, translated module chips and expanded contract are present.
+- Exact-head CI for `67bad140` at checkpoint time:
+  - Tests workflow `51538525666`: pending; no job had started yet. An older tests workflow on predecessor `278b4236` was still running SQLite PHPUnit and is not evidence for the current candidate.
+  - MySQL 8.4 workflow `51538528913`: in progress; MySQL container setup completed and migrations were the active step. Full Laravel suite and rollback/reapply are still pending.
+  - Security Audit `51538532554`: failed at Composer audit due medium advisory `PKSA-5fcg-ymjr-sx1z` affecting `spomky-labs/pki-framework 1.6.4`, range `>=1.6.2,<1.6.5`; npm audit was skipped. No suppression or unverified development dependency was introduced.
+- Prior exact-head evidence remains separate: MySQL 8.4 passed on `14fa754c`; that result does not certify the newer profile-localization changes.
+- Remaining: collect tests and MySQL completion on `67bad140`; repair any exact-head regressions; resolve the Composer advisory only after confirming a stable patched release; continue broader Customer 360/Intelligence Center localization and browser/keyboard/screen-reader/responsive acceptance.
+- No PR, merge, rebase or change to `main`.
