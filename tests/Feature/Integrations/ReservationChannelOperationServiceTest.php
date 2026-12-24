@@ -87,7 +87,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         );
     }
 
-    public function test_worker_rechecks_membership_before_calling_provider_and_fences_result(): void
+    public function test_worker_rechecks_membership_before_calling_provider(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
         $adapter = $this->adapter();
@@ -194,6 +194,102 @@ final class ReservationChannelOperationServiceTest extends TestCase
     }
 
 
+
+    public function test_worker_schedules_bounded_retry_for_transient_provider_failure(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createWorkspace();
+        $adapter = $this->adapter();
+        $adapter->result = new ReservationChannelOperationResult(
+            ReservationChannelOperationResult::RETRYABLE_FAILURE,
+            errorCode: 'provider_temporarily_unavailable',
+        );
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $service = app(ReservationChannelOperationService::class);
+        $id = $service->submit(
+            (int) $workspace->getKey(), (int) $branch->getKey(), $owner,
+            'test_reservations', ReservationChannelOperation::PULL_RESERVATIONS,
+            'reservation-retry-bounded-0001', [],
+        );
+        $service->process($id);
+
+        $row = DB::table('reservation_channel_operations')->where('id', $id)->firstOrFail();
+        $this->assertSame('retrying', $row->status);
+        $this->assertSame(1, (int) $row->attempt_count);
+        $this->assertGreaterThan(0, (int) $row->retry_after_seconds);
+        $this->assertLessThanOrEqual(3600, (int) $row->retry_after_seconds);
+        $this->assertNotNull($row->available_at);
+        $this->assertNull($row->processing_token);
+        Queue::assertPushed(ProcessReservationChannelOperation::class, 2);
+    }
+
+    public function test_stale_worker_result_cannot_overwrite_a_newer_processing_lease(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createWorkspace();
+        $adapter = $this->adapter();
+        $adapter->duringExecute = function () use (&$id): void {
+            DB::table('reservation_channel_operations')
+                ->where('id', $id)
+                ->update(['processing_token' => str_repeat('b', 48)]);
+        };
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $service = app(ReservationChannelOperationService::class);
+        $id = $service->submit(
+            (int) $workspace->getKey(), (int) $branch->getKey(), $owner,
+            'test_reservations', ReservationChannelOperation::PULL_RESERVATIONS,
+            'reservation-fence-stale-worker-01', [],
+        );
+        $adapter->duringExecute = function () use ($id): void {
+            DB::table('reservation_channel_operations')
+                ->where('id', $id)
+                ->update(['processing_token' => str_repeat('b', 48)]);
+        };
+
+        $service->process($id);
+
+        $row = DB::table('reservation_channel_operations')->where('id', $id)->firstOrFail();
+        $this->assertSame('processing', $row->status);
+        $this->assertSame(str_repeat('b', 48), $row->processing_token);
+        $this->assertNull($row->external_reference);
+        $this->assertNull($row->processed_at);
+    }
+
+    public function test_worker_fails_closed_after_maximum_attempts_without_calling_provider(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        $id = (int) DB::table('reservation_channel_operations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'provider' => 'test_reservations',
+            'operation_type' => ReservationChannelOperation::PULL_RESERVATIONS,
+            'idempotency_key' => 'reservation-max-attempts-0001',
+            'payload_hash' => hash('sha256', '{}'),
+            'payload_ciphertext' => Crypt::encryptString('{}'),
+            'status' => 'queued',
+            'attempt_count' => 8,
+            'available_at' => now()->subMinute(),
+            'requested_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(ReservationChannelOperationService::class)->process($id);
+
+        $this->assertNull($adapter->received);
+        $this->assertDatabaseHas('reservation_channel_operations', [
+            'id' => $id,
+            'status' => 'failed',
+            'error_code' => 'max_attempts_exceeded',
+            'attempt_count' => 8,
+        ]);
+    }
+
     public function test_reservation_operation_recovery_is_scheduled_every_five_minutes(): void
     {
         $events = app(\\Illuminate\\Console\\Scheduling\\Schedule::class)->events();
@@ -236,6 +332,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         return new class implements ReservationChannelAdapter {
             public ?ReservationChannelOperation $received = null;
             public ?ReservationChannelOperationResult $result = null;
+            public ?\\Closure $duringExecute = null;
 
             public function key(): string
             {
@@ -255,6 +352,9 @@ final class ReservationChannelOperationServiceTest extends TestCase
             public function execute(ReservationChannelOperation $operation): ReservationChannelOperationResult
             {
                 $this->received = $operation;
+                if ($this->duringExecute !== null) {
+                    ($this->duringExecute)();
+                }
 
                 return $this->result ?? new ReservationChannelOperationResult(ReservationChannelOperationResult::SUCCEEDED);
             }
