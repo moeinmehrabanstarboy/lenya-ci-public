@@ -6,10 +6,10 @@
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
 - Latest implementation commit before this checkpoint update: `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`
-- Latest branch HEAD before this checkpoint update: `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`
+- Latest branch HEAD before this checkpoint update: `783484da9aec426dcaca2af12d4f0aa66dabb669`
 - Current observed `development` HEAD: `cd16f6cd6a979ca620505314d51f70470cf9f15e`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1201 / behind 1010; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1202 / behind 1010; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2616,3 +2616,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact latest test candidate `e4b51a6` has fresh CI queued/pending; prior 2,067-test SQLite result is **not green** and must not be presented as such. Security Audit on `27be9e0` passed. Backup/restore rehearsal passed.
 - Current observed refs: feature `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`; development `cd16f6cd6a979ca620505314d51f70470cf9f15e`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1201 / behind 1010; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development has advanced independently; no changes were made to it. No merge/rebase/cherry-pick/PR was performed.
+
+
+## Latest candidate CI refresh — 2026-12-24
+
+- Latest code candidate: `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`; current branch HEAD before this checkpoint update: `783484da9aec426dcaca2af12d4f0aa66dabb669` (checkpoint/documentation-only commits follow the code candidate).
+- Security Audit `51658028383`: **success**.
+- MySQL 8.4 `51658028357`: migrations **success**; full Laravel suite **in progress**. Rollback/reapply step has not run yet on this candidate.
+- SQLite/full quality `51658028353`: full PHPUnit suite **in progress** at checkpoint time. Earlier `27be9e0` candidate failed 6 reservation/commerce regression assertions plus 2 discovery errors because it preceded the test corrections in `40b3cf6`, `6202a89`, and `e4b51a6`; do not attribute that failure to the latest candidate.
+- The isolated MySQL 8.4 backup/restore rehearsal `51656949487` passed. The previous MySQL migration rollback/reapply on `27be9e0` also passed after the foreign-key/index ordering correction.
+- Current refs: feature `783484da9aec426dcaca2af12d4f0aa66dabb669`; development `cd16f6cd6a979ca620505314d51f70470cf9f15e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1202 / behind 1010; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development continues to advance independently. No protected branch changes or history integration were made.
+- Remaining external/approval gates: concrete marketplace provider and sandbox credentials/API contract; official statutory authority documents and independent legal review before activating payroll rates; production backup/restore rehearsal in the owner's controlled infrastructure; approval before scheduling irreversible mission-evidence purge. These are not silently treated as completed.
