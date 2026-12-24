@@ -3711,7 +3711,7 @@ class SharedOperationsServiceTest extends TestCase
             'reason' => 'اصلاح بازپرداخت نقدی ثبت‌شده',
             'idempotency_key' => 'purchase-refund-reversal-0001',
         ];
-        $documents = app(\\App\\Services\\Financial\\FinancialDocumentService::class);
+        $documents = app(\App\Services\Financial\FinancialDocumentService::class);
         $reversalId = $documents->reversePurchaseReturnCashRefund(
             (int) $workspace->getKey(),
             $purchaseId,
@@ -3780,14 +3780,14 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $reversalEvidence->id)
                 ->update(['reason' => 'tampered']);
             $this->fail('Purchase-return refund reversal evidence must be immutable.');
-        } catch (\\Illuminate\\Database\\QueryException $exception) {
+        } catch (\Illuminate\Database\QueryException $exception) {
             // Immutable evidence is enforced by the database, not only the service.
         }
 
         try {
             (require database_path('migrations/2026_12_24_000300_create_financial_purchase_return_refund_reversals.php'))->down();
             $this->fail('The purchase-return refund reversal migration must retain immutable evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable accounting state', $exception->getMessage());
         }
     }
