@@ -6945,6 +6945,50 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertArrayHasKey('credit_note_id', $exception->errors());
         }
 
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-note-reversal-stock-02',
+        ]);
+        $secondSaleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-note-reversal-sale-02',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '0.2500',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $secondSaleId, $owner, []);
+        $targetReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $secondSaleId)
+            ->firstOrFail();
+
+        try {
+            $documents->applyCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $creditNote->id,
+                (int) $targetReceivable->id,
+                $owner,
+                [
+                    'amount' => '0.1000',
+                    'reason' => 'تلاش برای تهاتر اعتبار برگشت‌خورده',
+                    'idempotency_key' => 'customer-credit-note-reversal-application-block',
+                ],
+            );
+            $this->fail('A reversed customer credit note must not be applied to another receivable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
+
         $operations->returnSale($workspace->getKey(), $saleId, $owner, [
             'idempotency_key' => 'customer-credit-note-reversal-return-02',
             'reason' => 'ثبت مرجوعی دوم پس از برگشت اعتبار قبلی',
