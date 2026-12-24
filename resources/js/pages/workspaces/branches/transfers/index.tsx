@@ -18,7 +18,7 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -97,16 +97,7 @@ type DraftItem = {
     quantity: string;
 };
 
-const statusLabels: Record<Status, string> = {
-    draft: 'پیش‌نویس',
-    requested: 'در انتظار تأیید مقصد',
-    approved: 'تأییدشده برای ارسال',
-    in_transit: 'در حال انتقال',
-    received: 'دریافت‌شده',
-    completed: 'تکمیل‌شده',
-    rejected: 'ردشده',
-    cancelled: 'لغوشده',
-};
+const transferStatuses: Status[] = ['draft', 'requested', 'approved', 'in_transit', 'received', 'completed', 'rejected', 'cancelled'];
 
 const emptyItem = (): DraftItem => ({
     product_id: '',
@@ -131,6 +122,26 @@ export default function BranchTransfersPage({
     const [status, setStatus] = useState<Status | 'all'>(filters.status);
     const [notice, setNotice] = useState('');
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
+    const formatNumber = (value: number) => value.toLocaleString(numberLocale);
+    const statusLabels: Record<Status, string> = {
+        draft: translate(locale, 'branchTransferPage.statusDraft'),
+        requested: translate(locale, 'branchTransferPage.statusRequested'),
+        approved: translate(locale, 'branchTransferPage.statusApproved'),
+        in_transit: translate(locale, 'branchTransferPage.statusInTransit'),
+        received: translate(locale, 'branchTransferPage.statusReceived'),
+        completed: translate(locale, 'branchTransferPage.statusCompleted'),
+        rejected: translate(locale, 'branchTransferPage.statusRejected'),
+        cancelled: translate(locale, 'branchTransferPage.statusCancelled'),
+    };
+    const formatDateTime = (value: string) =>
+        locale === 'fa'
+            ? formatPersianDateTime(value)
+            : new Intl.DateTimeFormat(locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+              }).format(new Date(value));
     const form = useForm({
         destination_branch_id: 0,
         idempotency_key: '',
@@ -342,11 +353,11 @@ export default function BranchTransfersPage({
                 form.reset();
                 form.setData('items', [emptyItem()]);
                 validation.clearErrors();
-                setNotice('پیش‌نویس انتقال ثبت شد.');
+                setNotice(translate(locale, 'branchTransferPage.noticeDraftSaved'));
             },
             onError: () => {
                 setNotice(
-                    'ثبت انتقال انجام نشد؛ اطلاعات کالا، انبار و مقدار را بررسی کنید.',
+                    translate(locale, 'branchTransferPage.noticeCreateFailed'),
                 );
                 focusFirstInvalid();
             },
@@ -365,13 +376,13 @@ export default function BranchTransfersPage({
             | 'cancel',
     ) {
         const labels = {
-            request: 'درخواست انتقال ثبت شود؟',
-            approve: 'درخواست انتقال تأیید شود؟',
-            reject: 'علت رد درخواست را وارد کنید:',
-            ship: 'ارسال موجودی از مبدأ ثبت شود؟',
-            receive: 'دریافت موجودی در مقصد ثبت شود؟',
-            complete: 'انتقال تکمیل نهایی شود؟',
-            cancel: 'علت لغو درخواست را وارد کنید:',
+            request: translate(locale, 'branchTransferPage.confirmRequest'),
+            approve: translate(locale, 'branchTransferPage.confirmApprove'),
+            reject: translate(locale, 'branchTransferPage.promptReject'),
+            ship: translate(locale, 'branchTransferPage.confirmShip'),
+            receive: translate(locale, 'branchTransferPage.confirmReceive'),
+            complete: translate(locale, 'branchTransferPage.confirmComplete'),
+            cancel: translate(locale, 'branchTransferPage.promptCancel'),
         };
 
         const needsReason = action === 'reject' || action === 'cancel';
@@ -403,13 +414,13 @@ export default function BranchTransfersPage({
                 preserveScroll: true,
                 onSuccess: () =>
                     setNotice(
-                        'وضعیت انتقال «' +
-                            transfer.reference +
-                            '» به‌روزرسانی شد.',
+                        translate(locale, 'branchTransferPage.noticeActionUpdated', {
+                            reference: transfer.reference,
+                        }),
                     ),
                 onError: () =>
                     setNotice(
-                        'تغییر وضعیت انتقال انجام نشد؛ وضعیت فعلی و مجوز این شعبه را بررسی کنید.',
+                        translate(locale, 'branchTransferPage.noticeActionFailed'),
                     ),
             },
         );
@@ -430,8 +441,8 @@ export default function BranchTransfersPage({
                         size="sm"
                         onClick={() => performAction(transfer, 'request')}
                     >
-                        <Send aria-hidden="true" className="ml-1 size-4" />
-                        ارسال برای تأیید
+                        <Send aria-hidden="true" className="me-1 size-4" />
+                        {translate(locale, 'branchTransferPage.actionRequest')}
                     </Button>,
                 );
             buttons.push(
@@ -441,8 +452,8 @@ export default function BranchTransfersPage({
                     variant="outline"
                     onClick={() => performAction(transfer, 'cancel')}
                 >
-                    <X aria-hidden="true" className="ml-1 size-4" />
-                    لغو
+                    <X aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionCancel')}
                 </Button>,
             );
         }
@@ -454,8 +465,8 @@ export default function BranchTransfersPage({
                         size="sm"
                         onClick={() => performAction(transfer, 'approve')}
                     >
-                        <Check aria-hidden="true" className="ml-1 size-4" />
-                        تأیید
+                        <Check aria-hidden="true" className="me-1 size-4" />
+                        {translate(locale, 'branchTransferPage.actionApprove')}
                     </Button>,
                 );
             buttons.push(
@@ -465,8 +476,8 @@ export default function BranchTransfersPage({
                     variant="destructive"
                     onClick={() => performAction(transfer, 'reject')}
                 >
-                    <X aria-hidden="true" className="ml-1 size-4" />
-                    رد درخواست
+                    <X aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionReject')}
                 </Button>,
             );
         }
@@ -477,8 +488,8 @@ export default function BranchTransfersPage({
                     size="sm"
                     onClick={() => performAction(transfer, 'ship')}
                 >
-                    <Package aria-hidden="true" className="ml-1 size-4" />
-                    ثبت ارسال
+                    <Package aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionShip')}
                 </Button>,
             );
         }
@@ -489,8 +500,8 @@ export default function BranchTransfersPage({
                     size="sm"
                     onClick={() => performAction(transfer, 'receive')}
                 >
-                    <Check aria-hidden="true" className="ml-1 size-4" />
-                    ثبت دریافت
+                    <Check aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionReceive')}
                 </Button>,
             );
         }
@@ -501,7 +512,7 @@ export default function BranchTransfersPage({
                     size="sm"
                     onClick={() => performAction(transfer, 'complete')}
                 >
-                    تکمیل نهایی
+                    {translate(locale, 'branchTransferPage.actionComplete')}
                 </Button>,
             );
         }
@@ -513,9 +524,9 @@ export default function BranchTransfersPage({
 
     return (
         <>
-            <Head title={'انتقال عملیات ' + branch.name} />
+            <Head title={translate(locale, 'branchTransferPage.pageTitle', { branch: branch.name })} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="workspace-branch-transfers-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -525,17 +536,16 @@ export default function BranchTransfersPage({
                             className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                         >
                             <ArrowRight aria-hidden="true" className="size-4" />
-                            بازگشت
+                            {translate(locale, 'branchTransferPage.back')}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                            شعبه {branch.code}
+                            {translate(locale, 'branchTransferPage.branchCode', { code: branch.code })}
                         </p>
                         <h1 className="text-2xl font-bold">
-                            انتقال عملیات بین شعب
+                            {translate(locale, 'branchTransferPage.heading')}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {branch.name} · گردش‌کار ثبت، تأیید، ارسال، دریافت و
-                            تکمیل موجودی
+                            {translate(locale, 'branchTransferPage.subtitle', { branch: branch.name })}
                         </p>
                     </div>
                     <Button type="button" variant="outline" asChild>
@@ -548,9 +558,9 @@ export default function BranchTransfersPage({
                         >
                             <ArrowLeftRight
                                 aria-hidden="true"
-                                className="ml-2 size-4"
+                                className="me-2 size-4"
                             />
-                            فهرست شعب
+                            {translate(locale, 'branchTransferPage.branches')}
                         </Link>
                     </Button>
                 </header>
@@ -568,8 +578,8 @@ export default function BranchTransfersPage({
                 {canCreate && (
                     <BusinessTaskSection
                         className="workspace-branch-transfers-panel"
-                        title="ایجاد پیش‌نویس انتقال موجودی"
-                        description="انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد."
+                        title={translate(locale, 'branchTransferPage.createTitle')}
+                        description={translate(locale, 'branchTransferPage.createDescription')}
                     >
                         <form
                             id="branch-transfer-create-form"
@@ -628,7 +638,7 @@ export default function BranchTransfersPage({
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
-                                            انتخاب شعبه مقصد
+                                            {translate(locale, 'branchTransferPage.selectDestination')}
                                         </option>
                                         {destinationBranches.map((item) => (
                                             <option
@@ -778,9 +788,9 @@ export default function BranchTransfersPage({
                                     >
                                         <Plus
                                             aria-hidden="true"
-                                            className="ml-1 size-4"
+                                            className="me-1 size-4"
                                         />
-                                        افزودن قلم
+                                        {translate(locale, 'branchTransferPage.addItem')}
                                     </Button>
                                     <span
                                         className="text-xs text-muted-foreground"
@@ -823,7 +833,7 @@ export default function BranchTransfersPage({
                                         <div
                                             key={index}
                                             role="group"
-                                            aria-label={`قلم انتقال ${index + 1}`}
+                                            aria-label={translate(locale, 'branchTransferPage.itemAriaLabel', { number: formatNumber(index + 1) })}
                                             tabIndex={
                                                 itemServerError ? -1 : undefined
                                             }
@@ -839,7 +849,7 @@ export default function BranchTransfersPage({
                                         >
                                             <div className="mb-3 flex items-center justify-between">
                                                 <p className="text-sm font-medium">
-                                                    قلم {index + 1}
+                                                    {translate(locale, 'branchTransferPage.itemLabel', { number: formatNumber(index + 1) })}
                                                 </p>
                                                 {form.data.items.length > 1 && (
                                                     <Button
@@ -862,7 +872,7 @@ export default function BranchTransfersPage({
                                                             validation.clearErrors();
                                                         }}
                                                     >
-                                                        حذف قلم
+                                                        {translate(locale, 'branchTransferPage.removeItem')}
                                                     </Button>
                                                 )}
                                             </div>
@@ -912,7 +922,7 @@ export default function BranchTransfersPage({
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            انتخاب کالا
+                                                            {translate(locale, 'branchTransferPage.selectProduct')}
                                                         </option>
                                                         {products.map(
                                                             (product) => (
@@ -989,7 +999,7 @@ export default function BranchTransfersPage({
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            انتخاب انبار
+                                                            {translate(locale, 'branchTransferPage.selectWarehouse')}
                                                         </option>
                                                         {sourceWarehouses.map(
                                                             (warehouse) => (
@@ -1072,7 +1082,7 @@ export default function BranchTransfersPage({
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            انتخاب انبار
+                                                            {translate(locale, 'branchTransferPage.selectWarehouse')}
                                                         </option>
                                                         {targetWarehouses.map(
                                                             (warehouse) => (
@@ -1139,7 +1149,7 @@ export default function BranchTransfersPage({
                                                                 : undefined
                                                         }
                                                         required
-                                                        placeholder="مثلاً 12.5000"
+                                                        placeholder={translate(locale, 'branchTransferPage.quantityPlaceholder')}
                                                     />
                                                     <InputError
                                                         id={`transfer-quantity-error-${index}`}
@@ -1180,8 +1190,8 @@ export default function BranchTransfersPage({
                                     }
                                 >
                                     {form.processing
-                                        ? 'در حال ثبت…'
-                                        : 'ثبت پیش‌نویس انتقال'}
+                                        ? translate(locale, 'branchTransferPage.submitting')
+                                        : translate(locale, 'branchTransferPage.submitDraft')}}
                                 </Button>
                             </div>
                         </form>
@@ -1192,25 +1202,25 @@ export default function BranchTransfersPage({
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
-                                تاریخچه انتقال‌ها (
-                                {transfers.total.toLocaleString('fa-IR')})
+                                {translate(locale, 'branchTransferPage.historyTitle', {
+                                    total: formatNumber(transfers.total),
+                                })}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                نمایش انتقال‌هایی که این شعبه مبدأ یا مقصد
-                                آن‌هاست.
+                                {translate(locale, 'branchTransferPage.historyDescription')}
                             </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto]">
                             <Input
-                                aria-label="جست‌وجوی انتقال"
-                                placeholder="شماره یا علت انتقال"
+                                aria-label={translate(locale, 'branchTransferPage.searchLabel')}
+                                placeholder={translate(locale, 'branchTransferPage.searchPlaceholder')}
                                 value={search}
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
                             />
                             <select
-                                aria-label="وضعیت انتقال"
+                                aria-label={translate(locale, 'branchTransferPage.statusLabel')}
                                 value={status}
                                 onChange={(event) =>
                                     setStatus(
@@ -1219,7 +1229,7 @@ export default function BranchTransfersPage({
                                 }
                                 className="h-10 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">همه وضعیت‌ها</option>
+                                <option value="all">{translate(locale, 'branchTransferPage.allStatuses')}</option>
                                 {Object.entries(statusLabels).map(
                                     ([value, label]) => (
                                         <option key={value} value={value}>
@@ -1233,7 +1243,7 @@ export default function BranchTransfersPage({
                                 variant="outline"
                                 onClick={applyFilters}
                             >
-                                اعمال فیلتر
+                                {translate(locale, 'branchTransferPage.applyFilters')}
                             </Button>
                         </div>
                     </div>
@@ -1245,11 +1255,10 @@ export default function BranchTransfersPage({
                                 className="mx-auto size-8 text-muted-foreground"
                             />
                             <p className="mt-3 font-medium">
-                                انتقالی برای نمایش وجود ندارد
+                                {translate(locale, 'branchTransferPage.emptyTitle')}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                با ثبت یک پیش‌نویس، گردش‌کار انتقال بین شعب آغاز
-                                می‌شود.
+                                {translate(locale, 'branchTransferPage.emptyDescription')}
                             </p>
                         </div>
                     ) : (
@@ -1296,9 +1305,7 @@ export default function BranchTransfersPage({
                                             className="shrink-0 text-xs text-muted-foreground"
                                             dateTime={transfer.created_at}
                                         >
-                                            {formatPersianDateTime(
-                                                transfer.created_at,
-                                            )}
+                                            {formatDateTime(transfer.created_at)}
                                         </time>
                                     </div>
 
@@ -1307,16 +1314,16 @@ export default function BranchTransfersPage({
                                             <thead className="bg-muted/50">
                                                 <tr>
                                                     <th className="px-3 py-2 font-medium">
-                                                        کالا
+                                                        {translate(locale, 'branchTransferPage.tableProduct')}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        انبار مبدأ
+                                                        {translate(locale, 'branchTransferPage.tableSource')}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        انبار مقصد
+                                                        {translate(locale, 'branchTransferPage.tableDestination')}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        مقدار
+                                                        {translate(locale, 'branchTransferPage.tableQuantity')}
                                                     </th>
                                                 </tr>
                                             </thead>
@@ -1368,9 +1375,10 @@ export default function BranchTransfersPage({
                     {transfers.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
                             <p className="text-sm text-muted-foreground">
-                                صفحه{' '}
-                                {transfers.current_page.toLocaleString('fa-IR')}{' '}
-                                از {transfers.last_page.toLocaleString('fa-IR')}
+                                {translate(locale, 'branchTransferPage.pagination', {
+                                    current: formatNumber(transfers.current_page),
+                                    last: formatNumber(transfers.last_page),
+                                })}
                             </p>
                             <div className="flex gap-2">
                                 {transfers.prev_page_url && (
@@ -1379,7 +1387,7 @@ export default function BranchTransfersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه قبل
+                                        {translate(locale, 'branchTransferPage.previous')}
                                     </Link>
                                 )}
                                 {transfers.next_page_url && (
@@ -1388,7 +1396,7 @@ export default function BranchTransfersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه بعد
+                                        {translate(locale, 'branchTransferPage.next')}
                                     </Link>
                                 )}
                             </div>

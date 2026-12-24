@@ -30,6 +30,10 @@ const branchReport = readFileSync(
     ),
     'utf8',
 );
+const branchTransfers = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branches/transfers/index.tsx'),
+    'utf8',
+);
 const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
@@ -315,4 +319,103 @@ void test('branch report retains the existing financial and staff permission gat
     assert.match(branchReport, /summary\.salesByCurrency/);
     assert.match(branchReport, /summary\.financialByCurrency/);
     assert.match(branchReport, /canManageStaff &&/);
+});
+
+
+void test('branch transfers page localizes workflow actions, inventory form, history and dates in five locales', () => {
+    const keys = [
+        'branchTransferPage.pageTitle',
+        'branchTransferPage.back',
+        'branchTransferPage.branchCode',
+        'branchTransferPage.heading',
+        'branchTransferPage.subtitle',
+        'branchTransferPage.branches',
+        'branchTransferPage.createTitle',
+        'branchTransferPage.createDescription',
+        'branchTransferPage.statusDraft',
+        'branchTransferPage.statusRequested',
+        'branchTransferPage.statusApproved',
+        'branchTransferPage.statusInTransit',
+        'branchTransferPage.statusReceived',
+        'branchTransferPage.statusCompleted',
+        'branchTransferPage.statusRejected',
+        'branchTransferPage.statusCancelled',
+        'branchTransferPage.confirmRequest',
+        'branchTransferPage.confirmApprove',
+        'branchTransferPage.promptReject',
+        'branchTransferPage.confirmShip',
+        'branchTransferPage.confirmReceive',
+        'branchTransferPage.confirmComplete',
+        'branchTransferPage.promptCancel',
+        'branchTransferPage.noticeDraftSaved',
+        'branchTransferPage.noticeCreateFailed',
+        'branchTransferPage.noticeActionUpdated',
+        'branchTransferPage.noticeActionFailed',
+        'branchTransferPage.actionRequest',
+        'branchTransferPage.actionCancel',
+        'branchTransferPage.actionApprove',
+        'branchTransferPage.actionReject',
+        'branchTransferPage.actionShip',
+        'branchTransferPage.actionReceive',
+        'branchTransferPage.actionComplete',
+        'branchTransferPage.addItem',
+        'branchTransferPage.removeItem',
+        'branchTransferPage.itemLabel',
+        'branchTransferPage.itemAriaLabel',
+        'branchTransferPage.selectDestination',
+        'branchTransferPage.selectProduct',
+        'branchTransferPage.selectWarehouse',
+        'branchTransferPage.quantityPlaceholder',
+        'branchTransferPage.submitting',
+        'branchTransferPage.submitDraft',
+        'branchTransferPage.historyTitle',
+        'branchTransferPage.historyDescription',
+        'branchTransferPage.searchLabel',
+        'branchTransferPage.searchPlaceholder',
+        'branchTransferPage.statusLabel',
+        'branchTransferPage.allStatuses',
+        'branchTransferPage.applyFilters',
+        'branchTransferPage.emptyTitle',
+        'branchTransferPage.emptyDescription',
+        'branchTransferPage.tableProduct',
+        'branchTransferPage.tableSource',
+        'branchTransferPage.tableDestination',
+        'branchTransferPage.tableQuantity',
+        'branchTransferPage.pagination',
+        'branchTransferPage.previous',
+        'branchTransferPage.next'
+    ];
+
+    assert.match(branchTransfers, /localeDirection\(locale\)/);
+    assert.match(branchTransfers, /dir=\{direction\}/);
+    assert.match(branchTransfers, /toLocaleString\(numberLocale\)/);
+    assert.match(branchTransfers, /new Intl\.DateTimeFormat\(locale/);
+    assert.match(branchTransfers, /formatPersianDateTime\(value\)/);
+    assert.doesNotMatch(branchTransfers, /[\u0600-\u06FF]/);
+
+    for (const key of keys) {
+        assert.ok(branchTransfers.includes("'" + key + "'"), 'transfers page must use ' + key);
+    }
+
+    assert.match(branchTransfers, /crypto\.randomUUID\(\)/);
+    assert.match(branchTransfers, /canCreate &&/);
+    assert.match(branchTransfers, /if \(!canManage\) return null/);
+    assert.match(branchTransfers, /if \(canAdvance\)/);
+    assert.match(branchTransfers, /form\.data\.items\.length > 100/);
+    assert.match(branchTransfers, /duplicateItemIndex >= 0/);
+    assert.match(branchTransfers, /window\.prompt/);
+    assert.match(branchTransfers, /window\.confirm/);
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const later = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .filter((index) => index > start);
+        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const dictionary = locale.slice(start, end);
+
+        for (const key of keys) {
+            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+        }
+    }
 });
