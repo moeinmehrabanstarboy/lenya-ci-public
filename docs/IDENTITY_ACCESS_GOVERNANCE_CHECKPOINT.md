@@ -174,3 +174,65 @@ The identity-owned Auth/Settings contracts, SQLite backend tests, MySQL suite, s
 - The previous full tests workflow on `d75d624` had 37 Frontend contract failures in parallel non-identity workstreams (587/624 passed); the full Frontend contract suite has not yet been rerun successfully on the latest source. Do not copy unrelated workstream fixes into this branch.
 - Validation limitation: no local PHP/PHPUnit/MySQL/frontend commands were available in this remote-only session. Report only CI results tied to their exact SHAs.
 - Remaining: wait for exact-head `51537227013` and `51537227002` results; fix any identity-owned failures; rerun exact-head validation after final corrections. Reconcile the 108-commit development divergence only through coordinator review—do not rebase or merge here. Linked-account erasure/anonymization remains out of scope until product/legal retention approval.
+
+
+## Assistant 3 — final scope and validation checkpoint (2026-12-24)
+
+### Repository state
+
+- Dedicated branch: `feature/lenya-identity-access-governance-v5`.
+- Last source-code commit validated by CI: `fea39a911f37c4e3c8495d006a62bff993a5d514` (`test(identity): tolerate wrapped permission length expression`).
+- Checkpoint commit is documentation/cleanup only; it removes the temporary `.github/workflows/identity-v5-static-diagnostics.yml` workflow used during diagnosis.
+- Development at final review: `fd52f4be948eb0c03af36d7618576b390b3e83af`.
+- Main at final review: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison at review: **174 commits ahead / 153 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`.
+- There are **11 paths changed on both sides** since the common base: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/lib/locale.ts`, `resources/js/pages/admin/dashboard.tsx`, `resources/js/pages/settings/privacy.tsx`, `routes/settings.php`, `routes/web.php`, `tests/Frontend/Auth/auth-localization.test.mjs`, `tests/Frontend/Settings/security-localization.test.mjs`, and `tests/Frontend/Settings/settings-localization.test.mjs`. These are potential reconciliation/conflict points; no merge/rebase/cherry-pick was performed.
+- No PR is open for this branch. No write was made to `development` or `main`.
+
+### Mission implementation status
+
+- **Permission and route governance:** Identity/Workspace route matrix and broader access-control matrix are maintained. The CI exports the runtime Laravel route inventory. Tenant context, enabled account, active Tenant membership and active Workspace membership are rechecked at service boundaries. The identity matrix documents that frontend capability flags are presentation-only and the backend is authoritative.
+- **Custom roles:** UI and backend support create, update, copy, delete, display, grouped permission selection, delegated-grant checks, role reference reassignment, reserved built-in role protections, audit events and concurrency rechecks. Assigned role updates use a replacement identity and transactional member/invitation reassignment.
+- **Workspace-specific permissions:** Definitions are tenant/workspace scoped, validated, manageable from the Workspace UI, assignable to custom roles, resolved only in the exact Workspace and audited. Backend regression coverage verifies an authorized custom grant and denial for an ordinary member. There is intentionally no permission cache: the resolver reads persisted grants so a role/definition change applies on the next authorization call. A definition is a grant identifier, not an automatic route grant; each concrete service operation that uses a custom key must call the authoritative Workspace authorization boundary with that exact key.
+- **Entitlements:** Permission and plan/entitlement gates remain separate; a role grant cannot bypass member or business-workspace plan limits.
+- **Ownership transfer:** Locked two-party transfer flow, recipient/account/Tenant checks, password confirmation, expiry/decline/cancel, single-owner invariant, audit history and rollback-safe transaction coverage are present.
+- **Membership lifecycle:** Invitation create/accept/decline/revoke/resend, expiry and hashed-token checks, member role/status mutations, bulk status, leave/revoke, inactive membership history, multi-Workspace independence and account disablement checks are covered.
+- **Workspace lifecycle:** Owner-only archive and guarded restore retain data, validate outstanding invitations/transfers and recheck plan capacity. Permanent Workspace erasure is not added.
+- **Account deletion and retention:** Unlinked accounts retain the password-confirmed physical-deletion path. Accounts with Tenant/Workspace/Branch history use request/cancel/admin-review workflow; approval is only for manual processing and does not erase, anonymize or disable the account. The retention policy explicitly requires product/legal decisions before irreversible shared-data processing.
+- **Security and race conditions:** Workspace role/member/permission-definition changes lock and recheck account, Tenant membership and Workspace membership. Audit records cover sensitive role/permission, membership, ownership and account-deletion transitions.
+
+### Test inventory and exact CI evidence
+
+Mission-focused feature test files currently contain:
+- Workspace role/RBAC: **28** tests.
+- Ownership transfer: **15** tests.
+- Workspace membership lifecycle: **13** tests.
+- Workspace archive/restore lifecycle: **8** tests.
+- Account-deletion requests/review: **8** tests.
+
+Exact source SHA `fea39a911f37c4e3c8495d006a62bff993a5d514`:
+- `tests` run **51561049907**: full SQLite PHPUnit suite **success**; receipt integrity **success**; workflow regression **success**; SQLite migration rollback/reapply **success**; Static Quality **success**; OpenAPI lint **success**. Frontend contracts: **590/627 passed, 37 failed**. The three identity-owned RBAC contracts passed (test cases 602–604). The 37 failures are in parallel workstreams (Announcements, Store/POS, Dashboard/Design System, Financial/Personal Finance, Persian Calendar, SPA and Shared Operations); no unrelated fixes were copied into this branch. The workflow build step was skipped because the global Frontend contract step failed.
+- `operations-mysql` run **51561049871**: **success**, including migrations, complete Laravel suite and rollback/reapply.
+- `security-audit` run **51561049802**: **success**.
+- `identity-v5-static-diagnostics` run **51561049882**: **success**. Changed-PHP formatting, frontend lint (391 files, no warnings/errors), Oxfmt, TypeScript, RBAC contracts (**3/3**) and standalone production build (**23.89 seconds**) all succeeded.
+- The standalone build reports a non-blocking large-chunk warning for the locale bundle; performance/chunk-splitting work belongs to its owning frontend workstream.
+
+### Remaining blockers / handoff boundaries
+
+1. The global Frontend contract suite still has 37 failures owned by parallel workstreams. They must be fixed by those owners and the full suite rerun.
+2. The branch is 153 commits behind the current development reference and has 11 overlapping changed paths. The original mission prohibits rebase/merge/cherry-pick without separate explicit authorization. A coordinator must reconcile these overlaps before merge review.
+3. Automatic anonymization/deletion for linked accounts and permanent Workspace erasure remain deferred until a product/legal retention schedule and approval workflow are explicitly approved.
+4. Custom Workspace permission definitions are not automatic grants to arbitrary existing routes. A service must request the exact custom permission key; no operation is implicitly opened by defining or assigning a label.
+5. The local WAMP environment was not available in this remote GitHub session. Validation evidence above is CI-only.
+
+### Changed-file groups in this continuation
+
+- Identity services/models/controllers: `ManageWorkspaceRoles`, `ManageWorkspaceMembers`, `ManageWorkspacePermissionDefinitions`, `WorkspacePermission`, `WorkspacePermissionCatalog`, account-deletion services/controllers/models.
+- Persistence: the three identity migrations `2026_12_23_130001_create_account_deletion_requests_table.php`, `2026_12_23_130002_create_account_deletion_request_events_table.php`, and `2026_12_23_170000_create_workspace_permission_definitions_table.php`.
+- Frontend/test: `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/members/index.tsx`, `tests/Frontend/Workspaces/workspace-members-roles-localization.test.mjs`, `package.json`, `composer.lock`.
+- Governance docs: `docs/security/identity-route-permission-matrix.md`, `docs/security/access-control-matrix.md`, `docs/security/identity-data-retention-policy.md`.
+- No migration, route or service code was changed by the checkpoint/diagnostic-workflow cleanup commit itself.
+
+### Final disposition
+
+The identity-specific implementation and its backend/MySQL/security/static/build validation are complete. The branch is **not marked ready to merge** while the 37 cross-workstream frontend failures and 153-commit development divergence remain unresolved. Keep all work on this feature branch; do not merge, rebase or cherry-pick.
