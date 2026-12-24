@@ -6834,7 +6834,7 @@ class SharedOperationsServiceTest extends TestCase
         $operations->returnSale($workspace->getKey(), $saleId, $owner, [
             'idempotency_key' => 'customer-credit-note-reversal-return-01',
             'reason' => 'آزمون برگشت سند بستانکاری مشتری',
-            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
         ]);
         $saleReturnId = (int) DB::table('operations_sales_returns')
             ->where('tenant_id', $tenant->getKey())
@@ -6854,8 +6854,8 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $receivable->id)
             ->firstOrFail();
-        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $before->credited_amount));
-        $this->assertSame('paid', $before->status);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $before->credited_amount));
+        $this->assertSame('partially_paid', $before->status);
 
         $data = [
             'reason' => 'اصلاح سند بستانکاری اشتباه',
@@ -6887,6 +6887,20 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->credited_amount));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->received_amount));
         $this->assertSame('open', $after->status);
+
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'customer-credit-note-reversal-return-02',
+            'reason' => 'ثبت مرجوعی دوم پس از برگشت اعتبار قبلی',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
+        ]);
+        $secondCreditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivable->id)
+            ->where('id', '!=', $creditNote->id)
+            ->first();
+        $this->assertNotNull($secondCreditNote);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $secondCreditNote->amount));
         $this->assertDatabaseHas('financial_receivable_credit_note_reversals', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
