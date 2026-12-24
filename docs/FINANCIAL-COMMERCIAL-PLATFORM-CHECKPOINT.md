@@ -2961,3 +2961,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head workflows for `2ad4f51`: Tests `51673543183` pending; MySQL `51673543218` pending; Security Audit `51673543203` queued. No results claimed.
 - Previous exact candidate `cea415a` Security Audit passed (`51673203996`); SQLite and MySQL workflows were still running at the last poll.
 - Latest feature tip: `2ad4f514e3b5f3b103fd129567bc2838416991a5`. Comparison against development: 1,295 ahead / 1,025 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. main and development are untouched.
+
+
+## Retention worker fencing tokens — 2026-12-24
+
+- Added migration `2026_12_24_000500_add_run_token_to_platform_retention_status.php`: nullable unique 36-character `run_token`, with UUID backfill for any currently running row. Finished runs clear the token.
+- `RecordRetentionRunStatus::start()` now returns a fresh UUID for each start/reclaim. `heartbeat()`, `complete()` and `fail()` are fenced by both the token and `running` status. A stale heartbeat throws a stable, non-sensitive exception so the old command stops before its next destructive batch; stale completion/failure calls become no-ops.
+- `PruneGrowthTrackingEvents` checks ownership before each deletion batch and holds the retention status-row write lock in the same DB transaction as that batch delete, preventing a reclaim from replacing the token mid-delete.
+- `PruneGrowthMediaAssets` heartbeats during dry-run iteration, before each live item, and again inside the asset transaction immediately before deleting a private file. The status-row lock remains held through that asset transaction.
+- Added regression test `test_stale_worker_token_cannot_mutate_a_reclaimed_retention_run`: an old worker's heartbeat is rejected, and its complete/fail operations cannot overwrite the new worker's token/status/counters. Updated stale-reclaim and heartbeat tests to assert distinct tokens and query the token rather than the reused status-row ID.
+- Commits: service fencing `0b5d8c2c25a03df28426063b2ce6bc4a51851468`; tracking command token wiring `508418b5cc5cec556d849168044194fdbf0f0454`; media heartbeat wiring `a973f93c2c87d061e39e006412a17741c6e0827e`; migration `c5e35fcee4580f8011ee2cb9cc50b955095c28f5`; stale-worker test `d62530f30c7ecd34759b2c425b5e9abdc1509106`; heartbeat ownership guard `7554b91335e4eb1dae7723d8ad95dedf16ea3a5e`; tracking batch transaction `287de31c1b84c6a517875c24af63b94fd6e50256`. Namespace cleanup commits: `b2bc8867961a9985e27982652998f593029d7ffe` and `b30938553292e0f75769a60a9427c30438b8641b`.
+- Exact-head CI for `287de31`: Tests `51674388019` pending; MySQL `51674388050` queued; Security Audit `51674388041` pending. No test or audit pass is claimed yet. Candidate `b309385` jobs were superseded/cancelled by the immediately following code push.
+- Latest observed feature tip: `287de31c1b84c6a517875c24af63b94fd6e50256`. Comparison against `development`: 1,308 ahead / 1,034 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR merge was performed; main and development remain untouched.
