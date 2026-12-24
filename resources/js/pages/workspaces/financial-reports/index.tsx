@@ -83,9 +83,13 @@ export default function WorkspaceFinancialReport({
     return (
         <>
             <Head
-                title={translate(locale, 'workspace.financialReport.page.title', {
-                    name: workspace.name,
-                })}
+                title={translate(
+                    locale,
+                    'workspace.financialReport.page.title',
+                    {
+                        name: workspace.name,
+                    },
+                )}
             />
             <div
                 dir={direction}
@@ -101,22 +105,32 @@ export default function WorkspaceFinancialReport({
                         ) : (
                             <ArrowLeft aria-hidden="true" className="size-4" />
                         )}
-                        {translate(locale, 'workspace.financialReport.backToLedger')}
+                        {translate(
+                            locale,
+                            'workspace.financialReport.backToLedger',
+                        )}
                     </Link>
                     <h1 className="text-2xl font-bold">
                         {translate(locale, 'workspace.financialReport.heading')}
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {translate(locale, 'workspace.financialReport.description', {
-                            name: workspace.name,
-                        })}
+                        {translate(
+                            locale,
+                            'workspace.financialReport.description',
+                            {
+                                name: workspace.name,
+                            },
+                        )}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-4">
                         <Link
                             href={'/workspaces/' + workspace.id + '/budgets'}
                             className="inline-flex text-sm text-primary hover:underline"
                         >
-                            {translate(locale, 'workspace.financialReport.manageBudgets')}
+                            {translate(
+                                locale,
+                                'workspace.financialReport.manageBudgets',
+                            )}
                         </Link>
                         <Link
                             href={
@@ -124,22 +138,36 @@ export default function WorkspaceFinancialReport({
                             }
                             className="inline-flex text-sm text-primary hover:underline"
                         >
-                            {translate(locale, 'workspace.financialReport.manageFixedAssets')}
+                            {translate(
+                                locale,
+                                'workspace.financialReport.manageFixedAssets',
+                            )}
                         </Link>
                     </div>
                 </header>
 
                 <BusinessTaskSection
                     className="financial-report-filters-card"
-                    title={translate(locale, 'workspace.financialReport.filters.title')}
-                    description={translate(locale, 'workspace.financialReport.filters.description')}
+                    title={translate(
+                        locale,
+                        'workspace.financialReport.filters.title',
+                    )}
+                    description={translate(
+                        locale,
+                        'workspace.financialReport.filters.description',
+                    )}
                 >
                     <form
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
                     >
                         <div className="space-y-2">
-                            <Label htmlFor="from">{translate(locale, 'workspace.financialReport.date.from')}</Label>
+                            <Label htmlFor="from">
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.date.from',
+                                )}
+                            </Label>
                             <PersianDateInput
                                 id="from"
                                 type="date"
@@ -152,7 +180,12 @@ export default function WorkspaceFinancialReport({
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="to">{translate(locale, 'workspace.financialReport.date.to')}</Label>
+                            <Label htmlFor="to">
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.date.to',
+                                )}
+                            </Label>
                             <PersianDateInput
                                 id="to"
                                 type="date"
@@ -165,7 +198,12 @@ export default function WorkspaceFinancialReport({
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="branch_id">{translate(locale, 'workspace.financialReport.branch.label')}</Label>
+                            <Label htmlFor="branch_id">
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.branch.label',
+                                )}
+                            </Label>
                             <select
                                 id="branch_id"
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -177,7 +215,12 @@ export default function WorkspaceFinancialReport({
                                     )
                                 }
                             >
-                                <option value="">{translate(locale, 'workspace.financialReport.branch.all')}</option>
+                                <option value="">
+                                    {translate(
+                                        locale,
+                                        'workspace.financialReport.branch.all',
+                                    )}
+                                </option>
                                 {branches.map((branch) => (
                                     <option key={branch.id} value={branch.id}>
                                         {branch.name}
@@ -189,8 +232,14 @@ export default function WorkspaceFinancialReport({
                         <div className="flex items-end gap-2">
                             <Button type="submit" disabled={form.processing}>
                                 {form.processing
-                                    ? translate(locale, 'workspace.financialReport.filters.applying')
-                                    : translate(locale, 'workspace.financialReport.filters.apply')}
+                                    ? translate(
+                                          locale,
+                                          'workspace.financialReport.filters.applying',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.financialReport.filters.apply',
+                                      )}
                             </Button>
                             <Button
                                 type="button"
@@ -213,7 +262,10 @@ export default function WorkspaceFinancialReport({
                                     );
                                 }}
                             >
-                                {translate(locale, 'workspace.financialReport.filters.clear')}
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.filters.clear',
+                                )}
                             </Button>
                             <a
                                 href={
@@ -225,22 +277,36 @@ export default function WorkspaceFinancialReport({
                                 download
                                 className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
                             >
-                                {translate(locale, 'workspace.financialReport.exportCsv')}
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.exportCsv',
+                                )}
                             </a>
                         </div>
                     </form>
                 </BusinessTaskSection>
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">{translate(locale, 'workspace.financialReport.summary.title')}</h2>
+                    <h2 className="font-semibold">
+                        {translate(
+                            locale,
+                            'workspace.financialReport.summary.title',
+                        )}
+                    </h2>
                     {summary.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
                             <p className="font-medium">
-                                {translate(locale, 'workspace.financialReport.summary.empty.title')}
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.summary.empty.title',
+                                )}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'workspace.financialReport.summary.empty.description')}
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.summary.empty.description',
+                                )}
                             </p>
                         </div>
                     ) : (
@@ -257,7 +323,10 @@ export default function WorkspaceFinancialReport({
                                         <dl className="mt-4 space-y-3 text-sm">
                                             <div className="flex items-center justify-between gap-4">
                                                 <dt className="text-muted-foreground">
-                                                    {translate(locale, 'workspace.financialReport.summary.incomeNet')}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.summary.incomeNet',
+                                                    )}
                                                 </dt>
                                                 <dd className="font-medium tabular-nums">
                                                     {formatReportAmount(
@@ -268,7 +337,10 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="flex items-center justify-between gap-4">
                                                 <dt className="text-muted-foreground">
-                                                    {translate(locale, 'workspace.financialReport.summary.expenseNet')}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.summary.expenseNet',
+                                                    )}
                                                 </dt>
                                                 <dd className="font-medium tabular-nums">
                                                     {formatReportAmount(
@@ -279,7 +351,10 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="flex items-center justify-between gap-4 border-t pt-3">
                                                 <dt className="font-semibold">
-                                                    {translate(locale, 'workspace.financialReport.summary.net')}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.summary.net',
+                                                    )}
                                                 </dt>
                                                 <dd className="font-bold tabular-nums">
                                                     {formatReportAmount(
@@ -297,12 +372,21 @@ export default function WorkspaceFinancialReport({
                 </section>
 
                 <section className="space-y-3">
-                    <h2 id="financial-report-categories-heading" className="font-semibold">
-                        {translate(locale, 'workspace.financialReport.categories.title')}
+                    <h2
+                        id="financial-report-categories-heading"
+                        className="font-semibold"
+                    >
+                        {translate(
+                            locale,
+                            'workspace.financialReport.categories.title',
+                        )}
                     </h2>
                     {categories.length === 0 ? (
                         <div className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-                            {translate(locale, 'workspace.financialReport.categories.empty')}
+                            {translate(
+                                locale,
+                                'workspace.financialReport.categories.empty',
+                            )}
                         </div>
                     ) : (
                         <>
@@ -318,7 +402,10 @@ export default function WorkspaceFinancialReport({
                                         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">
-                                                    {translate(locale, 'workspace.financialReport.item.type')}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.item.type',
+                                                    )}
                                                 </dt>
                                                 <dd className="mt-1">
                                                     {translate(
@@ -331,7 +418,10 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">
-                                                    {translate(locale, 'workspace.financialReport.item.currency')}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.item.currency',
+                                                    )}
                                                 </dt>
                                                 <dd className="mt-1">
                                                     {item.currency}
@@ -339,7 +429,10 @@ export default function WorkspaceFinancialReport({
                                             </div>
                                             <div className="col-span-2 rounded-lg bg-muted/40 p-3">
                                                 <dt className="text-xs text-muted-foreground">
-                                                    {translate(locale, 'workspace.financialReport.item.netAmount')}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.financialReport.item.netAmount',
+                                                    )}
                                                 </dt>
                                                 <dd className="mt-1 font-semibold tabular-nums">
                                                     {formatReportAmount(
@@ -360,16 +453,28 @@ export default function WorkspaceFinancialReport({
                                     <thead className="sticky top-0 z-10 bg-muted/50">
                                         <tr>
                                             <th scope="col" className="p-3">
-                                                {translate(locale, 'workspace.financialReport.table.category')}
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.table.category',
+                                                )}
                                             </th>
                                             <th scope="col" className="p-3">
-                                                {translate(locale, 'workspace.financialReport.item.type')}
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.item.type',
+                                                )}
                                             </th>
                                             <th scope="col" className="p-3">
-                                                {translate(locale, 'workspace.financialReport.item.currency')}
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.item.currency',
+                                                )}
                                             </th>
                                             <th scope="col" className="p-3">
-                                                {translate(locale, 'workspace.financialReport.item.netAmount')}
+                                                {translate(
+                                                    locale,
+                                                    'workspace.financialReport.item.netAmount',
+                                                )}
                                             </th>
                                         </tr>
                                     </thead>
