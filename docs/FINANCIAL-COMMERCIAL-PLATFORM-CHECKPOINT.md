@@ -2494,3 +2494,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Commits: command hardening `f359c30fb4ab1fa9230a1f7dde138b426bd722b9`; scheduler `0fee817eb6b5bfec11585502582464828d7922d9`; test `68c540197641dc3904e52fa3c5fdae2214e4c3c7`; Schema facade import correction `4b6822dec648d2e53b9fe084b62023a17eca715c`.
 - Exact candidate `4b6822dec648d2e53b9fe084b62023a17eca715c` triggered CI: tests pending, security audit and MySQL jobs in progress at checkpoint time. Earlier intermediate CI runs were cancelled by later pushes and are not validation evidence.
 - Next: await exact-head test/MySQL/security results, fix any failures, then move to commercial settlement reconciliation and operational backup/support readiness gaps.
+
+
+## Reservation channel profile authorization and worker failure-path coverage — 2026-12-24
+
+- Corrected reservation channel authorization to use the Workspace profile's actual `primary_module` instead of treating every non-retail business as `operations`. This enables the correct module permission/entitlement gate for hospitality, restaurant, rental, retail, gaming and industry-workflow profiles. The integration feature test now provisions a Hotel workspace so the hospitality path is exercised.
+- Added reservation worker tests for bounded transient retry, stale worker fencing against a newer processing token, and fail-closed behavior after the eight-attempt ceiling. Existing membership-revocation test name was corrected so it does not claim to test fencing.
+- Added test adapter callback solely to simulate a concurrent newer lease; no real provider integration is enabled.
+- Relevant commits: profile authorization `6c8dc749260077cb7a213242934c9844bca4db30`; hospitality fixture `fae88af70be7a4aba33259f7ac7ce0864037f63c`; retry/fencing/exhaustion tests `6f701082f4c1c206ed846286f99d0e276c284c13`; test namespace syntax correction `061bc0dd663d1915530851b255dfbf849d5b2a55`; queue assertion robustness `b4c7a57f5c2cb0d0d70ccf147c893d2a1ee6cefc`.
+- CI for candidate `fae88af` exposed a PHP syntax error in the newly added test's fully-qualified Schedule/Closure names (escaped backslashes); this was fixed. The same run's Node load-tool tests passed 11/11; PHPUnit did not start because of the syntax error. Its MySQL run was cancelled by subsequent pushes, so it is not evidence.
+- Candidate `b4c7a57` is the current code-validation target; exact-head Actions results must be checked before declaring these tests green.
+- Current integration risk: branch divergence from development continues to grow as development advances. No history rewrite or protected-branch change is authorized by this task; readiness for merge requires a separately approved integration strategy after the feature code and CI are stable.
