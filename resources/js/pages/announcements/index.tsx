@@ -92,7 +92,9 @@ export default function AnnouncementsIndex({
     ).toLocaleLowerCase(locale);
 
     const [bulkPreview, setBulkPreview] = useState<number[] | null>(null);
-    const [bulkArchivePreview, setBulkArchivePreview] = useState<number[] | null>(null);
+    const [bulkArchivePreview, setBulkArchivePreview] = useState<
+        number[] | null
+    >(null);
     const [bulkProcessing, setBulkProcessing] = useState(false);
     const [bulkArchiveProcessing, setBulkArchiveProcessing] = useState(false);
     const [markingAllRead, setMarkingAllRead] = useState(false);
@@ -416,7 +418,8 @@ export default function AnnouncementsIndex({
                                 disabled={
                                     markingAllRead ||
                                     markingAnnouncementId !== null ||
-                                    bulkProcessing || bulkArchiveProcessing
+                                    bulkProcessing ||
+                                    bulkArchiveProcessing
                                 }
                                 aria-busy={markingAllRead}
                                 onClick={markAllRead}
@@ -656,7 +659,11 @@ export default function AnnouncementsIndex({
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={selectedCount === 0 || bulkProcessing || bulkArchiveProcessing}
+                            disabled={
+                                selectedCount === 0 ||
+                                bulkProcessing ||
+                                bulkArchiveProcessing
+                            }
                             onClick={prepareBulkMarkRead}
                         >
                             <CheckCheck aria-hidden="true" className="size-4" />
@@ -669,7 +676,11 @@ export default function AnnouncementsIndex({
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={selectedCount === 0 || bulkProcessing || bulkArchiveProcessing}
+                            disabled={
+                                selectedCount === 0 ||
+                                bulkProcessing ||
+                                bulkArchiveProcessing
+                            }
                             onClick={prepareBulkArchive}
                         >
                             <Archive aria-hidden="true" className="size-4" />
@@ -818,7 +829,8 @@ export default function AnnouncementsIndex({
                                                     !selectedIds.includes(
                                                         item.id,
                                                     )) ||
-                                                bulkProcessing || bulkArchiveProcessing
+                                                bulkProcessing ||
+                                                bulkArchiveProcessing
                                             }
                                             onCheckedChange={(checked) =>
                                                 toggle(
@@ -893,7 +905,8 @@ export default function AnnouncementsIndex({
                                                         null ||
                                                     archiveProcessingId !==
                                                         null ||
-                                                    bulkProcessing || bulkArchiveProcessing
+                                                    bulkProcessing ||
+                                                    bulkArchiveProcessing
                                                 }
                                                 aria-busy={
                                                     markingAnnouncementId ===
@@ -923,7 +936,8 @@ export default function AnnouncementsIndex({
                                                 markingAnnouncementId !==
                                                     null ||
                                                 archiveProcessingId !== null ||
-                                                bulkProcessing || bulkArchiveProcessing
+                                                bulkProcessing ||
+                                                bulkArchiveProcessing
                                             }
                                             aria-label={translate(
                                                 locale,
@@ -1056,98 +1070,98 @@ export default function AnnouncementsIndex({
 
             {!setupRequired ? (
                 <>
-                <BulkActionConfirmDialog
-                    open={bulkPreview !== null}
-                    onOpenChange={(open) => {
-                        if (!open) setBulkPreview(null);
-                    }}
-                    title={translate(
-                        locale,
-                        'announcements.page.bulk.confirmTitle',
-                    )}
-                    description={translate(
-                        locale,
-                        'announcements.page.bulk.confirmDescription',
-                    )}
-                    confirmLabel={translate(
-                        locale,
-                        'announcements.page.bulk.confirmAction',
-                    )}
-                    cancelLabel={translate(
-                        locale,
-                        'announcements.page.bulk.cancel',
-                    )}
-                    items={
-                        bulkPreview
-                            ? inbox.data
-                                  .filter((item) =>
-                                      bulkPreview.includes(item.id),
-                                  )
-                                  .map((item) => ({
-                                      id: item.id,
-                                      label: item.title,
-                                      description: formatLocaleDateTime(
-                                          item.created_at,
-                                          locale,
-                                      ),
-                                  }))
-                            : []
-                    }
-                    warning={translate(
-                        locale,
-                        'announcements.page.bulk.warning',
-                    )}
-                    direction={direction}
-                    numberLocale={locale === 'fa' ? 'fa-IR' : locale}
-                    pending={bulkProcessing || bulkArchiveProcessing}
-                    onConfirm={confirmBulkMarkRead}
-                />
-                <BulkActionConfirmDialog
-                    open={bulkArchivePreview !== null}
-                    onOpenChange={(open) => {
-                        if (!open) setBulkArchivePreview(null);
-                    }}
-                    title={translate(
-                        locale,
-                        'announcements.page.bulk.archiveConfirmTitle',
-                    )}
-                    description={translate(
-                        locale,
-                        'announcements.page.bulk.archiveConfirmDescription',
-                    )}
-                    confirmLabel={translate(
-                        locale,
-                        'announcements.page.bulk.archiveConfirmAction',
-                    )}
-                    cancelLabel={translate(
-                        locale,
-                        'announcements.page.bulk.cancel',
-                    )}
-                    items={
-                        bulkArchivePreview
-                            ? inbox.data
-                                  .filter((item) =>
-                                      bulkArchivePreview.includes(item.id),
-                                  )
-                                  .map((item) => ({
-                                      id: item.id,
-                                      label: item.title,
-                                      description: formatLocaleDateTime(
-                                          item.created_at,
-                                          locale,
-                                      ),
-                                  }))
-                            : []
-                    }
-                    warning={translate(
-                        locale,
-                        'announcements.page.bulk.archiveWarning',
-                    )}
-                    direction={direction}
-                    numberLocale={locale === 'fa' ? 'fa-IR' : locale}
-                    pending={bulkArchiveProcessing}
-                    onConfirm={confirmBulkArchive}
-                />
+                    <BulkActionConfirmDialog
+                        open={bulkPreview !== null}
+                        onOpenChange={(open) => {
+                            if (!open) setBulkPreview(null);
+                        }}
+                        title={translate(
+                            locale,
+                            'announcements.page.bulk.confirmTitle',
+                        )}
+                        description={translate(
+                            locale,
+                            'announcements.page.bulk.confirmDescription',
+                        )}
+                        confirmLabel={translate(
+                            locale,
+                            'announcements.page.bulk.confirmAction',
+                        )}
+                        cancelLabel={translate(
+                            locale,
+                            'announcements.page.bulk.cancel',
+                        )}
+                        items={
+                            bulkPreview
+                                ? inbox.data
+                                      .filter((item) =>
+                                          bulkPreview.includes(item.id),
+                                      )
+                                      .map((item) => ({
+                                          id: item.id,
+                                          label: item.title,
+                                          description: formatLocaleDateTime(
+                                              item.created_at,
+                                              locale,
+                                          ),
+                                      }))
+                                : []
+                        }
+                        warning={translate(
+                            locale,
+                            'announcements.page.bulk.warning',
+                        )}
+                        direction={direction}
+                        numberLocale={locale === 'fa' ? 'fa-IR' : locale}
+                        pending={bulkProcessing || bulkArchiveProcessing}
+                        onConfirm={confirmBulkMarkRead}
+                    />
+                    <BulkActionConfirmDialog
+                        open={bulkArchivePreview !== null}
+                        onOpenChange={(open) => {
+                            if (!open) setBulkArchivePreview(null);
+                        }}
+                        title={translate(
+                            locale,
+                            'announcements.page.bulk.archiveConfirmTitle',
+                        )}
+                        description={translate(
+                            locale,
+                            'announcements.page.bulk.archiveConfirmDescription',
+                        )}
+                        confirmLabel={translate(
+                            locale,
+                            'announcements.page.bulk.archiveConfirmAction',
+                        )}
+                        cancelLabel={translate(
+                            locale,
+                            'announcements.page.bulk.cancel',
+                        )}
+                        items={
+                            bulkArchivePreview
+                                ? inbox.data
+                                      .filter((item) =>
+                                          bulkArchivePreview.includes(item.id),
+                                      )
+                                      .map((item) => ({
+                                          id: item.id,
+                                          label: item.title,
+                                          description: formatLocaleDateTime(
+                                              item.created_at,
+                                              locale,
+                                          ),
+                                      }))
+                                : []
+                        }
+                        warning={translate(
+                            locale,
+                            'announcements.page.bulk.archiveWarning',
+                        )}
+                        direction={direction}
+                        numberLocale={locale === 'fa' ? 'fa-IR' : locale}
+                        pending={bulkArchiveProcessing}
+                        onConfirm={confirmBulkArchive}
+                    />
                 </>
             ) : null}
         </>
