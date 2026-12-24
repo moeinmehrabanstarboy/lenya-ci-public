@@ -2727,3 +2727,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - New exact-head validation candidate: `4271da0bc1d836a40265c2891a990430f827f127`; Tests run `51665755845` was pending at inspection; Security Audit run `51665755865` was in progress. No pass is claimed yet.
 - Previous MySQL run `51664799739` had completed migrations successfully and was still running the full Laravel suite when last checked; recheck it before recording a final result.
 - Next: verify corrected full SQLite suite and MySQL run, then resume refund/receivable/payment reconciliation gaps. Do not weaken service guards or test assertions to force green CI.
+
+
+## Latest branch and CI snapshot — 2026-12-24
+
+- Current branch tip: `89d0b8148ead3f2a6fb1ee0883875893acbd40ed`.
+- Latest code test candidate: `4271da0bc1d836a40265c2891a990430f827f127`; exact-head Tests workflow `51665755845` remains pending with no jobs published yet.
+- Exact-head MySQL workflow `51665755894`: container initialization and checkout succeeded; PHP setup was in progress; migration and full MySQL suite had not started at the latest poll.
+- Exact-head Security Audit `51665755865`: **PASS**, Composer and npm audits succeeded.
+- Previous MySQL workflow `51664799739` ended cancelled after migrations passed; the full Laravel suite was cancelled, so it is not a pass.
+- Latest comparison with `development`: 1222 ahead / 1019 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`; observed development tip `48870d8cbbe3bacccfafed0d7ced9e17ca753be7`.
+- No application tests are claimed as passing until the pending full SQLite and MySQL jobs complete. No local PHP/PHPUnit/MySQL execution was available.
+- No changes were made to `main` or `development`; no history integration or PR merge was performed.
