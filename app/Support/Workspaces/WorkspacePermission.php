@@ -20,7 +20,7 @@ final class WorkspacePermission
             'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'integrations.view', 'audit.view', 'integrations.view', 'integrations.manage', 'integrations.view', 'integrations.manage', 'subscription.manage',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view', 'integrations.view', 'integrations.manage', 'subscription.manage',
         ],
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
@@ -30,7 +30,7 @@ final class WorkspacePermission
             'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view', 'integrations.view', 'integrations.manage',
         ],
         'manager' => [
             'workspace.view', 'branches.view', 'finance.view', 'finance.manage',
@@ -38,7 +38,7 @@ final class WorkspacePermission
             'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'projects.view', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'integrations.view',
         ],
         'member' => [
             'workspace.view', 'branches.view', 'procurement.view', 'procurement.request', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',

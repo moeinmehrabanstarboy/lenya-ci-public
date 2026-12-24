@@ -287,13 +287,22 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             وضعیت پیکربندی و سلامت صف‌های Webhook، پیامک، ایمیل و تبادل فایل/داده. این گزارش هیچ کلید، Secret، نام فایل یا محتوای ردیف‌ها را نمایش نمی‌دهد.
                         </p>
                     </div>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/webhooks'}
-                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-                    >
-                        مدیریت Webhookها
-                        <ArrowLeft className="size-4" />
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/integrations/credentials'}
+                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            مدیریت کلیدهای اتصال
+                            <ArrowLeft className="size-4" />
+                        </Link>
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/webhooks'}
+                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            مدیریت Webhookها
+                            <ArrowLeft className="size-4" />
+                        </Link>
+                    </div>
                 </header>
 
                 <section className="grid gap-3 md:grid-cols-3">

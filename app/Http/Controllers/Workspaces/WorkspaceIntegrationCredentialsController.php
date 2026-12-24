@@ -27,16 +27,23 @@ final class WorkspaceIntegrationCredentialsController extends Controller
         $validated = $request->validate([
             'provider' => ['required', 'string', 'max:60', 'regex:/^[a-z][a-z0-9_-]{1,59}$/D'],
             'credential_key' => ['required', 'string', 'max:80', 'regex:/^[a-z][a-z0-9_.-]{1,79}$/D'],
-            'secret' => ['required', 'string', 'max:8192'],
+            'password' => ['required', 'string', 'max:8192'],
         ]);
 
-        $this->credentials->store(
+        try {
+            $this->credentials->store(
             $workspace,
             $request->user(),
             $validated['provider'],
             $validated['credential_key'],
-            $validated['secret'],
-        );
+            $validated['password'],
+            );
+        } finally {
+            // Laravel excludes fields named password from old-input flashing.
+            // Also release the request reference before returning or handling errors.
+            $request->replace($request->except('password'));
+            unset($validated);
+        }
 
         return back()->with('success', 'اعتبارنامه به‌صورت رمزنگاری‌شده ذخیره شد؛ مقدار آن دوباره نمایش داده نمی‌شود.');
     }

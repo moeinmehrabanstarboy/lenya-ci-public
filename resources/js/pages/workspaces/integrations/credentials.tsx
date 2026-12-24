@@ -22,13 +22,13 @@ type Props = {
 const inputClass = 'h-11 w-full rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function IntegrationCredentials({ workspace, canManage, credentials }: Props) {
-    const form = useForm({ provider: '', credential_key: '', secret: '' });
+    const form = useForm({ provider: '', credential_key: '', password: '' });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         form.post(route('workspaces.integrations.credentials.store', { workspace: workspace.id }), {
             preserveScroll: true,
-            onSuccess: () => form.reset('secret'),
+            onSuccess: () => form.reset('password'),
         });
     };
 
@@ -115,15 +115,15 @@ export default function IntegrationCredentials({ workspace, canManage, credentia
                                 <span className="font-medium">مقدار محرمانه</span>
                                 <input
                                     type="password"
-                                    value={form.data.secret}
-                                    onChange={(event) => form.setData('secret', event.target.value)}
+                                    value={form.data.password}
+                                    onChange={(event) => form.setData('password', event.target.value)}
                                     className={inputClass}
                                     placeholder="مقدار فقط هنگام ذخیره ارسال می‌شود"
                                     autoComplete="new-password"
                                     maxLength={8192}
                                     required
                                 />
-                                {form.errors.secret && <span className="text-xs text-destructive">{form.errors.secret}</span>}
+                                {form.errors.password && <span className="text-xs text-destructive">{form.errors.password}</span>}
                             </label>
                             <div className="flex flex-wrap items-center gap-3 md:col-span-2">
                                 <button
