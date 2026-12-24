@@ -37,7 +37,10 @@ void test('project stage inline editor keeps its permission and persistence boun
 
     assert.match(source, /props\.canManage && draftWbsRevision/);
     assert.match(source, /stage\.status === 'draft'/);
-    assert.match(source, /stageEditForm\.patch\(projectBase \+ '\/stages\/' \+ editingStageId/);
+    assert.match(
+        source,
+        /stageEditForm\.patch\(projectBase \+ '\/stages\/' \+ editingStageId/,
+    );
     assert.match(editor, /dir=\{direction\}/);
     assert.match(
         editor,
@@ -59,10 +62,13 @@ void test('project stage editor copy exists exactly once in all five locales', (
     for (const language of languages) {
         const start = locale.indexOf(`    ${language}: {`);
         assert.notEqual(start, -1, `missing locale dictionary: ${language}`);
-        const nextLocale = languages
-            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         for (const key of keys) {
