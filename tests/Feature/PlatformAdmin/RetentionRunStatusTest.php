@@ -115,7 +115,7 @@ final class RetentionRunStatusTest extends TestCase
             ->update(['updated_at' => now()->subMinutes(31)]);
 
         $reclaimedRunId = $recorder->start('growth_media_assets', true, 365, 500);
-        $this->assertSame($runId, $reclaimedRunId);
+        $this->assertNotSame($runId, $reclaimedRunId);
 
         $stored = DB::table('platform_retention_status')
             ->where('job_key', 'growth_media_assets')
@@ -139,7 +139,7 @@ final class RetentionRunStatusTest extends TestCase
             ->value('last_run_started_at');
 
         DB::table('platform_retention_status')
-            ->where('id', $runId)
+            ->where('run_token', $runId)
             ->update(['updated_at' => now()->subMinutes(31)]);
 
         $recorder->heartbeat($runId);
@@ -159,6 +159,66 @@ final class RetentionRunStatusTest extends TestCase
         } catch (\RuntimeException $exception) {
             $this->assertSame('A retention run is already active.', $exception->getMessage());
         }
+    }
+
+
+    public function test_stale_worker_token_cannot_mutate_a_reclaimed_retention_run(): void
+    {
+        $recorder = app(RecordRetentionRunStatus::class);
+        $oldToken = $recorder->start('growth_tracking_events', false, 365, 1000);
+        $this->assertNotNull($oldToken);
+
+        DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->update(['updated_at' => now()->subMinutes(31)]);
+
+        $newToken = $recorder->start('growth_tracking_events', true, 180, 500);
+        $this->assertNotNull($newToken);
+        $this->assertNotSame($oldToken, $newToken);
+
+        $recorder->heartbeat($oldToken);
+        $recorder->complete(
+            $oldToken,
+            selectedCount: 900,
+            eligibleCount: 800,
+            affectedCount: 700,
+        );
+        $recorder->fail(
+            $oldToken,
+            new \\RuntimeException('A stale worker must not overwrite the current run.'),
+            selectedCount: 999,
+            eligibleCount: 999,
+            affectedCount: 999,
+        );
+
+        $stored = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->first();
+        $this->assertSame($newToken, $stored->run_token);
+        $this->assertSame('running', $stored->last_run_status);
+        $this->assertSame('dry_run', $stored->last_run_mode);
+        $this->assertSame(180, (int) $stored->retention_days);
+        $this->assertSame(500, (int) $stored->batch_limit);
+        $this->assertSame(0, (int) $stored->last_run_selected_count);
+        $this->assertSame(0, (int) $stored->last_run_eligible_count);
+        $this->assertSame(0, (int) $stored->last_run_affected_count);
+        $this->assertNull($stored->last_run_finished_at);
+        $this->assertNull($stored->last_run_failure_type);
+
+        $recorder->heartbeat($newToken);
+        $recorder->complete(
+            $newToken,
+            selectedCount: 12,
+            eligibleCount: 10,
+            affectedCount: 0,
+        );
+
+        $completed = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->first();
+        $this->assertNull($completed->run_token);
+        $this->assertSame('succeeded', $completed->last_run_status);
+        $this->assertSame(12, (int) $completed->last_success_selected_count);
     }
 
 
