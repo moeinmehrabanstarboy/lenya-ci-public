@@ -880,7 +880,7 @@
 .lenya-workspace-admin-nav-item {
     position: relative;
     display: flex;
-    min-height: 2.45rem;
+    min-height: 2.75rem;
     min-width: 0;
     align-items: center;
     gap: 0.62rem;
