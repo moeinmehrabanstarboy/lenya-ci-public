@@ -109,7 +109,6 @@ void test('feature discovery copies only same-origin internal links and announce
     }
 });
 
-
 void test('shared clipboard hook is SSR-safe and ignores stale concurrent completions', () => {
     const clipboardHook = read('resources/js/hooks/use-clipboard.ts');
 
