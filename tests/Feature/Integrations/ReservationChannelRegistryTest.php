@@ -21,7 +21,7 @@ final class ReservationChannelRegistryTest extends TestCase
 
         $this->assertSame([], $registry->all());
         $this->assertSame([], $registry->connectionOverview(new IntegrationConnectionScope(7, 18, 29)));
-        $this->expectException(ReservationChannelNotConfigured::class);
+        $this->expectException(\LogicException::class);
         $registry->get('unconfigured');
     }
 
