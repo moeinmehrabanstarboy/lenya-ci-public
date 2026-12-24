@@ -8574,3 +8574,16 @@ Six tests were added for:
 - Files in this slice: `resources/js/pages/workspaces/branches/members/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main occurred.
 - Next: collect exact-head formatter/security/tests/MySQL on the corrected commit, then continue remaining branch-report copy and route-wide accessibility/responsive review.
+
+
+## Assistant 2 UX — Branch report number-formatting regression — 2026-12-24
+
+- Active branch: `development`; previous documented main SHA: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Fixed a runtime recursion defect in `resources/js/pages/workspaces/branches/reports/index.tsx`: the local `formatNumber` helper called itself with an extra locale argument indefinitely. It now formats values directly with `toLocaleString(locale === 'fa' ? 'fa-IR' : locale)`, preserving Persian numerals and locale-aware formatting for en/zh/fr/ru.
+- Added regression assertions to `tests/Frontend/Workspaces/branch-components-localization.test.mjs` requiring the locale-aware formatter and rejecting self-recursive implementation.
+- Commits: implementation `012af06e372da9f24f7ee774b64eaa1b229ef334`; regression test `9be3851d1c7d65598da5b22893ebc36ffa34fa16` (current HEAD at checkpoint update).
+- Changed files in this slice: `resources/js/pages/workspaces/branches/reports/index.tsx`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, and this checkpoint.
+- Tests: not executed in this GitHub-only environment. The regression test is registered in the existing frontend contract suite; exact-head CI must be observed before claiming validation. Browser/WAMP and keyboard/screen-reader review remain outstanding.
+- No backend routes, permissions, financial calculations, database schema or data were changed. Financial values remain behind the existing `canViewFinancials` guard; staff links remain behind `canManageStaff`.
+- Next: collect exact-head formatter, frontend contract/build, PHP and MySQL CI results; then continue route-wide mobile/accessibility audit and operation-level contextual assistance. Do not mark the overall UX mission complete.
+- No changes to `main`; no PR or merge was created.
