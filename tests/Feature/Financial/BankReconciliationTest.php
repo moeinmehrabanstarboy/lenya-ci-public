@@ -27,6 +27,11 @@ use Tests\TestCase;
 class BankReconciliationTest extends TestCase
 {
     
+
+
+
+    use RefreshDatabase;
+
     public function test_reversed_supplier_cash_refund_can_be_matched_to_a_bank_outflow(): void
     {
         [$owner, $tenant, $workspace, $branch, $bankAccount] = $this->createBankWorkspace();
@@ -56,6 +61,7 @@ class BankReconciliationTest extends TestCase
         $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
             'code' => 'BANK-REVERSAL-WH',
             'name' => 'انبار بازپرداخت بانکی',
+            'branch_id' => $branch->getKey(),
         ]);
         $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
             'party_id' => $supplierId,
@@ -164,9 +170,6 @@ class BankReconciliationTest extends TestCase
             'reversal_journal_entry_id' => $reversalJournalId,
         ]);
     }
-
-
-    use RefreshDatabase;
 
     public function test_bank_transaction_allocations_require_exact_total_and_match_each_ledger_entry_once(): void
     {
