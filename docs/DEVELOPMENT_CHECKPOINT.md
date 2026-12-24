@@ -8587,3 +8587,14 @@ Six tests were added for:
 - No backend routes, permissions, financial calculations, database schema or data were changed. Financial values remain behind the existing `canViewFinancials` guard; staff links remain behind `canManageStaff`.
 - Next: collect exact-head formatter, frontend contract/build, PHP and MySQL CI results; then continue route-wide mobile/accessibility audit and operation-level contextual assistance. Do not mark the overall UX mission complete.
 - No changes to `main`; no PR or merge was created.
+
+
+### Exact-head CI observation — 2026-12-24
+
+- Code/test head: `9be3851d1c7d65598da5b22893ebc36ffa34fa16`; documentation checkpoint descendant: `7d3b29a479b79d04e539f9991942cfb9376d5764`.
+- Tests workflow #13004 (run `51684422630`) was queued; quality job had started and dependency installation was in progress. Full SQLite, frontend contracts/build, and MySQL acceptance are not yet reported.
+- Operations/MySQL workflow #10971 (run `51684422537`) was pending/queued.
+- Security audit #12395 (run `51684422557`) was in progress at Composer dependency audit.
+- Changed-frontend formatter #695 (run `51684422528`) was pending without a job assigned at the observation.
+- No workflow is marked passed based on this snapshot. Recheck these exact run IDs before accepting the change.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was created.
