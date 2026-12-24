@@ -2268,7 +2268,7 @@ class ChequeManagementTest extends TestCase
         ]);
 
         $receivableIds = [];
-        foreach ([4, 4] as $index => $amount) {
+        foreach ([6, 6] as $index => $amount) {
             $saleId = $operations->createSale($workspace->getKey(), $owner, [
                 'party_id' => $partyId,
                 'warehouse_id' => $warehouseId,
