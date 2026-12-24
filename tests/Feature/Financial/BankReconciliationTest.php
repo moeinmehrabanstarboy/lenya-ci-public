@@ -26,10 +26,6 @@ use Tests\TestCase;
 
 class BankReconciliationTest extends TestCase
 {
-    
-
-
-
     use RefreshDatabase;
 
     public function test_reversed_supplier_cash_refund_can_be_matched_to_a_bank_outflow(): void
