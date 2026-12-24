@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
@@ -383,5 +384,79 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'status' => 'sending',
         ]);
     }
+
+
+    public function test_recovery_requeues_only_unapplied_sms_reports_with_one_matching_message(): void
+    {
+        Bus::fake();
+
+        [, $tenant, $workspace] = $this->business('SMS delivery report recovery');
+        $matchedMessageId = $this->smsMessage($tenant->getKey(), $workspace->getKey(), 'delivered');
+        $unmatchedMessageId = $this->smsMessage($tenant->getKey(), $workspace->getKey(), 'delivered');
+
+        $matchedProviderId = 'provider-recovery-match-'.bin2hex(random_bytes(6));
+        $unmatchedProviderId = 'provider-recovery-applied-'.bin2hex(random_bytes(6));
+        $orphanProviderId = 'provider-recovery-orphan-'.bin2hex(random_bytes(6));
+
+        DB::table('sms_messages')->where('id', $matchedMessageId)->update([
+            'provider_message_id' => $matchedProviderId,
+        ]);
+        DB::table('sms_messages')->where('id', $unmatchedMessageId)->update([
+            'provider_message_id' => $unmatchedProviderId,
+        ]);
+
+        DB::table('sms_delivery_reports')->insert([
+            [
+                'provider_message_id' => $matchedProviderId,
+                'status' => 'delivered',
+                'provider_status_code' => 200,
+                'received_at' => now()->subMinute(),
+                'applied_at' => null,
+                'created_at' => now()->subMinute(),
+                'updated_at' => now()->subMinute(),
+            ],
+            [
+                'provider_message_id' => $unmatchedProviderId,
+                'status' => 'delivered',
+                'provider_status_code' => 200,
+                'received_at' => now()->subMinute(),
+                'applied_at' => now()->subSeconds(30),
+                'created_at' => now()->subMinute(),
+                'updated_at' => now()->subSeconds(30),
+            ],
+            [
+                'provider_message_id' => $orphanProviderId,
+                'status' => 'delivered',
+                'provider_status_code' => 200,
+                'received_at' => now()->subMinute(),
+                'applied_at' => null,
+                'created_at' => now()->subMinute(),
+                'updated_at' => now()->subMinute(),
+            ],
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')
+            ->assertExitCode(0);
+
+        Bus::assertDispatchedTimes(ApplySmsDeliveryReportJob::class, 1);
+        Bus::assertDispatched(
+            ApplySmsDeliveryReportJob::class,
+            fn (ApplySmsDeliveryReportJob $job): bool => $job->providerMessageId === $matchedProviderId,
+        );
+        Bus::assertNotDispatched(
+            ApplySmsDeliveryReportJob::class,
+            fn (ApplySmsDeliveryReportJob $job): bool => $job->providerMessageId !== $matchedProviderId,
+        );
+
+        $this->assertDatabaseHas('sms_delivery_reports', [
+            'provider_message_id' => $matchedProviderId,
+            'applied_at' => null,
+        ]);
+        $this->assertDatabaseHas('sms_delivery_reports', [
+            'provider_message_id' => $orphanProviderId,
+            'applied_at' => null,
+        ]);
+    }
+
 
 }
