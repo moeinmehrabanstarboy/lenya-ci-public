@@ -8136,3 +8136,13 @@ Six tests were added for:
 - Added fa/en/zh/fr/ru copy and a frontend contract covering the backend allow-list, CSRF/same-origin persistence, keyboard semantics, locale coverage and spacing-only CSS.
 - Backend slice commit: `a61201f`. At the start of this UI slice, its Tests workflow was queued, Security Audit passed and MySQL full suite was in progress; exact-head results for this UI commit are pending.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Adaptive Experience — frontend contract parser correction — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `77aa925c3750c15e82c0e2c2cc1a75563ca289d3`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The first exact-head Static Quality run failed only because the new frontend source contract used a malformed slash-escaped JSX regex in `tests/Frontend/DesignSystem/theme-palette.test.mjs`.
+- SQLite PHPUnit, purchase receipt, workflow regression and migration rollback/reapply had passed before Static Quality. Settings browser/RTL/Axe, Security Audit and frontend formatter on the feature SHA passed. MySQL 8.4 full suite was still running; migrations succeeded.
+- Replaced the fragile regex with an explicit literal-string assertion for `<AppearanceDensity />`; behavior and test coverage are unchanged.
+- Exact-head tests, build, static quality, security and MySQL acceptance must be rerun after this correction.
+- No migration, PR, merge, rebase or change to `main`.

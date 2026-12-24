@@ -121,7 +121,7 @@ void test('settings palette controls are keyboard-operable and announce the sele
 
 
 void test('account-scoped dashboard density is accessible, localized and spacing-only', () => {
-    assert.match(appearance, /<AppearanceDensity \\/>/);
+    assert.ok(appearance.includes('<AppearanceDensity />'));
     assert.ok(
         densityService.includes("public const DENSITIES = ['comfortable', 'compact']"),
     );
