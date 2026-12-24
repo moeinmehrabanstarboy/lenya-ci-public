@@ -2949,3 +2949,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head workflows for `cea415a`: Tests `51673203967` in progress; MySQL `51673203922` in progress; Security Audit `51673203996` in progress. No results claimed yet.
 - Previous exact-head SQLite run `51672221052` executed all 2,080 tests / 25,043 assertions with exactly one failure (the test identifier issue above); all other assertions passed. MySQL run `51672221053` was cancelled by the subsequent push after migrations passed and while the full MySQL suite was running. Security Audit `51672221090` passed.
 - Latest feature tip: `cea415a07cdf256213189c7637e54d797a6c41b4`. Latest compare against development: 1,291 ahead / 1,025 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. main and development are untouched.
+
+
+## Retention run heartbeat for long-running batches — 2026-12-24
+
+- Replaced stale-run detection based solely on `last_run_started_at` with the operational freshness of `updated_at`. The original start timestamp is preserved for audit/history.
+- Added `RecordRetentionRunStatus::heartbeat()` that refreshes `updated_at` only while the same run remains `running`.
+- `PruneGrowthTrackingEvents` now counts eligible rows in bounded `chunkById` batches and refreshes the lease after each count batch and each deletion batch. Dry-run still performs no deletes. Abandoned workers remain reclaimable after the 30-minute heartbeat lease expires.
+- Updated stale-run recovery test to age `updated_at`, and added a regression test that a heartbeat preserves the original start time while preventing a competing run from reclaiming the lease.
+- Service commit: `702e0b687619061beb56ea0a9298b809f5a2b84e`; command commit: `2c48e36b3c7484447b68f0d7b78f81f985cae728`; tests: `2ad4f514e3b5f3b103fd129567bc2838416991a5`.
+- Exact-head workflows for `2ad4f51`: Tests `51673543183` pending; MySQL `51673543218` pending; Security Audit `51673543203` queued. No results claimed.
+- Previous exact candidate `cea415a` Security Audit passed (`51673203996`); SQLite and MySQL workflows were still running at the last poll.
+- Latest feature tip: `2ad4f514e3b5f3b103fd129567bc2838416991a5`. Comparison against development: 1,295 ahead / 1,025 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. main and development are untouched.
