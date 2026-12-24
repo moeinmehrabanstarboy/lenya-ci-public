@@ -23,7 +23,7 @@
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
 | 7 | Unified Drag & Drop | 🟡 داشبورد اکنون reorder با Drag & Drop و جایگزین صفحه‌کلید دارد؛ اندازه نیم‌عرض/تمام‌عرض نیز per-profile ذخیره می‌شود | تعمیم به سایر سطوح محصول، touch alternatives و browser acceptance |
 | 8 | Smart Navigation | 🟡 ناوبری permission-aware، Command Center، پین/اخیر/پرتکرار و ذخیره per-user موجود است؛ ثبت استفاده اکنون پس از تغییر مسیر واقعی انجام می‌شود | کامل‌کردن جست‌وجو/مدیریت پین‌ها، مسیرهای فراتر از کاتالوگ میانبرها و پذیرش نقش‌محور/موبایل |
-| 9 | Bulk Actions | 🟡 انتخاب و preview مشترک در اعلان‌ها، اعضا/دعوت‌ها و خروجی CSV پروژه‌ها؛ عملیات تغییردهنده با نتیجه per-item و undo هنوز باز | پوشش فایل‌ها، اسناد، ابزارها، کاربران/گزارش‌ها و اجرای عملیات گروهی با مجوز و گزارش مستقل |
+| 9 | Bulk Actions | 🟡 Shared selection/confirmation in announcements, members/invitations and project CSV; announcement inbox now supports per-item bulk read and reversible bulk archive, with recipient scope, per-item result counts and mandatory security protection | Extend bulk actions to files, documents, tools, users/reports; add cross-domain undo with explicit compensation semantics |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
 | 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; a shared product-wide engine, localized form metadata, autosave/recovery and multi-step flows remain | Client/server parity, metadata localization, autosave/recovery, multi-step forms |
 | 12 | Undo / Redo | 🟡 چیدمان داشبورد از history محدود ۲۰ مرحله‌ای و میانبرهای Ctrl/Cmd+Z و Redo استفاده می‌کند؛ resize هم وارد history می‌شود | گسترش به عملیات reversible واقعی در سایر ماژول‌ها |
@@ -409,3 +409,15 @@ This section records work performed after the original isolated-branch implement
 - The category-filter security invariant is recorded in Row 21: product/workspace/billing filters continue to include mandatory security messages; selecting Security shows security-only; All shows every category.
 - Oxfmt completed successfully. Full tests and MySQL are still pending/in progress on the exact head; Security Audit fails on the documented medium transitive Composer advisory. Keep this item 🟡 until exact-head tests and MySQL complete, and until the upstream security advisory has a stable patched release.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
+
+
+## Announcements — reversible bulk archive with security guard — 2026-12-23
+
+- Announcement inbox bulk selection now offers both “mark selected read” and “archive selected”. The set is limited to eligible unread, non-security announcements in the current recipient inbox; security announcements remain visible and are excluded from the selection.
+- A separate confirmation dialog explains the reversible outcome. The result summary distinguishes archived counts from read counts.
+- Added throttled authenticated `PATCH /announcements/archive-selected`. Each ID is rechecked under row lock against the signed-in recipient record, and outcomes are reported per item as updated/unchanged/failed.
+- The backend refuses security-category announcements even for forged direct requests. Already archived deliveries are idempotently reported unchanged; IDs belonging to another user fail without mutation.
+- Bulk mark-read now applies the same server-side security-category guard. Single-item actions retain their existing behavior.
+- All five PHP and frontend locale dictionaries include the archive confirmation, warning and result copy.
+- Added feature regression for recipient isolation, stale already-archived rows and mandatory security protection on both archive and bulk-read endpoints.
+- Undo remains a separate explicit restore action per archived announcement; no database content is deleted.

@@ -7815,3 +7815,15 @@ Six tests were added for:
 - Exact-current-head Tests workflow `51474536126`: pending; no test job result is available yet. No PHPUnit, frontend contract, TypeScript build or browser pass is claimed for this exact head.
 - Next: inspect the exact-head test workflow when a job materializes, repair only evidence-backed failures, then re-run MySQL and browser acceptance after any code fix.
 - No PR, merge, rebase or change to main.
+
+
+## Announcement bulk archive — UI and localized feedback — 2026-12-23
+
+- Active branch: development; backend implementation commit: `a081b5240830c18e421ede6d175810fe9ac42cb0`; UI/locale/docs slice is based on exact current HEAD `a081b5240830c18e421ede6d175810fe9ac42cb0`.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The authenticated inbox toolbar now supports per-selection mark-read and reversible bulk archive. Selection is restricted to unread non-security announcements; a separate confirmation dialog communicates that security notices are untouched.
+- The backend verifies each delivery belongs to the authenticated user, uses a row lock per ID, returns per-item updated/unchanged/failed outcomes, preserves read state and refuses security announcements even for direct requests.
+- Added backend regression for cross-account IDs, repeated archive, mandatory security exclusion and bulk-read security exclusion. Frontend contracts and fa/en/zh/fr/ru copy are extended.
+- Exact-base CI context inherited from HEAD `a081b5240830c18e421ede6d175810fe9ac42cb0`: Oxfmt workflow `51474462975` succeeded; Security Audit `51474542841` failed on the medium transitive Composer advisory PKSA-5fcg-ymjr-sx1z; MySQL `51474539461` was in progress and Tests `51474536126` pending with no job yet. No validation pass is claimed for this new UI/backend integration.
+- Next: run Oxfmt, frontend contracts, TS/build, AnnouncementInboxTest, full SQLite/MySQL and browser QA on the new exact head; review the advisory for a verified stable patched upstream release.
+- No PR, merge, rebase or change to main.

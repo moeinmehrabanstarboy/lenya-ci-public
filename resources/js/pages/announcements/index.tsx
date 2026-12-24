@@ -53,6 +53,7 @@ type Props = {
     unreadCount: number;
     setupRequired?: boolean;
     bulkResult?: {
+        action?: 'read' | 'archive';
         requested: number;
         updated: number;
         unchanged: number;
@@ -91,7 +92,9 @@ export default function AnnouncementsIndex({
     ).toLocaleLowerCase(locale);
 
     const [bulkPreview, setBulkPreview] = useState<number[] | null>(null);
+    const [bulkArchivePreview, setBulkArchivePreview] = useState<number[] | null>(null);
     const [bulkProcessing, setBulkProcessing] = useState(false);
+    const [bulkArchiveProcessing, setBulkArchiveProcessing] = useState(false);
     const [markingAllRead, setMarkingAllRead] = useState(false);
     const [markingAnnouncementId, setMarkingAnnouncementId] = useState<
         number | null
@@ -117,8 +120,13 @@ export default function AnnouncementsIndex({
         setSearchQuery(filters.q);
         setCategoryFilter(filters.category);
     }, [filters.q, filters.category]);
-    const unreadAnnouncementIds = inbox.data
-        .filter((item) => item.read_at === null && item.archived_at === null)
+    const bulkSelectableAnnouncementIds = inbox.data
+        .filter(
+            (item) =>
+                item.read_at === null &&
+                item.archived_at === null &&
+                item.category !== 'security',
+        )
         .map((item) => item.id);
     const {
         selectedIds,
@@ -133,7 +141,7 @@ export default function AnnouncementsIndex({
     } = useBulkSelection(
         setupRequired || filters.view === 'archived'
             ? []
-            : unreadAnnouncementIds,
+            : bulkSelectableAnnouncementIds,
         'announcements-inbox',
     );
 
@@ -151,6 +159,7 @@ export default function AnnouncementsIndex({
 
         clear();
         setBulkPreview(null);
+        setBulkArchivePreview(null);
         setReadActionStatus(null);
         router.get('/announcements', data, {
             preserveScroll: true,
@@ -181,7 +190,8 @@ export default function AnnouncementsIndex({
             archiveProcessingId !== null ||
             markingAllRead ||
             markingAnnouncementId !== null ||
-            bulkProcessing
+            bulkProcessing ||
+            bulkArchiveProcessing
         ) {
             return;
         }
@@ -214,7 +224,8 @@ export default function AnnouncementsIndex({
             markingAllRead ||
             markingAnnouncementId !== null ||
             archiveProcessingId !== null ||
-            bulkProcessing
+            bulkProcessing ||
+            bulkArchiveProcessing
         ) {
             return;
         }
@@ -246,7 +257,8 @@ export default function AnnouncementsIndex({
             markingAllRead ||
             markingAnnouncementId !== null ||
             archiveProcessingId !== null ||
-            bulkProcessing
+            bulkProcessing ||
+            bulkArchiveProcessing
         ) {
             return;
         }
@@ -277,7 +289,8 @@ export default function AnnouncementsIndex({
             bulkProcessing ||
             markingAllRead ||
             markingAnnouncementId !== null ||
-            archiveProcessingId !== null
+            archiveProcessingId !== null ||
+            bulkArchiveProcessing
         ) {
             return;
         }
@@ -290,7 +303,8 @@ export default function AnnouncementsIndex({
             bulkProcessing ||
             markingAllRead ||
             markingAnnouncementId !== null ||
-            archiveProcessingId !== null
+            archiveProcessingId !== null ||
+            bulkArchiveProcessing
         ) {
             return;
         }
@@ -312,6 +326,48 @@ export default function AnnouncementsIndex({
                     clear();
                 },
                 onFinish: () => setBulkProcessing(false),
+            },
+        );
+    }
+
+    function prepareBulkArchive(): void {
+        if (
+            validSelectedIds.length === 0 ||
+            bulkProcessing ||
+            bulkArchiveProcessing ||
+            markingAllRead ||
+            markingAnnouncementId !== null ||
+            archiveProcessingId !== null
+        ) {
+            return;
+        }
+
+        setBulkArchivePreview(validSelectedIds);
+    }
+
+    function confirmBulkArchive(): void {
+        if (
+            !bulkArchivePreview ||
+            bulkProcessing ||
+            bulkArchiveProcessing ||
+            markingAllRead ||
+            markingAnnouncementId !== null ||
+            archiveProcessingId !== null
+        ) {
+            return;
+        }
+
+        const announcementIds = bulkArchivePreview;
+        setBulkArchivePreview(null);
+        setBulkArchiveProcessing(true);
+
+        router.patch(
+            '/announcements/archive-selected',
+            { announcement_ids: announcementIds },
+            {
+                preserveScroll: true,
+                onSuccess: () => clear(),
+                onFinish: () => setBulkArchiveProcessing(false),
             },
         );
     }
@@ -360,7 +416,7 @@ export default function AnnouncementsIndex({
                                 disabled={
                                     markingAllRead ||
                                     markingAnnouncementId !== null ||
-                                    bulkProcessing
+                                    bulkProcessing || bulkArchiveProcessing
                                 }
                                 aria-busy={markingAllRead}
                                 onClick={markAllRead}
@@ -553,16 +609,16 @@ export default function AnnouncementsIndex({
                     </section>
                 )}
 
-                {!setupRequired && unreadAnnouncementIds.length > 0 ? (
+                {!setupRequired && bulkSelectableAnnouncementIds.length > 0 ? (
                     <BulkActionToolbar
                         selectedCount={selectedCount}
-                        totalCount={unreadAnnouncementIds.length}
+                        totalCount={bulkSelectableAnnouncementIds.length}
                         allSelected={allSelected}
                         onToggleAll={toggleAll}
                         onClear={clear}
                         limitReached={
                             selectionLimitReached &&
-                            unreadAnnouncementIds.length > selectedCount
+                            bulkSelectableAnnouncementIds.length > selectedCount
                         }
                         limitReachedLabel={translate(
                             locale,
@@ -579,7 +635,7 @@ export default function AnnouncementsIndex({
                             'announcements.page.bulk.available',
                             {
                                 count: numberFormatter.format(
-                                    unreadAnnouncementIds.length,
+                                    bulkSelectableAnnouncementIds.length,
                                 ),
                             },
                         )}
@@ -600,13 +656,26 @@ export default function AnnouncementsIndex({
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={selectedCount === 0 || bulkProcessing}
+                            disabled={selectedCount === 0 || bulkProcessing || bulkArchiveProcessing}
                             onClick={prepareBulkMarkRead}
                         >
                             <CheckCheck aria-hidden="true" className="size-4" />
                             {translate(
                                 locale,
                                 'announcements.page.bulk.markSelectedRead',
+                            )}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={selectedCount === 0 || bulkProcessing || bulkArchiveProcessing}
+                            onClick={prepareBulkArchive}
+                        >
+                            <Archive aria-hidden="true" className="size-4" />
+                            {translate(
+                                locale,
+                                'announcements.page.bulk.archiveSelected',
                             )}
                         </Button>
                     </BulkActionToolbar>
@@ -640,7 +709,9 @@ export default function AnnouncementsIndex({
                             <span>
                                 {translate(
                                     locale,
-                                    'announcements.page.bulk.updated',
+                                    bulkResult.action === 'archive'
+                                        ? 'announcements.page.bulk.archived'
+                                        : 'announcements.page.bulk.updated',
                                     {
                                         count: numberFormatter.format(
                                             bulkResult.updated,
@@ -741,12 +812,13 @@ export default function AnnouncementsIndex({
                                             disabled={
                                                 !unread ||
                                                 archived ||
+                                                item.category === 'security' ||
                                                 archiveProcessingId !== null ||
                                                 (selectionLimitReached &&
                                                     !selectedIds.includes(
                                                         item.id,
                                                     )) ||
-                                                bulkProcessing
+                                                bulkProcessing || bulkArchiveProcessing
                                             }
                                             onCheckedChange={(checked) =>
                                                 toggle(
@@ -821,7 +893,7 @@ export default function AnnouncementsIndex({
                                                         null ||
                                                     archiveProcessingId !==
                                                         null ||
-                                                    bulkProcessing
+                                                    bulkProcessing || bulkArchiveProcessing
                                                 }
                                                 aria-busy={
                                                     markingAnnouncementId ===
@@ -851,7 +923,7 @@ export default function AnnouncementsIndex({
                                                 markingAnnouncementId !==
                                                     null ||
                                                 archiveProcessingId !== null ||
-                                                bulkProcessing
+                                                bulkProcessing || bulkArchiveProcessing
                                             }
                                             aria-label={translate(
                                                 locale,
@@ -1026,8 +1098,54 @@ export default function AnnouncementsIndex({
                     )}
                     direction={direction}
                     numberLocale={locale === 'fa' ? 'fa-IR' : locale}
-                    pending={bulkProcessing}
+                    pending={bulkProcessing || bulkArchiveProcessing}
                     onConfirm={confirmBulkMarkRead}
+                />
+                <BulkActionConfirmDialog
+                    open={bulkArchivePreview !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setBulkArchivePreview(null);
+                    }}
+                    title={translate(
+                        locale,
+                        'announcements.page.bulk.archiveConfirmTitle',
+                    )}
+                    description={translate(
+                        locale,
+                        'announcements.page.bulk.archiveConfirmDescription',
+                    )}
+                    confirmLabel={translate(
+                        locale,
+                        'announcements.page.bulk.archiveConfirmAction',
+                    )}
+                    cancelLabel={translate(
+                        locale,
+                        'announcements.page.bulk.cancel',
+                    )}
+                    items={
+                        bulkArchivePreview
+                            ? inbox.data
+                                  .filter((item) =>
+                                      bulkArchivePreview.includes(item.id),
+                                  )
+                                  .map((item) => ({
+                                      id: item.id,
+                                      label: item.title,
+                                      description: formatLocaleDateTime(
+                                          item.created_at,
+                                          locale,
+                                      ),
+                                  }))
+                            : []
+                    }
+                    warning={translate(
+                        locale,
+                        'announcements.page.bulk.archiveWarning',
+                    )}
+                    direction={direction}
+                    numberLocale={locale === 'fa' ? 'fa-IR' : locale}
+                    pending={bulkArchiveProcessing}
+                    onConfirm={confirmBulkArchive}
                 />
             ) : null}
         </>

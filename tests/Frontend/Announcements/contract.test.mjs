@@ -179,6 +179,10 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     assert.match(controller, /whereNotNull\('recipient\.archived_at'\)/);
     assert.match(controller, /whereNull\('recipient\.archived_at'\)/);
     assert.match(controller, /public function archive\(/);
+    assert.match(controller, /public function archiveSelected\(/);
+    assert.match(controller, /security_required/);
+    assert.match(controller, /announcement\.category/);
+    assert.match(routes, /announcements\/archive-selected/);
     assert.match(controller, /public function restore\(/);
     assert.match(
         controller,
@@ -193,6 +197,10 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     assert.match(inbox, /\['all', 'unread', 'archived'\]/);
     assert.match(inbox, /announcement-category-filter/);
     assert.match(inbox, /function updateCategory\(/);
+    assert.match(inbox, /function prepareBulkArchive\(/);
+    assert.match(inbox, /function confirmBulkArchive\(/);
+    assert.match(inbox, /bulkSelectableAnnouncementIds/);
+    assert.match(inbox, /bulkArchivePreview/);
     assert.match(inbox, /category: AnnouncementCategoryFilter/);
     assert.match(inbox, /updateAnnouncementArchive/);
     assert.match(inbox, /announcements\.page\.action\.restore/);
@@ -206,6 +214,12 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
         'announcements.page.view.aria',
         'announcements.page.category.label',
         'announcements.page.category.all',
+        'announcements.page.bulk.archiveSelected',
+        'announcements.page.bulk.archiveConfirmTitle',
+        'announcements.page.bulk.archiveConfirmDescription',
+        'announcements.page.bulk.archiveConfirmAction',
+        'announcements.page.bulk.archiveWarning',
+        'announcements.page.bulk.archived',
         'announcements.page.view.all',
         'announcements.page.view.unread',
         'announcements.page.view.archived',
