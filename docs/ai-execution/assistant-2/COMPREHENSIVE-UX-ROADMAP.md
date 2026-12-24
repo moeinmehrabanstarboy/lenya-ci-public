@@ -47,7 +47,7 @@
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Shared Clipboard hook is SSR-safe and protects copied-state ordering under concurrent calls; Feature Discovery copies allow-listed same-origin internal links with localized success/failure feedback | Public read-only sharing with a separate scoped grant, expiry/revocation and access review; never treat an authenticated internal link as a public share |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 Exact candidate `67bad140`: formatter succeeded; tests `51538525666` quality job is in progress before SQLite/frontend contracts/build; MySQL 8.4 `51538528913` migrations passed and full Laravel suite is running; Security Audit `51538532554` failed on the medium transitive PKSA advisory. Predecessor `278b4236` completed SQLite, static quality, frontend contracts, Build and Loyalty steps successfully before the run was cancelled by a later push; this is not exact-candidate evidence. | PHP/frontend build/contracts/MySQL/security/browser all green on final SHA |
+| 33 | Unit / Integration / E2E | ✅ Exact candidate `3456db9`: SQLite 1,941 tests / 23,466 assertions / 13 skipped; purchase integrity, workflow regression, migration rollback/reapply and static quality passed; OpenAPI lint passed; 638 frontend contracts passed / 0 failed / 0 skipped; frontend build passed; Loyalty regression 9/9 passed. MySQL 8.4 full suite passed 1,939 tests / 22,802 assertions / 2 skipped and migration rollback/reapply passed. Composer + npm security audits passed with `spomky-labs/pki-framework 1.6.5`. Browser and gated live AI checks were skipped on this exact-head workflow and remain separately open. | Continue browser/visual/accessibility acceptance on real devices, then repeat validation after future code changes |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
@@ -448,3 +448,16 @@ This section records work performed after the original isolated-branch implement
 - Added localized labels for 73 named workspace profiles and all 15 profile module keys, including `project_accounting`. The frontend contract reads the real PHP catalogs and verifies all profile/module/tracked-feature keys in every locale.
 - The backend feature test asserts stable identifiers as well as legacy display fields.
 - Oxfmt succeeded on candidate `c66042b0` and produced `67bad140`. Exact-head tests remained pending and MySQL 8.4 was still at migrations; Security Audit failed on the existing medium transitive Composer advisory. These must be rechecked before accepting this slice.
+
+
+
+## Exact-head acceptance — 2026-12-24 — `3456db9`
+
+- SQLite: 1,941 tests, 23,466 assertions, 13 skipped. Purchase receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI lint passed.
+- Frontend: 638 contracts passed, zero failed/skipped; production build passed.
+- Loyalty regression: 9 tests, 58 assertions passed.
+- MySQL 8.4: full Laravel suite 1,939 passed, 22,802 assertions, 2 skipped; migration rollback/reapply passed.
+- Security: Composer and npm audit passed after Composer resolved `spomky-labs/pki-framework 1.6.5`, the stable advisory fix.
+- Formatter: Oxfmt succeeded; its style-only commit is the current exact-head candidate.
+- AI browser, live Qwen/Piper and authenticated staging load jobs were skipped on this exact-head Tests workflow. Separate predecessor SHA AI browser/voice/live jobs had passed; they are not substitutes for current exact-head browser acceptance.
+- Overall mission remains partial: the root Admin Intelligence page, aggregate/cohort adoption analytics, broader event coverage, Learning Center depth, remaining route/page migrations and browser/accessibility acceptance remain open.
