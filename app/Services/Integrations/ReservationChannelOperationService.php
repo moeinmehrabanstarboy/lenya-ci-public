@@ -494,6 +494,16 @@ final class ReservationChannelOperationService
             (int) $workspace->getKey(),
         );
 
+        // Reservation cancellation can trigger deposits or refunds in the
+        // connected provider, so it requires an explicit finance grant too.
+        if ($operationType === ReservationChannelOperation::CANCEL_RESERVATION) {
+            $this->permissions->assert(
+                (string) $membership->role,
+                'finance.manage',
+                (int) $workspace->getKey(),
+            );
+        }
+
         $this->profileAccess->assertSupportsAnyModule($workspace, [$modulePermission]);
 
         $branchQuery = DB::table('branches')
