@@ -8527,3 +8527,20 @@ Six tests were added for:
 - The mobile/tablet layout still needs actual browser/WAMP viewport review; contract and formatter results do not replace visual acceptance.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main.
 - Next: collect exact-SHA tests and MySQL results, then carry on with the route-wide responsive/accessibility audit and operation-level contextual assistance on `development`.
+
+
+## Assistant 2 UX — Branch management five-locale localization — 2026-12-24
+
+- Active branch: `development`; application implementation SHA `e15460bb182bb73098806e90d22cd35c278d3ef4`; Russian dictionary-boundary test correction SHA `36c213874715120ecaaf4baa8cf3a572b78777bb`; Oxfmt-only descendant/current validation head `63aa4df0f8cf335c6cd54b1a73e39d963afc78c7`.
+- Branch Management now uses the central locale dictionaries for 57 additional keys in fa/en/zh/fr/ru, covering document/page title, heading, dashboard/report links, capacity and quota notices, form pending/success/error feedback, form titles/descriptions, branch status/main labels, list results, search/filter, empty/no-results states, pagination and delete/replacement confirmation.
+- Replaced all Persian UI literals in `resources/js/pages/workspaces/branches/index.tsx`; static inspection reports zero Persian-script lines. Number formatting follows the active locale; toast direction follows `localeDirection`; search icon/padding and action spacing use logical CSS classes.
+- Existing locale-aware `branch.field.*` and `branch.validation.*` keys remain reused rather than duplicated. Existing route endpoints, permission gates, read-only/branch-capacity restrictions, replacement-main requirement, and dependency-aware delete behavior are unchanged. No backend route, permission, migration, database data, or branch operation was changed.
+- Added two assertions to already-registered `tests/Frontend/Workspaces/branch-components-localization.test.mjs`: five-dictionary key uniqueness and preservation of existing create/update/delete endpoints and guard contracts.
+- Static validation on SHA `36c213874715120ecaaf4baa8cf3a572b78777bb`: all 57 keys in each of five locale dictionaries occur exactly once; page has zero Persian-script lines; all 8 number formatters are locale-aware; logical search layout and toast direction are present; endpoint/permission guard source checks pass.
+- Exact SHA CI on `36c213874715120ecaaf4baa8cf3a572b78777bb`: Security Audit #51676833517 — **PASS**; changed-frontend Oxfmt #51676832974 — **PASS**. Tests #51676832993 and Operations/MySQL #51676832992 were cancelled as the formatter advanced the branch.
+- Oxfmt-only descendant `63aa4df0f8cf335c6cd54b1a73e39d963afc78c7` changes only `tests/Frontend/Workspaces/branch-components-localization.test.mjs` (35 insertions, 11 deletions). Fresh exact-head workflows: Security Audit #51676965749 queued; Tests #51676959883 pending; Operations/MySQL #51676962652 pending. No completed test/MySQL result is claimed for this head yet.
+- An earlier formatter run on implementation SHA `e15460b` had a non-fast-forward push race because a test-only descendant was already ahead; its formatting check itself passed. The follow-up formatter generated `63aa4df` from the exact test SHA.
+- Browser/WAMP and actual five-locale RTL/LTR viewport acceptance remain open.
+- Files changed: `resources/js/pages/workspaces/branches/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main occurred.
+- Next: collect exact-head tests and MySQL results; then continue route-wide mobile/accessibility and contextual-assistance coverage on `development`.
