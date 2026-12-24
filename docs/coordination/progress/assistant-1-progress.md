@@ -678,3 +678,12 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - PR #70 remains Draft/open/unmerged. The current branch comparison reports 698 commits ahead and 163 behind `development`, and GitHub reports the PR as not mergeable. Do not automatically rebase, reset, force-push, or merge; coordinator-owned drift reconciliation is required before merge readiness can be claimed.
 - `development` and `main` were not modified by this checkpoint. No branch was deleted or rewritten.
 - Next: finish non-Moadian implementation review, rerun the scoped SQLite/MySQL 8.4 validation on a stable exact SHA, resolve all in-scope failures, and prepare the PR for coordinator review. Do not claim 100% or merge readiness until checks and branch reconciliation are complete.
+
+
+## Branch-scope hardening continuation — 2026-12-24 UTC
+
+- Reviewed the payroll overview contract query against `PayrollAuthorization::branchScope()` and the existing branch-scoped employee query.
+- Fixed a cross-branch visibility gap in `WorkspacePayrollController::index()`: a member assigned to Branch A could previously receive contract metadata for an employee in Branch A even when that specific contract explicitly belonged to Branch B. Contract rows are now restricted to the member's permitted branches; contracts with a null branch continue to inherit the already-scoped employee branch.
+- Commit: `a273b84ed019e27c54bc419eac47bccdb8eb426c`.
+- Validation: reviewed the exact before/after query and confirmed the update was committed on `assistant-1-compliance-operations`. No automated tests were run in this implementation stage; test deferral remains in force. A focused regression test is still required before final validation.
+- Current branch head must be re-read after this checkpoint write. `development` and `main` were not targeted. No merge, rebase, reset, or force-push performed.
