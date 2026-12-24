@@ -3,14 +3,16 @@
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\Integrations\CommerceChannelAdapter;
-use App\Jobs\ProcessCommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperationResult;
 use App\Data\Integrations\IntegrationConnectionHealth;
 use App\Data\Integrations\IntegrationConnectionScope;
+use App\Exceptions\Integrations\CommerceChannelNotConfigured;
+use App\Jobs\ProcessCommerceChannelOperation;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\CommerceChannelOperationService;
+use App\Services\Integrations\CommerceChannelRegistry;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
