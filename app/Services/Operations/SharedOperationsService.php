@@ -6556,21 +6556,35 @@ class SharedOperationsService
             'supplier_credit_note_payable_id' => isset($data['supplier_credit_note_payable_id'])
                 ? (int) $data['supplier_credit_note_payable_id']
                 : null,
-            'supplier_credit_note_payable_id' => isset($data['supplier_credit_note_payable_id'])
-                ? (int) $data['supplier_credit_note_payable_id']
-                : null,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
-        if (isset($data['refund_amount']) && isset($data['supplier_credit_note_payable_id'])) {
+        $hasRefundAmount = array_key_exists('refund_amount', $data)
+            && $data['refund_amount'] !== null
+            && $data['refund_amount'] !== '';
+        $hasRefundAccount = array_key_exists('financial_account_id', $data)
+            && $data['financial_account_id'] !== null
+            && $data['financial_account_id'] !== '';
+        $hasSupplierCreditNote = array_key_exists('supplier_credit_note_payable_id', $data)
+            && $data['supplier_credit_note_payable_id'] !== null
+            && $data['supplier_credit_note_payable_id'] !== '';
+
+        if ($hasRefundAmount !== $hasRefundAccount) {
+            throw ValidationException::withMessages([
+                $hasRefundAmount ? 'financial_account_id' : 'refund_amount'
+                    => 'مبلغ و حساب بازپرداخت نقدی باید با هم ارائه شوند.',
+            ]);
+        }
+
+        if ($hasRefundAmount && $hasSupplierCreditNote) {
             throw ValidationException::withMessages([
                 'supplier_credit_note_payable_id' => 'مرجوعی خرید باید فقط از یک مسیر مالی استفاده کند: بازپرداخت نقدی یا اعتبار تأمین‌کننده.',
             ]);
         }
 
-        if (isset($data['supplier_credit_note_payable_id']) && isset($data['financial_account_id'])) {
+        if ($hasSupplierCreditNote && $hasRefundAccount) {
             throw ValidationException::withMessages([
                 'financial_account_id' => 'حساب نقدی/بانکی فقط در مسیر بازپرداخت نقدی مجاز است، نه اعتبار تأمین‌کننده.',
             ]);
