@@ -2468,8 +2468,8 @@ class SharedOperationsServiceTest extends TestCase
             'type' => 'customer',
         ]);
         $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'صندوق برگشت دریافت',
-            'type' => 'cash',
+            'name' => 'حساب بانکی برگشت دریافت',
+            'type' => 'bank',
             'currency' => 'USD',
         ]);
         $income = app(CreateFinancialCategory::class)->execute(
@@ -2568,7 +2568,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditedReceivable->credited_amount));
         $this->assertSame('paid', $creditedReceivable->status);
 
-        app(FinancialDocumentService::class)->reverseReceivablePayment(
+        $receivablePaymentReversalId = app(FinancialDocumentService::class)->reverseReceivablePayment(
             (int) $workspace->getKey(),
             (int) $receivable->id,
             (int) $payment->id,
@@ -2595,7 +2595,57 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $payment->id)
             ->value('reversed_at'));
-    }
+            
+        $reversedPayment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payment->id)
+            ->firstOrFail();
+        $this->assertSame(
+            $receivablePaymentReversalId,
+            (int) $reversedPayment->reversal_journal_entry_id,
+        );
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = Carbon::parse((string) $reversedPayment->reversed_at, 'UTC')
+            ->setTimezone($timezone)
+            ->toDateString();
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',-2.0000,USD,برگشت دریافت مشتری,REF-RECEIVABLE-PAYMENT-REVERSAL',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('receivable-payment-reversal.csv', $csv),
+            (int) $cashAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $receivablePaymentReversalId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $bankTransactionId,
+            'amount' => '-2.0000',
+            'currency' => 'USD',
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $receivablePaymentReversalId,
+        ]);
+}
 
     public function test_anonymous_sale_return_cannot_create_an_unassigned_customer_credit(): void
     {
