@@ -30,6 +30,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -2145,7 +2146,9 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
-        $bankDate = now($timezone)->toDateString();
+        $bankDate = Carbon::parse((string) $return->created_at, 'UTC')
+            ->setTimezone($timezone)
+            ->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
             $bankDate.',-1.2100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
@@ -3392,8 +3395,15 @@ class SharedOperationsServiceTest extends TestCase
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ];
 
-        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
-        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+        // Post the original bank refund in the prior open period. The later
+        // compensation is deliberately posted today, after that period is closed.
+        Carbon::setTestNow(now()->subDay());
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+        } finally {
+            Carbon::setTestNow();
+        }
 
         $return = DB::table('operations_purchase_returns')
             ->where('tenant_id', $tenant->getKey())
