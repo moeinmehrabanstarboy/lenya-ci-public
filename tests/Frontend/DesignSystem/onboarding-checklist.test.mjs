@@ -66,7 +66,7 @@ void test('checklist progress is accessible, reversible and account-persisted', 
 });
 
 void test('onboarding checklist links and status actions meet 44px touch targets', () => {
-    const buttons = [...checklist.matchAll(/<Button\\b[^>]*>/g)].map(
+    const buttons = [...checklist.matchAll(/<Button\b[^>]*>/g)].map(
         (match) => match[0],
     );
     const smallButtons = buttons.filter((button) =>
@@ -80,7 +80,7 @@ void test('onboarding checklist links and status actions meet 44px touch targets
 
     assert.match(
         checklist,
-        /<Link[\\s\\S]*?className="[^"]*min-h-11[^"]*"/,
+        /<Link[\s\S]*?className="[^"]*min-h-11[^"]*"/,
     );
     assert.doesNotMatch(checklist, /min-h-10/);
 });

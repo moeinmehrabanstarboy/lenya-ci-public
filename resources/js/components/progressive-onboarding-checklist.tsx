@@ -335,9 +335,9 @@ export default function ProgressiveOnboardingChecklist() {
                                     <Button
                                         type="button"
                                         size="sm"
+                                        className="min-h-11"
                                         disabled={pendingStep !== null}
-                                        onClick={() =
-                                        className="min-h-11">
+                                        onClick={() =>
                                             void updateStep(
                                                 step.id,
                                                 'completed',
@@ -358,10 +358,10 @@ export default function ProgressiveOnboardingChecklist() {
                                     <Button
                                         type="button"
                                         size="sm"
+                                        className="min-h-11"
                                         variant="ghost"
                                         disabled={pendingStep !== null}
-                                        onClick={() =
-                                        className="min-h-11">
+                                        onClick={() =>
                                             void updateStep(step.id, 'skipped')
                                         }
                                     >
@@ -375,10 +375,10 @@ export default function ProgressiveOnboardingChecklist() {
                                     <Button
                                         type="button"
                                         size="sm"
+                                        className="min-h-11"
                                         variant="ghost"
                                         disabled={pendingStep !== null}
-                                        onClick={() =
-                                        className="min-h-11">
+                                        onClick={() =>
                                             void updateStep(step.id, 'pending')
                                         }
                                     >
