@@ -2514,3 +2514,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Documentation commit: `ffd2a66179a76e1dc64c7a3a990b2c5b530c9374`.
 - Validation candidate `b4c7a57f5c2cb0d0d70ccf147c893d2a1ee6cefc`: security audit success; test workflow queued behind earlier in-progress suite; MySQL workflow in progress. The previous `061bc0d` suite remains running and is not yet a final pass/fail.
 - No retention purge, backup mutation, provider connection, merge, rebase or protected branch update was performed.
+
+
+## Reservation cancellation financial authorization — 2026-12-24
+
+- Reservation cancellation can trigger deposit/refund effects at a provider. The service now requires both the Workspace profile's primary-module manage permission and `finance.manage` for `reservation.cancel`; read/publish availability/rate operations retain the profile-module gate.
+- Added a custom-role regression test proving a hospitality operator with `hospitality.manage` but without `finance.manage` cannot queue cancellation and creates no operation row.
+- Commits: service authorization `69683c680aca36bb4e90c566e24daac79e111d97`; test `81435fd11b55a18b9d5f48c384f6d0a57cd00d14`; exception reference correction `9e636fd883933ae827f683ab9cfda967d498f4ec`.
+- Exact candidate `9e636fd883933ae827f683ab9cfda967d498f4ec` has fresh Tests, MySQL and Security workflows queued/pending at checkpoint time. Prior candidate test failure was only a test-file syntax error, now corrected; no green status is claimed for this candidate yet.
