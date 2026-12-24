@@ -431,22 +431,20 @@ void test('workspace sidebar navigation controls meet minimum touch target sizin
     assert.match(commandPin, /min-width:\s*2\.75rem/);
     assert.match(commandPin, /height:\s*2\.75rem/);
 
-    for (const selector of [
-        '.lenya-app-nav-link',
-        '.lenya-nav-user',
-        '.lenya-app-skip-link',
-    ]) {
-        const rule = appNavigationCss.match(
-            new RegExp(
-                '^' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\    assert.match(toggle, /height:\s*2\.75rem/);
+    const appNavLink = appNavigationCss.match(
+        /^\.lenya-app-nav-link\s*\{([^}]*)\}/m,
+    )?.[1] ?? '';
+    assert.match(appNavLink, /min-height:\s*2\.75rem/);
 
-    const commandTrigger') +
-                    '\\s*\\{([^}]*)\\}',
-                'm',
-            ),
-        )?.[1] ?? '';
-        assert.match(rule, /min-height:\s*2\.75rem/);
-    }
+    const navUser = appNavigationCss.match(
+        /^\.lenya-nav-user\s*\{([^}]*)\}/m,
+    )?.[1] ?? '';
+    assert.match(navUser, /min-height:\s*2\.75rem/);
+
+    const skipLink = appNavigationCss.match(
+        /^\.lenya-app-skip-link\s*\{([^}]*)\}/m,
+    )?.[1] ?? '';
+    assert.match(skipLink, /min-height:\s*2\.75rem/);
 
     const commandTrigger = workspaceSidebarCss.match(
         /\.lenya-workspace-command-trigger\s*\{([^}]*)\}/,
