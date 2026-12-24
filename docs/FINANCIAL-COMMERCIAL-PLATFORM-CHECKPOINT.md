@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `42052059b846e8cfa5752a31098ce6277608038a`
-- Latest branch HEAD before this checkpoint update: `42052059b846e8cfa5752a31098ce6277608038a`
+- Latest implementation commit before this checkpoint update: `d560c1622de83e853a2321f686b8191be31c4f47`
+- Latest branch HEAD before this checkpoint update: `d560c1622de83e853a2321f686b8191be31c4f47`
 - Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1188 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1192 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2568,3 +2568,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The previous `7ed9e9b` candidate's SQLite and MySQL PHPUnit suites failed at test discovery due to the syntax defect. MySQL migrations succeeded and rollback/reapply of the latest three migrations succeeded. Do not treat those PHPUnit runs as validation passes.
 - Backup/restore rehearsal run `51656949487` on commit `5bff9ad`: **success** using isolated MySQL 8.4 disposable databases and synthetic fixtures.
 - No local PHPUnit execution is available in this runtime. Await exact-head CI before claiming regression tests pass.
+
+
+## Commerce refund authorization revalidation — 2026-12-24
+
+- Added a regression test that queues an external commerce refund while a custom role has `store.manage` and `finance.manage`, revokes `finance.manage` before worker execution, and verifies the provider is not called and the persisted operation fails closed with a safe scope error.
+- This specifically covers the second authorization boundary (immediately before provider-side effects), complementing submit-time authorization and requester-membership revocation coverage.
+- Changed file: `tests/Feature/Integrations/CommerceChannelOperationServiceTest.php`. Commit: `d560c1622de83e853a2321f686b8191be31c4f47`.
+- Exact-head CI runs were queued/in progress at checkpoint time: Tests `51657282028`, MySQL `51657282037`, Security Audit `51657282140`. Previous candidate `42052059` had reached the full SQLite PHPUnit suite and MySQL migrations successfully; both full suites were still running when inspected. Security Audit for `42052059` passed. No final test pass is claimed yet.
+- Backup/restore rehearsal remains green: run `51656949487` succeeded on the isolated MySQL 8.4 fixture workflow.
+- Current observed refs: feature `d560c1622de83e853a2321f686b8191be31c4f47`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1192 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changes or history integration were performed.
