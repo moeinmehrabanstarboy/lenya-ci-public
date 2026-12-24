@@ -2973,3 +2973,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Commits: service fencing `0b5d8c2c25a03df28426063b2ce6bc4a51851468`; tracking command token wiring `508418b5cc5cec556d849168044194fdbf0f0454`; media heartbeat wiring `a973f93c2c87d061e39e006412a17741c6e0827e`; migration `c5e35fcee4580f8011ee2cb9cc50b955095c28f5`; stale-worker test `d62530f30c7ecd34759b2c425b5e9abdc1509106`; heartbeat ownership guard `7554b91335e4eb1dae7723d8ad95dedf16ea3a5e`; tracking batch transaction `287de31c1b84c6a517875c24af63b94fd6e50256`. Namespace cleanup commits: `b2bc8867961a9985e27982652998f593029d7ffe` and `b30938553292e0f75769a60a9427c30438b8641b`.
 - Exact-head CI for `287de31`: Tests `51674388019` pending; MySQL `51674388050` queued; Security Audit `51674388041` pending. No test or audit pass is claimed yet. Candidate `b309385` jobs were superseded/cancelled by the immediately following code push.
 - Latest observed feature tip: `287de31c1b84c6a517875c24af63b94fd6e50256`. Comparison against `development`: 1,308 ahead / 1,034 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR merge was performed; main and development remain untouched.
+
+
+## Retention fencing follow-up: same-second MySQL heartbeats — 2026-12-24
+
+- `RecordRetentionRunStatus::heartbeat` now tolerates MySQL reporting zero changed rows when repeated heartbeats land within the same stored DATETIME second. It confirms the exact `run_token` + `running` owner exists before deciding the worker has lost its lease; a replaced/finished token still throws and stops the stale worker.
+- Added repeated-heartbeat coverage to the long-run lease test.
+- Commits: service `9dde687400d5da1ce52d4667fa833a97b94faca8`; test `87f3448ba85ac30c0aa425ca6299c80076e217ef`.
+- Latest code candidate `87f3448`: Security Audit run `51674778453` passed; SQLite Tests run `51674778287` queued/pending with no job exposed; MySQL run `51674778471` in progress. No suite pass claimed yet.
+- Latest branch comparison: 1,311 ahead / 1,035 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR merge was performed.
