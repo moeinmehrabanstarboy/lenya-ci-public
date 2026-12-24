@@ -6853,7 +6853,6 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_return_id', $return->id)
             ->count());
-    
 
         // Reversing the supplier credit restores the gross payable without
         // changing the supplier payment already posted against it.
@@ -6938,8 +6937,7 @@ class SharedOperationsServiceTest extends TestCase
             'original_journal_entry_id' => $creditNote->journal_entry_id,
             'reversal_journal_entry_id' => $reversalJournalId,
         ]);
-}
-
+    }
 
     public function test_customer_credit_note_reversal_restores_receivable_and_is_idempotent(): void
     {
