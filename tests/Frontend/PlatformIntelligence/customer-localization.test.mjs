@@ -16,12 +16,20 @@ void test('Customer 360 follows selected locale, direction and timezone-aware ca
     assert.equal(page.includes('formatPersianDate'), false);
     assert.equal(page.includes('formatPersianDateTime'), false);
     assert.equal(page.includes('dir="rtl"'), false);
+    assert.ok(page.includes("localizedValue(locale, 'event'"));
+    assert.ok(page.includes("localizedValue(locale, 'module'"));
+    assert.ok(page.includes("localizedValue(locale, 'role'"));
+    assert.ok(page.includes("localizedValue(locale, 'subscription'"));
+    assert.equal(page.includes('const eventLabels:'), false);
+    assert.equal(page.includes('const moduleLabels:'), false);
+    assert.equal(page.includes('const roleLabels:'), false);
+    assert.equal(page.includes('const subscriptionLabels:'), false);
 });
 
-void test('Customer 360 feature adoption labels exist in all five central locale dictionaries', () => {
+void test('Customer 360 labels and role, module, event and subscription values exist in all five central locale dictionaries', () => {
     const locale = read('resources/js/lib/locale.ts');
     const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
-    const keys = ["pageTitle","eyebrow","description","featureKicker","featureAdoption","analyticsDisabled","consentRequired","featuresWithEvents","trackedFeatures","unknownFeatureKeys","partialCoverage","tableCaption","feature","section","usageCount","firstUse","lastUse","dataStatus","usageRecorded","noFeatureEvent","unregisteredFeatures","notAvailable"];
+    const keys = ["pageTitle","eyebrow","description","featureKicker","featureAdoption","analyticsDisabled","consentRequired","featuresWithEvents","trackedFeatures","unknownFeatureKeys","partialCoverage","tableCaption","feature","section","usageCount","firstUse","lastUse","dataStatus","usageRecorded","noFeatureEvent","unregisteredFeatures","notAvailable","platformAdmin","account","memberSince","reportDate","backToCustomers","emailNotSet","metric.organizationMembership","metric.organizationMembershipNote","metric.workspaces","metric.workspacesNote","metric.activeBranches","metric.activeBranchesNote","metric.trackedInteractions","metric.trackedInteractionsNote","tenantKicker","connectedOrganizations","noActiveOrganization","rolePrefix","subscriptionNotRecorded","planPrefix","notDefined","startsAt","endsAt","renewalStopped","activityKicker","latestActivity","noEvents","noProductEvents","noModule","workspaceKicker","workspaceProfile","workspaceCount","noActiveWorkspaces","personalWorkspace","businessWorkspace","profilePrefix","organizationRolePrefix","activeBranchesPrefix","baseProfileModules","noStandardProfile","licensedModules","licensedModulesMissing","privacyNote","role.owner","role.admin","role.manager","role.member","role.employee","subscription.active","subscription.canceled","subscription.expired","subscription.past_due","subscription.suspended","event.user.registered","event.workspace.created","event.module.viewed","event.feature.used","module.auth","module.dashboard","module.subscriptions","module.growth","module.personal-finance","module.workspace","module.projects","module.store","module.operations","module.manufacturing","module.restaurant","module.hospitality","module.gaming","module.payroll","module.reports","module.settings","module.members","module.integrations","module.finance","module.branches","module.inventory","module.rental","module.industry_workflows"];
 
     for (const language of languages) {
         const start = locale.indexOf('    ' + language + ': {');
