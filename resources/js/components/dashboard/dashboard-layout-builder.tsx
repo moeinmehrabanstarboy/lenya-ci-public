@@ -564,6 +564,7 @@ export default function DashboardLayoutBuilder({
                         type="button"
                         variant={editing ? 'secondary' : 'outline'}
                         size="sm"
+                        className="min-h-11"
                         onClick={() => setEditing((current) => !current)}
                         disabled={saving}
                         aria-expanded={editing}
@@ -616,6 +617,7 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                                className="min-h-11"
                                 onClick={addProfile}
                                 disabled={
                                     saving ||
@@ -634,6 +636,7 @@ export default function DashboardLayoutBuilder({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
+                                    className="min-h-11"
                                     disabled={saving}
                                     onClick={deleteActiveProfile}
                                 >
@@ -673,6 +676,7 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
+                                className="min-h-11"
                                 disabled={!undoRedo.canUndo || saving}
                                 onClick={undoRedo.undo}
                                 aria-keyshortcuts="Control+Z Meta+Z"
@@ -684,6 +688,7 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
+                                className="min-h-11"
                                 disabled={!undoRedo.canRedo || saving}
                                 onClick={undoRedo.redo}
                                 aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
@@ -695,6 +700,7 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                                className="min-h-11"
                                 disabled={!hasChanges || saving}
                                 onClick={() =>
                                     undoRedo.commit(cloneLayout(savedLayout))
@@ -710,6 +716,7 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                                className="min-h-11"
                                 disabled={saving}
                                 onClick={() => {
                                     updateActiveProfile({
@@ -729,6 +736,7 @@ export default function DashboardLayoutBuilder({
                             <Button
                                 type="button"
                                 size="sm"
+                                className="min-h-11"
                                 disabled={!hasChanges || saving}
                                 onClick={saveLayout}
                             >
@@ -769,6 +777,7 @@ export default function DashboardLayoutBuilder({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
+                                            className="min-h-11 min-w-11"
                                             disabled={index === 0 || saving}
                                             aria-label={translate(
                                                 locale,
@@ -783,6 +792,7 @@ export default function DashboardLayoutBuilder({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
+                                            className="min-h-11 min-w-11"
                                             disabled={
                                                 index ===
                                                     activeProfile.order.length -
@@ -805,6 +815,7 @@ export default function DashboardLayoutBuilder({
                                                     : 'ghost'
                                             }
                                             size="sm"
+                                            className="min-h-11"
                                             disabled={saving}
                                             aria-pressed={
                                                 currentSpan === 'half'
@@ -831,6 +842,7 @@ export default function DashboardLayoutBuilder({
                                                     : 'ghost'
                                             }
                                             size="sm"
+                                            className="min-h-11"
                                             disabled={saving}
                                             aria-pressed={
                                                 currentSpan === 'full'
@@ -854,6 +866,7 @@ export default function DashboardLayoutBuilder({
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
+                                                className="min-h-11"
                                                 disabled={saving}
                                                 aria-pressed={!hidden}
                                                 aria-label={translate(
@@ -922,7 +935,7 @@ export default function DashboardLayoutBuilder({
                         {editing ? (
                             <button
                                 type="button"
-                                className="dashboard-layout-drag-handle"
+                                className="dashboard-layout-drag-handle min-h-11 min-w-11"
                                 draggable={!saving}
                                 disabled={saving}
                                 aria-label={translate(
