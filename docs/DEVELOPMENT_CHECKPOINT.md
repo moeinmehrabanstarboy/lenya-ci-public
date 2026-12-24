@@ -8216,3 +8216,16 @@ Six tests were added for:
 - Main verified unchanged at 0339f608ea3055254128e7008210a1311838a14d. No direct write, merge, rebase or commit to main.
 - The source feature branch and PR remain preserved for traceability. Subsequent Identity/Workspace governance work belongs on development unless the owner explicitly reassigns it.
 - Remaining safeguards: linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved data-retention and shared-data ownership rules.
+
+
+## Assistant 2 UX — Workspace Directory locale correction — 2026-12-24
+
+- Active branch: `development`; starting branch HEAD: `539135f12cade5e0b3141231bb5f27ff482d13f5`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- The application code base at task entry was `dc21ac57e5bd4429184e32a111293b79f32cbb79`; `539135f12cade5e0b3141231bb5f27ff482d13f5` is the documentation-only commit that followed it.
+- Localized the workspace directory title, heading, explanatory copy, available count, list label, workspace-type labels, built-in role labels, active/current/switching actions and empty state through the central five-locale dictionary.
+- The page now follows `localeDirection` for RTL/LTR. Unknown/custom role identifiers remain visible as received rather than being replaced with a guessed translation.
+- Extended the registered `workspace-directory` frontend contract to verify 13 translation keys across all five dictionaries, locale direction, and actual translation use.
+- Changed files: `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/index.tsx`, `tests/Frontend/DesignSystem/workspace-directory.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- Existing exact app-base CI on `dc21ac57`: Tests, Operations/MySQL, Security Audit, Settings browser, Growth validation, WAMP AI setup and frontend formatter all succeeded. The new documentation+UX commit still requires exact-head checks; no local test/build/browser execution is claimed.
+- No migration, permission, endpoint, data projection or switch behavior changed. No PR or merge was created; no rebase; `main` untouched.
+- Next: verify exact-head CI, then continue with the remaining untouched and partial UX domains (inline editing/quick actions, collaboration, operation-level contextual assistance, broad responsive/accessibility route acceptance and admin adoption coverage).

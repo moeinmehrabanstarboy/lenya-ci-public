@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type AvailableWorkspace = {
     id: number;
@@ -39,6 +39,7 @@ export default function WorkspaceDirectory() {
     const workspaces = props.tenancy?.availableWorkspaces ?? [];
     const currentWorkspaceId = props.tenancy?.currentWorkspaceId ?? null;
     const locale = normalizeLocale(props.locale);
+    const direction = localeDirection(locale);
     const [switchingId, setSwitchingId] = useState<number | null>(null);
 
     const switchWorkspace = (workspaceId: number): void => {
@@ -64,9 +65,9 @@ export default function WorkspaceDirectory() {
 
     return (
         <>
-            <Head title="فضاهای کاری" />
+            <Head title={translate(locale, 'workspace.directory.pageTitle')} />
 
-            <main className="space-y-6" dir="rtl">
+            <main className="space-y-6" dir={direction}>
                 <header
                     className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
                     data-lenya-tour-target="workspace-overview"
@@ -74,14 +75,13 @@ export default function WorkspaceDirectory() {
                     <div className="min-w-0">
                         <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
                             <Layers3 className="size-4" aria-hidden="true" />
-                            فضای کاری لنیا
+                            {translate(locale, 'workspace.directory.brand')}
                         </div>
                         <h1 className="text-2xl font-bold tracking-tight">
-                            فضاهای کاری شما
+                            {translate(locale, 'workspace.directory.heading')}
                         </h1>
                         <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-                            فقط فضاهایی نمایش داده می‌شوند که عضویت فعال و دسترسی
-                            معتبر آن‌ها برای حساب شما تأیید شده است.
+                            {translate(locale, 'workspace.directory.description')}
                         </p>
                     </div>
                     <div
@@ -94,7 +94,7 @@ export default function WorkspaceDirectory() {
                                     locale === 'fa' ? 'fa-IR' : locale,
                                 )}
                             </span>
-                            <span>فضای در دسترس</span>
+                            <span>{translate(locale, 'workspace.directory.available')}</span>
                         </div>
                         {props.tenancy?.isTenantOwner && (
                             <Button
@@ -114,12 +114,15 @@ export default function WorkspaceDirectory() {
                 {workspaces.length > 0 ? (
                     <section
                         className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-                        aria-label="فهرست فضاهای کاری مجاز"
+                        aria-label={translate(locale, 'workspace.directory.listLabel')}
                         data-lenya-tour-target="workspace-list"
                     >
                         {workspaces.map((workspace) => {
                             const active = workspace.id === currentWorkspaceId;
                             const switching = switchingId === workspace.id;
+                            const roleKey = `workspace.card.role.${workspace.role}`;
+                            const localizedRole = translate(locale, roleKey);
+                            const roleLabel = localizedRole === roleKey ? workspace.role : localizedRole;
                             const Icon =
                                 workspace.type === 'personal'
                                     ? CircleUserRound
@@ -145,23 +148,21 @@ export default function WorkspaceDirectory() {
                                                 {workspace.tenantName}
                                             </p>
                                             <p className="mt-2 text-xs text-muted-foreground">
-                                                {workspace.type === 'personal'
-                                                    ? 'فضای شخصی'
-                                                    : 'فضای کسب‌وکار'}
+                                                {translate(locale, workspace.type === 'personal' ? 'workspace.personal' : 'workspace.business')}
                                                 {' · '}
-                                                {workspace.role}
+                                                {roleLabel}
                                             </p>
                                         </div>
                                         {active && (
                                             <span
                                                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary"
-                                                aria-label="فضای فعال"
+                                                aria-label={translate(locale, 'workspace.directory.active')}
                                             >
                                                 <Check
                                                     className="size-3"
                                                     aria-hidden="true"
                                                 />
-                                                فعال
+                                                {translate(locale, 'workspace.directory.active')}
                                             </span>
                                         )}
                                     </div>
@@ -180,16 +181,16 @@ export default function WorkspaceDirectory() {
                                         }
                                     >
                                         {switching ? (
-                                            'در حال تغییر…'
+                                            translate(locale, 'workspace.directory.switching')
                                         ) : active ? (
-                                            'فضای فعلی'
+                                            translate(locale, 'workspace.directory.current')
                                         ) : (
                                             <>
                                                 <ArrowLeftRight
                                                     className="size-4"
                                                     aria-hidden="true"
                                                 />
-                                                رفتن به این فضا
+                                                {translate(locale, 'workspace.directory.switch')}
                                             </>
                                         )}
                                     </Button>
@@ -204,11 +205,10 @@ export default function WorkspaceDirectory() {
                             aria-hidden="true"
                         />
                         <h2 className="mt-3 text-base font-semibold">
-                            هنوز فضای کاری فعالی در دسترس نیست
+                            {translate(locale, 'workspace.directory.emptyTitle')}
                         </h2>
                         <p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-muted-foreground">
-                            پس از ایجاد یا دریافت دعوت‌نامه و فعال شدن عضویت،
-                            فضای کاری شما در این بخش نمایش داده می‌شود.
+                            {translate(locale, 'workspace.directory.emptyDescription')}
                         </p>
                         <Button
                             type="button"
@@ -216,7 +216,7 @@ export default function WorkspaceDirectory() {
                             variant="outline"
                             onClick={() => router.visit('/dashboard')}
                         >
-                            بازگشت به داشبورد
+                            {translate(locale, 'workspace.directory.backToDashboard')}
                         </Button>
                     </section>
                 )}

@@ -37,7 +37,7 @@
 | 20 | Advanced Forms & Tables | 🟡 The live-ledger financial category table now has an independently scrollable viewport, sticky header, section association for assistive technology and a mobile card fallback; its UI and currency values are localized across fa/en/zh/fr/ru. | Complete reusable table primitives for resize/reorder/import/pagination; verify large datasets, mobile, keyboard, and import preview |
 | 21 | Unified Notification Center | 🟡 30-second notification polling pauses while hidden and refreshes immediately on return; Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states, category filters/preferences and reversible bulk read/archive are connected. Category filters retain mandatory security notices; backend bulk actions recheck recipient ownership and reject security items. | Complete urgency/category analytics, retry/live activity, deduplication and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
-| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Customer 360 و Admin Intelligence overview/customer list و اکنون Legacy AppSidebar، heading عمومی، تنظیمات Workspace و گزارش مالی دفترکل به account locale و RTL/LTR متصل‌اند؛ 66 tracked features، 73 workspace profiles و 15 modules ترجمه شده‌اند. Unmigrated Intelligence sections intentionally retain Persian fallback؛ سایر صفحات، پیام‌های API و پذیرش کامل RTL/LTR همچنان بازند | Localize remaining pages/server messages; complete RTL/LTR QA and remove hard-coded user copy |
+| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Customer 360 و Admin Intelligence overview/customer list و اکنون Legacy AppSidebar، heading عمومی، فهرست فضاهای کاری، تنظیمات Workspace و گزارش مالی دفترکل به دیکشنری مرکزی و RTL/LTR متصل‌اند؛ 66 tracked features، 73 workspace profiles و 15 modules ترجمه شده‌اند. Unmigrated Intelligence sections intentionally retain Persian fallback؛ سایر صفحات، پیام‌های API و پذیرش کامل RTL/LTR همچنان بازند | Localize remaining pages/server messages; complete RTL/LTR QA and remove hard-coded user copy |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
@@ -478,3 +478,13 @@ This section records work performed after the original isolated-branch implement
 - Active cohort membership uses only consented telemetry within the selected dates. Unobserved activity is not inferred as non-use. Individual Customer 360 export remains unavailable.
 - The five locale dictionaries include filter labels, metric labels and methodology copy; responsive filters/cards are covered by a frontend source contract.
 - Admin Feature Adoption remains 🟡 because broader event coverage and plan/workspace dimensions are still open.
+
+
+## Workspace Directory — locale and direction correction — 2026-12-24
+
+- The authenticated workspace directory previously hard-coded Persian copy and RTL direction despite the five-locale application shell.
+- Added centralized fa/en/zh/fr/ru messages for the page title, heading, explanation, available count, authorized-list label, active/current/switching actions and empty state.
+- The page now derives its direction from `localeDirection`, localizes personal/business workspace types and built-in workspace roles, and keeps unknown/custom role labels visible without inventing a translation.
+- Workspace switching endpoint, eligibility checks, active-membership projection and duplicate-request guard were not changed.
+- Added a registered frontend contract checking all 13 new keys in all five dictionaries, selected-locale direction and translation use.
+- Exact-head CI for the new commit is pending; local browser/manual verification is not available in this repository-only editing session. Do not mark the global i18n domain complete.
