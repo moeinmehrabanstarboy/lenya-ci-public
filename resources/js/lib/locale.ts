@@ -2437,6 +2437,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.noFeatureEvent': "رویدادی ثبت نشده",
         'adminIntelligence.customer.unregisteredFeatures': "کلیدهای ثبت‌شده خارج از کاتالوگ",
         'adminIntelligence.customer.notAvailable': "—",
+        'adminIntelligence.customer.recordedUses': "{count} استفاده ثبت‌شده",
+        'adminIntelligence.customer.unknownFeatureSummary': "{count} بار · اولین بار: {first} · آخرین بار: {last}",
     },
     en: {
         'pwa.offline.message':
@@ -4980,6 +4982,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.noFeatureEvent': "No event recorded",
         'adminIntelligence.customer.unregisteredFeatures': "Recorded keys outside the catalog",
         'adminIntelligence.customer.notAvailable': "—",
+        'adminIntelligence.customer.recordedUses': "{count} recorded uses",
+        'adminIntelligence.customer.unknownFeatureSummary': "{count} uses · First: {first} · Last: {last}",
     },
     zh: {
         'pwa.offline.message':
@@ -7209,6 +7213,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.noFeatureEvent': "未记录事件",
         'adminIntelligence.customer.unregisteredFeatures': "目录之外的已记录键",
         'adminIntelligence.customer.notAvailable': "—",
+        'adminIntelligence.customer.recordedUses': "已记录 {count} 次使用",
+        'adminIntelligence.customer.unknownFeatureSummary': "使用 {count} 次 · 首次：{first} · 最近：{last}",
     },
     fr: {
         'pwa.offline.message':
@@ -9865,6 +9871,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.noFeatureEvent': "Aucun événement enregistré",
         'adminIntelligence.customer.unregisteredFeatures': "Clés enregistrées hors catalogue",
         'adminIntelligence.customer.notAvailable': "—",
+        'adminIntelligence.customer.recordedUses': "{count} utilisations enregistrées",
+        'adminIntelligence.customer.unknownFeatureSummary': "{count} utilisations · Première : {first} · Dernière : {last}",
     },
     ru: {
         'pwa.offline.message':
@@ -12444,6 +12452,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.noFeatureEvent': "Событие не зарегистрировано",
         'adminIntelligence.customer.unregisteredFeatures': "Зарегистрированные ключи вне каталога",
         'adminIntelligence.customer.notAvailable': "—",
+        'adminIntelligence.customer.recordedUses': "Зафиксировано использований: {count}",
+        'adminIntelligence.customer.unknownFeatureSummary': "Использований: {count} · Первое: {first} · Последнее: {last}",
     },
 };
 
