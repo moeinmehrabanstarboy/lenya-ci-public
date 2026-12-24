@@ -6,7 +6,6 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WorkspaceIntegrationCredentialService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
