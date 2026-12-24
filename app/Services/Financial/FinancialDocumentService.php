@@ -1449,6 +1449,196 @@ class FinancialDocumentService
      * Reverse a supplier credit note without mutating its immutable source
      * evidence. The payable balance is restored by the original credit amount.
      */
+    public function reversePurchaseReturnCashRefund(
+        int $workspaceId,
+        int $purchaseOrderId,
+        int $purchaseReturnId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت بازپرداخت خرید باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت بازپرداخت خرید معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseOrderId,
+            $purchaseReturnId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($order !== null, 404);
+
+            $purchaseReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($purchaseReturn !== null, 404);
+
+            $refund = DB::table('financial_purchase_return_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($refund !== null, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first(['branch_id']);
+            abort_unless($warehouse !== null, 404);
+
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            if (($refund->branch_id === null ? null : (int) $refund->branch_id) !== $branchId
+                || (int) $purchaseReturn->ledger_entry_id !== (int) $refund->journal_entry_id
+                || strtoupper((string) $order->currency) !== strtoupper((string) $refund->currency)
+                || Decimal::compare((string) $refund->amount, '0') <= 0
+                || Decimal::compare((string) $refund->base_amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'بازپرداخت نقدی با سفارش، مرجوعی، شعبه یا سند دفترکل سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $cashAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $refund->financial_account_id)
+                ->first(['id', 'type', 'currency', 'branch_id']);
+            if ($cashAccount === null
+                || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)
+                || strtoupper((string) $cashAccount->currency) !== strtoupper((string) $refund->account_currency)
+                || ($cashAccount->branch_id === null ? null : (int) $cashAccount->branch_id) !== $branchId) {
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'حساب نقدی/بانکی ثبت‌شده برای بازپرداخت با شعبه یا ارز آن سازگار نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'purchase_order_id' => $purchaseOrderId,
+                'purchase_return_id' => $purchaseReturnId,
+                'refund_id' => (int) $refund->id,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_purchase_return_refund_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($refund, $idempotencyKey): void {
+                    $query->where('refund_id', $refund->id)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                if (hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && (int) $existingReversal->refund_id === (int) $refund->id) {
+                    return (int) $existingReversal->reversal_journal_entry_id;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این بازپرداخت قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $refund->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($originalEntry->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'شعبه سند دفترکل بازپرداخت با شعبه سفارش یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowPurchaseReturnCashRefundReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            $evidenceId = (int) DB::table('financial_purchase_return_refund_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'refund_id' => $refund->id,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.purchase_return.cash_refund_reversed',
+                'financial_purchase_return_refund_reversal',
+                $evidenceId,
+                [
+                    'purchase_order_id' => $purchaseOrderId,
+                    'purchase_return_id' => $purchaseReturnId,
+                    'refund_id' => (int) $refund->id,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'amount' => (string) $refund->amount,
+                    'currency' => (string) $refund->currency,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
     public function reverseSupplierCreditNote(
         int $workspaceId,
         int $payableId,
