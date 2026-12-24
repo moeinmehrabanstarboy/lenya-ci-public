@@ -493,12 +493,28 @@ class EntitlementService
         $grant = $this->activeRewardGrant($tenant);
         $basePlan = $subscription?->plan;
         $grantPlan = $grant?->plan()->first();
-        $selectedPlan = $grantPlan && (! $basePlan || (int) $grantPlan->level > (int) $basePlan->level)
-            ? $grantPlan
-            : $basePlan;
+        $grantSuppliesQuota = $grant !== null
+            && $grantPlan !== null
+            && (! $basePlan || (int) $grantPlan->level > (int) $basePlan->level);
 
-        return $selectedPlan
-            ? $this->quotaLimit((int) $selectedPlan->getKey(), $quotaKey)
+        if ($grantSuppliesQuota) {
+            $quotaSnapshot = is_array($grant->quota_snapshot) ? $grant->quota_snapshot : [];
+
+            if (! array_key_exists($quotaKey, $quotaSnapshot)) {
+                return null;
+            }
+
+            $snapshotLimit = $quotaSnapshot[$quotaKey];
+
+            if (! is_int($snapshotLimit) || $snapshotLimit < 0) {
+                throw new AuthorizationException('The active reward grant has an invalid quota snapshot.');
+            }
+
+            return $snapshotLimit;
+        }
+
+        return $basePlan
+            ? $this->quotaLimit((int) $basePlan->getKey(), $quotaKey)
             : null;
     }
 
