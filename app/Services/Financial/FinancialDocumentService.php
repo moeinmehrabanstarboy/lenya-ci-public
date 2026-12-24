@@ -1233,9 +1233,10 @@ class FinancialDocumentService
             $rate = (string) $payable->exchange_rate;
             $baseCreditAmount = $this->baseAmount($creditAmount, $rate, $organization);
             $newPayableTotal = Decimal::subtract((string) $payable->total_amount, $creditAmount);
+            $newPayableBalanceAfter = Decimal::subtract($newPayableTotal, (string) $payable->paid_amount);
             $newPayableBaseTotal = Decimal::subtract((string) $payable->base_total, $baseCreditAmount);
 
-            if (Decimal::compare($newPayableTotal, (string) $payable->paid_amount) < 0
+            if (Decimal::compare($newPayableBalanceAfter, '0') < 0
                 || Decimal::compare($newPayableBaseTotal, '0') < 0
                 || Decimal::compare($baseCreditAmount, '0') <= 0) {
                 throw ValidationException::withMessages([
@@ -1387,7 +1388,7 @@ class FinancialDocumentService
                 'purchase_price_variance' => $priceVariance,
                 'exchange_rate' => $rate,
                 'payable_balance_before' => $payableBalanceBefore,
-                'payable_balance_after' => $newPayableTotal,
+                'payable_balance_after' => $newPayableBalanceAfter,
                 'reason' => $reason,
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
@@ -1436,7 +1437,7 @@ class FinancialDocumentService
                     'inventory_cost' => $inventoryCost,
                     'purchase_price_variance' => $priceVariance,
                     'payable_balance_before' => $payableBalanceBefore,
-                    'payable_balance_after' => $newPayableTotal,
+                    'payable_balance_after' => $newPayableBalanceAfter,
                     'journal_entry_id' => $journalEntryId,
                 ],
             );
