@@ -22,7 +22,7 @@ final class PruneGrowthTrackingEvents extends Command
         $batchSize = min(5000, max(100, (int) $this->option('batch')));
         $cutoff = now()->subDays($days);
         $dryRun = (bool) $this->option('dry-run');
-        $runId = $runStatus->start('growth_tracking_events', $dryRun, $days, $batchSize);
+        $runToken = $runStatus->start('growth_tracking_events', $dryRun, $days, $batchSize);
 
         $selected = 0;
         $deleted = 0;
@@ -32,13 +32,13 @@ final class PruneGrowthTrackingEvents extends Command
                 ->select('id')
                 ->where('occurred_at', '<', $cutoff)
                 ->orderBy('id')
-                ->chunkById($batchSize, function ($rows) use (&$selected, $runStatus, $runId): void {
+                ->chunkById($batchSize, function ($rows) use (&$selected, $runStatus, $runToken): void {
                     $selected += $rows->count();
-                    $runStatus->heartbeat($runId);
+                    $runStatus->heartbeat($runToken);
                 });
 
             if ($dryRun) {
-                $runStatus->complete($runId, $selected, $selected, 0);
+                $runStatus->complete($runToken, $selected, $selected, 0);
                 $this->info("Dry run: {$selected} pseudonymous Growth tracking event(s) older than {$days} days would be pruned; no events were deleted.");
 
                 return self::SUCCESS;
@@ -59,15 +59,15 @@ final class PruneGrowthTrackingEvents extends Command
                     ->whereIn('id', $ids)
                     ->where('occurred_at', '<', $cutoff)
                     ->delete();
-                $runStatus->heartbeat($runId);
+                $runStatus->heartbeat($runToken);
             } while ($ids->count() === $batchSize);
 
-            $runStatus->complete($runId, $selected, $selected, $deleted);
+            $runStatus->complete($runToken, $selected, $selected, $deleted);
             $this->info("Pruned {$deleted} pseudonymous Growth tracking event(s) older than {$days} days.");
 
             return self::SUCCESS;
         } catch (Throwable $exception) {
-            $runStatus->fail($runId, $exception, $selected, $selected, $deleted);
+            $runStatus->fail($runToken, $exception, $selected, $selected, $deleted);
 
             throw $exception;
         }
