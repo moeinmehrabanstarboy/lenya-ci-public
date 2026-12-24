@@ -234,6 +234,24 @@ void test('Customer 360 labels and role, module, event and subscription values e
                 language + ' is missing ' + key,
             );
         }
+
+        for (const profileId of profileIds) {
+            assert.ok(
+                dictionary.includes(
+                    "'adminIntelligence.customer.profile." + profileId + "':",
+                ),
+                language + ' is missing workspace profile ' + profileId,
+            );
+        }
+
+        for (const moduleKey of moduleKeys) {
+            assert.ok(
+                dictionary.includes(
+                    "'adminIntelligence.customer.module." + moduleKey + "':",
+                ),
+                language + ' is missing workspace module ' + moduleKey,
+            );
+        }
     }
 });
 
@@ -258,10 +276,14 @@ void test('every registered platform feature, workspace profile and module label
     const workspaceCatalog = read(
         'app/Support/Workspaces/WorkspaceProfileCatalog.php',
     );
+    const profileStart = workspaceCatalog.indexOf('private const PROFILES = [');
+    const profileEnd = workspaceCatalog.indexOf(
+        'private const MODULE_LABELS = [',
+        profileStart,
+    );
+    const profileCatalog = workspaceCatalog.slice(profileStart, profileEnd);
     const profileIds = Array.from(
-        workspaceCatalog.matchAll(
-            /'id'\s*=>\s*'([^']+)'[\s\S]{0,800}?'name'\s*=>\s*'[^']+'[\s\S]{0,200}?'name_en'\s*=>\s*'[^']+'/g,
-        ),
+        profileCatalog.matchAll(/^[ \t]{8}'([^']+)' => \[$/gm),
         (match) => match[1],
     );
     const moduleStart = workspaceCatalog.indexOf(
