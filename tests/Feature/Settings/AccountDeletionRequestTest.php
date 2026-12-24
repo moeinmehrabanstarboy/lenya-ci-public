@@ -3,8 +3,12 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\AccountDeletionRequest;
+use App\Models\AccountDeletionRequestEvent;
 use App\Models\User;
+use App\Services\Identity\CancelAccountDeletionRequest;
+use App\Services\Identity\ReviewAccountDeletionRequest;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -74,7 +78,7 @@ class AccountDeletionRequestTest extends TestCase
         ]);
 
         try {
-            app(\App\Services\Identity\CancelAccountDeletionRequest::class)->execute($user);
+            app(CancelAccountDeletionRequest::class)->execute($user);
             $this->fail('A cancelled request cannot be cancelled again.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('account', $exception->errors());
@@ -181,7 +185,7 @@ class AccountDeletionRequestTest extends TestCase
             ->post(route('profile.deletion-request.store'))
             ->assertRedirect(route('profile.edit'));
 
-        $event = \App\Models\AccountDeletionRequestEvent::query()
+        $event = AccountDeletionRequestEvent::query()
             ->whereHas('deletionRequest', fn ($query) => $query->where('user_id', $user->getKey()))
             ->firstOrFail();
 
@@ -196,7 +200,7 @@ class AccountDeletionRequestTest extends TestCase
             ]);
         }
 
-        $event = \App\Models\AccountDeletionRequestEvent::query()->findOrFail($event->getKey());
+        $event = AccountDeletionRequestEvent::query()->findOrFail($event->getKey());
 
         try {
             $event->delete();
@@ -227,7 +231,7 @@ class AccountDeletionRequestTest extends TestCase
         $admin->forceFill(['disabled_at' => now()])->save();
 
         try {
-            app(\App\Services\Identity\ReviewAccountDeletionRequest::class)->execute(
+            app(ReviewAccountDeletionRequest::class)->execute(
                 $request,
                 $admin,
                 'in_review',
@@ -235,7 +239,7 @@ class AccountDeletionRequestTest extends TestCase
             );
 
             $this->fail('A disabled allowlisted platform admin must not review account-deletion requests.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertSame('pending', $request->fresh()->status);
             $this->assertDatabaseMissing('account_deletion_request_events', [
                 'account_deletion_request_id' => $request->getKey(),
@@ -260,14 +264,14 @@ class AccountDeletionRequestTest extends TestCase
         config()->set('growth.platform_admin_ids', [(int) $admin->getKey()]);
 
         try {
-            app(\App\Services\Identity\ReviewAccountDeletionRequest::class)->execute(
+            app(ReviewAccountDeletionRequest::class)->execute(
                 $request,
                 $admin,
                 'in_review',
                 'Self-review should not be allowed.',
             );
             $this->fail('Platform administrators must not review their own deletion requests.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertSame('pending', $request->fresh()->status);
         }
     }

@@ -4,11 +4,13 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\WorkspaceInvitation;
+use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
@@ -201,7 +203,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         $this->assertNull($created['invitation']->fresh()->revoked_at);
         $this->assertSame(
             1,
-            \App\Models\WorkspaceInvitation::query()
+            WorkspaceInvitation::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('email', 'privileged-invite@example.com')
@@ -233,7 +235,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
 
         $this->assertNotNull($created['invitation']->fresh()->revoked_at);
 
-        $replacement = \App\Models\WorkspaceInvitation::query()
+        $replacement = WorkspaceInvitation::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('email', 'resend@example.com')
@@ -242,7 +244,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->firstOrFail();
 
         $this->assertNotSame($created['invitation']->token_hash, $replacement->token_hash);
-        Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitationNotification::class);
+        Notification::assertSentOnDemand(WorkspaceInvitationNotification::class);
     }
 
     public function test_workspace_members_without_a_configured_limit_can_receive_invitations(): void

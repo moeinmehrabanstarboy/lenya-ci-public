@@ -4,8 +4,8 @@ namespace Tests\Feature\PlatformAdmin;
 
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
