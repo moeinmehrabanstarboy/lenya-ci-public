@@ -473,6 +473,88 @@ class VandarSubscriptionBillingTest extends TestCase
         $this->assertDatabaseCount('payments', 2);
     }
 
+    public function test_cancellation_during_withdrawal_creation_cancels_the_returned_provider_withdrawal(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill([
+            'price_amount' => 1200000,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'month',
+            'is_active' => true,
+            'is_published' => true,
+        ])->save();
+
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-race-001',
+            'starts_at' => now(),
+            'ends_at' => now()->addMonth(),
+            'cancel_at_period_end' => false,
+        ])->save();
+
+        $billing = app(VandarSubscriptionBillingService::class);
+        $cancelledWithdrawalId = null;
+
+        Http::fake(function ($request) use ($billing, $subscription, &$cancelledWithdrawalId) {
+            if ($request->method() === 'GET'
+                && str_contains($request->url(), '/subscription/withdrawal/track-id/')) {
+                return Http::response([], 404);
+            }
+
+            if ($request->method() === 'POST'
+                && str_ends_with($request->url(), '/subscription/withdrawal/store')) {
+                // Simulate cancellation after the local renewal row exists but
+                // before the provider returns the new withdrawal ID.
+                $billing->cancelScheduledRenewal($subscription);
+
+                return Http::response([
+                    'result' => ['withdrawal' => [
+                        'id' => 'withdrawal-race-001',
+                        'authorization_id' => 'authorization-race-001',
+                        'track_id' => $request['track_id'],
+                        'amount' => 1200000,
+                        'status' => 'PENDING',
+                    ]],
+                ], 200);
+            }
+
+            if ($request->method() === 'PUT'
+                && str_ends_with($request->url(), '/subscription/withdrawal/withdrawal-race-001')) {
+                $cancelledWithdrawalId = 'withdrawal-race-001';
+
+                return Http::response(['status' => 1], 200);
+            }
+
+            return Http::response([], 500);
+        });
+
+        $payment = $billing->scheduleNextRenewal($subscription);
+
+        $this->assertNotNull($payment);
+        $this->assertSame('withdrawal-race-001', $cancelledWithdrawalId);
+        $this->assertSame('canceled', $payment->status);
+        $this->assertNull($payment->provider_withdrawal_id);
+        $this->assertSame(
+            'withdrawal-race-001',
+            $payment->tax_snapshot['vandar_cancelled_withdrawal_id'],
+        );
+        $this->assertSame('CANCELED', $payment->tax_snapshot['vandar_withdrawal_status']);
+        $this->assertNull($payment->tax_snapshot['vandar_track_id']);
+        $this->assertArrayNotHasKey('vandar_cancel_requested', $payment->tax_snapshot);
+    }
+
     public function test_direct_debit_cannot_start_without_explicit_customer_consent(): void
     {
         config([
