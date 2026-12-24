@@ -310,19 +310,19 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
         '../../../../app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
     );
 
-    assert.match(calendar, /normalizeLocale\\(usePage/);
+    assert.match(calendar, /normalizeLocale\(usePage/);
     assert.match(calendar, /calendar === 'fa'/);
-    assert.match(calendar, /calendar: locale === 'fa' \\? 'persian' : 'gregory'/);
-    assert.match(calendar, /formatLocaleDate\\(event\\.date, locale\\)/);
+    assert.match(calendar, /calendar: locale === 'fa' \? 'persian' : 'gregory'/);
+    assert.match(calendar, /formatLocaleDate\(event\.date, locale\)/);
     assert.match(calendar, /formatCurrencyAmountInLocale/);
-    assert.match(controller, /LocaleCalendar \\$localeCalendar/);
-    assert.match(controller, /monthBoundsForKey\\(/);
-    assert.match(controller, /personalFinance\\.calendar\\.event\\.goalDeadline/);
-    assert.doesNotMatch(calendar, /[\\u0600-\\u06FF]/);
+    assert.match(controller, /LocaleCalendar \$localeCalendar/);
+    assert.match(controller, /monthBoundsForKey\(/);
+    assert.match(controller, /personalFinance\.calendar\.event\.goalDeadline/);
+    assert.doesNotMatch(calendar, /[\u0600-\u06FF]/);
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-        const start = locale.indexOf(\`    \${language}: {\`);
-        const end = locale.indexOf('\\n    },', start);
+        const start = locale.indexOf('    ' + language + ': {');
+        const end = locale.indexOf('\n    },', start);
         const dictionary = locale.slice(start, end);
         for (const key of [
             'personalFinance.calendar.title',
@@ -332,7 +332,7 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
             'personalFinance.calendar.eventType.transaction',
             'personalFinance.calendar.empty.title',
         ]) {
-            assert.ok(dictionary.includes(\`'\${key}':\`), \`\${language} is missing \${key}\`);
+            assert.ok(dictionary.includes("'" + key + "':"), language + ' is missing ' + key);
         }
     }
 });
