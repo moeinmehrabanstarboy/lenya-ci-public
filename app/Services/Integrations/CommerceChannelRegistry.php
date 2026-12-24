@@ -17,6 +17,7 @@ final class CommerceChannelRegistry
     public function __construct(
         private readonly Container $container,
         private readonly ConfigRepository $config,
+        private readonly WorkspaceIntegrationCredentialService $credentialService,
     ) {}
 
     /** @return array<string, CommerceChannelAdapter> */

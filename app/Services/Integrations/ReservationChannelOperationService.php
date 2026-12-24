@@ -328,11 +328,11 @@ final class ReservationChannelOperationService
                             (int) $claim->branch_id,
                             (string) $claim->idempotency_key,
                             $payload,
-                                $this->credentialService->credentialsForProvider(
-                                    (int) $claim->tenant_id,
-                                    (int) $claim->workspace_id,
-                                    (string) $claim->provider,
-                                ),
+                            $this->credentialService->credentialsForProvider(
+                                (int) $claim->tenant_id,
+                                (int) $claim->workspace_id,
+                                (string) $claim->provider,
+                            ),
                         );
                         $result = $adapter->execute($operation);
                     }
