@@ -2260,3 +2260,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
   - Migration rollback/reapply and frontend/static checks still require exact-head completion.
 - Latest observed Git state: `development` HEAD `ec5be7c45d51b31f9507259f443c72db13dfd275`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1118**, behind **745**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Main/development remain untouched; no merge/rebase/cherry-pick/PR.
 - Progress estimate unchanged: Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**. Next: finish exact-head SQLite/MySQL/frontend validation and resolve any new failures, then continue remaining commercial, integration and platform gaps.
+
+
+## Closed-period test fixture correction — 2026-12-24
+
+- The SQLite suite on candidate `82db2f4` advanced past the immutable bank-match guard and exposed the expected accounting-period protection: the test had already closed the same bank period in which it then attempted to reverse the refund. Production guard behavior is correct; reversal must post in an open period.
+- Updated the feature test to post the original bank refund in the prior period, match its bank-statement row on that original transaction date, close that prior period, then submit the compensation in the current open period. The source bank match remains immutable.
+- Latest code candidate: `413030b033302e8ad23e89cc1966ee3a93826240`.
+- Security audit on `413030b` passed Composer and npm audit steps (`51610758845`). The PKI framework 1.6.5 patch removes the previously reported Composer advisory.
+- CI on `413030b`: tests `51610758956` pending; MySQL 8.4 workflow `51610758849` running (migration stage not yet reported complete at this checkpoint); no exact-head full-suite pass claimed.
+- The previous `9728998` SQLite run was still running when this checkpoint was updated; its test fixture predates the prior-period adjustment and is not the final candidate.
+- Latest observed Git state: `development` HEAD `ec5be7c45d51b31f9507259f443c72db13dfd275`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1120**, behind **745**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no merge/rebase/cherry-pick/PR.
+- Next: finish SQLite/MySQL and frontend checks on `413030b`, resolve failures, then continue remaining commercial, integration and platform gaps. Progress estimate remains Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**.
