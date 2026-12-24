@@ -288,19 +288,39 @@ final class CommerceChannelOperationService
                 } else {
                     $payloadJson = Crypt::decryptString((string) $claim->payload_ciphertext);
                     $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
-                    if (! is_array($payload)) {
-                        throw new \UnexpectedValueException('Stored commerce operation payload is invalid.');
-                    }
 
-                    $operation = new CommerceChannelOperation(
-                        (string) $claim->operation_type,
-                        (int) $claim->tenant_id,
-                        (int) $claim->workspace_id,
-                        (int) $claim->branch_id,
-                        (string) $claim->idempotency_key,
-                        $payload,
-                    );
-                    $result = $adapter->execute($operation);
+                    if (! is_array($payload)) {
+                        $result = new CommerceChannelOperationResult(
+                            CommerceChannelOperationResult::PERMANENT_FAILURE,
+                            errorCode: 'stored_payload_invalid',
+                        );
+                    } else {
+                        $canonicalPayload = $this->canonicalize($payload);
+                        $canonicalJson = json_encode(
+                            $canonicalPayload,
+                            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                        );
+                        $actualPayloadHash = hash('sha256', $canonicalJson);
+
+                        if (! hash_equals((string) $claim->payload_hash, $actualPayloadHash)) {
+                            // The encrypted request and its immutable identity
+                            // must agree before any external provider action.
+                            $result = new CommerceChannelOperationResult(
+                                CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                errorCode: 'stored_payload_integrity_mismatch',
+                            );
+                        } else {
+                            $operation = new CommerceChannelOperation(
+                                (string) $claim->operation_type,
+                                (int) $claim->tenant_id,
+                                (int) $claim->workspace_id,
+                                (int) $claim->branch_id,
+                                (string) $claim->idempotency_key,
+                                $payload,
+                            );
+                            $result = $adapter->execute($operation);
+                        }
+                    }
                 }
             } catch (AuthorizationException | \Illuminate\Database\Eloquent\ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpException) {
                 $result = new CommerceChannelOperationResult(
