@@ -159,3 +159,18 @@ The identity-owned Auth/Settings contracts, SQLite backend tests, MySQL suite, s
 - Independent Build run `51407759260`: **success**. It checked out exact source `d75d624`, installed PHP and frontend dependencies, generated Wayfinder, and ran `npm run build`; Vite completed in 32.95s.
 - Temporary formatter and build-probe workflows were both removed; no temporary CI workflow remains.
 - No writes to `main`/`development`, no merge/rebase.
+
+
+## Assistant 3 — identity/access governance continuation (2026-12-24)
+
+- Authorized workstream remains only `feature/lenya-identity-access-governance-v5`; current source head before this checkpoint commit: `4f88b4639231cdf562fd380180982f0566fa421d`.
+- Protected references at this checkpoint: `development=e7a2f6a7262a1b2f5e37ae0320c839f340fc66b3`, `main=0339f608ea3055254128e7008210a1311838a14d`. Comparison: **144 commits ahead / 108 behind**, merge base `c23711bbd326e99baca11f8cb275e050b13dd482`. No merge, rebase, cherry-pick or writes to protected branches.
+- Re-authorized this exact branch in `AGENTS.md` and `docs/coordination/branch-governance.md`; scope is limited to identity, Workspace membership/RBAC, governance and account-deletion review.
+- Hardened `ManageWorkspaceRoles`: after optimistic authorization, lock and recheck the account, active Tenant membership and active Workspace owner/admin membership before role mutation.
+- Hardened `ManageWorkspaceMembers`: add/update/remove now repeat the actor identity and `members.manage` check under row locks (account → Tenant membership → Workspace membership), preventing stale grants after concurrent disablement/suspension.
+- Added regression coverage for backend enforcement of Workspace custom grants, disabled/inactive role administrators, and disabled/suspended member managers. Removed the undocumented 40-custom-permission count cap and added a 41-definition regression test. Corrected stale role-update documentation.
+- Updated `spomky-labs/pki-framework` in `composer.lock` from vulnerable `1.6.4` to signed upstream release `1.6.5` (tag commit `4f6f5a392a0175e7a2dd90c040325b669bbcfd1f`); existing `symfony/polyfill-intl-normalizer` lock entry satisfies its new requirement. No unrelated package updates.
+- CI evidence: `security-audit` run `51450250311` succeeded on the dependency-update commit; `security-audit` run `51450494071` and `operations-mysql` run `51450493953` succeeded on the subsequent exact code line. Run `51537053666` also passed security audit on `626e9db`. On `c8fd843`, run `51450494079` stopped at Static Quality due only to test import/blank-line formatting in `WorkspaceRolesTest.php`; those formatting issues were corrected in later commits. The exact current source run `51537227072` security audit passed; `51537227002` MySQL and `51537227013` Tests were still running/queued when checkpointed.
+- The previous full tests workflow on `d75d624` had 37 Frontend contract failures in parallel non-identity workstreams (587/624 passed); the full Frontend contract suite has not yet been rerun successfully on the latest source. Do not copy unrelated workstream fixes into this branch.
+- Validation limitation: no local PHP/PHPUnit/MySQL/frontend commands were available in this remote-only session. Report only CI results tied to their exact SHAs.
+- Remaining: wait for exact-head `51537227013` and `51537227002` results; fix any identity-owned failures; rerun exact-head validation after final corrections. Reconcile the 108-commit development divergence only through coordinator review—do not rebase or merge here. Linked-account erasure/anonymization remains out of scope until product/legal retention approval.
