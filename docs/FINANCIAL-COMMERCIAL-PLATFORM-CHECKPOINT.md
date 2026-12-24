@@ -2855,3 +2855,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `6450c43`: Tests `51668547403` pending; MySQL `51668547221` pending; Security Audit `51668548119` queued. No results claimed.
 - Latest observed feature tip: `6450c438c4f19c4ee9c594c3ec2aa79eb05b3d12`. The immediately preceding `78de649` Security Audit passed; Tests were cancelled on a subsequent push, and MySQL was still running. No full test suite is yet confirmed for the current candidate.
 - `main` and `development` remain untouched; no rebase, merge, cherry-pick or PR merge was performed.
+
+
+## Isolated MySQL backup/restore rehearsal — 2026-12-24
+
+- Enhanced `scripts/ci/mysql-backup-restore-smoke.sh` to emit a machine-readable-in-summary operational record: MySQL server version, backup SHA-256, byte size, backup duration, restore duration, run ID and synthetic fixture counts. Timing is recorded in milliseconds rather than shell `SECONDS` to avoid zero-second rounding for short runs.
+- Added `docs/platform/backup-restore-rehearsal.md` defining the exact synthetic CI scope and separating it from Production backup guarantees, object-storage retention, legal holds and approved RPO/RTO validation.
+- First rehearsal run `51668642181` on commit `9013752cb3bda2d7015290c6f377dd3f453e3c31` completed **successfully**. The job restored two synthetic rows with exact DECIMAL values, two trigger audit rows, a foreign key, stored procedure, trigger and event metadata; the restored trigger executed and invalid FK insert was rejected. Logged backup size: 8,278 bytes; SHA-256: `ae7c3622820037cf6a79622aaf9b3b0d7c87fba80fa6fc5c8782faf1e82bce28`. This is a disposable CI fixture only, not a production backup or restore proof.
+- Follow-up commit `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066` adds explicit MySQL version log output and millisecond timing. Exact-script rehearsal run `51668797506` was queued at the last poll; its final result is still pending.
+- Latest observed feature tip: `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066`. Latest comparison with `development`: 1257 commits ahead / 1021 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No history integration was performed.
+- `main` and `development` remain untouched. No PR or merge was created. Local PHP/PHPUnit/MySQL/frontend tests were not run in this runtime.
