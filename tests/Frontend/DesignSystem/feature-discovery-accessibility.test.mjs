@@ -108,3 +108,18 @@ void test('feature discovery copies only same-origin internal links and announce
         assert.ok(dictionary.includes(expected[language][1]), language);
     }
 });
+
+
+void test('shared clipboard hook is SSR-safe and ignores stale concurrent completions', () => {
+    const clipboardHook = read('resources/js/hooks/use-clipboard.ts');
+
+    assert.ok(clipboardHook.includes("typeof navigator === 'undefined'"));
+    assert.ok(
+        clipboardHook.includes(
+            "typeof navigator.clipboard?.writeText !== 'function'",
+        ),
+    );
+    assert.ok(clipboardHook.includes('latestRequest'));
+    assert.ok(clipboardHook.includes('requestId === latestRequest.current'));
+    assert.ok(!clipboardHook.includes('console.warn'));
+});

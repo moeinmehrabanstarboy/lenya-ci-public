@@ -44,7 +44,7 @@
 | 27 | Privacy Dashboard & Security | 🟡 settings امنیت و analytics consent موجود؛ privacy hub کامل باز | sessions/export/delete transparency و re-auth برای اقدام حساس |
 | 28 | Learning Center & Product Tours | 🟡 Docs و guided tour سه‌مرحله‌ای route-aware با Spotlight به targetهای ۲۱گانه پیاده‌سازی شده‌اند؛ محتوای نسخه‌دار/قابل جست‌وجو و راهنمای سطح عملیات هنوز تکمیل نشده | ساخت Learning Center نسخه‌دار، جست‌وجوپذیر، غیرمزاحم و متصل به عملیات واقعی |
 | 29 | Cognitive UX / Progressive Complexity | ⬜ ممیزی سراسری باز | سلسله‌مراتب، اصطلاحات سازگار و progressive disclosure بدون مخفی‌سازی |
-| 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
+| 30 | Clipboard, Deep Links & Sharing | 🟡 Shared Clipboard hook is SSR-safe and protects copied-state ordering under concurrent calls; Feature Discovery copies allow-listed same-origin internal links with localized success/failure feedback | Public read-only sharing with a separate scoped grant, expiry/revocation and access review; never treat an authenticated internal link as a public share |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
 | 33 | Unit / Integration / E2E | 🟡 On exact HEAD `77cf110e`, MySQL workflow `51364046915` and security audit `51364053506` passed. Tests workflow `51364041710` completed its PHP/SQLite and static-quality stages, but frontend contracts had 611/624 pass and 13 stale source-contract failures; the frontend build was skipped. Test-only remediation commit `1a3a05d3` now updates those assertions to actual current behavior and is awaiting exact-head CI. | PHP/frontend build/contracts/MySQL/security/browser all green on final SHA |
@@ -382,3 +382,11 @@ This section records work performed after the original isolated-branch implement
 - Rechecked the actual page sources and contextual-help frontend contracts: the Personal Finance overview, transactions and reports pages already expose `finance-overview`, `finance-transactions` and `finance-reports`. These targets are present in the 21-target contract inventory; no duplicate page attributes were added.
 - Row 3 is now explicit that the remaining contextual-help work is operation-level guidance, broader route inventory and browser/screen-reader acceptance, not missing finance markers.
 - Row 28 now distinguishes the completed three-step route-aware Spotlight tour from the still-open versioned/searchable Learning Center and operation-linked help content.
+
+
+## Clipboard helper — reliability and feedback verification — 2026-12-23
+
+- Hardened the shared clipboard hook against missing `navigator` and unavailable Clipboard API. Failures are returned as `false`, without throwing in SSR/unsupported contexts or producing console noise.
+- Added request sequencing so stale overlapping write completions cannot replace the last requested copied value.
+- Feature Discovery already validates its copied internal URLs as same-origin and announces success/failure in all five locales; its existing tests continue to cover the UI outcome and locale coverage.
+- This improves clipboard reliability but does not implement a public read-only share grant. Secure public sharing still needs independent access scope, expiry, revocation and tests.

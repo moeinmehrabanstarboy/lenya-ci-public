@@ -7777,3 +7777,15 @@ Six tests were added for:
 - At the time this checkpoint was prepared, MySQL 8.4 full suite and the main tests workflow were still running. The Assistant 4 mocked browser suite passed 14/14; the real Laravel lifecycle failed only at missing form preview request after successful PATCH. Re-run real browser and all exact-head CI after this change.
 - Security audit remains blocked by medium Composer advisory PKSA-5fcg-ymjr-sx1z on transitive spomky-labs/pki-framework 1.6.4 via web-auth/cose-lib 4.9.0. No patched stable release was verified; do not suppress the audit or use an unverified development version.
 - No PR, merge, rebase or change to main.
+
+
+## Shared Clipboard hook — SSR safety and concurrent-copy state — 2026-12-23
+
+- Active branch: development; exact base HEAD: 06c303dba9a62a5663038e70d34402754b9c16cb.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- The shared `useClipboard` hook now checks for `navigator` and the Clipboard API before access. Unsupported browsers and server-rendered contexts return `false` without throwing or writing console warnings.
+- Concurrent copy attempts use a monotonically increasing request ID. Only the latest request may update `copiedText`, preventing an older promise completion from replacing newer UI feedback.
+- Existing Feature Discovery copy-link actions retain their localized success/failure toasts and same-origin URL allow-list. A frontend regression contract verifies SSR guard, API feature detection, stale-result protection and quiet failure behavior.
+- Exact-base CI context: the latest workflow on predecessor `26b601a1d0adba9d6ee82569fead12da947ba09b` had Tests quality and MySQL 8.4 pass; Security Audit failed on medium Composer advisory PKSA-5fcg-ymjr-sx1z for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`. On the current base `06c303dba9a62a5663038e70d34402754b9c16cb`, security audit `51473100444` has failed, MySQL `51473096984` is in progress, and Tests `51473093000` is pending. No audit suppression or unverified development dependency was introduced.
+- Public read-only share links remain open; only same-origin internal navigation links are copied today.
+- No PR, merge, rebase or change to `main`.
