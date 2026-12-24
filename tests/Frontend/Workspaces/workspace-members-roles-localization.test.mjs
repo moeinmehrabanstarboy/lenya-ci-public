@@ -146,7 +146,7 @@ void test('Workspace role management uses locale-aware labels, dates, numbers an
     );
     assert.match(
         normalizedComponent,
-        /numberFormatter\.format\s*\(\s*role\.permissions\.length\s*\)/,
+        /numberFormatter\.format\s*\(\s*role\.permissions\s*\.length\s*\)/,
     );
     assert.match(
         normalizedComponent,
