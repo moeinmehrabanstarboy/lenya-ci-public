@@ -99,12 +99,14 @@ if [[ "$SOURCE_COUNT" != "2" || "$SOURCE_AUDIT_COUNT" != "2" ]]; then
 fi
 
 MYSQL_VERSION="$(mysql_exec --batch --skip-column-names --execute='SELECT VERSION()')"
+echo "MySQL server version: $MYSQL_VERSION"
 
 echo "Creating a consistent logical backup with schema objects."
-BACKUP_STARTED_SECONDS=$SECONDS
+BACKUP_STARTED_MS="$(date +%s%3N)"
 dump_exec --single-transaction --quick --routines --triggers --events \
     --hex-blob --no-tablespaces --set-gtid-purged=OFF "$SOURCE_DB" > "$BACKUP_FILE"
-BACKUP_DURATION_SECONDS=$((SECONDS - BACKUP_STARTED_SECONDS))
+BACKUP_FINISHED_MS="$(date +%s%3N)"
+BACKUP_DURATION_MS=$((BACKUP_FINISHED_MS - BACKUP_STARTED_MS))
 if [[ ! -s "$BACKUP_FILE" ]]; then
     echo "Backup file is missing or empty." >&2
     exit 1
@@ -114,14 +116,15 @@ BACKUP_HASH="$(sha256sum "$BACKUP_FILE" | awk '{ print $1 }')"
 BACKUP_BYTES="$(wc -c < "$BACKUP_FILE" | tr -d '[:space:]')"
 echo "Backup SHA-256: $BACKUP_HASH"
 echo "Backup size (bytes): $BACKUP_BYTES"
-echo "Backup duration (seconds): $BACKUP_DURATION_SECONDS"
+echo "Backup duration (milliseconds): $BACKUP_DURATION_MS"
 
 echo "Restoring the dump into a different disposable database."
-RESTORE_STARTED_SECONDS=$SECONDS
+RESTORE_STARTED_MS="$(date +%s%3N)"
 docker exec -i -e MYSQL_PWD=root "$MYSQL_CONTAINER" mysql \
     --protocol=TCP --host=127.0.0.1 --user=root "$RESTORE_DB" < "$BACKUP_FILE"
-RESTORE_DURATION_SECONDS=$((SECONDS - RESTORE_STARTED_SECONDS))
-echo "Restore duration (seconds): $RESTORE_DURATION_SECONDS"
+RESTORE_FINISHED_MS="$(date +%s%3N)"
+RESTORE_DURATION_MS=$((RESTORE_FINISHED_MS - RESTORE_STARTED_MS))
+echo "Restore duration (milliseconds): $RESTORE_DURATION_MS"
 
 RESTORED_COUNT="$(mysql_exec --database="$RESTORE_DB" --batch --skip-column-names --execute='SELECT COUNT(*) FROM backup_probe')"
 RESTORED_AUDIT_COUNT="$(mysql_exec --database="$RESTORE_DB" --batch --skip-column-names --execute='SELECT COUNT(*) FROM backup_probe_audit')"
@@ -169,8 +172,8 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
         echo "| MySQL version | $MYSQL_VERSION |"
         echo "| Backup SHA-256 | `$BACKUP_HASH` |"
         echo "| Backup size | $BACKUP_BYTES bytes |"
-        echo "| Backup duration | $BACKUP_DURATION_SECONDS seconds |"
-        echo "| Restore duration | $RESTORE_DURATION_SECONDS seconds |"
+        echo "| Backup duration | $BACKUP_DURATION_MS ms |"
+        echo "| Restore duration | $RESTORE_DURATION_MS ms |"
         echo "| Source probe rows | $SOURCE_COUNT |"
         echo "| Restored probe rows | $RESTORED_COUNT |"
         echo "| Restored audit rows | $RESTORED_AUDIT_COUNT |"
