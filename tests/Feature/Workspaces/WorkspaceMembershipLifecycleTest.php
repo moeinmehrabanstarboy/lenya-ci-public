@@ -429,6 +429,44 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         }
     }
 
+    public function test_member_management_rechecks_admin_permission_after_optimistic_authorization(): void
+    {
+        [$owner, $tenant, $workspace, $admin] = $this->createBusinessWorkspaceWithAdmin();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $admin->getKey())
+            ->update(['role' => 'member']);
+
+        $authorization = \Mockery::mock(WorkspaceAuthorization::class);
+        $authorization->shouldReceive('assertCanManage')->once();
+        app()->instance(WorkspaceAuthorization::class, $authorization);
+        app()->forgetInstance(ManageWorkspaceMembers::class);
+
+        $target = User::factory()->create(['email' => 'manager-race@example.com']);
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $admin,
+                $target->email,
+                'member',
+            );
+
+            $this->fail('A downgraded Workspace member must not retain stale member-management permission.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $target->getKey(),
+            ]);
+        }
+    }
+
     private function createBusinessWorkspaceWithAdmin(): array
     {
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
