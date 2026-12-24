@@ -8082,3 +8082,14 @@ Six tests were added for:
 - Added `aria-keyshortcuts="Control+K Meta+K"` to the Command Center trigger and a frontend contract for the keyboard guards.
 - Exact-head formatting, frontend contracts/build, browser, security and database validation are pending for this commit.
 - No migration, PR, merge, rebase or change to `main`.
+
+ 
+## Performance UX — visibility-aware notification polling — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Notification Center now stops its 30-second polling interval when the document becomes hidden, immediately refreshes the announcements payload when it becomes visible again, and restarts the interval only while visible.
+- Cleanup removes the visibility listener and clears any active interval on unmount.
+- Updated the registered frontend contract to verify pause/resume behavior while preserving the existing read-all action.
+- Predecessor `8baa900` passed Security Audit and frontend format; the full Tests workflow passed, including SQLite PHPUnit/regressions, Frontend contracts, frontend build and Loyalty; Qwen3.5 Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E passed. MySQL 8.4 suite for that frontend-only change was still running when this commit was prepared; backend code was unchanged from the previously green database-tested revision.
+- Exact-head formatting, frontend contracts/build, browser, security and database validation remain pending for this new commit.
+- No migration, PR, merge, rebase or change to `main`.

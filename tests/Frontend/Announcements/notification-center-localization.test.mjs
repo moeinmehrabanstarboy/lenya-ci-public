@@ -32,12 +32,26 @@ void test('notification center uses locale-aware numbers, dates, labels and dire
     assert.doesNotMatch(component, /toLocaleString\('fa-IR'\)/);
 });
 
+void test('notification polling pauses in hidden tabs and refreshes when the tab becomes visible', () => {
+    assert.match(component, /document\.visibilityState === 'visible'/);
+    assert.match(
+        component,
+        /document\.addEventListener\('visibilitychange', handleVisibilityChange\)/,
+    );
+    assert.match(
+        component,
+        /document\.removeEventListener\('visibilitychange', handleVisibilityChange\)/,
+    );
+    assert.match(component, /window\.clearInterval\(interval\)/);
+    assert.match(component, /pollNotifications\(\);[\s\S]*interval === null/);
+});
+
 void test('notification polling and read-all action remain connected', () => {
     assert.match(
         component,
         /router\.reload\(\{ only: \['announcements'\] \}\)/,
     );
-    assert.match(component, /}, 30000\)/);
+    assert.match(component, /setInterval\(pollNotifications, 30000\)/);
     assert.match(component, /router\.patch\(\s*'\/announcements\/read-all'/);
     assert.match(component, /href="\/announcements"/);
 });
