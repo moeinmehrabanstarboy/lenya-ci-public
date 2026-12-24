@@ -115,10 +115,12 @@ final class ReservationChannelOperationService
                 ->where('provider', $provider)
                 ->where('idempotency_key', $idempotencyKey)
                 ->lockForUpdate()
-                ->first(['id', 'payload_hash']);
+                ->first(['id', 'payload_hash', 'operation_type', 'branch_id']);
 
             if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)
+                    || (string) $existing->operation_type !== $type
+                    || (int) $existing->branch_id !== (int) $branch->id) {
                     throw ValidationException::withMessages([
                         'idempotency_key' => 'این شناسه برای عملیات کانال با اطلاعات متفاوتی ثبت شده است.',
                     ]);
