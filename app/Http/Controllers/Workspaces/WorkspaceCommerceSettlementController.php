@@ -58,6 +58,23 @@ final class WorkspaceCommerceSettlementController extends Controller
         return response()->json(['match_id' => $matchId, 'status' => 'matched']);
     }
 
+    public function matchRefundRecordLine(Request $request, int $workspace, int $batch, int $line): JsonResponse
+    {
+        $data = $request->validate([
+            'refund_record_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $matchId = $this->settlements->matchRefundRecordLine(
+            $workspace,
+            $batch,
+            $line,
+            (int) $data['refund_record_id'],
+            $request->user(),
+        );
+
+        return response()->json(['match_id' => $matchId, 'status' => 'matched']);
+    }
+
     public function linkBankPayout(Request $request, int $workspace, int $batch): JsonResponse
     {
         $data = $request->validate([

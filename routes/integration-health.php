@@ -32,4 +32,7 @@ Route::middleware($dashboardMiddleware)
         Route::post('/commerce-settlements/{batch}/bank-payout', [WorkspaceCommerceSettlementController::class, 'linkBankPayout'])
             ->middleware('throttle:30,1')
             ->name('workspaces.integrations.commerce-settlements.bank-payout');
+        Route::post('/commerce-settlements/{batch}/lines/{line}/match-refund-record', [WorkspaceCommerceSettlementController::class, 'matchRefundRecordLine'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.integrations.commerce-settlements.match-refund-record');
     });
