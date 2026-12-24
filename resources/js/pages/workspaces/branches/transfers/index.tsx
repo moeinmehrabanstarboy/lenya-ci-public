@@ -97,8 +97,6 @@ type DraftItem = {
     quantity: string;
 };
 
-
-
 const emptyItem = (): DraftItem => ({
     product_id: '',
     source_warehouse_id: '',
@@ -353,7 +351,9 @@ export default function BranchTransfersPage({
                 form.reset();
                 form.setData('items', [emptyItem()]);
                 validation.clearErrors();
-                setNotice(translate(locale, 'branchTransferPage.noticeDraftSaved'));
+                setNotice(
+                    translate(locale, 'branchTransferPage.noticeDraftSaved'),
+                );
             },
             onError: () => {
                 setNotice(
@@ -414,13 +414,20 @@ export default function BranchTransfersPage({
                 preserveScroll: true,
                 onSuccess: () =>
                     setNotice(
-                        translate(locale, 'branchTransferPage.noticeActionUpdated', {
-                            reference: transfer.reference,
-                        }),
+                        translate(
+                            locale,
+                            'branchTransferPage.noticeActionUpdated',
+                            {
+                                reference: transfer.reference,
+                            },
+                        ),
                     ),
                 onError: () =>
                     setNotice(
-                        translate(locale, 'branchTransferPage.noticeActionFailed'),
+                        translate(
+                            locale,
+                            'branchTransferPage.noticeActionFailed',
+                        ),
                     ),
             },
         );
@@ -524,7 +531,11 @@ export default function BranchTransfersPage({
 
     return (
         <>
-            <Head title={translate(locale, 'branchTransferPage.pageTitle', { branch: branch.name })} />
+            <Head
+                title={translate(locale, 'branchTransferPage.pageTitle', {
+                    branch: branch.name,
+                })}
+            />
             <div
                 dir={direction}
                 className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
@@ -539,13 +550,19 @@ export default function BranchTransfersPage({
                             {translate(locale, 'branchTransferPage.back')}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                            {translate(locale, 'branchTransferPage.branchCode', { code: branch.code })}
+                            {translate(
+                                locale,
+                                'branchTransferPage.branchCode',
+                                { code: branch.code },
+                            )}
                         </p>
                         <h1 className="text-2xl font-bold">
                             {translate(locale, 'branchTransferPage.heading')}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {translate(locale, 'branchTransferPage.subtitle', { branch: branch.name })}
+                            {translate(locale, 'branchTransferPage.subtitle', {
+                                branch: branch.name,
+                            })}
                         </p>
                     </div>
                     <Button type="button" variant="outline" asChild>
@@ -578,8 +595,14 @@ export default function BranchTransfersPage({
                 {canCreate && (
                     <BusinessTaskSection
                         className="workspace-branch-transfers-panel"
-                        title={translate(locale, 'branchTransferPage.createTitle')}
-                        description={translate(locale, 'branchTransferPage.createDescription')}
+                        title={translate(
+                            locale,
+                            'branchTransferPage.createTitle',
+                        )}
+                        description={translate(
+                            locale,
+                            'branchTransferPage.createDescription',
+                        )}
                     >
                         <form
                             id="branch-transfer-create-form"
@@ -638,7 +661,10 @@ export default function BranchTransfersPage({
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
-                                            {translate(locale, 'branchTransferPage.selectDestination')}
+                                            {translate(
+                                                locale,
+                                                'branchTransferPage.selectDestination',
+                                            )}
                                         </option>
                                         {destinationBranches.map((item) => (
                                             <option
@@ -790,7 +816,10 @@ export default function BranchTransfersPage({
                                             aria-hidden="true"
                                             className="me-1 size-4"
                                         />
-                                        {translate(locale, 'branchTransferPage.addItem')}
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.addItem',
+                                        )}
                                     </Button>
                                     <span
                                         className="text-xs text-muted-foreground"
@@ -833,7 +862,15 @@ export default function BranchTransfersPage({
                                         <div
                                             key={index}
                                             role="group"
-                                            aria-label={translate(locale, 'branchTransferPage.itemAriaLabel', { number: formatNumber(index + 1) })}
+                                            aria-label={translate(
+                                                locale,
+                                                'branchTransferPage.itemAriaLabel',
+                                                {
+                                                    number: formatNumber(
+                                                        index + 1,
+                                                    ),
+                                                },
+                                            )}
                                             tabIndex={
                                                 itemServerError ? -1 : undefined
                                             }
@@ -849,7 +886,15 @@ export default function BranchTransfersPage({
                                         >
                                             <div className="mb-3 flex items-center justify-between">
                                                 <p className="text-sm font-medium">
-                                                    {translate(locale, 'branchTransferPage.itemLabel', { number: formatNumber(index + 1) })}
+                                                    {translate(
+                                                        locale,
+                                                        'branchTransferPage.itemLabel',
+                                                        {
+                                                            number: formatNumber(
+                                                                index + 1,
+                                                            ),
+                                                        },
+                                                    )}
                                                 </p>
                                                 {form.data.items.length > 1 && (
                                                     <Button
@@ -872,7 +917,10 @@ export default function BranchTransfersPage({
                                                             validation.clearErrors();
                                                         }}
                                                     >
-                                                        {translate(locale, 'branchTransferPage.removeItem')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.removeItem',
+                                                        )}
                                                     </Button>
                                                 )}
                                             </div>
@@ -922,7 +970,10 @@ export default function BranchTransfersPage({
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            {translate(locale, 'branchTransferPage.selectProduct')}
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.selectProduct',
+                                                            )}
                                                         </option>
                                                         {products.map(
                                                             (product) => (
@@ -999,7 +1050,10 @@ export default function BranchTransfersPage({
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            {translate(locale, 'branchTransferPage.selectWarehouse')}
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.selectWarehouse',
+                                                            )}
                                                         </option>
                                                         {sourceWarehouses.map(
                                                             (warehouse) => (
@@ -1082,7 +1136,10 @@ export default function BranchTransfersPage({
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            {translate(locale, 'branchTransferPage.selectWarehouse')}
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.selectWarehouse',
+                                                            )}
                                                         </option>
                                                         {targetWarehouses.map(
                                                             (warehouse) => (
@@ -1149,7 +1206,10 @@ export default function BranchTransfersPage({
                                                                 : undefined
                                                         }
                                                         required
-                                                        placeholder={translate(locale, 'branchTransferPage.quantityPlaceholder')}
+                                                        placeholder={translate(
+                                                            locale,
+                                                            'branchTransferPage.quantityPlaceholder',
+                                                        )}
                                                     />
                                                     <InputError
                                                         id={`transfer-quantity-error-${index}`}
@@ -1190,8 +1250,14 @@ export default function BranchTransfersPage({
                                     }
                                 >
                                     {form.processing
-                                        ? translate(locale, 'branchTransferPage.submitting')
-                                        : translate(locale, 'branchTransferPage.submitDraft')}
+                                        ? translate(
+                                              locale,
+                                              'branchTransferPage.submitting',
+                                          )
+                                        : translate(
+                                              locale,
+                                              'branchTransferPage.submitDraft',
+                                          )}
                                 </Button>
                             </div>
                         </form>
@@ -1202,25 +1268,41 @@ export default function BranchTransfersPage({
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
-                                {translate(locale, 'branchTransferPage.historyTitle', {
-                                    total: formatNumber(transfers.total),
-                                })}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.historyTitle',
+                                    {
+                                        total: formatNumber(transfers.total),
+                                    },
+                                )}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branchTransferPage.historyDescription')}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.historyDescription',
+                                )}
                             </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto]">
                             <Input
-                                aria-label={translate(locale, 'branchTransferPage.searchLabel')}
-                                placeholder={translate(locale, 'branchTransferPage.searchPlaceholder')}
+                                aria-label={translate(
+                                    locale,
+                                    'branchTransferPage.searchLabel',
+                                )}
+                                placeholder={translate(
+                                    locale,
+                                    'branchTransferPage.searchPlaceholder',
+                                )}
                                 value={search}
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
                             />
                             <select
-                                aria-label={translate(locale, 'branchTransferPage.statusLabel')}
+                                aria-label={translate(
+                                    locale,
+                                    'branchTransferPage.statusLabel',
+                                )}
                                 value={status}
                                 onChange={(event) =>
                                     setStatus(
@@ -1229,7 +1311,12 @@ export default function BranchTransfersPage({
                                 }
                                 className="h-10 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">{translate(locale, 'branchTransferPage.allStatuses')}</option>
+                                <option value="all">
+                                    {translate(
+                                        locale,
+                                        'branchTransferPage.allStatuses',
+                                    )}
+                                </option>
                                 {Object.entries(statusLabels).map(
                                     ([value, label]) => (
                                         <option key={value} value={value}>
@@ -1243,7 +1330,10 @@ export default function BranchTransfersPage({
                                 variant="outline"
                                 onClick={applyFilters}
                             >
-                                {translate(locale, 'branchTransferPage.applyFilters')}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.applyFilters',
+                                )}
                             </Button>
                         </div>
                     </div>
@@ -1255,10 +1345,16 @@ export default function BranchTransfersPage({
                                 className="mx-auto size-8 text-muted-foreground"
                             />
                             <p className="mt-3 font-medium">
-                                {translate(locale, 'branchTransferPage.emptyTitle')}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.emptyTitle',
+                                )}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branchTransferPage.emptyDescription')}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.emptyDescription',
+                                )}
                             </p>
                         </div>
                     ) : (
@@ -1305,7 +1401,9 @@ export default function BranchTransfersPage({
                                             className="shrink-0 text-xs text-muted-foreground"
                                             dateTime={transfer.created_at}
                                         >
-                                            {formatDateTime(transfer.created_at)}
+                                            {formatDateTime(
+                                                transfer.created_at,
+                                            )}
                                         </time>
                                     </div>
 
@@ -1314,16 +1412,28 @@ export default function BranchTransfersPage({
                                             <thead className="bg-muted/50">
                                                 <tr>
                                                     <th className="px-3 py-2 font-medium">
-                                                        {translate(locale, 'branchTransferPage.tableProduct')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableProduct',
+                                                        )}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        {translate(locale, 'branchTransferPage.tableSource')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableSource',
+                                                        )}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        {translate(locale, 'branchTransferPage.tableDestination')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableDestination',
+                                                        )}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        {translate(locale, 'branchTransferPage.tableQuantity')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableQuantity',
+                                                        )}
                                                     </th>
                                                 </tr>
                                             </thead>
@@ -1375,10 +1485,16 @@ export default function BranchTransfersPage({
                     {transfers.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
                             <p className="text-sm text-muted-foreground">
-                                {translate(locale, 'branchTransferPage.pagination', {
-                                    current: formatNumber(transfers.current_page),
-                                    last: formatNumber(transfers.last_page),
-                                })}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.pagination',
+                                    {
+                                        current: formatNumber(
+                                            transfers.current_page,
+                                        ),
+                                        last: formatNumber(transfers.last_page),
+                                    },
+                                )}
                             </p>
                             <div className="flex gap-2">
                                 {transfers.prev_page_url && (
@@ -1387,7 +1503,10 @@ export default function BranchTransfersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        {translate(locale, 'branchTransferPage.previous')}
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.previous',
+                                        )}
                                     </Link>
                                 )}
                                 {transfers.next_page_url && (
@@ -1396,7 +1515,10 @@ export default function BranchTransfersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        {translate(locale, 'branchTransferPage.next')}
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.next',
+                                        )}
                                     </Link>
                                 )}
                             </div>
