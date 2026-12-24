@@ -126,3 +126,13 @@ void test('all branch inline rename messages exist exactly once in each supporte
         );
     }
 });
+
+void test('branch card actions meet minimum mobile touch target sizing', () => {
+    const smallActions = card.match(/size="sm"/g) ?? [];
+    const standardTargets = card.match(/className="min-h-11"/g) ?? [];
+    const iconTargets = card.match(/h-11 min-w-11 px-2/g) ?? [];
+
+    assert.equal(smallActions.length, 10);
+    assert.equal(standardTargets.length, 9);
+    assert.equal(iconTargets.length, 1);
+});
