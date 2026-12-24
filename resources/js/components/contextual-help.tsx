@@ -138,15 +138,15 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'business-operations',
     },
     {
-        pattern: /^\\/workspaces\\/[^/]+\\/branch-reports(?:\\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/branch-reports(?:\/|$)/,
         slug: 'financial-reports-and-data',
     },
     {
-        pattern: /^\\/branches\\/[^/]+\\/members(?:\\/|$)/,
+        pattern: /^\/branches\/[^/]+\/members(?:\/|$)/,
         slug: 'members-and-access',
     },
     {
-        pattern: /^\\/branches\\/[^/]+\\/transfers(?:\\/|$)/,
+        pattern: /^\/branches\/[^/]+\/transfers(?:\/|$)/,
         slug: 'workspaces-and-branches',
     },
     { pattern: /^\/tenant\/members(?:\/|$)/, slug: 'members-and-access' },
