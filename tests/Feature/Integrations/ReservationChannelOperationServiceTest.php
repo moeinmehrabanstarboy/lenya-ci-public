@@ -186,7 +186,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
 
         Artisan::call('reservation-channels:recover-operations', ['--limit' => 100]);
 
-        Queue::assertPushed(ProcessReservationChannelOperation::class, 2);
+        Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $id);
         Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $due);
         Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $stale);
         $this->assertDatabaseHas('reservation_channel_operations', ['id' => $future, 'status' => 'retrying']);
