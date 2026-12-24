@@ -339,11 +339,15 @@ class SharedOperationsService
     private function assertFinanceWritePermission(int $workspaceId, User $actor): void
     {
         $tenant = $this->currentTenant->require();
+        // This method is called inside the surrounding write transaction.
+        // Use a current locking read so it does not establish a stale
+        // REPEATABLE READ snapshot before the Workspace serialization lock.
         $role = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
+            ->lockForUpdate()
             ->value('role');
 
         if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
@@ -7127,6 +7131,17 @@ class SharedOperationsService
                 ]);
             }
             $tenantForShift = $this->currentTenant->require();
+            // Acquire the same Workspace write lock used by cashMovement before
+            // any consistent read. Under MySQL REPEATABLE READ, an earlier
+            // non-locking branch lookup could otherwise freeze a snapshot
+            // before a concurrent movement commits, even after this transaction
+            // later waits for the Workspace/shift locks.
+            Workspace::query()
+                ->where('tenant_id', $tenantForShift->getKey())
+                ->whereKey($workspaceId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $shiftBranchIds = DB::table('operations_cash_shifts')
                 ->where('tenant_id', $tenantForShift->getKey())
                 ->where('workspace_id', $workspaceId)
