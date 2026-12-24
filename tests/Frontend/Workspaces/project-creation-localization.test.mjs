@@ -268,3 +268,19 @@ void test('mobile project cards and desktop table use the same permission-aware 
     assert.ok(source.includes('projectSelection.toggle('));
     assert.ok(source.includes('props.canViewFinance && ('));
 });
+
+void test('project directory small actions meet 44px touch targets', () => {
+    const smallActions = [...page.matchAll(/size="sm"/g)];
+    assert.equal(smallActions.length, 3);
+
+    for (const match of smallActions) {
+        const nextButton = page.indexOf('<Button', (match.index ?? 0) + 1);
+        const classStart = page.indexOf('className="', match.index ?? 0);
+        assert.ok(classStart >= 0 && (nextButton < 0 || classStart < nextButton));
+
+        const valueStart = classStart + 'className="'.length;
+        const valueEnd = page.indexOf('"', valueStart);
+        const classes = page.slice(valueStart, valueEnd).split(/\s+/);
+        assert.ok(classes.includes('min-h-11'));
+    }
+});

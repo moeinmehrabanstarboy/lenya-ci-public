@@ -110,3 +110,19 @@ void test('Laravel pagination labels are translated for every supported language
         assert.match(source, /'next'\s*=>/);
     }
 });
+
+void test('announcement inbox small actions meet 44px touch targets', () => {
+    const smallActions = [...page.matchAll(/size="sm"/g)];
+    assert.equal(smallActions.length, 6);
+
+    for (const match of smallActions) {
+        const nextButton = page.indexOf('<Button', (match.index ?? 0) + 1);
+        const classStart = page.indexOf('className="', match.index ?? 0);
+        assert.ok(classStart >= 0 && (nextButton < 0 || classStart < nextButton));
+
+        const valueStart = classStart + 'className="'.length;
+        const valueEnd = page.indexOf('"', valueStart);
+        const classes = page.slice(valueStart, valueEnd).split(/\s+/);
+        assert.ok(classes.includes('min-h-11'));
+    }
+});

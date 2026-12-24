@@ -555,6 +555,8 @@ export default function AnnouncementsIndex({
                                         }
                                         aria-pressed={filters.view === view}
                                         onClick={() => updateView(view)}
+                                    
+                                        className="min-h-11"
                                     >
                                         {translate(
                                             locale,
@@ -665,6 +667,8 @@ export default function AnnouncementsIndex({
                                 bulkArchiveProcessing
                             }
                             onClick={prepareBulkMarkRead}
+                        
+                            className="min-h-11"
                         >
                             <CheckCheck aria-hidden="true" className="size-4" />
                             {translate(
@@ -682,6 +686,8 @@ export default function AnnouncementsIndex({
                                 bulkArchiveProcessing
                             }
                             onClick={prepareBulkArchive}
+                        
+                            className="min-h-11"
                         >
                             <Archive aria-hidden="true" className="size-4" />
                             {translate(
@@ -898,7 +904,7 @@ export default function AnnouncementsIndex({
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                className="shrink-0 gap-1.5"
+                                                className="min-h-11 shrink-0 gap-1.5"
                                                 disabled={
                                                     markingAllRead ||
                                                     markingAnnouncementId !==
@@ -930,7 +936,7 @@ export default function AnnouncementsIndex({
                                             type="button"
                                             variant="ghost"
                                             size="sm"
-                                            className="shrink-0 gap-1.5"
+                                            className="min-h-11 shrink-0 gap-1.5"
                                             disabled={
                                                 markingAllRead ||
                                                 markingAnnouncementId !==
@@ -1054,6 +1060,8 @@ export default function AnnouncementsIndex({
                                                 preserveScroll: true,
                                             })
                                         }
+                                    
+                                        className="min-h-11"
                                     >
                                         {translate(
                                             locale,
