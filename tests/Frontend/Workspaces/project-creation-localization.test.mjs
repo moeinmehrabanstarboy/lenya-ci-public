@@ -214,3 +214,31 @@ void test('project directory locale keys exist exactly once in fa/en/zh/fr/ru', 
         }
     }
 });
+
+
+void test('project directory provides a compact mobile card layout without losing bulk selection or access guards', () => {
+    const source = page.replace(/\s+/g, ' ');
+
+    assert.ok(source.includes('md:block'));
+    assert.ok(source.includes('md:hidden'));
+    assert.match(page, /<ul\s+className="space-y-3 md:hidden"/);
+    assert.ok(source.includes('projectSelection.toggle('));
+    assert.ok(source.includes("translate(locale, 'projects.directory.column.client')"));
+    assert.ok(source.includes("translate(locale, 'projects.directory.column.contractor')"));
+    assert.ok(source.includes('projectDateRange(project, locale)'));
+    assert.match(page, /props\.canViewFinance\s*&&\s*\(/);
+    assert.ok(source.includes("translate(locale, 'projects.directory.details')"));
+});
+
+void test('mobile project cards and desktop table use the same permission-aware project details', () => {
+    const source = page.replace(/\s+/g, ' ');
+
+    assert.equal(
+        source.split('projectDateRange(project, locale)').length - 1,
+        3,
+        'the shared date formatter must be used by the helper call sites',
+    );
+    assert.ok(source.includes('projectSelection.validSelectedIds.includes(project.id)'));
+    assert.ok(source.includes('projectSelection.toggle('));
+    assert.ok(source.includes('props.canViewFinance && ('));
+});
