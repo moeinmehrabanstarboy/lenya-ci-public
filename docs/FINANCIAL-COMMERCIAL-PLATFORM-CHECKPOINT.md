@@ -2716,3 +2716,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest code-validation candidate: `2aca64bbb44e7af79b625ac1854d22c8a45d2c0d`. Its Tests run `51664799804` remained pending; MySQL run `51664799739` and Security Audit run `51664799794` were in progress when last checked. Earlier Security Audit `51664562670` on the preceding supplier-credit candidate completed successfully; its MySQL and Tests were not complete at that inspection.
 - No local application tests were executed. Do not treat queued or in-progress CI as passing.
 - `main` and `development` remain untouched by this branch work. No rebase, merge, cherry-pick or PR merge was performed.
+
+
+## CI-driven reconciliation test corrections — 2026-12-24
+
+- Inspected failed Tests workflow `51664799804` for candidate `2aca64bbb44e7af79b625ac1854d22c8a45d2c0d`. The full SQLite PHPUnit suite ran 2,070 tests / 24,923 assertions and exposed two test-fixture errors (not a product-code regression):
+  1. The new foreign-currency cheque test registered a USD 5 cheque against a single linked USD 4 receivable, correctly rejected by the service's over-coverage guard before the multi-document allocation phase. Increased each test receivable to USD 6 so the linked receivable can legally cover the cheque while allocation remains USD 2 + USD 3 across two documents.
+  2. The supplier-credit scenario expected a USD 6 pre-credit outstanding balance while the fixture's actual posted payable was USD 6 and had already been paid USD 2 (actual outstanding USD 4). Reduced the partial payment to USD 1 and aligned assertions to the resulting true lifecycle: outstanding USD 5 before credit, USD 1 after USD 4 credit, payable total USD 2, paid USD 1, remaining USD 1, partially_paid; supplier control account net credit USD 1.
+- Corrections committed: cheque fixture `54253ef9b15d391ba752bebab734f74d3db54bb0`; supplier settlement fixture `4271da0bc1d836a40265c2891a990430f827f127`.
+- New exact-head validation candidate: `4271da0bc1d836a40265c2891a990430f827f127`; Tests run `51665755845` was pending at inspection; Security Audit run `51665755865` was in progress. No pass is claimed yet.
+- Previous MySQL run `51664799739` had completed migrations successfully and was still running the full Laravel suite when last checked; recheck it before recording a final result.
+- Next: verify corrected full SQLite suite and MySQL run, then resume refund/receivable/payment reconciliation gaps. Do not weaken service guards or test assertions to force green CI.
