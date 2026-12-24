@@ -112,30 +112,30 @@ void test('onboarding checklist links and status actions meet 44px touch targets
 void test('all onboarding steps complete only after their real product actions', () => {
     assert.match(
         profilePage,
-        /onSuccess:[\\s\\S]*markOnboardingStepCompleted\\('profile'\\)/,
+        /onSuccess:[\s\S]*markOnboardingStepCompleted\('profile'\)/,
     );
     assert.match(
         appearanceTabs,
-        /updateAppearance\\(value\\);[\\s\\S]*markOnboardingStepCompleted\\('appearance'\\)/,
+        /updateAppearance\(value\);[\s\S]*markOnboardingStepCompleted\('appearance'\)/,
     );
     assert.match(
         appearancePalette,
-        /if \\(saved\\)[\\s\\S]*markOnboardingStepCompleted\\('appearance'\\)/,
+        /if \(saved\)[\s\S]*markOnboardingStepCompleted\('appearance'\)/,
     );
     assert.match(
         appearanceDensity,
-        /setSyncStatus\\('saved'\\);[\\s\\S]*markOnboardingStepCompleted\\('appearance'\\)/,
+        /setSyncStatus\('saved'\);[\s\S]*markOnboardingStepCompleted\('appearance'\)/,
     );
     assert.match(
         appearanceLanguage,
-        /await markOnboardingStepCompleted\\('appearance'\\);[\\s\\S]*window\\.location\\.reload\\(\\)/,
+        /await markOnboardingStepCompleted\('appearance'\);[\s\S]*window\.location\.reload\(\)/,
     );
     assert.match(
         workspacePage,
-        /if \\(workspaces\\.length > 0\\)[\\s\\S]*markOnboardingStepCompleted\\('workspace'\\)/,
+        /if \(workspaces\.length > 0\)[\s\S]*markOnboardingStepCompleted\('workspace'\)/,
     );
     assert.match(
         docsPage,
-        /if \\(hasAuthenticatedUser\\)[\\s\\S]*markOnboardingStepCompleted\\('learning'\\)/,
+        /if \(hasAuthenticatedUser\)[\s\S]*markOnboardingStepCompleted\('learning'\)/,
     );
 });
