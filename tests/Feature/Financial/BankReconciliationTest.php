@@ -12,6 +12,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -25,6 +26,146 @@ use Tests\TestCase;
 
 class BankReconciliationTest extends TestCase
 {
+    
+    public function test_reversed_supplier_cash_refund_can_be_matched_to_a_bank_outflow(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $bankAccount] = $this->createBankWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بازپرداخت‌شده',
+            'type' => 'supplier',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'bank-reversal-product-0001',
+            'sku' => 'BANK-REVERSAL-PRODUCT',
+            'name' => 'کالای مرجوعی بانکی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BANK-REVERSAL-WH',
+            'name' => 'انبار بازپرداخت بانکی',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'bank-reversal-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $purchaseItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'bank-reversal-receipt-0001',
+            'items' => [['order_item_id' => $purchaseItemId, 'quantity' => '1.0000']],
+        ]);
+        $operations->returnPurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'bank-reversal-return-0001',
+            'reason' => 'بازپرداخت نقدی مرجوعی برای آزمون تطبیق بانکی',
+            'items' => [['order_item_id' => $purchaseItemId, 'quantity' => '1.0000']],
+            'refund_amount' => '10.0000',
+            'financial_account_id' => $bankAccount->getKey(),
+        ]);
+
+        $purchaseReturn = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->where('idempotency_key', 'bank-reversal-return-0001')
+            ->firstOrFail();
+        $refund = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $purchaseReturn->id)
+            ->firstOrFail();
+
+        $documents = app(FinancialDocumentService::class);
+        $reversalJournalId = $documents->reversePurchaseReturnCashRefund(
+            $workspace->getKey(),
+            $purchaseOrderId,
+            (int) $purchaseReturn->id,
+            $owner,
+            [
+                'reason' => 'برگشت بازپرداخت مرجوعی به تأمین‌کننده',
+                'idempotency_key' => 'bank-reversal-refund-replay-0001',
+            ],
+        );
+        $reversalEvidence = DB::table('financial_purchase_return_refund_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('refund_id', $refund->id)
+            ->firstOrFail();
+        $this->assertSame($reversalJournalId, (int) $reversalEvidence->reversal_journal_entry_id);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = \Illuminate\Support\Carbon::parse(
+            (string) $reversalEvidence->created_at,
+            'UTC',
+        )->setTimezone($timezone)->toDateString();
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',-10.0000,USD,بازگشت وجه به تأمین‌کننده,REF-SUPPLIER-REFUND-REVERSAL',
+        ]);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('supplier-refund-reversal.csv', $csv),
+            (int) $bankAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $reversalJournalId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $bankTransactionId,
+            'amount' => '-10.0000',
+            'currency' => 'USD',
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $reversalJournalId,
+        ]);
+        $this->assertDatabaseHas('financial_purchase_return_refund_reversals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'refund_id' => $refund->id,
+            'original_journal_entry_id' => $refund->journal_entry_id,
+            'reversal_journal_entry_id' => $reversalJournalId,
+        ]);
+    }
+
+
     use RefreshDatabase;
 
     public function test_bank_transaction_allocations_require_exact_total_and_match_each_ledger_entry_once(): void
