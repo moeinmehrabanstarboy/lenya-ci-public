@@ -2940,3 +2940,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head workflows for `343008f`: Security Audit run `51672221090` passed. SQLite Tests run `51672221052`: full PHPUnit suite in progress; setup, dependency install, Laravel environment and route inventory steps passed. MySQL run `51672221053`: MySQL 8.4 container initialization, PHP application install, and all migrations passed; complete Laravel suite in progress; migration rollback/reapply pending. No full test-suite pass is claimed yet.
 - The previous failed run `51671185599` exposed one customer reversal error and two existing fixture/assertion mismatches; all three have been corrected in commits `5f880739`, `12b786a`, and `ed8f472`. The current run is the first candidate exercising those fixes together.
 - Latest observed branch tip: `343008ff18985bf8d41bd2dba0fddcf9f53c6bc2`. main and development remain untouched. No merge, rebase, cherry-pick or PR merge was performed.
+
+
+## Payable settlement test journal identifier correction — 2026-12-24
+
+- Follow-up diagnosis of the sole failure in SQLite run `51672221052`: `FinancialDocumentService::payPayable` returns the primary key of `financial_payable_payments`, not the ledger journal ID. The test had used that payment-row ID in the `ledger_entry_id` filter, omitting the USD 1.00 payable debit. The financial assertion was correct; the fixture now resolves the actual `journal_entry_id` from the payment row before inspecting ledger lines.
+- Correction commit: `cea415a07cdf256213189c7637e54d797a6c41b4`.
+- Exact-head workflows for `cea415a`: Tests `51673203967` in progress; MySQL `51673203922` in progress; Security Audit `51673203996` in progress. No results claimed yet.
+- Previous exact-head SQLite run `51672221052` executed all 2,080 tests / 25,043 assertions with exactly one failure (the test identifier issue above); all other assertions passed. MySQL run `51672221053` was cancelled by the subsequent push after migrations passed and while the full MySQL suite was running. Security Audit `51672221090` passed.
+- Latest feature tip: `cea415a07cdf256213189c7637e54d797a6c41b4`. Latest compare against development: 1,291 ahead / 1,025 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. main and development are untouched.
