@@ -2445,3 +2445,20 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No production code, migrations, external provider calls, or protected branches changed.
 - Next: trigger and inspect exact-head CI for `694175a`; then continue the durable reservation operation lifecycle using the existing commerce operation primitives without duplicating or weakening scope checks, encrypted payload handling, idempotency, bounded retries, audit, or worker fencing.
 - Branch remains diverged and is not integration-ready. No merge, rebase, cherry-pick, or PR was performed.
+
+
+## Durable reservation channel operation lifecycle — 2026-12-24
+
+- Added `reservation_channel_operations` with tenant/workspace/branch/requester foreign keys, scoped idempotency uniqueness, due/status indexes, encrypted payload storage, payload hash, attempt tracking, worker lease/token, safe external reference, encrypted cursor, retry metadata and retained-history rollback guard.
+- Added `ReservationChannelOperationService` based on the established commerce operation lifecycle while retaining the reservation adapter contract:
+  - validates provider/type/idempotency key and bounded JSON payload;
+  - checks active Tenant/Workspace/Branch membership and module permissions before queueing and again immediately before provider execution;
+  - encrypts payload and cursor, hashes canonical payload, rejects changed-payload idempotency replay;
+  - claims with a processing token, enforces a 15-minute lease and 8-attempt ceiling, schedules bounded exponential retries, fences stale worker results, sanitizes provider metadata and audits lifecycle transitions.
+- Added unique queued worker `ProcessReservationChannelOperation` and bounded recovery command `reservation-channels:recover-operations` for due and stale operations.
+- Added `ReservationChannelOperationServiceTest` coverage for encrypted scoped persistence, idempotent replay/conflict, membership revocation before provider call, successful result/cursor persistence and due/stale recovery selection.
+- Implementation commits (feature branch only): migration `8487ad8d0fdc4913edc9ac616927df2ad21c1353`; service `57cec3c544d7e81f393135b52eb510592d74f95b` plus audit/terminology corrections `4b042039c080588ed75122b34b860af93be773ea`, `a4ffa796973744602278e322dc0510b757770fe9`; worker `d0ea2b2ce12401a215e927ec87c007f23db4e6ce`; recovery command `4c70ef86ca13dc254dce9f6c9fbe8e26fb571baf` plus namespace correction `f82f193649aa7dc0e1a9c2290206624a74800a1d`; tests `6ec46d7e78f892799e261f455e6146e2947dd2e`, `961a262ab2d927003ec4f688bd8f19bc29fd9366`, `c060c16bb0c575629d3ef89c5e201908f2cda32a`, `c5d784506523525abcbc7365856933be915992a8`.
+- Exact branch HEAD after these source changes: `a4ffa796973744602278e322dc0510b757770fe9`. GitHub Actions lookup for this exact head returned no workflow runs/status records at inspection; no CI pass is claimed. No local PHP/PHPUnit runtime is available in this session, so the new migration and tests remain pending execution.
+- Latest observed `development` HEAD: `1bc7c80394d711b2139415651cbb87d882e933d7`; feature comparison: **1162 ahead / 984 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch remains materially diverged and must not be rebased or merged without explicit owner approval.
+- No production provider is registered by default; no live provider call, credential, external side effect, or protected branch update was made.
+- Next: obtain exact-head CI by verifying the Actions trigger configuration/run history; fix any migration, formatting or test failures; then continue commercial settlement reconciliation and platform subscription/retention/backup/support gaps.
