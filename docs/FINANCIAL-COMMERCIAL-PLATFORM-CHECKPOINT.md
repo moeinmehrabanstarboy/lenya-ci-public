@@ -2823,3 +2823,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Preceding candidate `45a3691b56dc17a750018036071b374fa37c6778`: Security Audit passed; Tests `51667915387` and MySQL `51667915472` were still in progress at the last poll.
 - Latest observed feature tip: `4454c7eb73d698ae3448de662835e6971b4e047b`; the branch remains deliberately divergent from `development` and is not being rebased or merged.
 - `main` and `development` remain untouched; no PR or merge was created.
+
+
+## Commerce idempotency scope correction — 2026-12-24
+
+- Source review found that `CommerceChannelOperationService::submit` previously considered an existing operation equivalent when provider/workspace/idempotency key and payload hash matched, without comparing the persisted operation type or branch. Reusing the same key and payload for a different operation type or branch could therefore return an unrelated queued operation.
+- The existing-row check now also requires exact `operation_type` and `branch_id` equality. Payload canonicalization, encryption, stable replay for the exact same request, and the unique provider/workspace idempotency index are unchanged.
+- Added `test_idempotency_key_is_bound_to_operation_type_and_branch`, covering rejection of both cross-operation and cross-branch reuse while preserving a single persisted row.
+- Implementation commit: `dd69b18382fc790489c9c2612c644b072d706722`; regression test commit: `e9ef0805fa79a305a59e1eeb9102c733412a4780`.
+- Exact-head CI for `e9ef080`: Tests `51668239056` pending; MySQL `51668238908` queued; Security Audit `51668238930` queued. No results claimed.
+- Latest observed branch tip: `e9ef0805fa79a305a59e1eeb9102c733412a4780`. `main` and `development` remain untouched; no merge/rebase/cherry-pick or PR merge was performed.
+- Local PHP/PHPUnit/MySQL/frontend execution remains unavailable; GitHub Actions is the validation source.
