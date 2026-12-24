@@ -2124,6 +2124,7 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $transaction->financial_account_id)
                 ->where('type', 'bank')
+                ->lockForUpdate()
                 ->first(['branch_id']);
 
             abort_unless($account, 404);
@@ -2194,6 +2195,7 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $transaction->financial_account_id)
                 ->where('type', 'bank')
+                ->lockForUpdate()
                 ->first(['branch_id']);
 
             abort_unless($account, 404);
@@ -2251,6 +2253,7 @@ class FinancialDocumentService
                 ->where('id', $bank->financial_account_id)
                 ->where('type', 'bank')
                 ->where('is_active', true)
+                ->lockForUpdate()
                 ->first(['branch_id', 'currency']);
             abort_unless($bankAccount, 404);
             if (strtoupper((string) $bankAccount->currency) !== strtoupper((string) $bank->currency)) {
