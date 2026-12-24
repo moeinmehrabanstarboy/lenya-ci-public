@@ -84,6 +84,64 @@ class UserPreferenceTest extends TestCase
         ]);
     }
 
+    public function test_dashboard_density_is_persisted_and_scoped_to_the_authenticated_account(): void
+    {
+        $firstUser = User::factory()->create();
+        $secondUser = User::factory()->create();
+
+        $this->actingAs($firstUser)
+            ->patchJson(route('settings.preferences.density.update'), [
+                'density' => 'compact',
+            ])
+            ->assertOk()
+            ->assertJsonPath('preferences.density', 'compact');
+
+        $this->actingAs($firstUser)
+            ->get(route('profile.edit'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('uxPreferences.density', 'compact'));
+
+        $this->actingAs($secondUser)
+            ->get(route('profile.edit'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('uxPreferences.density', 'comfortable'));
+
+        $this->assertDatabaseHas('user_preferences', [
+            'user_id' => $firstUser->getKey(),
+            'preference_key' => 'density',
+        ]);
+        $this->assertDatabaseMissing('user_preferences', [
+            'user_id' => $secondUser->getKey(),
+            'preference_key' => 'density',
+        ]);
+    }
+
+    public function test_unsupported_dashboard_density_is_rejected_without_writing_preferences(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.density.update'), [
+                'density' => 'ultra-compact',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('density');
+
+        $this->assertDatabaseMissing('user_preferences', [
+            'user_id' => $user->getKey(),
+            'preference_key' => 'density',
+        ]);
+    }
+
+    public function test_guests_cannot_update_dashboard_density_preferences(): void
+    {
+        $this->patchJson(route('settings.preferences.density.update'), [
+            'density' => 'compact',
+        ])->assertUnauthorized();
+
+        $this->assertDatabaseCount('user_preferences', 0);
+    }
+
     public function test_guests_cannot_update_palette_preferences(): void
     {
         $this->patchJson(route('settings.preferences.palette.update'), [

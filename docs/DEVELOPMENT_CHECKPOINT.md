@@ -8115,3 +8115,14 @@ Six tests were added for:
 - Extended the registered notification frontend contract to verify visibility gating and non-overlapping refresh behavior.
 - Predecessor `8baa900`: Security Audit and frontend formatter succeeded; full Tests workflow succeeded (SQLite suite, frontend contracts/build, live Qwen Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E). MySQL workflow for that commit was cancelled before a completed suite. The later notification change `ea7ad70` had Security/formatter success, but Tests/MySQL workflows were cancelled; `75c02bf` contains only the formatter output and `9fd4fe4` only its checkpoint. Exact-head tests for the present change remain pending.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Adaptive Experience — account density persistence — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `9f2eb90332c20962999b9bf1fa46fa6005c39805`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Added server-side `comfortable|compact` density values to the UserPreferenceService allow-list. `comfortable` is the backwards-compatible default, so existing dashboards retain their current layout.
+- Added authenticated, throttled `PATCH /settings/preferences/density` with strict FormRequest validation; data remains per-user in the existing `user_preferences` table. No migration or browser-global storage is introduced.
+- Added backend coverage for persisted value, Inertia preference sharing, per-account isolation, default value, invalid input and guest denial.
+- The appearance selector, dashboard styling, five-locale copy and frontend contract are the next implementation slice; this backend-only slice is not yet a user-visible completed Adaptive Experience feature.
+- Exact-head formatting, SQLite/MySQL tests, security, frontend and browser acceptance are pending for this commit.
+- No PR, merge, rebase or change to `main`.

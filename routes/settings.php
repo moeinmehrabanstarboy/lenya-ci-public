@@ -7,6 +7,7 @@ use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
 use App\Http\Controllers\Settings\UpdateDashboardLayoutPreferenceController;
+use App\Http\Controllers\Settings\UpdateDensityPreferenceController;
 use App\Http\Controllers\Settings\UpdateLocalePreferenceController;
 use App\Http\Controllers\Settings\UpdateNavigationShortcutPinController;
 use App\Http\Controllers\Settings\RecordNavigationShortcutUseController;
@@ -28,6 +29,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences/palette', UpdatePalettePreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.palette.update');
+    Route::patch('settings/preferences/density', UpdateDensityPreferenceController::class)
+        ->middleware('throttle:20,1')
+        ->name('settings.preferences.density.update');
     Route::patch('settings/preferences/contextual-help', UpdateContextualHelpPreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.contextual-help.update');
