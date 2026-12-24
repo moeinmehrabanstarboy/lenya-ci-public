@@ -8138,13 +8138,11 @@ Six tests were added for:
 - No migration, PR, merge, rebase or change to `main`.
 
 
-## Assistant 3 identity integration sync with adaptive density — 2026-12-24
+## Assistant 3 identity integration sync — development HEAD 77aa925 — 2026-12-24
 
-- Synced latest development head `e7a0693212bf73ccf303334161870fa8ad7af7c4`, including adaptive dashboard density (account-scoped density preference UI, palette CSS, locale additions, dashboard/appearance wiring and theme tests).
-- Development's `routes/settings.php`, `UserPreferenceService`, and density controller/request/tests from the previous sync remain intact. The latest locale dictionary is the base; Identity retains 110 additional keys per locale (100 Workspace RBAC + 10 account-deletion review keys) in all five locales.
-- Feature head before this sync: `dfc0ac9e5d67e66821390453b2464475eda5b756`; GitHub had reported 1 commit behind due the adaptive-density rollout. This two-parent sync records both development and feature history.
-- The previous exact-head validation found 649/651 frontend contracts passing. The two failures were formatter-sensitive assertions: one around the new notification listener cleanup and one around the account-deletion cancel request. Both assertions have been changed to accept Oxfmt-wrapped calls without weakening behavior checks.
-- Known unrelated issue: public Docs Browser test observed a PATCH to `/settings/preferences/onboarding` while browsing docs. Its test file and app layout are not part of Identity; keep tracked as a development/browser issue.
-- At the last exact-head result on `7fe6d16`, MySQL passed and the full SQLite run failed (details to be checked on the current candidate); Settings Browser and security passed; Assistant 2 SQLite contracts were 649/651, with the two failures described above.
-- Next: verify current PR head is 0 behind, run all exact-head checks, inspect full-suite failures for identity-owned regressions, and merge PR #177 into development when checks are acceptable.
-- Linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved data-retention policy. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest source base: `development` at `77aa925c3750c15e82c0e2c2cc1a75563ca289d3`; its only changes since the previously synced base are dashboard updates plus checkpoint/formatting notes. The dashboard source file is carried forward from this base.
+- Identity candidate before sync: `801f19942c32a1ec4e50a6f951ea4dd31ce2a2b5`. PR #177 remains open to `development`, mergeable at GitHub's conflict check, and one commit behind the latest base.
+- The short-lived identity frontend formatter completed successfully; its workflow file has been removed. The three target TS/TSX files were formatted by the pinned repository Oxfmt tool.
+- Exact-head candidate `801f199`: AI Core SQLite regression tests passed; Security Audit passed; Assistant 4 validation passed; payment gateway passed; non-Moadian review passed; WAMP AI setup passed. Static PHP formatting had one remaining `ordered_imports` finding in `routes/settings.php`, corrected in the next commit. Full suite, MySQL and browser jobs were still running/pending; previous successful subtests are not substitutes for full suite results.
+- The current exact candidate must re-run static, full SQLite, MySQL 8.4, settings/browser, security and the relevant workspace RBAC contracts after the import correction and latest-development sync.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

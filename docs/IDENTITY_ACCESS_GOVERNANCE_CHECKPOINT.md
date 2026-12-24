@@ -355,3 +355,13 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - At the last exact-head result on `7fe6d16`, MySQL passed and the full SQLite run failed (details to be checked on the current candidate); Settings Browser and security passed; Assistant 2 SQLite contracts were 649/651, with the two failures described above.
 - Next: verify current PR head is 0 behind, run all exact-head checks, inspect full-suite failures for identity-owned regressions, and merge PR #177 into development when checks are acceptable.
 - Linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved data-retention policy. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Assistant 3 identity integration sync — development HEAD 77aa925 — 2026-12-24
+
+- Latest source base: `development` at `77aa925c3750c15e82c0e2c2cc1a75563ca289d3`; its only changes since the previously synced base are dashboard updates plus checkpoint/formatting notes. The dashboard source file is carried forward from this base.
+- Identity candidate before sync: `801f19942c32a1ec4e50a6f951ea4dd31ce2a2b5`. PR #177 remains open to `development`, mergeable at GitHub's conflict check, and one commit behind the latest base.
+- The short-lived identity frontend formatter completed successfully; its workflow file has been removed. The three target TS/TSX files were formatted by the pinned repository Oxfmt tool.
+- Exact-head candidate `801f199`: AI Core SQLite regression tests passed; Security Audit passed; Assistant 4 validation passed; payment gateway passed; non-Moadian review passed; WAMP AI setup passed. Static PHP formatting had one remaining `ordered_imports` finding in `routes/settings.php`, corrected in the next commit. Full suite, MySQL and browser jobs were still running/pending; previous successful subtests are not substitutes for full suite results.
+- The current exact candidate must re-run static, full SQLite, MySQL 8.4, settings/browser, security and the relevant workspace RBAC contracts after the import correction and latest-development sync.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
