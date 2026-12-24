@@ -421,3 +421,10 @@ This section records work performed after the original isolated-branch implement
 - All five PHP and frontend locale dictionaries include the archive confirmation, warning and result copy.
 - Added feature regression for recipient isolation, stale already-archived rows and mandatory security protection on both archive and bulk-read endpoints.
 - Undo remains a separate explicit restore action per archived announcement; no database content is deleted.
+
+
+## Bulk archive — JSX dialog grouping correction — 2026-12-23
+
+- Two sibling confirmation dialogs now share a JSX Fragment inside the existing authenticated-view conditional; this fixes the Oxfmt parser failure without changing the operation logic.
+- The item selector remains limited to unread non-security deliveries; server-side ownership, lock, idempotency and security-category guards remain authoritative.
+- Validation is pending on the correction commit; retain Yellow status until the formatter, frontend contracts, TypeScript, SQLite/MySQL and browser jobs complete.

@@ -7827,3 +7827,15 @@ Six tests were added for:
 - Exact-base CI context inherited from HEAD `a081b5240830c18e421ede6d175810fe9ac42cb0`: Oxfmt workflow `51474462975` succeeded; Security Audit `51474542841` failed on the medium transitive Composer advisory PKSA-5fcg-ymjr-sx1z; MySQL `51474539461` was in progress and Tests `51474536126` pending with no job yet. No validation pass is claimed for this new UI/backend integration.
 - Next: run Oxfmt, frontend contracts, TS/build, AnnouncementInboxTest, full SQLite/MySQL and browser QA on the new exact head; review the advisory for a verified stable patched upstream release.
 - No PR, merge, rebase or change to main.
+
+
+## Bulk archive dialog JSX correction — 2026-12-23
+
+- Active branch: development; exact base HEAD: 4b6e6474b3c544f06aad9cbe415283aa6187c4db.
+- main re-read as 0339f608ea3055254128e7008210a1311838a14d; it remains unchanged.
+- Exact-head Oxfmt workflow `51476355704` failed at `resources/js/pages/announcements/index.tsx` because the read confirmation dialog and archive confirmation dialog were adjacent siblings in one conditional expression without a JSX Fragment.
+- Wrapped both dialogs in a Fragment; no behavior, route, archive eligibility or backend rule was changed.
+- Exact-head Security Audit `51476355738` remains failed on medium Composer advisory PKSA-5fcg-ymjr-sx1z for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`; npm audit reported zero vulnerabilities.
+- Exact-head MySQL workflow `51476355832` was in progress at migration stage; Tests workflow `51476355732` was still in progress with no completed job result available. No pass is claimed for bulk archive.
+- Next: Oxfmt exact-head pass, frontend contract + TS/build, AnnouncementInboxTest, full SQLite/MySQL and browser QA.
+- No PR, merge, rebase or change to main.

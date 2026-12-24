@@ -1055,6 +1055,7 @@ export default function AnnouncementsIndex({
             </main>
 
             {!setupRequired ? (
+                <>
                 <BulkActionConfirmDialog
                     open={bulkPreview !== null}
                     onOpenChange={(open) => {
@@ -1147,6 +1148,7 @@ export default function AnnouncementsIndex({
                     pending={bulkArchiveProcessing}
                     onConfirm={confirmBulkArchive}
                 />
+                </>
             ) : null}
         </>
     );
