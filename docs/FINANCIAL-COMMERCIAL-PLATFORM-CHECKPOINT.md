@@ -3072,3 +3072,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `fda6c49`: Tests `51677357862` queued; MySQL 8.4 `51677357780` queued; Security Audit `51677357837` in progress (Composer audit passed, npm audit running). No full test-suite or MySQL pass is claimed.
 - Latest observed feature tip: `fda6c49f16c43da8ef4fde3e408e063db21fc1d1`. Comparison against `development`: 1,342 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Past-due subscription terminalization at the paid period boundary — 2026-12-24
+
+- Fixed `subscriptions:expire` to process both `active` and `past_due` subscriptions only when their existing `ends_at` is due. This does not invent or extend a grace period: existing paid-period end remains authoritative, and entitlement checks continue to fail closed while status is `past_due`.
+- Processing remains transactionally locked and goes through `ApplySubscriptionProviderTransition`. A past-due subscription becomes `expired` at period end, or `canceled` when `cancel_at_period_end` was already selected. Subscription event metadata and audit events now preserve the actual prior status instead of always reporting `active`.
+- Added lifecycle regressions:
+  - `test_past_due_subscription_expires_after_its_existing_period_end_and_is_audited_once`
+  - `test_past_due_subscription_with_scheduled_cancellation_becomes_canceled_after_period_end`
+  - `test_past_due_subscription_is_not_expired_before_its_paid_period_ends`
+- Implementation commit: `effd2333049ce268ac367465f69903317c829597`; tests: `4ce8b746ae6dc78048cc864a91eeeba86fc8ccbe` and `e32d637f923c0282c137c15da4a08a4d9a0f95c3`.
+- Exact-head CI for `e32d637`: Tests `51677848132` pending; MySQL 8.4 `51677848240` queued; Security Audit `51677848120` pending. Previous `effd233` candidate runs were superseded by the additional negative-path test. No test-suite or MySQL pass is claimed yet.
+- Latest observed feature tip: `e32d637f923c0282c137c15da4a08a4d9a0f95c3`. Comparison against `development`: 1,346 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
