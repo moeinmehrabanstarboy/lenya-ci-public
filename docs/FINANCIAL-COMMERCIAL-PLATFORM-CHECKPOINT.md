@@ -23,6 +23,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Commercial operations | 52% | Approval, pricing, reservations, purchase/sale returns, WAC cost snapshots and idempotent settlement flows are implemented; multi-document banking allocations now reconcile multiple supplier cash refunds to one statement row. The wider cross-module sales/purchase/cash/settlement matrix and some concurrency edge cases remain |
 | External integrations | 85% | Webhook/SMS recovery and health, import/export adapters, commerce/reservation durable queues, payload integrity checks, retry/recovery monitoring, and a tenant-bound encrypted Workspace credential vault with rotation/revocation/Audit are implemented. Concrete provider adapters, live credentials, sandbox validation and OTA/marketplace delivery remain unverified |
 | Platform management | 38% | Subscription expiry and fail-closed past-due entitlements, quota/Workspace administration, privacy-safe capacity and retention telemetry, run fencing, and synthetic MySQL backup/restore rehearsal are covered. Owner-controlled retention/legal decisions, production restore/RPO/RTO evidence and support/SLA policy remain |
+| **Overall** | **68%** | Weighted evenly across the four mission domains as a conservative implementation estimate; it does not imply test, production or merge readiness |
 
 ## Implemented
 
