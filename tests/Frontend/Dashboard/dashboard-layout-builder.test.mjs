@@ -106,3 +106,18 @@ void test('dashboard widget width controls are translated in all supported local
         );
     }
 });
+
+void test('dashboard layout controls meet minimum mobile touch target sizing', () => {
+    const smallControls = builder.match(/size="sm"/g) ?? [];
+    const standardTargets = builder.match(/className="min-h-11"/g) ?? [];
+    const squareTargets = builder.match(/min-h-11 min-w-11/g) ?? [];
+
+    assert.equal(smallControls.length, 11);
+    assert.equal(standardTargets.length, 11);
+    assert.equal(squareTargets.length, 3);
+    assert.ok(
+        builder.includes(
+            'className="dashboard-layout-drag-handle min-h-11 min-w-11"',
+        ),
+    );
+});
