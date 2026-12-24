@@ -320,7 +320,6 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         ]);
     }
 
-
     public function test_disabled_main_account_cannot_be_added_or_reactivated_in_a_workspace(): void
     {
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
@@ -356,8 +355,6 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             'status' => 'inactive',
         ]);
     }
-
-
 
     public function test_member_management_rechecks_disabled_actor_after_optimistic_authorization(): void
     {
