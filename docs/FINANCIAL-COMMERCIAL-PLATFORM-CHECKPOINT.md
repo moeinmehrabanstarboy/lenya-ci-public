@@ -2397,3 +2397,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current feature comparison: **1142 ahead / 750 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development continues advancing independently; no rebase, merge, cherry-pick, PR, or protected branch update was performed.
 - Overall implementation estimate remains **65%**: Financial 91%, Commercial 50%, Integrations 72%, Platform 38%. These are implementation estimates, not validation completion.
 - Next: collect exact candidate CI, resolve any failures, then implement the persistent reservation-channel operation lifecycle and continue commercial settlement and platform lifecycle/support gaps. Branch is not yet ready for integration review because final CI is pending and the branch is significantly behind current development.
+
+
+## PHPUnit bootstrap syntax defect found and corrected — 2026-12-24
+
+- The exact candidate `d113ea6d9ba4502ec7d51560da5d52e328971bf4` failed both SQLite and MySQL test jobs before PHPUnit could load the suite.
+- Root cause: an extra literal backslash in the newly added `ReservationChannelRegistryTest::test_registry_rejects_associative_capability_maps` exception expectation caused a PHP parse error at line 118. This prevented the full suite from bootstrapping; it was not a runtime database failure.
+- Corrected the malformed exception class reference and verified the committed file line contains a single namespace separator.
+- Fix commits: `0491f07348f04a960aa511f5f83eaf41e95aa1e3` (initial correction attempt) and `7b93d0d81989af22a31949019f15fc02f6145ab1` (corrected the intended test line after re-reading the exact committed file).
+- Exact-head CI for `7b93d0d` has not yet been returned by the workflow API at checkpoint time. Do not claim PHPUnit success until SQLite and MySQL both complete on this candidate.
+- Other validation from the failed run: runtime route inventory reported 751 routes and 0 unresolved controller targets; AI load tooling Node suite passed 11/11; migrations and MySQL rollback/reapply completed successfully; security audit on prior candidate `d113ea6` passed. Full PHP suite remains unvalidated after the syntax fix.
+- Latest branch comparison observed before this checkpoint: feature was 1144 ahead / 753 behind current development, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Protected branches remain untouched.
+- Immediate next action: obtain exact-head CI for `7b93d0d`, fix all resulting suite failures, and then address the large development divergence under an owner-approved integration strategy. Do not rewrite history or merge automatically.
