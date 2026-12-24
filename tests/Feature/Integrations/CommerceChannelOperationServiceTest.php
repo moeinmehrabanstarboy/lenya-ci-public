@@ -299,6 +299,95 @@ final class CommerceChannelOperationServiceTest extends TestCase
         }
     }
 
+    public function test_worker_rechecks_finance_permission_before_external_refund(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $member = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'commerce_refund_operator',
+            'name' => 'اپراتور بازپرداخت کانال',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'store.view',
+                'store.manage',
+                'finance.view',
+                'finance.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'commerce_refund_operator',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $member,
+            'test_marketplace',
+            CommerceChannelOperation::REFUND_ORDER,
+            'commerce-refund-revocation-0001',
+            ['external_order_id' => 'ORDER-REFUND-01', 'amount' => '12.00'],
+        );
+
+        DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', 'commerce_refund_operator')
+            ->update([
+                'permissions' => json_encode([
+                    'workspace.view',
+                    'branches.view',
+                    'store.view',
+                    'store.manage',
+                ], JSON_THROW_ON_ERROR),
+                'updated_at' => now(),
+            ]);
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertNull($adapter->receivedOperation, 'The provider must not receive a refund after finance.manage is revoked.');
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'failed',
+            'error_code' => 'operation_scope_unavailable',
+        ]);
+    }
+
     public function test_worker_rechecks_membership_before_calling_the_provider(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
