@@ -84,7 +84,7 @@ export default function DocsIndex({
     query?: string;
 }) {
     const { auth } = usePage<{
-        auth?: { user?: unknown | null };
+        auth?: { user?: unknown };
     }>().props;
     const hasAuthenticatedUser = Boolean(auth?.user);
     const [search, setSearch] = useState(query);
