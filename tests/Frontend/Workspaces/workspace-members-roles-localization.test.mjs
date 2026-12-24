@@ -123,7 +123,9 @@ const dictionaryKeys = [
 ];
 
 void test('Workspace role management uses locale-aware labels, dates, numbers and dialogs', () => {
-    const normalizedComponent = component.replace(/\s+/g, ' ');
+    const normalizedComponent = component
+        .replace(/,\s*\)/g, ')')
+        .replace(/\s+/g, ' ');
 
     assert.match(normalizedComponent, /normalizeLocale\(usePage/);
     assert.match(
@@ -182,7 +184,9 @@ void test('all built-in Workspace groups, roles and permissions are translated i
 });
 
 void test('role and permission mutations remain bound to the existing server endpoints', () => {
-    const normalizedComponent = component.replace(/\s+/g, ' ');
+    const normalizedComponent = component
+        .replace(/,\s*\)/g, ')')
+        .replace(/\s+/g, ' ');
 
     assert.ok(
         normalizedComponent.includes(
