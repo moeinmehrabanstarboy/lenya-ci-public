@@ -2897,3 +2897,21 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact code candidate before documentation-only checkpoint updates: `66c155afde70fec8969f515703bae36c0640f9d4`. Its GitHub Actions runs: Tests `51670394541` pending/queued (jobs not yet exposed); MySQL `51670394598` in progress; Security Audit `51670394560` queued. No results are claimed for tests or MySQL yet.
 - No local PHP/PHPUnit/MySQL/frontend runner is available in this runtime. GitHub Actions remains the validation source.
 - `main` and `development` remain untouched; no merge, rebase, cherry-pick or PR merge was performed.
+
+
+## Vandar lost-response recovery and multi-attempt cancellation — 2026-12-24
+
+- Hardened cancellation when a provider request times out before a withdrawal ID is persisted. Reconciliation now looks up the remote withdrawal by the stored stable `vandar_track_id`, validates its authorization ID, track ID and amount against the local payment, then cancels the returned provider withdrawal.
+- A single Provider 404 is no longer treated as proof that no remote withdrawal exists. The service records the first not-found lookup and only finalizes locally after a second independent 404 at least 15 minutes later. Provider errors leave the durable cancellation marker available for retry.
+- Cancellation now marks and processes **all** pending and `gateway_unknown` renewal attempts for the subscription, not just the latest one. A `gateway_unknown` payment can also be finalized after the remote withdrawal is canceled.
+- Added tests for lost provider withdrawal IDs recovered by track ID, the two-spaced-404 absence confirmation, and cancellation of multiple pending/gateway-unknown attempts.
+- Service commits: `5ec5ea0a76c18f48f98a3f9b2088c1af8c757d19`, `3e9b99ab00074385558f6244e5b70f5641e541a6`, `d0e30303580bd15ea916d2d6f928d383286e1def`. Regression test commits: `f9ff5ac9c59e84136250121a22f15e2ef27c615a`, `2397dfeea4b66eb04bacf4a0d663176fea043372`.
+- Latest feature tip at checkpoint: `2397dfeea4b66eb04bacf4a0d663176fea043372`.
+
+## Latest CI and branch state — 2026-12-24 (updated)
+
+- Exact-head GitHub Actions for `2397dfe`: Tests `51671185599` pending with no job exposed yet; MySQL `51671185509` in progress, container setup succeeded and PHP application install was in progress; Security Audit `51671185561` pending. No full test or MySQL pass is claimed.
+- The security audit for the earlier Vandar-only candidate `1d3e4dc` passed (run `51669688954`). The latest quota snapshot and multi-path Vandar changes still require their own completed CI result.
+- Latest branch comparison against `development`: 1,281 commits ahead / 1,023 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Observed refs: `development` = `d70be403e6c9e28d45d99a219b9f1347f85b8788`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this work.
+- No local PHP/PHPUnit/MySQL/frontend runner is available. No merge, rebase, cherry-pick or PR merge was performed.
