@@ -70,8 +70,9 @@ class ManageWorkspaceRoles
     }
 
     /**
-     * Change the effective grants of a role in place. Membership and invitation
-     * references remain stable and immediately resolve the new permission set.
+     * Update a custom role's grants. Unassigned roles keep their identity;
+     * assigned roles are replaced and their member/invitation references move
+     * atomically because the database keeps assigned role definitions immutable.
      */
     public function update(
         Workspace $workspace,
