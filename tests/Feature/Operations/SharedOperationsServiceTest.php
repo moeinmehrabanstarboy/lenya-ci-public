@@ -3706,6 +3706,90 @@ class SharedOperationsServiceTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'reversal_of_id' => $refundEvidence->journal_entry_id,
         ]);
+
+        $reversalPayload = [
+            'reason' => 'اصلاح بازپرداخت نقدی ثبت‌شده',
+            'idempotency_key' => 'purchase-refund-reversal-0001',
+        ];
+        $documents = app(\\App\\Services\\Financial\\FinancialDocumentService::class);
+        $reversalId = $documents->reversePurchaseReturnCashRefund(
+            (int) $workspace->getKey(),
+            $purchaseId,
+            (int) $return->id,
+            $owner,
+            $reversalPayload,
+        );
+        $this->assertSame($reversalId, $documents->reversePurchaseReturnCashRefund(
+            (int) $workspace->getKey(),
+            $purchaseId,
+            (int) $return->id,
+            $owner,
+            $reversalPayload,
+        ));
+
+        $reversalEvidence = DB::table('financial_purchase_return_refund_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('refund_id', $refundEvidence->id)
+            ->firstOrFail();
+        $this->assertSame($reversalId, (int) $reversalEvidence->reversal_journal_entry_id);
+        $this->assertSame((int) $refundEvidence->journal_entry_id, (int) $reversalEvidence->original_journal_entry_id);
+
+        $originalLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $refundEvidence->journal_entry_id)
+            ->orderBy('line_number')
+            ->get();
+        $reversalLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $reversalId)
+            ->orderBy('line_number')
+            ->get();
+        $this->assertCount($originalLines->count(), $reversalLines);
+        foreach ($originalLines as $index => $line) {
+            $this->assertSame(
+                $line->side === 'debit' ? 'credit' : 'debit',
+                $reversalLines[$index]->side,
+            );
+            $this->assertSame(
+                Decimal::add('0.0000', (string) $line->amount),
+                Decimal::add('0.0000', (string) $reversalLines[$index]->amount),
+            );
+            $this->assertSame((int) $line->chart_account_id, (int) $reversalLines[$index]->chart_account_id);
+        }
+
+        try {
+            $documents->reversePurchaseReturnCashRefund(
+                (int) $workspace->getKey(),
+                $purchaseId,
+                (int) $return->id,
+                $owner,
+                ['reason' => 'درخواست متفاوت برای همان بازپرداخت', 'idempotency_key' => 'purchase-refund-reversal-0002'],
+            );
+            $this->fail('A purchase-return cash refund may only have one compensation event.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            DB::table('financial_purchase_return_refund_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reversalEvidence->id)
+                ->update(['reason' => 'tampered']);
+            $this->fail('Purchase-return refund reversal evidence must be immutable.');
+        } catch (\\Illuminate\\Database\\QueryException $exception) {
+            // Immutable evidence is enforced by the database, not only the service.
+        }
+
+        try {
+            (require database_path('migrations/2026_12_24_000300_create_financial_purchase_return_refund_reversals.php'))->down();
+            $this->fail('The purchase-return refund reversal migration must retain immutable evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable accounting state', $exception->getMessage());
+        }
     }
 
     public function test_product_rejects_category_from_another_workspace(): void
