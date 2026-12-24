@@ -2645,7 +2645,7 @@ class SharedOperationsServiceTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => $receivablePaymentReversalId,
         ]);
-}
+    }
 
     public function test_anonymous_sale_return_cannot_create_an_unassigned_customer_credit(): void
     {
