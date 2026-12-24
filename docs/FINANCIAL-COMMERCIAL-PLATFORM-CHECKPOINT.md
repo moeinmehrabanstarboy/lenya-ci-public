@@ -3085,3 +3085,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `e32d637`: Tests `51677848132` pending; MySQL 8.4 `51677848240` queued; Security Audit `51677848120` pending. Previous `effd233` candidate runs were superseded by the additional negative-path test. No test-suite or MySQL pass is claimed yet.
 - Latest observed feature tip: `e32d637f923c0282c137c15da4a08a4d9a0f95c3`. Comparison against `development`: 1,346 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Past-due entitlement boundary coverage — 2026-12-24
+
+- Added `EntitlementTest::test_past_due_subscription_fails_closed_for_workspace_creation_and_snapshot_entitlements`. It verifies a past-due subscription cannot create another business workspace, its snapshot reports `is_effective=false`, exposes no writable business workspaces, and does not create data.
+- The combined expiry coverage now verifies: period-end transition to expired, period-end scheduled cancellation to canceled, no early transition while the paid period remains open, idempotent subsequent command execution, append-only transition history and audit evidence.
+- Entitlement test commit: `65da5d0224a14a7368c9636954341080c882adf6`. Expiry implementation: `effd2333049ce268ac367465f69903317c829597`; lifecycle tests: `4ce8b746ae6dc78048cc864a91eeeba86fc8ccbe`, `e32d637f923c0282c137c15da4a08a4d9a0f95c3`.
+- Exact-head CI for `65da5d0`: Tests `51677936925` pending; MySQL 8.4 `51677936897` queued; Security Audit `51677936898` queued. Earlier `e32d637` test suite was in progress but superseded by this entitlement regression before completion. No test-suite or MySQL pass is claimed.
+- Latest observed feature tip: `65da5d0224a14a7368c9636954341080c882adf6`. Comparison against `development`: 1,348 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
