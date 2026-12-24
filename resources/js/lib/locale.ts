@@ -1704,17 +1704,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': 'حذف حساب در حال حاضر امکان‌پذیر نیست',
         'security.delete.blocked.description':
             'حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.',
-                'accountDeletion.review.title': "بررسی درخواست حذف حساب",
-        'accountDeletion.review.status.label': "وضعیت",
-        'accountDeletion.review.description': "اگر حساب سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.",
-        'accountDeletion.review.status.pending': "در انتظار بررسی",
-        'accountDeletion.review.status.in_review': "در حال بررسی",
-        'accountDeletion.review.status.approved': "تأیید برای رسیدگی دستی",
-        'accountDeletion.review.requestedAt': "تاریخ درخواست",
-        'accountDeletion.review.cancel': "لغو درخواست بررسی",
-        'accountDeletion.review.submit': "ثبت درخواست بررسی",
-        'accountDeletion.review.submitting': "در حال ثبت درخواست...",
-'security.twoFactor.title': 'تأیید دومرحله‌ای',
+        'accountDeletion.review.title': 'بررسی درخواست حذف حساب',
+        'accountDeletion.review.status.label': 'وضعیت',
+        'accountDeletion.review.description':
+            'اگر حساب سابقه عضویت یا مالکیت در Tenant، فضای کاری یا شعبه دارد، حذف فیزیکی تا تعیین تکلیف سوابق مشترک متوقف می‌شود. ثبت درخواست به معنی حذف فوری نیست و فقط برای بررسی دستی استفاده می‌شود.',
+        'accountDeletion.review.status.pending': 'در انتظار بررسی',
+        'accountDeletion.review.status.in_review': 'در حال بررسی',
+        'accountDeletion.review.status.approved': 'تأیید برای رسیدگی دستی',
+        'accountDeletion.review.requestedAt': 'تاریخ درخواست',
+        'accountDeletion.review.cancel': 'لغو درخواست بررسی',
+        'accountDeletion.review.submit': 'ثبت درخواست بررسی',
+        'accountDeletion.review.submitting': 'در حال ثبت درخواست...',
+        'security.twoFactor.title': 'تأیید دومرحله‌ای',
         'security.twoFactor.description':
             'تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید.',
         'security.twoFactor.enabledDescription':
@@ -2246,11 +2247,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط اطلاعات پروژه‌هایی که در این فهرست و فضای کاری مجاز به مشاهده آن‌ها هستید، در فایل قرار می‌گیرند. اطلاعات مالی فقط با مجوز مشاهده مالی صادر می‌شود.',
         'projects.bulk.export.confirm': 'ساخت فایل CSV',
         'projects.bulk.export.cancel': 'بازگشت',
-        'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری',        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری', // Workspace role-based access controls.
         'workspace.rbac.title': 'نقش‌های سفارشی',
-        'workspace.rbac.description': 'برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل واگذاری به نقش سفارشی نیست.',
+        'workspace.rbac.description':
+            'برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل واگذاری به نقش سفارشی نیست.',
         'workspace.rbac.permissionsTitle': 'مجوزهای اختصاصی فضای کاری',
-        'workspace.rbac.permissionsDescription': 'این مجوزها فقط در همین فضای کاری قابل انتخاب‌اند. نقش‌های سفارشی می‌توانند آن‌ها را دریافت کنند؛ برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.',
+        'workspace.rbac.permissionsDescription':
+            'این مجوزها فقط در همین فضای کاری قابل انتخاب‌اند. نقش‌های سفارشی می‌توانند آن‌ها را دریافت کنند؛ برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.',
         'workspace.rbac.definitionCodeLabel': 'شناسه انگلیسی مجوز',
         'workspace.rbac.definitionNameLabel': 'نام مجوز',
         'workspace.rbac.definitionDescriptionLabel': 'توضیحات مجوز',
@@ -2258,10 +2261,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.definitionCreating': 'در حال ثبت...',
         'workspace.rbac.definitionDelete': 'حذف تعریف',
         'workspace.rbac.definitionDeleteTitle': 'حذف مجوز اختصاصی',
-        'workspace.rbac.definitionDeleteDescription': 'تعریف مجوز «{name}» حذف شود؟ حذف فقط زمانی ممکن است که هیچ نقش سفارشی از آن استفاده نکند.',
+        'workspace.rbac.definitionDeleteDescription':
+            'تعریف مجوز «{name}» حذف شود؟ حذف فقط زمانی ممکن است که هیچ نقش سفارشی از آن استفاده نکند.',
         'workspace.rbac.definitionCreated': 'تعریف مجوز اختصاصی ثبت شد.',
         'workspace.rbac.definitionDeleted': 'تعریف مجوز «{name}» حذف شد.',
-        'workspace.rbac.definitionDeleteFailed': 'حذف انجام نشد؛ ممکن است این مجوز هنوز در یک نقش سفارشی استفاده شود.',
+        'workspace.rbac.definitionDeleteFailed':
+            'حذف انجام نشد؛ ممکن است این مجوز هنوز در یک نقش سفارشی استفاده شود.',
         'workspace.rbac.roleNameLabel': 'نام نقش',
         'workspace.rbac.roleCreate': 'ایجاد نقش سفارشی',
         'workspace.rbac.roleCreating': 'در حال ذخیره...',
@@ -2274,15 +2279,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.roleEmpty': 'هنوز نقش سفارشی تعریف نشده است.',
         'workspace.rbac.roleCopySuffix': 'کپی',
         'workspace.rbac.roleCopyTitle': 'کپی نقش سفارشی',
-        'workspace.rbac.roleCopyDescription': 'برای نسخهٔ مستقل نقش «{name}» یک نام تازه انتخاب کنید. اعضا و دعوت‌نامه‌های نقش اصلی در نسخهٔ کپی‌شده منتقل نمی‌شوند.',
+        'workspace.rbac.roleCopyDescription':
+            'برای نسخهٔ مستقل نقش «{name}» یک نام تازه انتخاب کنید. اعضا و دعوت‌نامه‌های نقش اصلی در نسخهٔ کپی‌شده منتقل نمی‌شوند.',
         'workspace.rbac.roleCopyName': 'نام نقش جدید',
         'workspace.rbac.roleCopySubmit': 'ساخت نسخه',
         'workspace.rbac.roleCopied': 'یک نسخه مستقل از نقش «{name}» ساخته شد.',
-        'workspace.rbac.roleCopyFailed': 'کپی نقش انجام نشد؛ نام یا مجوزهای نقش را بررسی کنید.',
+        'workspace.rbac.roleCopyFailed':
+            'کپی نقش انجام نشد؛ نام یا مجوزهای نقش را بررسی کنید.',
         'workspace.rbac.roleDeleteTitle': 'حذف نقش سفارشی',
-        'workspace.rbac.roleDeleteDescription': 'نقش «{name}» حذف شود؟ نقش‌های استفاده‌شده تا زمان تغییر اعضا و دعوت‌نامه‌های مربوط قابل حذف نیستند.',
+        'workspace.rbac.roleDeleteDescription':
+            'نقش «{name}» حذف شود؟ نقش‌های استفاده‌شده تا زمان تغییر اعضا و دعوت‌نامه‌های مربوط قابل حذف نیستند.',
         'workspace.rbac.roleDeleted': 'نقش «{name}» حذف شد.',
-        'workspace.rbac.roleDeleteFailed': 'حذف نقش انجام نشد؛ ممکن است هنوز برای عضو یا دعوت‌نامه‌ای استفاده شده باشد.',
+        'workspace.rbac.roleDeleteFailed':
+            'حذف نقش انجام نشد؛ ممکن است هنوز برای عضو یا دعوت‌نامه‌ای استفاده شده باشد.',
         'workspace.rbac.confirmCancel': 'بازگشت',
         'workspace.rbac.role.owner': 'مالک',
         'workspace.rbac.role.admin': 'مدیر ارشد',
@@ -2316,42 +2325,59 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.branches.manage': 'مدیریت شعب',
         'workspace.rbac.permission.finance.view': 'مشاهده اطلاعات مالی',
         'workspace.rbac.permission.finance.manage': 'ثبت و مدیریت عملیات مالی',
-        'workspace.rbac.permission.payroll.view': 'مشاهده اطلاعات پایه پرسنل و قراردادها',
-        'workspace.rbac.permission.payroll.compensation.view': 'مشاهده مبالغ حقوق، کسورات و فیش‌های حقوقی',
-        'workspace.rbac.permission.payroll.manage': 'مدیریت پرسنل، قراردادها و حقوق',
-        'workspace.rbac.permission.tax_invoices.view': 'مشاهده صورتحساب‌های مالیاتی',
-        'workspace.rbac.permission.tax_invoices.manage': 'مدیریت و ارسال صورتحساب‌های مالیاتی',
+        'workspace.rbac.permission.payroll.view':
+            'مشاهده اطلاعات پایه پرسنل و قراردادها',
+        'workspace.rbac.permission.payroll.compensation.view':
+            'مشاهده مبالغ حقوق، کسورات و فیش‌های حقوقی',
+        'workspace.rbac.permission.payroll.manage':
+            'مدیریت پرسنل، قراردادها و حقوق',
+        'workspace.rbac.permission.tax_invoices.view':
+            'مشاهده صورتحساب‌های مالیاتی',
+        'workspace.rbac.permission.tax_invoices.manage':
+            'مدیریت و ارسال صورتحساب‌های مالیاتی',
         'workspace.rbac.permission.cheques.view': 'مشاهده چک‌ها و دسته‌چک‌ها',
         'workspace.rbac.permission.cheques.manage': 'مدیریت و تغییر وضعیت چک‌ها',
         'workspace.rbac.permission.operations.view': 'مشاهده عملیات و موجودی',
         'workspace.rbac.permission.operations.manage': 'مدیریت عملیات و موجودی',
         'workspace.rbac.permission.procurement.view': 'مشاهده درخواست‌های خرید',
-        'workspace.rbac.permission.procurement.request': 'ثبت و پیگیری درخواست خرید',
-        'workspace.rbac.permission.procurement.approve': 'تأیید یا بازگرداندن درخواست خرید',
-        'workspace.rbac.permission.procurement.evaluate': 'ثبت و ارزیابی پیشنهاد تأمین‌کننده',
-        'workspace.rbac.permission.procurement.manage': 'مدیریت سیاست و فرایند تدارکات',
-        'workspace.rbac.permission.manufacturing.view': 'مشاهده تولید و سفارش‌ها',
-        'workspace.rbac.permission.manufacturing.manage': 'مدیریت فرمول‌ها و تولید',
+        'workspace.rbac.permission.procurement.request':
+            'ثبت و پیگیری درخواست خرید',
+        'workspace.rbac.permission.procurement.approve':
+            'تأیید یا بازگرداندن درخواست خرید',
+        'workspace.rbac.permission.procurement.evaluate':
+            'ثبت و ارزیابی پیشنهاد تأمین‌کننده',
+        'workspace.rbac.permission.procurement.manage':
+            'مدیریت سیاست و فرایند تدارکات',
+        'workspace.rbac.permission.manufacturing.view':
+            'مشاهده تولید و سفارش‌ها',
+        'workspace.rbac.permission.manufacturing.manage':
+            'مدیریت فرمول‌ها و تولید',
         'workspace.rbac.permission.projects.view': 'مشاهده پروژه‌ها و قراردادها',
-        'workspace.rbac.permission.projects.manage': 'مدیریت پروژه‌ها و قراردادها',
+        'workspace.rbac.permission.projects.manage':
+            'مدیریت پروژه‌ها و قراردادها',
         'workspace.rbac.permission.restaurant.view': 'مشاهده اطلاعات رستوران',
         'workspace.rbac.permission.restaurant.manage': 'مدیریت عملیات رستوران',
         'workspace.rbac.permission.gaming.view': 'مشاهده مرکز بازی',
         'workspace.rbac.permission.gaming.manage': 'مدیریت عملیات روزانه گیم‌نت',
-        'workspace.rbac.permission.gaming.configuration.manage': 'مدیریت تعرفه‌ها، بسته‌ها و تنظیمات گیم‌نت',
-        'workspace.rbac.permission.gaming.payments.receive': 'دریافت وجه و ثبت پرداخت صورتحساب نشست',
+        'workspace.rbac.permission.gaming.configuration.manage':
+            'مدیریت تعرفه‌ها، بسته‌ها و تنظیمات گیم‌نت',
+        'workspace.rbac.permission.gaming.payments.receive':
+            'دریافت وجه و ثبت پرداخت صورتحساب نشست',
         'workspace.rbac.permission.store.view': 'مشاهده عملیات فروشگاه',
         'workspace.rbac.permission.store.manage': 'مدیریت عملیات فروشگاه',
         'workspace.rbac.permission.hospitality.view': 'مشاهده اتاق‌ها و پذیرش',
-        'workspace.rbac.permission.hospitality.manage': 'مدیریت اتاق‌ها، رزروها و پذیرش',
-        'workspace.rbac.permission.industry_workflows.view': 'مشاهده گردش‌کارهای تخصصی شغل',
-        'workspace.rbac.permission.industry_workflows.manage': 'ثبت و مدیریت گردش‌کارهای تخصصی شغل',
-        'workspace.rbac.permission.rental.view': 'مشاهده دارایی‌ها، رزروها و قراردادهای اجاره',
-        'workspace.rbac.permission.rental.manage': 'مدیریت دارایی‌ها، رزرو، تحویل و بازگشت کالا',
+        'workspace.rbac.permission.hospitality.manage':
+            'مدیریت اتاق‌ها، رزروها و پذیرش',
+        'workspace.rbac.permission.industry_workflows.view':
+            'مشاهده گردش‌کارهای تخصصی شغل',
+        'workspace.rbac.permission.industry_workflows.manage':
+            'ثبت و مدیریت گردش‌کارهای تخصصی شغل',
+        'workspace.rbac.permission.rental.view':
+            'مشاهده دارایی‌ها، رزروها و قراردادهای اجاره',
+        'workspace.rbac.permission.rental.manage':
+            'مدیریت دارایی‌ها، رزرو، تحویل و بازگشت کالا',
         'workspace.rbac.permission.reports.view': 'مشاهده گزارش‌ها',
-
     },
-
 
     en: {
         'language.title': 'Interface language',
@@ -4130,17 +4156,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Account deletion is currently unavailable',
         'security.delete.blocked.description':
             'Your account is connected to one or more workspaces. To protect their records, transfer ownership and resolve workspace memberships before requesting account deletion.',
-                'accountDeletion.review.title': "Account deletion review",
-        'accountDeletion.review.status.label': "Status",
-        'accountDeletion.review.description': "If the account has Tenant, Workspace, or Branch membership or ownership history, physical deletion remains blocked until shared records are reviewed. A request starts a manual review; it does not delete the account.",
-        'accountDeletion.review.status.pending': "Pending review",
-        'accountDeletion.review.status.in_review': "Under review",
-        'accountDeletion.review.status.approved': "Approved for manual processing",
-        'accountDeletion.review.requestedAt': "Requested",
-        'accountDeletion.review.cancel': "Cancel review request",
-        'accountDeletion.review.submit': "Request a review",
-        'accountDeletion.review.submitting': "Submitting request...",
-'security.twoFactor.title': 'Two-factor authentication',
+        'accountDeletion.review.title': 'Account deletion review',
+        'accountDeletion.review.status.label': 'Status',
+        'accountDeletion.review.description':
+            'If the account has Tenant, Workspace, or Branch membership or ownership history, physical deletion remains blocked until shared records are reviewed. A request starts a manual review; it does not delete the account.',
+        'accountDeletion.review.status.pending': 'Pending review',
+        'accountDeletion.review.status.in_review': 'Under review',
+        'accountDeletion.review.status.approved':
+            'Approved for manual processing',
+        'accountDeletion.review.requestedAt': 'Requested',
+        'accountDeletion.review.cancel': 'Cancel review request',
+        'accountDeletion.review.submit': 'Request a review',
+        'accountDeletion.review.submitting': 'Submitting request...',
+        'security.twoFactor.title': 'Two-factor authentication',
         'security.twoFactor.description':
             'Manage two-factor sign-in settings for your account.',
         'security.twoFactor.enabledDescription':
@@ -4698,11 +4726,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Only projects you can access in this workspace are included. Financial values are included only when you have finance-view permission.',
         'projects.bulk.export.confirm': 'Create CSV file',
         'projects.bulk.export.cancel': 'Back',
-        'projects.bulk.tableAria': 'Workspace projects',        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Workspace projects', // Workspace role-based access controls.
         'workspace.rbac.title': 'Custom roles',
-        'workspace.rbac.description': 'Choose only the access each role needs. Workspace ownership, member administration and subscription control cannot be delegated to custom roles.',
+        'workspace.rbac.description':
+            'Choose only the access each role needs. Workspace ownership, member administration and subscription control cannot be delegated to custom roles.',
         'workspace.rbac.permissionsTitle': 'Workspace-specific permissions',
-        'workspace.rbac.permissionsDescription': 'These permissions are selectable only in this Workspace and may be granted to custom roles. A real operation is protected only when its server-side authorization also checks the same permission key.',
+        'workspace.rbac.permissionsDescription':
+            'These permissions are selectable only in this Workspace and may be granted to custom roles. A real operation is protected only when its server-side authorization also checks the same permission key.',
         'workspace.rbac.definitionCodeLabel': 'Permission code',
         'workspace.rbac.definitionNameLabel': 'Permission name',
         'workspace.rbac.definitionDescriptionLabel': 'Description',
@@ -4710,10 +4740,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.definitionCreating': 'Saving...',
         'workspace.rbac.definitionDelete': 'Delete definition',
         'workspace.rbac.definitionDeleteTitle': 'Delete custom permission',
-        'workspace.rbac.definitionDeleteDescription': 'Delete the permission definition “{name}”? It can only be removed when no custom role uses it.',
-        'workspace.rbac.definitionCreated': 'Custom permission definition created.',
-        'workspace.rbac.definitionDeleted': 'Permission definition “{name}” deleted.',
-        'workspace.rbac.definitionDeleteFailed': 'Could not delete the definition. A custom role may still use this permission.',
+        'workspace.rbac.definitionDeleteDescription':
+            'Delete the permission definition “{name}”? It can only be removed when no custom role uses it.',
+        'workspace.rbac.definitionCreated':
+            'Custom permission definition created.',
+        'workspace.rbac.definitionDeleted':
+            'Permission definition “{name}” deleted.',
+        'workspace.rbac.definitionDeleteFailed':
+            'Could not delete the definition. A custom role may still use this permission.',
         'workspace.rbac.roleNameLabel': 'Role name',
         'workspace.rbac.roleCreate': 'Create custom role',
         'workspace.rbac.roleCreating': 'Saving...',
@@ -4726,15 +4760,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.roleEmpty': 'No custom roles have been defined yet.',
         'workspace.rbac.roleCopySuffix': 'copy',
         'workspace.rbac.roleCopyTitle': 'Copy custom role',
-        'workspace.rbac.roleCopyDescription': 'Choose a new name for an independent copy of “{name}”. Members and invitations assigned to the original role are not copied.',
+        'workspace.rbac.roleCopyDescription':
+            'Choose a new name for an independent copy of “{name}”. Members and invitations assigned to the original role are not copied.',
         'workspace.rbac.roleCopyName': 'New role name',
         'workspace.rbac.roleCopySubmit': 'Create copy',
-        'workspace.rbac.roleCopied': 'An independent copy of “{name}” was created.',
-        'workspace.rbac.roleCopyFailed': 'Could not copy the role. Check its name and permissions.',
+        'workspace.rbac.roleCopied':
+            'An independent copy of “{name}” was created.',
+        'workspace.rbac.roleCopyFailed':
+            'Could not copy the role. Check its name and permissions.',
         'workspace.rbac.roleDeleteTitle': 'Delete custom role',
-        'workspace.rbac.roleDeleteDescription': 'Delete the role “{name}”? A role cannot be deleted while members or invitations still use it.',
+        'workspace.rbac.roleDeleteDescription':
+            'Delete the role “{name}”? A role cannot be deleted while members or invitations still use it.',
         'workspace.rbac.roleDeleted': 'Role “{name}” deleted.',
-        'workspace.rbac.roleDeleteFailed': 'Could not delete the role. A member or invitation may still use it.',
+        'workspace.rbac.roleDeleteFailed':
+            'Could not delete the role. A member or invitation may still use it.',
         'workspace.rbac.confirmCancel': 'Cancel',
         'workspace.rbac.role.owner': 'Owner',
         'workspace.rbac.role.admin': 'Administrator',
@@ -4759,51 +4798,79 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.industry_workflows': 'Industry workflows',
         'workspace.rbac.group.rental': 'Rental',
         'workspace.rbac.group.reports': 'Reports',
-        'workspace.rbac.group.workspace_custom': 'Workspace-specific permissions',
+        'workspace.rbac.group.workspace_custom':
+            'Workspace-specific permissions',
 
         // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'View Workspace',
-        'workspace.rbac.permission.members.view': 'View members and invitations',
+        'workspace.rbac.permission.members.view':
+            'View members and invitations',
         'workspace.rbac.permission.branches.view': 'View branches',
         'workspace.rbac.permission.branches.manage': 'Manage branches',
         'workspace.rbac.permission.finance.view': 'View financial information',
-        'workspace.rbac.permission.finance.manage': 'Record and manage financial operations',
-        'workspace.rbac.permission.payroll.view': 'View employee profiles and contracts',
-        'workspace.rbac.permission.payroll.compensation.view': 'View salary amounts, deductions and payslips',
-        'workspace.rbac.permission.payroll.manage': 'Manage employees, contracts and payroll',
+        'workspace.rbac.permission.finance.manage':
+            'Record and manage financial operations',
+        'workspace.rbac.permission.payroll.view':
+            'View employee profiles and contracts',
+        'workspace.rbac.permission.payroll.compensation.view':
+            'View salary amounts, deductions and payslips',
+        'workspace.rbac.permission.payroll.manage':
+            'Manage employees, contracts and payroll',
         'workspace.rbac.permission.tax_invoices.view': 'View tax invoices',
-        'workspace.rbac.permission.tax_invoices.manage': 'Manage and submit tax invoices',
-        'workspace.rbac.permission.cheques.view': 'View cheques and cheque books',
-        'workspace.rbac.permission.cheques.manage': 'Manage cheques and their status',
-        'workspace.rbac.permission.operations.view': 'View operations and inventory',
-        'workspace.rbac.permission.operations.manage': 'Manage operations and inventory',
+        'workspace.rbac.permission.tax_invoices.manage':
+            'Manage and submit tax invoices',
+        'workspace.rbac.permission.cheques.view':
+            'View cheques and cheque books',
+        'workspace.rbac.permission.cheques.manage':
+            'Manage cheques and their status',
+        'workspace.rbac.permission.operations.view':
+            'View operations and inventory',
+        'workspace.rbac.permission.operations.manage':
+            'Manage operations and inventory',
         'workspace.rbac.permission.procurement.view': 'View purchase requests',
-        'workspace.rbac.permission.procurement.request': 'Create and track purchase requests',
-        'workspace.rbac.permission.procurement.approve': 'Approve or return purchase requests',
-        'workspace.rbac.permission.procurement.evaluate': 'Record and evaluate supplier offers',
-        'workspace.rbac.permission.procurement.manage': 'Manage procurement policy and workflow',
-        'workspace.rbac.permission.manufacturing.view': 'View production and orders',
-        'workspace.rbac.permission.manufacturing.manage': 'Manage recipes and production',
-        'workspace.rbac.permission.projects.view': 'View projects and contracts',
-        'workspace.rbac.permission.projects.manage': 'Manage projects and contracts',
-        'workspace.rbac.permission.restaurant.view': 'View restaurant information',
-        'workspace.rbac.permission.restaurant.manage': 'Manage restaurant operations',
+        'workspace.rbac.permission.procurement.request':
+            'Create and track purchase requests',
+        'workspace.rbac.permission.procurement.approve':
+            'Approve or return purchase requests',
+        'workspace.rbac.permission.procurement.evaluate':
+            'Record and evaluate supplier offers',
+        'workspace.rbac.permission.procurement.manage':
+            'Manage procurement policy and workflow',
+        'workspace.rbac.permission.manufacturing.view':
+            'View production and orders',
+        'workspace.rbac.permission.manufacturing.manage':
+            'Manage recipes and production',
+        'workspace.rbac.permission.projects.view':
+            'View projects and contracts',
+        'workspace.rbac.permission.projects.manage':
+            'Manage projects and contracts',
+        'workspace.rbac.permission.restaurant.view':
+            'View restaurant information',
+        'workspace.rbac.permission.restaurant.manage':
+            'Manage restaurant operations',
         'workspace.rbac.permission.gaming.view': 'View gaming center',
-        'workspace.rbac.permission.gaming.manage': 'Manage daily gaming operations',
-        'workspace.rbac.permission.gaming.configuration.manage': 'Manage rates, packages and gaming settings',
-        'workspace.rbac.permission.gaming.payments.receive': 'Receive and record session invoice payments',
+        'workspace.rbac.permission.gaming.manage':
+            'Manage daily gaming operations',
+        'workspace.rbac.permission.gaming.configuration.manage':
+            'Manage rates, packages and gaming settings',
+        'workspace.rbac.permission.gaming.payments.receive':
+            'Receive and record session invoice payments',
         'workspace.rbac.permission.store.view': 'View store operations',
         'workspace.rbac.permission.store.manage': 'Manage store operations',
-        'workspace.rbac.permission.hospitality.view': 'View rooms and reception',
-        'workspace.rbac.permission.hospitality.manage': 'Manage rooms, reservations and check-in',
-        'workspace.rbac.permission.industry_workflows.view': 'View industry-specific workflows',
-        'workspace.rbac.permission.industry_workflows.manage': 'Create and manage industry workflows',
-        'workspace.rbac.permission.rental.view': 'View assets, reservations and rental contracts',
-        'workspace.rbac.permission.rental.manage': 'Manage assets, bookings, handover and returns',
+        'workspace.rbac.permission.hospitality.view':
+            'View rooms and reception',
+        'workspace.rbac.permission.hospitality.manage':
+            'Manage rooms, reservations and check-in',
+        'workspace.rbac.permission.industry_workflows.view':
+            'View industry-specific workflows',
+        'workspace.rbac.permission.industry_workflows.manage':
+            'Create and manage industry workflows',
+        'workspace.rbac.permission.rental.view':
+            'View assets, reservations and rental contracts',
+        'workspace.rbac.permission.rental.manage':
+            'Manage assets, bookings, handover and returns',
         'workspace.rbac.permission.reports.view': 'View reports',
-
     },
-
 
     zh: {
         'language.title': '界面语言',
@@ -6353,17 +6420,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': '目前无法删除账户',
         'security.delete.blocked.description':
             '您的账户仍连接到一个或多个工作区。为保护这些工作区的记录，请先转移所有权并处理工作区成员关系，然后再申请删除账户。',
-                'accountDeletion.review.title': "账户删除审核",
-        'accountDeletion.review.status.label': "状态",
-        'accountDeletion.review.description': "如果账户具有 Tenant、工作区或分支成员关系或所有权记录，在共享记录完成审核前不会执行物理删除。提交请求仅启动人工审核，不会删除账户。",
-        'accountDeletion.review.status.pending': "待审核",
-        'accountDeletion.review.status.in_review': "审核中",
-        'accountDeletion.review.status.approved': "已批准进行人工处理",
-        'accountDeletion.review.requestedAt': "申请时间",
-        'accountDeletion.review.cancel': "取消审核申请",
-        'accountDeletion.review.submit': "申请审核",
-        'accountDeletion.review.submitting': "正在提交...",
-'security.twoFactor.title': '双重身份验证',
+        'accountDeletion.review.title': '账户删除审核',
+        'accountDeletion.review.status.label': '状态',
+        'accountDeletion.review.description':
+            '如果账户具有 Tenant、工作区或分支成员关系或所有权记录，在共享记录完成审核前不会执行物理删除。提交请求仅启动人工审核，不会删除账户。',
+        'accountDeletion.review.status.pending': '待审核',
+        'accountDeletion.review.status.in_review': '审核中',
+        'accountDeletion.review.status.approved': '已批准进行人工处理',
+        'accountDeletion.review.requestedAt': '申请时间',
+        'accountDeletion.review.cancel': '取消审核申请',
+        'accountDeletion.review.submit': '申请审核',
+        'accountDeletion.review.submitting': '正在提交...',
+        'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
             '登录时系统会要求您输入安全的一次性验证码。请在手机上兼容 TOTP 的身份验证应用中获取验证码。',
@@ -6858,11 +6926,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '仅导出你在此工作区有权查看的项目。只有拥有财务查看权限时才会包含财务数据。',
         'projects.bulk.export.confirm': '创建 CSV 文件',
         'projects.bulk.export.cancel': '返回',
-        'projects.bulk.tableAria': '工作区项目',        // Workspace role-based access controls.
+        'projects.bulk.tableAria': '工作区项目', // Workspace role-based access controls.
         'workspace.rbac.title': '自定义角色',
-        'workspace.rbac.description': '仅选择每个角色所需的访问权限。工作区所有权、成员管理和订阅控制不能委派给自定义角色。',
+        'workspace.rbac.description':
+            '仅选择每个角色所需的访问权限。工作区所有权、成员管理和订阅控制不能委派给自定义角色。',
         'workspace.rbac.permissionsTitle': '工作区专属权限',
-        'workspace.rbac.permissionsDescription': '这些权限仅可在当前工作区中选择，并可授予自定义角色。只有当实际操作的服务器端授权检查相同权限键时，该操作才会受到保护。',
+        'workspace.rbac.permissionsDescription':
+            '这些权限仅可在当前工作区中选择，并可授予自定义角色。只有当实际操作的服务器端授权检查相同权限键时，该操作才会受到保护。',
         'workspace.rbac.definitionCodeLabel': '权限代码',
         'workspace.rbac.definitionNameLabel': '权限名称',
         'workspace.rbac.definitionDescriptionLabel': '说明',
@@ -6870,10 +6940,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.definitionCreating': '正在保存...',
         'workspace.rbac.definitionDelete': '删除定义',
         'workspace.rbac.definitionDeleteTitle': '删除自定义权限',
-        'workspace.rbac.definitionDeleteDescription': '删除权限定义“{name}”？仅当没有自定义角色使用此权限时才能删除。',
+        'workspace.rbac.definitionDeleteDescription':
+            '删除权限定义“{name}”？仅当没有自定义角色使用此权限时才能删除。',
         'workspace.rbac.definitionCreated': '已创建自定义权限定义。',
         'workspace.rbac.definitionDeleted': '已删除权限定义“{name}”。',
-        'workspace.rbac.definitionDeleteFailed': '无法删除该定义。可能仍有自定义角色正在使用此权限。',
+        'workspace.rbac.definitionDeleteFailed':
+            '无法删除该定义。可能仍有自定义角色正在使用此权限。',
         'workspace.rbac.roleNameLabel': '角色名称',
         'workspace.rbac.roleCreate': '创建自定义角色',
         'workspace.rbac.roleCreating': '正在保存...',
@@ -6886,15 +6958,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.roleEmpty': '尚未定义自定义角色。',
         'workspace.rbac.roleCopySuffix': '副本',
         'workspace.rbac.roleCopyTitle': '复制自定义角色',
-        'workspace.rbac.roleCopyDescription': '为“{name}”的独立副本选择一个新名称。原角色的成员和邀请不会复制。',
+        'workspace.rbac.roleCopyDescription':
+            '为“{name}”的独立副本选择一个新名称。原角色的成员和邀请不会复制。',
         'workspace.rbac.roleCopyName': '新角色名称',
         'workspace.rbac.roleCopySubmit': '创建副本',
         'workspace.rbac.roleCopied': '已创建“{name}”的独立副本。',
         'workspace.rbac.roleCopyFailed': '无法复制该角色。请检查名称和权限。',
         'workspace.rbac.roleDeleteTitle': '删除自定义角色',
-        'workspace.rbac.roleDeleteDescription': '删除角色“{name}”？仍被成员或邀请使用的角色无法删除。',
+        'workspace.rbac.roleDeleteDescription':
+            '删除角色“{name}”？仍被成员或邀请使用的角色无法删除。',
         'workspace.rbac.roleDeleted': '已删除角色“{name}”。',
-        'workspace.rbac.roleDeleteFailed': '无法删除该角色。可能仍有成员或邀请正在使用。',
+        'workspace.rbac.roleDeleteFailed':
+            '无法删除该角色。可能仍有成员或邀请正在使用。',
         'workspace.rbac.confirmCancel': '取消',
         'workspace.rbac.role.owner': '所有者',
         'workspace.rbac.role.admin': '管理员',
@@ -6929,7 +7004,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.finance.view': '查看财务信息',
         'workspace.rbac.permission.finance.manage': '记录并管理财务操作',
         'workspace.rbac.permission.payroll.view': '查看员工资料和合同',
-        'workspace.rbac.permission.payroll.compensation.view': '查看薪资金额、扣款和工资单',
+        'workspace.rbac.permission.payroll.compensation.view':
+            '查看薪资金额、扣款和工资单',
         'workspace.rbac.permission.payroll.manage': '管理员工、合同和薪资',
         'workspace.rbac.permission.tax_invoices.view': '查看税务发票',
         'workspace.rbac.permission.tax_invoices.manage': '管理并提交税务发票',
@@ -6940,7 +7016,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.procurement.view': '查看采购申请',
         'workspace.rbac.permission.procurement.request': '创建并跟踪采购申请',
         'workspace.rbac.permission.procurement.approve': '批准或退回采购申请',
-        'workspace.rbac.permission.procurement.evaluate': '记录并评估供应商报价',
+        'workspace.rbac.permission.procurement.evaluate':
+            '记录并评估供应商报价',
         'workspace.rbac.permission.procurement.manage': '管理采购政策和流程',
         'workspace.rbac.permission.manufacturing.view': '查看生产和订单',
         'workspace.rbac.permission.manufacturing.manage': '管理配方和生产',
@@ -6950,20 +7027,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage': '管理餐厅运营',
         'workspace.rbac.permission.gaming.view': '查看游戏中心',
         'workspace.rbac.permission.gaming.manage': '管理游戏中心日常运营',
-        'workspace.rbac.permission.gaming.configuration.manage': '管理费率、套餐和游戏设置',
-        'workspace.rbac.permission.gaming.payments.receive': '接收并记录场次账单付款',
+        'workspace.rbac.permission.gaming.configuration.manage':
+            '管理费率、套餐和游戏设置',
+        'workspace.rbac.permission.gaming.payments.receive':
+            '接收并记录场次账单付款',
         'workspace.rbac.permission.store.view': '查看商店运营',
         'workspace.rbac.permission.store.manage': '管理商店运营',
         'workspace.rbac.permission.hospitality.view': '查看客房和前台',
         'workspace.rbac.permission.hospitality.manage': '管理客房、预订和入住',
-        'workspace.rbac.permission.industry_workflows.view': '查看行业专属工作流',
-        'workspace.rbac.permission.industry_workflows.manage': '创建并管理行业工作流',
+        'workspace.rbac.permission.industry_workflows.view':
+            '查看行业专属工作流',
+        'workspace.rbac.permission.industry_workflows.manage':
+            '创建并管理行业工作流',
         'workspace.rbac.permission.rental.view': '查看资产、预订和租赁合同',
         'workspace.rbac.permission.rental.manage': '管理资产、预订、交付和归还',
         'workspace.rbac.permission.reports.view': '查看报表',
-
     },
-
 
     fr: {
         'language.title': 'Langue de l’interface',
@@ -8806,17 +8885,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La suppression du compte est actuellement indisponible',
         'security.delete.blocked.description':
             'Votre compte est associé à un ou plusieurs espaces de travail. Pour protéger leurs données, transférez la propriété et réglez les adhésions aux espaces avant de demander la suppression du compte.',
-                'accountDeletion.review.title': "Examen de la demande de suppression",
-        'accountDeletion.review.status.label': "Statut",
-        'accountDeletion.review.description': "Si le compte possède un historique d’appartenance ou de propriété dans un Tenant, un espace de travail ou une branche, sa suppression physique reste bloquée jusqu’à l’examen des données partagées. La demande ouvre un examen manuel sans supprimer le compte.",
-        'accountDeletion.review.status.pending': "En attente d’examen",
-        'accountDeletion.review.status.in_review': "En cours d’examen",
-        'accountDeletion.review.status.approved': "Approuvée pour traitement manuel",
-        'accountDeletion.review.requestedAt': "Demandée le",
-        'accountDeletion.review.cancel': "Annuler la demande",
-        'accountDeletion.review.submit': "Demander un examen",
-        'accountDeletion.review.submitting': "Envoi de la demande...",
-'security.twoFactor.title': 'Authentification à deux facteurs',
+        'accountDeletion.review.title': 'Examen de la demande de suppression',
+        'accountDeletion.review.status.label': 'Statut',
+        'accountDeletion.review.description':
+            'Si le compte possède un historique d’appartenance ou de propriété dans un Tenant, un espace de travail ou une branche, sa suppression physique reste bloquée jusqu’à l’examen des données partagées. La demande ouvre un examen manuel sans supprimer le compte.',
+        'accountDeletion.review.status.pending': 'En attente d’examen',
+        'accountDeletion.review.status.in_review': 'En cours d’examen',
+        'accountDeletion.review.status.approved':
+            'Approuvée pour traitement manuel',
+        'accountDeletion.review.requestedAt': 'Demandée le',
+        'accountDeletion.review.cancel': 'Annuler la demande',
+        'accountDeletion.review.submit': 'Demander un examen',
+        'accountDeletion.review.submitting': 'Envoi de la demande...',
+        'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
         'security.twoFactor.enabledDescription':
@@ -9407,22 +9488,28 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Seuls les projets accessibles dans cet espace sont exportés. Les données financières sont incluses uniquement avec l’autorisation de consultation financière.',
         'projects.bulk.export.confirm': 'Créer le fichier CSV',
         'projects.bulk.export.cancel': 'Retour',
-        'projects.bulk.tableAria': 'Projets de l’espace de travail',        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Projets de l’espace de travail', // Workspace role-based access controls.
         'workspace.rbac.title': 'Rôles personnalisés',
-        'workspace.rbac.description': 'Choisissez uniquement les accès nécessaires à chaque rôle. La propriété de l’espace, l’administration des membres et le contrôle de l’abonnement ne peuvent pas être délégués à un rôle personnalisé.',
+        'workspace.rbac.description':
+            'Choisissez uniquement les accès nécessaires à chaque rôle. La propriété de l’espace, l’administration des membres et le contrôle de l’abonnement ne peuvent pas être délégués à un rôle personnalisé.',
         'workspace.rbac.permissionsTitle': 'Autorisations propres à l’espace',
-        'workspace.rbac.permissionsDescription': 'Ces autorisations ne sont sélectionnables que dans cet espace et peuvent être accordées aux rôles personnalisés. Une opération réelle n’est protégée que si son contrôle côté serveur vérifie la même clé d’autorisation.',
+        'workspace.rbac.permissionsDescription':
+            'Ces autorisations ne sont sélectionnables que dans cet espace et peuvent être accordées aux rôles personnalisés. Une opération réelle n’est protégée que si son contrôle côté serveur vérifie la même clé d’autorisation.',
         'workspace.rbac.definitionCodeLabel': 'Code d’autorisation',
         'workspace.rbac.definitionNameLabel': 'Nom de l’autorisation',
         'workspace.rbac.definitionDescriptionLabel': 'Description',
-        'workspace.rbac.definitionCreate': 'Créer une autorisation personnalisée',
+        'workspace.rbac.definitionCreate':
+            'Créer une autorisation personnalisée',
         'workspace.rbac.definitionCreating': 'Enregistrement...',
         'workspace.rbac.definitionDelete': 'Supprimer la définition',
-        'workspace.rbac.definitionDeleteTitle': 'Supprimer l’autorisation personnalisée',
-        'workspace.rbac.definitionDeleteDescription': 'Supprimer la définition « {name} » ? Elle ne peut être supprimée que si aucun rôle personnalisé ne l’utilise.',
+        'workspace.rbac.definitionDeleteTitle':
+            'Supprimer l’autorisation personnalisée',
+        'workspace.rbac.definitionDeleteDescription':
+            'Supprimer la définition « {name} » ? Elle ne peut être supprimée que si aucun rôle personnalisé ne l’utilise.',
         'workspace.rbac.definitionCreated': 'Définition d’autorisation créée.',
         'workspace.rbac.definitionDeleted': 'Définition « {name} » supprimée.',
-        'workspace.rbac.definitionDeleteFailed': 'Impossible de supprimer cette définition. Un rôle personnalisé peut encore l’utiliser.',
+        'workspace.rbac.definitionDeleteFailed':
+            'Impossible de supprimer cette définition. Un rôle personnalisé peut encore l’utiliser.',
         'workspace.rbac.roleNameLabel': 'Nom du rôle',
         'workspace.rbac.roleCreate': 'Créer un rôle personnalisé',
         'workspace.rbac.roleCreating': 'Enregistrement...',
@@ -9432,18 +9519,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.roleCopy': 'Copier',
         'workspace.rbac.roleDelete': 'Supprimer le rôle',
         'workspace.rbac.rolePermissionsCount': '{count} autorisations actives',
-        'workspace.rbac.roleEmpty': 'Aucun rôle personnalisé n’a encore été défini.',
+        'workspace.rbac.roleEmpty':
+            'Aucun rôle personnalisé n’a encore été défini.',
         'workspace.rbac.roleCopySuffix': 'copie',
         'workspace.rbac.roleCopyTitle': 'Copier le rôle personnalisé',
-        'workspace.rbac.roleCopyDescription': 'Choisissez un nouveau nom pour une copie indépendante de « {name} ». Les membres et invitations du rôle d’origine ne sont pas copiés.',
+        'workspace.rbac.roleCopyDescription':
+            'Choisissez un nouveau nom pour une copie indépendante de « {name} ». Les membres et invitations du rôle d’origine ne sont pas copiés.',
         'workspace.rbac.roleCopyName': 'Nouveau nom du rôle',
         'workspace.rbac.roleCopySubmit': 'Créer la copie',
-        'workspace.rbac.roleCopied': 'Une copie indépendante de « {name} » a été créée.',
-        'workspace.rbac.roleCopyFailed': 'Impossible de copier le rôle. Vérifiez son nom et ses autorisations.',
+        'workspace.rbac.roleCopied':
+            'Une copie indépendante de « {name} » a été créée.',
+        'workspace.rbac.roleCopyFailed':
+            'Impossible de copier le rôle. Vérifiez son nom et ses autorisations.',
         'workspace.rbac.roleDeleteTitle': 'Supprimer le rôle personnalisé',
-        'workspace.rbac.roleDeleteDescription': 'Supprimer le rôle « {name} » ? Un rôle encore utilisé par des membres ou des invitations ne peut pas être supprimé.',
+        'workspace.rbac.roleDeleteDescription':
+            'Supprimer le rôle « {name} » ? Un rôle encore utilisé par des membres ou des invitations ne peut pas être supprimé.',
         'workspace.rbac.roleDeleted': 'Rôle « {name} » supprimé.',
-        'workspace.rbac.roleDeleteFailed': 'Impossible de supprimer le rôle. Un membre ou une invitation peut encore l’utiliser.',
+        'workspace.rbac.roleDeleteFailed':
+            'Impossible de supprimer le rôle. Un membre ou une invitation peut encore l’utiliser.',
         'workspace.rbac.confirmCancel': 'Annuler',
         'workspace.rbac.role.owner': 'Propriétaire',
         'workspace.rbac.role.admin': 'Administrateur',
@@ -9468,51 +9561,85 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.group.industry_workflows': 'Flux de travail sectoriels',
         'workspace.rbac.group.rental': 'Location',
         'workspace.rbac.group.reports': 'Rapports',
-        'workspace.rbac.group.workspace_custom': 'Autorisations propres à l’espace',
+        'workspace.rbac.group.workspace_custom':
+            'Autorisations propres à l’espace',
 
         // Built-in Workspace permission labels.
-        'workspace.rbac.permission.workspace.view': 'Afficher l’espace de travail',
-        'workspace.rbac.permission.members.view': 'Afficher les membres et invitations',
+        'workspace.rbac.permission.workspace.view':
+            'Afficher l’espace de travail',
+        'workspace.rbac.permission.members.view':
+            'Afficher les membres et invitations',
         'workspace.rbac.permission.branches.view': 'Afficher les succursales',
         'workspace.rbac.permission.branches.manage': 'Gérer les succursales',
-        'workspace.rbac.permission.finance.view': 'Afficher les informations financières',
-        'workspace.rbac.permission.finance.manage': 'Enregistrer et gérer les opérations financières',
-        'workspace.rbac.permission.payroll.view': 'Afficher les profils et contrats des employés',
-        'workspace.rbac.permission.payroll.compensation.view': 'Afficher les salaires, retenues et bulletins',
-        'workspace.rbac.permission.payroll.manage': 'Gérer les employés, contrats et la paie',
-        'workspace.rbac.permission.tax_invoices.view': 'Afficher les factures fiscales',
-        'workspace.rbac.permission.tax_invoices.manage': 'Gérer et envoyer les factures fiscales',
-        'workspace.rbac.permission.cheques.view': 'Afficher les chèques et chéquiers',
-        'workspace.rbac.permission.cheques.manage': 'Gérer les chèques et leur statut',
-        'workspace.rbac.permission.operations.view': 'Afficher les opérations et le stock',
-        'workspace.rbac.permission.operations.manage': 'Gérer les opérations et le stock',
-        'workspace.rbac.permission.procurement.view': 'Afficher les demandes d’achat',
-        'workspace.rbac.permission.procurement.request': 'Créer et suivre les demandes d’achat',
-        'workspace.rbac.permission.procurement.approve': 'Approuver ou renvoyer les demandes d’achat',
-        'workspace.rbac.permission.procurement.evaluate': 'Enregistrer et évaluer les offres fournisseurs',
-        'workspace.rbac.permission.procurement.manage': 'Gérer la politique et le processus d’approvisionnement',
-        'workspace.rbac.permission.manufacturing.view': 'Afficher la production et les commandes',
-        'workspace.rbac.permission.manufacturing.manage': 'Gérer les recettes et la production',
-        'workspace.rbac.permission.projects.view': 'Afficher les projets et contrats',
-        'workspace.rbac.permission.projects.manage': 'Gérer les projets et contrats',
-        'workspace.rbac.permission.restaurant.view': 'Afficher les informations du restaurant',
-        'workspace.rbac.permission.restaurant.manage': 'Gérer les opérations du restaurant',
+        'workspace.rbac.permission.finance.view':
+            'Afficher les informations financières',
+        'workspace.rbac.permission.finance.manage':
+            'Enregistrer et gérer les opérations financières',
+        'workspace.rbac.permission.payroll.view':
+            'Afficher les profils et contrats des employés',
+        'workspace.rbac.permission.payroll.compensation.view':
+            'Afficher les salaires, retenues et bulletins',
+        'workspace.rbac.permission.payroll.manage':
+            'Gérer les employés, contrats et la paie',
+        'workspace.rbac.permission.tax_invoices.view':
+            'Afficher les factures fiscales',
+        'workspace.rbac.permission.tax_invoices.manage':
+            'Gérer et envoyer les factures fiscales',
+        'workspace.rbac.permission.cheques.view':
+            'Afficher les chèques et chéquiers',
+        'workspace.rbac.permission.cheques.manage':
+            'Gérer les chèques et leur statut',
+        'workspace.rbac.permission.operations.view':
+            'Afficher les opérations et le stock',
+        'workspace.rbac.permission.operations.manage':
+            'Gérer les opérations et le stock',
+        'workspace.rbac.permission.procurement.view':
+            'Afficher les demandes d’achat',
+        'workspace.rbac.permission.procurement.request':
+            'Créer et suivre les demandes d’achat',
+        'workspace.rbac.permission.procurement.approve':
+            'Approuver ou renvoyer les demandes d’achat',
+        'workspace.rbac.permission.procurement.evaluate':
+            'Enregistrer et évaluer les offres fournisseurs',
+        'workspace.rbac.permission.procurement.manage':
+            'Gérer la politique et le processus d’approvisionnement',
+        'workspace.rbac.permission.manufacturing.view':
+            'Afficher la production et les commandes',
+        'workspace.rbac.permission.manufacturing.manage':
+            'Gérer les recettes et la production',
+        'workspace.rbac.permission.projects.view':
+            'Afficher les projets et contrats',
+        'workspace.rbac.permission.projects.manage':
+            'Gérer les projets et contrats',
+        'workspace.rbac.permission.restaurant.view':
+            'Afficher les informations du restaurant',
+        'workspace.rbac.permission.restaurant.manage':
+            'Gérer les opérations du restaurant',
         'workspace.rbac.permission.gaming.view': 'Afficher le centre de jeux',
-        'workspace.rbac.permission.gaming.manage': 'Gérer les opérations quotidiennes du centre de jeux',
-        'workspace.rbac.permission.gaming.configuration.manage': 'Gérer les tarifs, forfaits et paramètres du centre de jeux',
-        'workspace.rbac.permission.gaming.payments.receive': 'Recevoir et enregistrer les paiements des sessions',
-        'workspace.rbac.permission.store.view': 'Afficher les opérations du magasin',
-        'workspace.rbac.permission.store.manage': 'Gérer les opérations du magasin',
-        'workspace.rbac.permission.hospitality.view': 'Afficher les chambres et la réception',
-        'workspace.rbac.permission.hospitality.manage': 'Gérer les chambres, réservations et arrivées',
-        'workspace.rbac.permission.industry_workflows.view': 'Afficher les flux de travail sectoriels',
-        'workspace.rbac.permission.industry_workflows.manage': 'Créer et gérer les flux de travail sectoriels',
-        'workspace.rbac.permission.rental.view': 'Afficher les actifs, réservations et contrats de location',
-        'workspace.rbac.permission.rental.manage': 'Gérer les actifs, réservations, remises et retours',
+        'workspace.rbac.permission.gaming.manage':
+            'Gérer les opérations quotidiennes du centre de jeux',
+        'workspace.rbac.permission.gaming.configuration.manage':
+            'Gérer les tarifs, forfaits et paramètres du centre de jeux',
+        'workspace.rbac.permission.gaming.payments.receive':
+            'Recevoir et enregistrer les paiements des sessions',
+        'workspace.rbac.permission.store.view':
+            'Afficher les opérations du magasin',
+        'workspace.rbac.permission.store.manage':
+            'Gérer les opérations du magasin',
+        'workspace.rbac.permission.hospitality.view':
+            'Afficher les chambres et la réception',
+        'workspace.rbac.permission.hospitality.manage':
+            'Gérer les chambres, réservations et arrivées',
+        'workspace.rbac.permission.industry_workflows.view':
+            'Afficher les flux de travail sectoriels',
+        'workspace.rbac.permission.industry_workflows.manage':
+            'Créer et gérer les flux de travail sectoriels',
+        'workspace.rbac.permission.rental.view':
+            'Afficher les actifs, réservations et contrats de location',
+        'workspace.rbac.permission.rental.manage':
+            'Gérer les actifs, réservations, remises et retours',
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
-
     },
-
 
     ru: {
         'language.title': 'Язык интерфейса',
@@ -11313,17 +11440,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.blocked.title': 'Удаление аккаунта сейчас недоступно',
         'security.delete.blocked.description':
             'Ваш аккаунт связан с одним или несколькими рабочими пространствами. Чтобы сохранить их данные, сначала передайте владение и урегулируйте членство в пространствах, а затем запросите удаление аккаунта.',
-                'accountDeletion.review.title': "Проверка запроса на удаление аккаунта",
-        'accountDeletion.review.status.label': "Статус",
-        'accountDeletion.review.description': "Если у аккаунта есть история членства или владения в Tenant, рабочем пространстве или филиале, физическое удаление заблокировано до проверки общих данных. Запрос запускает ручную проверку и не удаляет аккаунт.",
-        'accountDeletion.review.status.pending': "Ожидает проверки",
-        'accountDeletion.review.status.in_review': "На рассмотрении",
-        'accountDeletion.review.status.approved': "Одобрено для ручной обработки",
-        'accountDeletion.review.requestedAt': "Дата запроса",
-        'accountDeletion.review.cancel': "Отменить запрос",
-        'accountDeletion.review.submit': "Запросить проверку",
-        'accountDeletion.review.submitting': "Отправка запроса...",
-'security.twoFactor.title': 'Двухфакторная аутентификация',
+        'accountDeletion.review.title': 'Проверка запроса на удаление аккаунта',
+        'accountDeletion.review.status.label': 'Статус',
+        'accountDeletion.review.description':
+            'Если у аккаунта есть история членства или владения в Tenant, рабочем пространстве или филиале, физическое удаление заблокировано до проверки общих данных. Запрос запускает ручную проверку и не удаляет аккаунт.',
+        'accountDeletion.review.status.pending': 'Ожидает проверки',
+        'accountDeletion.review.status.in_review': 'На рассмотрении',
+        'accountDeletion.review.status.approved':
+            'Одобрено для ручной обработки',
+        'accountDeletion.review.requestedAt': 'Дата запроса',
+        'accountDeletion.review.cancel': 'Отменить запрос',
+        'accountDeletion.review.submit': 'Запросить проверку',
+        'accountDeletion.review.submitting': 'Отправка запроса...',
+        'security.twoFactor.title': 'Двухфакторная аутентификация',
         'security.twoFactor.description':
             'Управление настройками двухфакторного входа в аккаунт.',
         'security.twoFactor.enabledDescription':
@@ -11890,22 +12019,29 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Экспортируются только проекты, доступные вам в этой рабочей области. Финансовые данные включаются только при наличии права на их просмотр.',
         'projects.bulk.export.confirm': 'Создать CSV-файл',
         'projects.bulk.export.cancel': 'Назад',
-        'projects.bulk.tableAria': 'Проекты рабочей области',        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Проекты рабочей области', // Workspace role-based access controls.
         'workspace.rbac.title': 'Пользовательские роли',
-        'workspace.rbac.description': 'Выбирайте только те права, которые нужны каждой роли. Владение рабочей областью, управление участниками и подпиской нельзя делегировать пользовательской роли.',
+        'workspace.rbac.description':
+            'Выбирайте только те права, которые нужны каждой роли. Владение рабочей областью, управление участниками и подпиской нельзя делегировать пользовательской роли.',
         'workspace.rbac.permissionsTitle': 'Разрешения рабочей области',
-        'workspace.rbac.permissionsDescription': 'Эти разрешения доступны только в этой рабочей области и могут выдаваться пользовательским ролям. Реальная операция защищена только тогда, когда серверная проверка этой операции проверяет тот же ключ разрешения.',
+        'workspace.rbac.permissionsDescription':
+            'Эти разрешения доступны только в этой рабочей области и могут выдаваться пользовательским ролям. Реальная операция защищена только тогда, когда серверная проверка этой операции проверяет тот же ключ разрешения.',
         'workspace.rbac.definitionCodeLabel': 'Код разрешения',
         'workspace.rbac.definitionNameLabel': 'Название разрешения',
         'workspace.rbac.definitionDescriptionLabel': 'Описание',
-        'workspace.rbac.definitionCreate': 'Создать пользовательское разрешение',
+        'workspace.rbac.definitionCreate':
+            'Создать пользовательское разрешение',
         'workspace.rbac.definitionCreating': 'Сохранение...',
         'workspace.rbac.definitionDelete': 'Удалить определение',
-        'workspace.rbac.definitionDeleteTitle': 'Удалить пользовательское разрешение',
-        'workspace.rbac.definitionDeleteDescription': 'Удалить определение «{name}»? Его можно удалить, только если ни одна пользовательская роль его не использует.',
-        'workspace.rbac.definitionCreated': 'Определение пользовательского разрешения создано.',
+        'workspace.rbac.definitionDeleteTitle':
+            'Удалить пользовательское разрешение',
+        'workspace.rbac.definitionDeleteDescription':
+            'Удалить определение «{name}»? Его можно удалить, только если ни одна пользовательская роль его не использует.',
+        'workspace.rbac.definitionCreated':
+            'Определение пользовательского разрешения создано.',
         'workspace.rbac.definitionDeleted': 'Определение «{name}» удалено.',
-        'workspace.rbac.definitionDeleteFailed': 'Не удалось удалить определение. Возможно, пользовательская роль ещё использует это разрешение.',
+        'workspace.rbac.definitionDeleteFailed':
+            'Не удалось удалить определение. Возможно, пользовательская роль ещё использует это разрешение.',
         'workspace.rbac.roleNameLabel': 'Название роли',
         'workspace.rbac.roleCreate': 'Создать пользовательскую роль',
         'workspace.rbac.roleCreating': 'Сохранение...',
@@ -11918,15 +12054,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.roleEmpty': 'Пользовательские роли ещё не созданы.',
         'workspace.rbac.roleCopySuffix': 'копия',
         'workspace.rbac.roleCopyTitle': 'Копировать пользовательскую роль',
-        'workspace.rbac.roleCopyDescription': 'Выберите новое название для независимой копии роли «{name}». Участники и приглашения исходной роли не копируются.',
+        'workspace.rbac.roleCopyDescription':
+            'Выберите новое название для независимой копии роли «{name}». Участники и приглашения исходной роли не копируются.',
         'workspace.rbac.roleCopyName': 'Новое название роли',
         'workspace.rbac.roleCopySubmit': 'Создать копию',
         'workspace.rbac.roleCopied': 'Создана независимая копия роли «{name}».',
-        'workspace.rbac.roleCopyFailed': 'Не удалось скопировать роль. Проверьте её название и разрешения.',
+        'workspace.rbac.roleCopyFailed':
+            'Не удалось скопировать роль. Проверьте её название и разрешения.',
         'workspace.rbac.roleDeleteTitle': 'Удалить пользовательскую роль',
-        'workspace.rbac.roleDeleteDescription': 'Удалить роль «{name}»? Роль нельзя удалить, пока её используют участники или приглашения.',
+        'workspace.rbac.roleDeleteDescription':
+            'Удалить роль «{name}»? Роль нельзя удалить, пока её используют участники или приглашения.',
         'workspace.rbac.roleDeleted': 'Роль «{name}» удалена.',
-        'workspace.rbac.roleDeleteFailed': 'Не удалось удалить роль. Возможно, её ещё использует участник или приглашение.',
+        'workspace.rbac.roleDeleteFailed':
+            'Не удалось удалить роль. Возможно, её ещё использует участник или приглашение.',
         'workspace.rbac.confirmCancel': 'Отмена',
         'workspace.rbac.role.owner': 'Владелец',
         'workspace.rbac.role.admin': 'Администратор',
@@ -11955,48 +12095,77 @@ const messages: Record<LenyaLocale, Dictionary> = {
 
         // Built-in Workspace permission labels.
         'workspace.rbac.permission.workspace.view': 'Просмотр рабочей области',
-        'workspace.rbac.permission.members.view': 'Просмотр участников и приглашений',
+        'workspace.rbac.permission.members.view':
+            'Просмотр участников и приглашений',
         'workspace.rbac.permission.branches.view': 'Просмотр филиалов',
         'workspace.rbac.permission.branches.manage': 'Управление филиалами',
-        'workspace.rbac.permission.finance.view': 'Просмотр финансовой информации',
-        'workspace.rbac.permission.finance.manage': 'Регистрация и управление финансовыми операциями',
-        'workspace.rbac.permission.payroll.view': 'Просмотр профилей сотрудников и договоров',
-        'workspace.rbac.permission.payroll.compensation.view': 'Просмотр сумм зарплат, удержаний и расчётных листков',
-        'workspace.rbac.permission.payroll.manage': 'Управление сотрудниками, договорами и зарплатой',
-        'workspace.rbac.permission.tax_invoices.view': 'Просмотр налоговых счетов',
-        'workspace.rbac.permission.tax_invoices.manage': 'Управление и отправка налоговых счетов',
-        'workspace.rbac.permission.cheques.view': 'Просмотр чеков и чековых книжек',
-        'workspace.rbac.permission.cheques.manage': 'Управление чеками и их статусами',
-        'workspace.rbac.permission.operations.view': 'Просмотр операций и запасов',
-        'workspace.rbac.permission.operations.manage': 'Управление операциями и запасами',
-        'workspace.rbac.permission.procurement.view': 'Просмотр заявок на закупку',
-        'workspace.rbac.permission.procurement.request': 'Создание и отслеживание заявок на закупку',
-        'workspace.rbac.permission.procurement.approve': 'Утверждение или возврат заявок на закупку',
-        'workspace.rbac.permission.procurement.evaluate': 'Регистрация и оценка предложений поставщиков',
-        'workspace.rbac.permission.procurement.manage': 'Управление политикой и процессом закупок',
-        'workspace.rbac.permission.manufacturing.view': 'Просмотр производства и заказов',
-        'workspace.rbac.permission.manufacturing.manage': 'Управление рецептурами и производством',
-        'workspace.rbac.permission.projects.view': 'Просмотр проектов и договоров',
-        'workspace.rbac.permission.projects.manage': 'Управление проектами и договорами',
-        'workspace.rbac.permission.restaurant.view': 'Просмотр информации ресторана',
-        'workspace.rbac.permission.restaurant.manage': 'Управление работой ресторана',
+        'workspace.rbac.permission.finance.view':
+            'Просмотр финансовой информации',
+        'workspace.rbac.permission.finance.manage':
+            'Регистрация и управление финансовыми операциями',
+        'workspace.rbac.permission.payroll.view':
+            'Просмотр профилей сотрудников и договоров',
+        'workspace.rbac.permission.payroll.compensation.view':
+            'Просмотр сумм зарплат, удержаний и расчётных листков',
+        'workspace.rbac.permission.payroll.manage':
+            'Управление сотрудниками, договорами и зарплатой',
+        'workspace.rbac.permission.tax_invoices.view':
+            'Просмотр налоговых счетов',
+        'workspace.rbac.permission.tax_invoices.manage':
+            'Управление и отправка налоговых счетов',
+        'workspace.rbac.permission.cheques.view':
+            'Просмотр чеков и чековых книжек',
+        'workspace.rbac.permission.cheques.manage':
+            'Управление чеками и их статусами',
+        'workspace.rbac.permission.operations.view':
+            'Просмотр операций и запасов',
+        'workspace.rbac.permission.operations.manage':
+            'Управление операциями и запасами',
+        'workspace.rbac.permission.procurement.view':
+            'Просмотр заявок на закупку',
+        'workspace.rbac.permission.procurement.request':
+            'Создание и отслеживание заявок на закупку',
+        'workspace.rbac.permission.procurement.approve':
+            'Утверждение или возврат заявок на закупку',
+        'workspace.rbac.permission.procurement.evaluate':
+            'Регистрация и оценка предложений поставщиков',
+        'workspace.rbac.permission.procurement.manage':
+            'Управление политикой и процессом закупок',
+        'workspace.rbac.permission.manufacturing.view':
+            'Просмотр производства и заказов',
+        'workspace.rbac.permission.manufacturing.manage':
+            'Управление рецептурами и производством',
+        'workspace.rbac.permission.projects.view':
+            'Просмотр проектов и договоров',
+        'workspace.rbac.permission.projects.manage':
+            'Управление проектами и договорами',
+        'workspace.rbac.permission.restaurant.view':
+            'Просмотр информации ресторана',
+        'workspace.rbac.permission.restaurant.manage':
+            'Управление работой ресторана',
         'workspace.rbac.permission.gaming.view': 'Просмотр игрового центра',
-        'workspace.rbac.permission.gaming.manage': 'Управление ежедневной работой игрового центра',
-        'workspace.rbac.permission.gaming.configuration.manage': 'Управление тарифами, пакетами и настройками игрового центра',
-        'workspace.rbac.permission.gaming.payments.receive': 'Приём и регистрация платежей по игровым сессиям',
+        'workspace.rbac.permission.gaming.manage':
+            'Управление ежедневной работой игрового центра',
+        'workspace.rbac.permission.gaming.configuration.manage':
+            'Управление тарифами, пакетами и настройками игрового центра',
+        'workspace.rbac.permission.gaming.payments.receive':
+            'Приём и регистрация платежей по игровым сессиям',
         'workspace.rbac.permission.store.view': 'Просмотр работы магазина',
         'workspace.rbac.permission.store.manage': 'Управление работой магазина',
-        'workspace.rbac.permission.hospitality.view': 'Просмотр номеров и стойки регистрации',
-        'workspace.rbac.permission.hospitality.manage': 'Управление номерами, бронированиями и заселением',
-        'workspace.rbac.permission.industry_workflows.view': 'Просмотр отраслевых процессов',
-        'workspace.rbac.permission.industry_workflows.manage': 'Создание и управление отраслевыми процессами',
-        'workspace.rbac.permission.rental.view': 'Просмотр активов, бронирований и договоров аренды',
-        'workspace.rbac.permission.rental.manage': 'Управление активами, бронированием, выдачей и возвратом',
+        'workspace.rbac.permission.hospitality.view':
+            'Просмотр номеров и стойки регистрации',
+        'workspace.rbac.permission.hospitality.manage':
+            'Управление номерами, бронированиями и заселением',
+        'workspace.rbac.permission.industry_workflows.view':
+            'Просмотр отраслевых процессов',
+        'workspace.rbac.permission.industry_workflows.manage':
+            'Создание и управление отраслевыми процессами',
+        'workspace.rbac.permission.rental.view':
+            'Просмотр активов, бронирований и договоров аренды',
+        'workspace.rbac.permission.rental.manage':
+            'Управление активами, бронированием, выдачей и возвратом',
         'workspace.rbac.permission.reports.view': 'Просмотр отчётов',
-
     },
-
-
 };
 
 export function normalizeLocale(value: unknown): LenyaLocale {
