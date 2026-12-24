@@ -2370,6 +2370,51 @@ class ChequeManagementTest extends TestCase
             ->sum('amount');
         $this->assertSame('5.0000', Decimal::add('0.0000', $allocationTotal));
         $this->assertDatabaseCount('financial_cheque_settlement_allocations', 2);
+
+        $reversalEventId = $cheques->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'برگشت تسویه چندسندی چک ارزی',
+        );
+        $this->assertGreaterThan(0, $reversalEventId);
+        $reversalRows = DB::table('financial_cheque_settlement_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->where('settlement_sequence', 1)
+            ->orderBy('payment_id')
+            ->get();
+        $this->assertCount(2, $reversalRows);
+        $reversalJournalIds = $reversalRows->pluck('reversal_journal_entry_id')->map(
+            static fn ($id): int => (int) $id,
+        )->all();
+        $this->assertCount(2, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('receivable_id', $receivableIds)
+            ->whereNotNull('reversed_at')
+            ->get());
+        foreach ($receivableIds as $receivableId) {
+            $this->assertSame('0.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $receivableId)
+                ->value('received_amount')));
+        }
+        $reversalCashCredits = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('chart_account_id', $cashChartId)
+            ->where('side', 'credit')
+            ->whereIn('ledger_entry_id', $reversalJournalIds)
+            ->sum('amount');
+        $this->assertSame('7.5000', Decimal::add('0.0000', (string) $reversalCashCredits));
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+            'settlement_revision' => 1,
+        ]);
     }
 
 }
