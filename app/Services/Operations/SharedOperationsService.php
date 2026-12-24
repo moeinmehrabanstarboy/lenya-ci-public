@@ -7386,7 +7386,28 @@ class SharedOperationsService
                 ->get(['id']);
 
             $closedAt = now();
-            $movementTotal = DB::table('ledger_lines as lines')
+            // Cash-shift movements have an explicit shift foreign key. Use
+            // that immutable operational record as their source of truth rather
+            // than depending on created_at precision/timezone comparisons.
+            $directCashMovements = DB::table('operations_cash_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('shift_id', $shiftId)
+                ->orderBy('id')
+                ->get(['direction', 'amount']);
+
+            $directCashMovementTotal = '0.0000';
+            foreach ($directCashMovements as $movement) {
+                $directCashMovementTotal = $movement->direction === 'in'
+                    ? Decimal::add($directCashMovementTotal, (string) $movement->amount)
+                    : Decimal::subtract($directCashMovementTotal, (string) $movement->amount);
+            }
+
+            // Other financial modules (receivables, payables, cheques and
+            // advanced journals) do not write operations_cash_movements. Keep
+            // their account-ledger legs in the time-bounded snapshot, while
+            // excluding direct shift-movement journals to avoid double counting.
+            $ledgerMovementTotal = DB::table('ledger_lines as lines')
                 ->join('ledger_entries as entries', function ($join): void {
                     $join->on('entries.id', '=', 'lines.ledger_entry_id')
                         ->on('entries.tenant_id', '=', 'lines.tenant_id')
@@ -7399,12 +7420,20 @@ class SharedOperationsService
                 ->where('entries.created_at', '>=', $shift->opened_at)
                 ->where('entries.created_at', '<=', $closedAt)
                 ->when($shift->branch_id !== null, fn ($query) => $query->where('entries.branch_id', (int) $shift->branch_id))
+                ->whereNotExists(function ($query) use ($tenant, $workspace, $shiftId): void {
+                    $query->selectRaw('1')
+                        ->from('operations_cash_movements as shift_movements')
+                        ->where('shift_movements.tenant_id', $tenant->getKey())
+                        ->where('shift_movements.workspace_id', $workspace->getKey())
+                        ->where('shift_movements.shift_id', $shiftId)
+                        ->whereColumn('shift_movements.ledger_entry_id', 'entries.id');
+                })
                 ->selectRaw("COALESCE(SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE -lines.amount END), 0) AS movement_total")
                 ->value('movement_total');
 
             $expectedAmount = Decimal::add(
                 (string) $shift->opening_amount,
-                (string) ($movementTotal ?? '0.0000'),
+                Decimal::add($directCashMovementTotal, (string) ($ledgerMovementTotal ?? '0.0000')),
             );
             $differenceAmount = Decimal::subtractSigned($closingAmount, $expectedAmount);
 
