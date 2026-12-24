@@ -1121,6 +1121,7 @@ export default function OperationsLivePage({
     const [processing, setProcessing] = useState(false);
     const processingRef = useRef(false);
     const [discountApprovalReasons, setDiscountApprovalReasons] = useState<Record<number, string>>({});
+    const [purchaseRefundReversalReasons, setPurchaseRefundReversalReasons] = useState<Record<number, string>>({});
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
@@ -4362,6 +4363,61 @@ export default function OperationsLivePage({
                                         label: 'عملیات',
                                         render: (row) => (
                                             <div className="flex flex-wrap gap-2">
+                                                {purchase && canManageFinancials && Array.isArray(row.purchase_returns) ? (
+                                                    <div className="basis-full space-y-2 rounded-md border p-2">
+                                                        {(row.purchase_returns as Row[]).map((purchaseReturn) => {
+                                                            const returnId = Number(purchaseReturn.id);
+                                                            const refundJournalId = purchaseReturn.cash_refund_journal_entry_id;
+                                                            if (!refundJournalId) return null;
+                                                            const reversalJournalId = purchaseReturn.reversal_journal_entry_id;
+                                                            return (
+                                                                <div key={returnId} className="flex flex-wrap items-center gap-2 text-xs">
+                                                                    <span>
+                                                                        بازپرداخت مرجوعی #{returnId} · {display(purchaseReturn.cash_refund_amount)} {display(purchaseReturn.cash_refund_currency)}
+                                                                    </span>
+                                                                    {reversalJournalId ? (
+                                                                        <Badge variant="outline">
+                                                                            برگشت ثبت شد · سند #{display(reversalJournalId)}
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <>
+                                                                            <Input
+                                                                                className="h-8 min-w-[12rem] flex-1"
+                                                                                maxLength={500}
+                                                                                minLength={5}
+                                                                                aria-label={`دلیل برگشت بازپرداخت مرجوعی ${returnId}`}
+                                                                                placeholder="دلیل برگشت بازپرداخت (حداقل ۵ نویسه)"
+                                                                                value={purchaseRefundReversalReasons[returnId] ?? ''}
+                                                                                onChange={(event) => setPurchaseRefundReversalReasons((current) => ({ ...current, [returnId]: event.target.value }))}
+                                                                            />
+                                                                            <Button
+                                                                                type="button"
+                                                                                size="sm"
+                                                                                variant="outline"
+                                                                                disabled={processing || (purchaseRefundReversalReasons[returnId] ?? '').trim().length < 5}
+                                                                                onClick={() => {
+                                                                                    const reason = (purchaseRefundReversalReasons[returnId] ?? '').trim();
+                                                                                    confirmAndSend(
+                                                                                        'برگشت کامل سند بازپرداخت نقدی در دفترکل ثبت شود؟ سابقه اصلی حفظ خواهد شد.',
+                                                                                        `/purchasing/${row.id}/returns/${returnId}/cash-refund/reverse`,
+                                                                                        { reason, idempotency_key: key() },
+                                                                                        'post',
+                                                                                        () => setPurchaseRefundReversalReasons((current) => ({ ...current, [returnId]: '' })),
+                                                                                    );
+                                                                                }}
+                                                                            >
+                                                                                برگشت بازپرداخت
+                                                                            </Button>
+                                                                        </>
+                                                                    )}
+                                                                    {purchaseReturn.reversal_reason ? (
+                                                                        <span className="text-muted-foreground">{display(purchaseReturn.reversal_reason)}</span>
+                                                                    ) : null}
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ) : null}
                                                 {(purchase
                                                     ? [
                                                           'draft',
