@@ -8093,3 +8093,14 @@ Six tests were added for:
 - Predecessor `8baa900` passed Security Audit and frontend format; the full Tests workflow passed, including SQLite PHPUnit/regressions, Frontend contracts, frontend build and Loyalty; Qwen3.5 Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E passed. MySQL 8.4 suite for that frontend-only change was still running when this commit was prepared; backend code was unchanged from the previously green database-tested revision.
 - Exact-head formatting, frontend contracts/build, browser, security and database validation remain pending for this new commit.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## CI reconciliation — notification polling and formatter follow-up — 2026-12-24
+
+- Current code base: `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b` on `development`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Tests workflow `51614125444` ran against parent `ea7ad70`, not the formatter descendant. SQLite full PHPUnit, purchase receipt, workflow regression and migration rollback/reapply all passed.
+- Static Quality on `ea7ad70` failed only at `format:check:changed` for `resources/js/components/notification-center.tsx`; PHP static analysis had no warnings/errors in 393 files. The frontend formatter workflow succeeded and produced child `75c02bf`, whose diff contains only Oxfmt formatting changes to that component.
+- Security Audit on `ea7ad70` passed. The Operations/MySQL workflow `51614125519` was cancelled before container initialization/migration execution; this is not a MySQL test failure. Earlier backend-identical revision `ec5be7c` passed the full MySQL 8.4 suite and migration rollback/reapply.
+- The current exact HEAD `75c02bf` still needs its own complete Tests, Security and MySQL acceptance. Do not infer success from the parent run.
+- Next: trigger and verify exact-head CI after this checkpoint update; fix any real failure without weakening assertions.
+- No migration, PR, merge, rebase or change to `main`.
