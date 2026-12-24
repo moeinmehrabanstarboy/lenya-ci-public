@@ -1,5 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
-import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    formatLocaleDate,
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 import {
     Activity,
     ArrowDownLeft,
@@ -263,10 +269,37 @@ const eventLabels: Record<string, string> = {
     'support.requested': 'درخواست پشتیبانی',
 };
 
-const formatNumber = (value: number | undefined) =>
-    (value ?? 0).toLocaleString('fa-IR');
-const formatDate = (value: string | null | undefined) => formatPersianDate(value);
-const formatDateTime = (value: string) => formatPersianDateTime(value);
+const formatNumber = (value: number | undefined, locale: string = 'fa') =>
+    new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(value ?? 0);
+const formatDate = (value: string | null | undefined, locale: string = 'fa') =>
+    value ? formatLocaleDate(value, locale) : '—';
+const formatDateTime = (value: string, locale: string = 'fa') =>
+    formatLocaleDateTime(value, locale) || '—';
+
+function localizedCenterValue(
+    locale: string,
+    scope: 'section' | 'module' | 'event' | 'subscription',
+    value: string,
+    fallback?: string,
+): string {
+    const key = 'adminIntelligence.index.' + scope + '.' + value;
+    const translated = translate(locale, key);
+    if (translated !== key) return translated;
+
+    if (scope !== 'section') {
+        const catalogKey = 'adminIntelligence.customer.' + scope + '.' + value;
+        const catalogValue = translate(locale, catalogKey);
+        if (catalogValue !== catalogKey) return catalogValue;
+    }
+
+    const legacy = scope === 'module'
+        ? labels[value]
+        : scope === 'event'
+          ? eventLabels[value]
+          : undefined;
+
+    return fallback ?? legacy ?? value;
+}
 
 function Metric({
     title,
@@ -274,12 +307,14 @@ function Metric({
     note,
     icon,
     tone,
+    locale = 'fa',
 }: {
     title: string;
     value: number | undefined;
     note: string;
     icon: ReactNode;
     tone: string;
+    locale?: string;
 }) {
     return (
         <article className={'intelligence-metric intelligence-metric--' + tone}>
@@ -287,7 +322,7 @@ function Metric({
             <div className="min-w-0">
                 <p className="intelligence-muted">{title}</p>
                 <p className="intelligence-metric-value">
-                    {formatNumber(value)}
+                    {formatNumber(value, locale)}
                 </p>
                 <p className="intelligence-metric-note">{note}</p>
             </div>
@@ -295,12 +330,18 @@ function Metric({
     );
 }
 
-function TrendChart({ points }: { points: TrendPoint[] }) {
+function TrendChart({
+    points,
+    locale = 'fa',
+}: {
+    points: TrendPoint[];
+    locale?: string;
+}) {
     const max = Math.max(0, ...points.map((point) => point.count));
     if (max === 0) {
         return (
             <div className="intelligence-empty-inline">
-                هنوز رویدادی در بازه انتخاب‌شده ثبت نشده است.
+                {translate(locale, 'adminIntelligence.index.overview.noEvents')}
             </div>
         );
     }
@@ -309,16 +350,16 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
         <div
             className="intelligence-trend-chart"
             role="img"
-            aria-label="تعداد رویدادهای ثبت‌شده در روزهای بازه انتخاب‌شده"
+            aria-label={translate(locale, 'adminIntelligence.index.overview.trendAria')}
         >
             {points.map((point) => (
                 <div
                     key={point.date}
                     className="intelligence-trend-column"
                     title={
-                        formatDate(point.date) +
+                        formatDate(point.date, locale) +
                         ' · ' +
-                        formatNumber(point.count)
+                        formatNumber(point.count, locale)
                     }
                 >
                     <span
@@ -334,12 +375,18 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
     );
 }
 
-function ModuleList({ modules }: { modules: ModuleMetric[] }) {
+function ModuleList({
+    modules,
+    locale = 'fa',
+}: {
+    modules: ModuleMetric[];
+    locale?: string;
+}) {
     const max = Math.max(1, ...modules.map((item) => item.views));
     if (modules.length === 0) {
         return (
             <div className="intelligence-empty-inline">
-                داده کافی برای مقایسه ماژول‌ها وجود ندارد.
+                {translate(locale, 'adminIntelligence.index.overview.noModuleData')}
             </div>
         );
     }
@@ -349,15 +396,15 @@ function ModuleList({ modules }: { modules: ModuleMetric[] }) {
             {modules.map((item) => (
                 <div className="intelligence-ranking-row" key={item.module}>
                     <div className="intelligence-ranking-label">
-                        <strong>{labels[item.module] ?? item.module}</strong>
+                        <strong>{localizedCenterValue(locale, 'module', item.module)}</strong>
                         <span>
-                            {formatNumber(item.views)} مشاهده ·{' '}
-                            {formatNumber(item.users)} کاربر
+                            {formatNumber(item.views, locale)} {translate(locale, 'adminIntelligence.index.overview.views')} ·{' '}
+                            {formatNumber(item.users, locale)} {translate(locale, 'adminIntelligence.index.overview.users')}
                         </span>
                     </div>
                     <div
                         className="intelligence-ranking-track"
-                        aria-label={formatNumber(item.views) + ' مشاهده'}
+                        aria-label={formatNumber(item.views, locale) + ' ' + translate(locale, 'adminIntelligence.index.overview.views')}
                     >
                         <span
                             style={{ width: (item.views / max) * 100 + '%' }}
@@ -369,7 +416,13 @@ function ModuleList({ modules }: { modules: ModuleMetric[] }) {
     );
 }
 
-function StatusLine({ status }: { status: string }) {
+function StatusLine({
+    status,
+    locale = 'fa',
+}: {
+    status: string;
+    locale?: string;
+}) {
     const available = status === 'available';
     return (
         <span
@@ -383,22 +436,30 @@ function StatusLine({ status }: { status: string }) {
             ) : (
                 <CircleAlert aria-hidden="true" />
             )}
-            {available ? 'داده ثبت‌شده' : 'داده کافی وجود ندارد'}
+            {available ? translate(locale, 'adminIntelligence.index.status.available') : translate(locale, 'adminIntelligence.index.status.insufficient')}
         </span>
     );
 }
 
-function EmptySection({ title, message }: { title: string; message: string }) {
+function EmptySection({
+    title,
+    message,
+    locale = 'fa',
+}: {
+    title: string;
+    message: string;
+    locale?: string;
+}) {
     return (
         <section className="intelligence-empty-state">
             <span className="intelligence-empty-icon">
                 <BrainCircuit aria-hidden="true" />
             </span>
-            <StatusLine status="insufficient_data" />
+            <StatusLine status="insufficient_data" locale={locale} />
             <h2>{title}</h2>
             <p>{message}</p>
             <span className="intelligence-empty-footnote">
-                هیچ مقدار نمونه یا تخمینی به‌جای داده واقعی نمایش داده نمی‌شود.
+                {translate(locale, 'adminIntelligence.index.empty.noSyntheticData')}
             </span>
         </section>
     );
