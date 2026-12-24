@@ -1350,6 +1350,57 @@ class WorkspaceRolesTest extends TestCase
         );
     }
 
+    public function test_role_management_rechecks_admin_permission_after_optimistic_authorization(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش موجود',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش موجود')
+            ->firstOrFail();
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'member']);
+
+        $authorization = \Mockery::mock(WorkspaceAuthorization::class);
+        $authorization->shouldReceive('assertCanManage')->once();
+        app()->instance(WorkspaceAuthorization::class, $authorization);
+        app()->forgetInstance(ManageWorkspaceRoles::class);
+
+        try {
+            app(ManageWorkspaceRoles::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $role->role_key,
+                'نقش تغییر یافته',
+                ['reports.view'],
+            );
+
+            $this->fail('A role downgraded after optimistic authorization must not keep role-management access.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_roles', [
+                'id' => $role->id,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'نقش موجود',
+            ]);
+        }
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
