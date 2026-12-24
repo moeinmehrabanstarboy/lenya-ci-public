@@ -101,14 +101,21 @@ export default function TenantMembersPage() {
                 ) : null}
 
                 {members.length === 0 ? (
-                    <section className="rounded-2xl border border-dashed p-8 text-center">
+                    <section
+                        data-lenya-tour-target="workspace-members"
+                        className="rounded-2xl border border-dashed p-8 text-center"
+                    >
                         <Users className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
                         <p className="mt-3 text-sm text-muted-foreground">
                             {translate(locale, 'tenant.members.empty')}
                         </p>
                     </section>
                 ) : (
-                    <section className="grid gap-3 lg:grid-cols-2" aria-label={translate(locale, 'tenant.members.title')}>
+                    <section
+                        data-lenya-tour-target="workspace-members"
+                        className="grid gap-3 lg:grid-cols-2"
+                        aria-label={translate(locale, 'tenant.members.title')}
+                    >
                         {members.map((member) => {
                             const isUpdating = updatingId === member.id;
                             const canRestore = member.status === 'inactive' && !member.isDisabled;
