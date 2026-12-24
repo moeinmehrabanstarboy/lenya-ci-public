@@ -517,7 +517,7 @@ export default function BranchMembersPage({
                                 />
                                 {addForm.processing
                                     ? translate(locale, 'branchMembers.adding')
-                                    : translate(locale, 'branchMembers.addMember')}}
+                                    : translate(locale, 'branchMembers.addMember')}
                             </Button>
                         </form>
                         {notice && (
