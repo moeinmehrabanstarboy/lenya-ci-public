@@ -8047,3 +8047,15 @@ Six tests were added for:
 - Replaced string coercion with the project's typed `toUrl(item.href)` helper and reused the resulting href for the external anchor. Internal navigation continues to pass the original typed href to Inertia `<Link>`.
 - Extended frontend contract to assert the helper is used, the resolved href is rendered and ambiguous `String(item.href)` coercion does not return.
 - New exact-head CI is required; any active tests on parent `24eb83b` may be cancelled by this push. No migrations, PR, merge, rebase or change to `main`.
+
+## Assistant 4 form-preview autosave race and stale SPA contract — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `87ccc61f4bcbd6d82d56509c2615be65af158e83`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head tests workflow `51587361487`: full PHP suite and SQLite purchase/workflow/migration checks passed; static quality and OpenAPI lint passed. Frontend contracts reported 645 passed / 1 failed / 646 total. The only frontend failure was an obsolete assertion in `tests/Frontend/SPA/navigation-contract.test.mjs` requiring exactly `import { Link }`, while the localized `NavMain` correctly imports both `Link` and `usePage`.
+- Exact-head Assistant 4 browser workflow `51587361487`: browser/axe validation, provisioning checks, isolated API validation, unmocked browser-to-Laravel validation and the first action preview/approve/execute path passed. The form draft PATCH succeeded, but the form preview POST was never sent.
+- Root cause in `FormDraftCard`: the `pendingPreview` queue correctly handles a preview request while `busy === 'autosave'`, but the Preview button used `disabled={Boolean(busy)...}`; the UI therefore blocked users from invoking the queue during autosave. Changed the control so it remains actionable during `autosave` while remaining disabled for manual save/preview and after a reviewable action is available.
+- The Assistant 4 browser test now waits for the real Persian autosave status before clicking Preview, so it exercises the queued-preview path instead of depending on timing. The AI form contract was updated to require this control behavior.
+- The SPA navigation contract now accepts additional named imports while still requiring the Inertia `Link` import.
+- Files changed: `resources/js/components/ai/form-draft-card.tsx`, `tests/Frontend/AI/form-draft-validation.test.mjs`, `tests/Frontend/SPA/navigation-contract.test.mjs`, `tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs`, this roadmap and this checkpoint.
+- No local browser execution is claimed here. Exact-head Oxfmt/TypeScript, 646+ frontend contracts, SQLite full suite/build, MySQL 8.4, security and Assistant 4 browser E2E must all be re-run before acceptance.
+- No PR, merge, rebase or change to `main`.

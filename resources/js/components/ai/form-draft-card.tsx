@@ -593,7 +593,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 <button
                     type="button"
                     onClick={() => void saveDraft(true)}
-                    disabled={Boolean(busy) || Boolean(preview?.actionPreview)}
+                    disabled={(busy !== null && busy !== 'autosave') || Boolean(preview?.actionPreview)}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     {busy === 'preview' ? (

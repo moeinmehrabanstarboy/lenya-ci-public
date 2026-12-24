@@ -274,6 +274,6 @@ void test('a preview requested during autosave is queued and replayed after pers
     assert.match(form, /aiClient\.previewFormDraft/);
     assert.match(
         form,
-        /disabled=\{Boolean\(busy\) \|\| Boolean\(preview\?\.actionPreview\)\}/,
+        /disabled=\{\(busy !== null && busy !== 'autosave'\) \|\| Boolean\(preview\?\.actionPreview\)\}/,
     );
 });
