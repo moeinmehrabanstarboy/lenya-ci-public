@@ -208,7 +208,10 @@ export default function OrganizationBranchReport({
                 dir={direction}
                 className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header data-lenya-tour-target="workspace-overview" className="workspace-branch-reports-header space-y-3">
+                <header
+                    data-lenya-tour-target="workspace-overview"
+                    className="workspace-branch-reports-header space-y-3"
+                >
                     <Link
                         href={'/workspaces/' + workspace.id + '/branches'}
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -1089,7 +1092,7 @@ export default function OrganizationBranchReport({
                                         href={branches.prev_page_url}
                                         rel="prev"
                                         preserveScroll
-                                        className="min-h-11 rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                        className="min-h-11 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
                                         {translate(
                                             locale,
@@ -1102,7 +1105,7 @@ export default function OrganizationBranchReport({
                                         href={branches.next_page_url}
                                         rel="next"
                                         preserveScroll
-                                        className="min-h-11 rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                        className="min-h-11 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
                                         {translate(
                                             locale,

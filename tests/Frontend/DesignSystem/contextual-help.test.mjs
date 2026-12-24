@@ -97,15 +97,21 @@ const branchIndexPage = readFileSync(
     'utf8',
 );
 const branchMembersPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/branches/members/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/branches/members/index.tsx',
+    ),
     'utf8',
 );
 const branchTransfersPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/branches/transfers/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/branches/transfers/index.tsx',
+    ),
     'utf8',
 );
 const branchReportsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/branches/reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/branches/reports/index.tsx',
+    ),
     'utf8',
 );
 const adminDashboard = readFileSync(
@@ -361,10 +367,7 @@ void test('contextual help links supported operations to their published public 
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
         ['/workspaces/12/operations/inventory', 'business-operations'],
-        [
-            '/workspaces/12/branch-reports',
-            'financial-reports-and-data',
-        ],
+        ['/workspaces/12/branch-reports', 'financial-reports-and-data'],
         ['/branches/3/members', 'members-and-access'],
         ['/branches/3/members/12', 'members-and-access'],
         ['/branches/3/transfers', 'workspaces-and-branches'],
@@ -402,10 +405,7 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
         branchIndexPage,
         /<header[^>]*data-lenya-tour-target="workspace-overview"/,
     );
-    assert.match(
-        branchIndexPage,
-        /data-lenya-tour-target="workspace-actions"/,
-    );
+    assert.match(branchIndexPage, /data-lenya-tour-target="workspace-actions"/);
     assert.match(
         branchIndexPage,
         /<section[^>]*data-lenya-tour-target="workspace-list"/,

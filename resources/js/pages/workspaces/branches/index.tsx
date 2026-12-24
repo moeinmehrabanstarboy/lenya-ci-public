@@ -357,7 +357,10 @@ export default function WorkspaceBranches({
                 if (wasEditing) {
                     setFeedback({
                         type: 'status',
-                        message: translate(locale, 'branch.management.formSaved'),
+                        message: translate(
+                            locale,
+                            'branch.management.formSaved',
+                        ),
                     });
                     return;
                 }
@@ -439,7 +442,10 @@ export default function WorkspaceBranches({
         if (!pendingDelete || deleting) return;
         if (pendingDelete.is_main && replacementBranchId === '') {
             setDeleteError(
-                translate(locale, 'branch.management.deleteMainNeedsReplacement'),
+                translate(
+                    locale,
+                    'branch.management.deleteMainNeedsReplacement',
+                ),
             );
             return;
         }
@@ -508,21 +514,32 @@ export default function WorkspaceBranches({
                 dir={direction}
                 className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header data-lenya-tour-target="workspace-overview" className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header
+                    data-lenya-tour-target="workspace-overview"
+                    className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                     <div>
                         <Link
                             href="/dashboard"
                             className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                         >
                             <ArrowRight aria-hidden="true" className="size-4" />
-                            {translate(locale, 'branch.management.backToDashboard')}
+                            {translate(
+                                locale,
+                                'branch.management.backToDashboard',
+                            )}
                         </Link>
-                        <h1 className="text-2xl font-bold">{translate(locale, 'branch.management.pageTitle')}</h1>
+                        <h1 className="text-2xl font-bold">
+                            {translate(locale, 'branch.management.pageTitle')}
+                        </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {workspace.name} · {workspace.organization}
                         </p>
                     </div>
-                    <div data-lenya-tour-target="workspace-actions" className="flex flex-wrap gap-2">
+                    <div
+                        data-lenya-tour-target="workspace-actions"
+                        className="flex flex-wrap gap-2"
+                    >
                         <Button type="button" variant="outline" asChild>
                             <Link
                                 href={
@@ -576,7 +593,12 @@ export default function WorkspaceBranches({
                                         className="me-2 size-4"
                                     />
                                 )}
-                                {translate(locale, isFormOpen ? 'branch.management.closeForm' : 'branch.management.addBranch')}
+                                {translate(
+                                    locale,
+                                    isFormOpen
+                                        ? 'branch.management.closeForm'
+                                        : 'branch.management.addBranch',
+                                )}
                             </Button>
                         )}
                     </div>
@@ -594,7 +616,13 @@ export default function WorkspaceBranches({
                             aria-hidden="true"
                             className={`size-2 shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none ${activeDotClasses}`}
                         />
-                        <span>{translate(locale, 'branch.management.activeBranches')}:</span>
+                        <span>
+                            {translate(
+                                locale,
+                                'branch.management.activeBranches',
+                            )}
+                            :
+                        </span>
                         <strong className="tabular-nums">
                             {activeBranchCount.toLocaleString(numberLocale)}
                         </strong>
@@ -608,17 +636,33 @@ export default function WorkspaceBranches({
                         />
                         {branchQuota.limit === null ? (
                             <>
-                                {translate(locale, 'branch.management.quotaUsed')}:{' '}
+                                {translate(
+                                    locale,
+                                    'branch.management.quotaUsed',
+                                )}
+                                :{' '}
                                 <strong className="font-semibold text-foreground tabular-nums">
-                                    {branchQuota.used.toLocaleString(numberLocale)}
+                                    {branchQuota.used.toLocaleString(
+                                        numberLocale,
+                                    )}
                                 </strong>
-                                · {translate(locale, 'branch.management.unlimited')}
+                                ·{' '}
+                                {translate(
+                                    locale,
+                                    'branch.management.unlimited',
+                                )}
                             </>
                         ) : (
                             <>
-                                {translate(locale, 'branch.management.quotaUsed')}:{' '}
+                                {translate(
+                                    locale,
+                                    'branch.management.quotaUsed',
+                                )}
+                                :{' '}
                                 <strong className="font-semibold tabular-nums">
-                                    {branchQuota.used.toLocaleString(numberLocale)}
+                                    {branchQuota.used.toLocaleString(
+                                        numberLocale,
+                                    )}
                                 </strong>
                                 {' / '}
                                 {branchQuota.limit.toLocaleString(numberLocale)}
@@ -672,9 +716,14 @@ export default function WorkspaceBranches({
                                 className="workspace-branches-form scroll-mt-6"
                                 title={translate(
                                     locale,
-                                    editing ? 'branch.management.formEditTitle' : 'branch.management.formCreateTitle',
+                                    editing
+                                        ? 'branch.management.formEditTitle'
+                                        : 'branch.management.formCreateTitle',
                                 )}
-                                description={translate(locale, 'branch.management.formDescription')}
+                                description={translate(
+                                    locale,
+                                    'branch.management.formDescription',
+                                )}
                             >
                                 <form
                                     noValidate
@@ -811,11 +860,17 @@ export default function WorkspaceBranches({
                                                         )
                                                     }
                                                 />
-                                                {translate(locale, 'branch.management.mainBranch')}
+                                                {translate(
+                                                    locale,
+                                                    'branch.management.mainBranch',
+                                                )}
                                             </label>
                                             <div className="flex items-center gap-2">
                                                 <Label htmlFor="branch-status">
-                                                    {translate(locale, 'branch.management.status')}
+                                                    {translate(
+                                                        locale,
+                                                        'branch.management.status',
+                                                    )}
                                                 </Label>
                                                 <select
                                                     id="branch-status"
@@ -829,10 +884,16 @@ export default function WorkspaceBranches({
                                                     className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                                 >
                                                     <option value="active">
-                                                        {translate(locale, 'branch.management.active')}
+                                                        {translate(
+                                                            locale,
+                                                            'branch.management.active',
+                                                        )}
                                                     </option>
                                                     <option value="inactive">
-                                                        {translate(locale, 'branch.management.inactive')}
+                                                        {translate(
+                                                            locale,
+                                                            'branch.management.inactive',
+                                                        )}
                                                     </option>
                                                 </select>
                                             </div>
@@ -854,7 +915,10 @@ export default function WorkspaceBranches({
                                                     aria-hidden="true"
                                                     className="me-1 size-4"
                                                 />
-                                                {translate(locale, 'branch.management.closeForm')}
+                                                {translate(
+                                                    locale,
+                                                    'branch.management.closeForm',
+                                                )}
                                             </Button>
                                             <Button
                                                 type="submit"
@@ -896,38 +960,66 @@ export default function WorkspaceBranches({
                     </div>
                 )}
 
-                <section data-lenya-tour-target="workspace-list" className="workspace-branches-list space-y-4">
+                <section
+                    data-lenya-tour-target="workspace-list"
+                    className="workspace-branches-list space-y-4"
+                >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
-                                {translate(locale, 'branch.management.listTitle', {
-                                    total: branches.total.toLocaleString(numberLocale),
-                                })}
+                                {translate(
+                                    locale,
+                                    'branch.management.listTitle',
+                                    {
+                                        total: branches.total.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    },
+                                )}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branch.management.mainFirst')}
+                                {translate(
+                                    locale,
+                                    'branch.management.mainFirst',
+                                )}
                             </p>
                             <p
                                 className="mt-1 text-xs text-muted-foreground"
                                 aria-live="polite"
                                 aria-atomic="true"
                             >
-                                {translate(locale, 'branch.management.resultsRange', {
-                                    from: (branches.from ?? 0).toLocaleString(numberLocale),
-                                    to: (branches.to ?? 0).toLocaleString(numberLocale),
-                                    total: branches.total.toLocaleString(numberLocale),
-                                })}
+                                {translate(
+                                    locale,
+                                    'branch.management.resultsRange',
+                                    {
+                                        from: (
+                                            branches.from ?? 0
+                                        ).toLocaleString(numberLocale),
+                                        to: (branches.to ?? 0).toLocaleString(
+                                            numberLocale,
+                                        ),
+                                        total: branches.total.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    },
+                                )}
                             </p>
                         </div>
                         <div className="workspace-branches-toolbar grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
                                 <Search
                                     aria-hidden="true"
-                                    className="absolute top-1/2 end-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
-                                    aria-label={translate(locale, 'branch.management.searchLabel')}
-                                    placeholder={translate(locale, 'branch.management.searchPlaceholder')}
+                                    aria-label={translate(
+                                        locale,
+                                        'branch.management.searchLabel',
+                                    )}
+                                    placeholder={translate(
+                                        locale,
+                                        'branch.management.searchPlaceholder',
+                                    )}
                                     value={search}
                                     onChange={(event) =>
                                         setSearch(event.target.value)
@@ -936,7 +1028,10 @@ export default function WorkspaceBranches({
                                 />
                             </div>
                             <select
-                                aria-label={translate(locale, 'branch.management.statusFilter')}
+                                aria-label={translate(
+                                    locale,
+                                    'branch.management.statusFilter',
+                                )}
                                 value={statusFilter}
                                 onChange={(event) =>
                                     setStatusFilter(
@@ -946,30 +1041,62 @@ export default function WorkspaceBranches({
                                 }
                                 className="h-10 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">{translate(locale, 'branch.management.allStatuses')}</option>
-                                <option value="active">{translate(locale, 'branch.management.active')}</option>
-                                <option value="inactive">{translate(locale, 'branch.management.inactive')}</option>
+                                <option value="all">
+                                    {translate(
+                                        locale,
+                                        'branch.management.allStatuses',
+                                    )}
+                                </option>
+                                <option value="active">
+                                    {translate(
+                                        locale,
+                                        'branch.management.active',
+                                    )}
+                                </option>
+                                <option value="inactive">
+                                    {translate(
+                                        locale,
+                                        'branch.management.inactive',
+                                    )}
+                                </option>
                             </select>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={applyFilters}
                             >
-                                {translate(locale, 'branch.management.applyFilters')}
+                                {translate(
+                                    locale,
+                                    'branch.management.applyFilters',
+                                )}
                             </Button>
                         </div>
                     </div>
 
                     {branches.total === 0 ? (
                         <WorkspaceEmptyState
-                            title={translate(locale, 'branch.management.emptyTitle')}
-                            description={translate(locale, 'branch.management.emptyDescription')}
+                            title={translate(
+                                locale,
+                                'branch.management.emptyTitle',
+                            )}
+                            description={translate(
+                                locale,
+                                'branch.management.emptyDescription',
+                            )}
                         />
                     ) : visibleBranches.length === 0 ? (
                         <div className="workspace-branches-no-results rounded-xl border border-dashed p-8 text-center">
-                            <p className="font-medium">{translate(locale, 'branch.management.noResults')}</p>
+                            <p className="font-medium">
+                                {translate(
+                                    locale,
+                                    'branch.management.noResults',
+                                )}
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branch.management.noResultsDescription')}
+                                {translate(
+                                    locale,
+                                    'branch.management.noResultsDescription',
+                                )}
                             </p>
                             <Button
                                 type="button"
@@ -980,7 +1107,10 @@ export default function WorkspaceBranches({
                                     setStatusFilter('all');
                                 }}
                             >
-                                {translate(locale, 'branch.management.clearFilters')}
+                                {translate(
+                                    locale,
+                                    'branch.management.clearFilters',
+                                )}
                             </Button>
                         </div>
                     ) : (
@@ -1000,10 +1130,19 @@ export default function WorkspaceBranches({
                     {branches.last_page > 1 && (
                         <div className="workspace-branches-pagination flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-sm text-muted-foreground">
-                                {translate(locale, 'branch.management.pagination', {
-                                    current: branches.current_page.toLocaleString(numberLocale),
-                                    last: branches.last_page.toLocaleString(numberLocale),
-                                })}
+                                {translate(
+                                    locale,
+                                    'branch.management.pagination',
+                                    {
+                                        current:
+                                            branches.current_page.toLocaleString(
+                                                numberLocale,
+                                            ),
+                                        last: branches.last_page.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    },
+                                )}
                             </p>
                             <div className="flex gap-2">
                                 {branches.prev_page_url && (
@@ -1012,7 +1151,10 @@ export default function WorkspaceBranches({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
                                     >
-                                        {translate(locale, 'branch.management.previous')}
+                                        {translate(
+                                            locale,
+                                            'branch.management.previous',
+                                        )}
                                     </Link>
                                 )}
                                 {branches.next_page_url && (
@@ -1021,7 +1163,10 @@ export default function WorkspaceBranches({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
                                     >
-                                        {translate(locale, 'branch.management.next')}
+                                        {translate(
+                                            locale,
+                                            'branch.management.next',
+                                        )}
                                     </Link>
                                 )}
                             </div>
@@ -1043,16 +1188,27 @@ export default function WorkspaceBranches({
                             id="delete-branch-description"
                             className="mt-1 text-sm text-muted-foreground"
                         >
-                            {translate(locale, 'branch.management.deleteConfirm', {
-                                name: pendingDelete.name,
-                            })}
-                            {' '}
-                            {translate(locale, pendingDelete.is_main ? 'branch.management.deleteMainDescription' : 'branch.management.deleteRecordsDescription')}
+                            {translate(
+                                locale,
+                                'branch.management.deleteConfirm',
+                                {
+                                    name: pendingDelete.name,
+                                },
+                            )}{' '}
+                            {translate(
+                                locale,
+                                pendingDelete.is_main
+                                    ? 'branch.management.deleteMainDescription'
+                                    : 'branch.management.deleteRecordsDescription',
+                            )}
                         </p>
                         {pendingDelete.is_main && (
                             <div className="mt-4 max-w-md space-y-2">
                                 <Label htmlFor="replacement-branch">
-                                    {translate(locale, 'branch.management.replacementLabel')}
+                                    {translate(
+                                        locale,
+                                        'branch.management.replacementLabel',
+                                    )}
                                 </Label>
                                 <select
                                     id="replacement-branch"
@@ -1066,7 +1222,12 @@ export default function WorkspaceBranches({
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 >
-                                    <option value="">{translate(locale, 'branch.management.replacementPlaceholder')}</option>
+                                    <option value="">
+                                        {translate(
+                                            locale,
+                                            'branch.management.replacementPlaceholder',
+                                        )}
+                                    </option>
                                     {replacementBranches
                                         .filter(
                                             (branch) =>
@@ -1085,7 +1246,10 @@ export default function WorkspaceBranches({
                                     (branch) => branch.id !== pendingDelete.id,
                                 ) && (
                                     <p className="text-sm text-destructive">
-                                        {translate(locale, 'branch.management.replacementEmpty')}
+                                        {translate(
+                                            locale,
+                                            'branch.management.replacementEmpty',
+                                        )}
                                     </p>
                                 )}
                             </div>
@@ -1101,7 +1265,12 @@ export default function WorkspaceBranches({
                                 }
                                 onClick={confirmDelete}
                             >
-                                {translate(locale, deleting ? 'branch.management.deleting' : 'branch.management.delete')}
+                                {translate(
+                                    locale,
+                                    deleting
+                                        ? 'branch.management.deleting'
+                                        : 'branch.management.delete',
+                                )}
                             </Button>
                             <Button
                                 type="button"
@@ -1123,7 +1292,12 @@ export default function WorkspaceBranches({
                                 aria-atomic="true"
                                 className="mt-3 text-sm text-muted-foreground"
                             >
-                                {deleting ? translate(locale, 'branch.management.deletingBranch') : deleteError}
+                                {deleting
+                                    ? translate(
+                                          locale,
+                                          'branch.management.deletingBranch',
+                                      )
+                                    : deleteError}
                             </p>
                         )}
                     </section>
