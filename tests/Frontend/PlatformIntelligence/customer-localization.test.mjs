@@ -235,23 +235,7 @@ void test('Customer 360 labels and role, module, event and subscription values e
             );
         }
 
-        for (const profileId of profileIds) {
-            assert.ok(
-                dictionary.includes(
-                    "'adminIntelligence.customer.profile." + profileId + "':",
-                ),
-                language + ' is missing workspace profile ' + profileId,
-            );
-        }
 
-        for (const moduleKey of moduleKeys) {
-            assert.ok(
-                dictionary.includes(
-                    "'adminIntelligence.customer.module." + moduleKey + "':",
-                ),
-                language + ' is missing workspace module ' + moduleKey,
-            );
-        }
     }
 });
 
@@ -322,6 +306,24 @@ void test('every registered platform feature, workspace profile and module label
                     "'adminIntelligence.customer.feature." + featureKey + "':",
                 ),
                 language + ' is missing feature label ' + featureKey,
+            );
+        }
+
+        for (const profileId of profileIds) {
+            assert.ok(
+                dictionary.includes(
+                    "'adminIntelligence.customer.profile." + profileId + "':",
+                ),
+                language + ' is missing workspace profile ' + profileId,
+            );
+        }
+
+        for (const moduleKey of moduleKeys) {
+            assert.ok(
+                dictionary.includes(
+                    "'adminIntelligence.customer.module." + moduleKey + "':",
+                ),
+                language + ' is missing workspace module ' + moduleKey,
             );
         }
     }
