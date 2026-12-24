@@ -4007,7 +4007,7 @@ export default function OperationsLivePage({
                                                   </p>
                                                   {approvals.map((approval) => (
                                                       <p key={String(approval.id)} className="text-xs text-muted-foreground">
-                                                          مرحله {display(approval.approval_level)} · {display(approval.approver_name)} · {formatPersianDateTime(String(approval.approved_at), props.workspace.timezone)}
+                                                          مرحله {display(approval.approval_level)} · {display(approval.approver_name)} · {display(approval.approved_at)}
                                                           {approval.reason ? ' · ' + String(approval.reason) : ''}
                                                       </p>
                                                   ))}
