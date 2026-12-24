@@ -8407,3 +8407,14 @@ Six tests were added for:
 - No application behavior, route, authorization rule, locale string, database schema or business data changed in this correction.
 - Next: rerun exact-head SQLite/frontend contracts, MySQL and security; inspect the final remaining frontend failures if any. Then apply the prepared Projects directory localization slice after exact validation.
 - No PR, merge, rebase or change to `main`.
+
+
+## Assistant 1 compliance operations — clean integration follow-up (2026-12-24)
+
+- Integration audit confirmed the original workstream's non-Moadian payroll, banking, cheque, queue/recovery and backup scope had already been integrated into `development` through merged PRs #73 and #78. The legacy source branch and closed PR #70 are superseded; they remain preserved and must not be merged wholesale.
+- The old source branch is heavily diverged from current development and includes out-of-scope legacy tax/Moadian changes. No rebase, reset, force-push, or merge was performed on it.
+- Created clean branch `assistant-1-compliance-final` from the exact current `development` HEAD to isolate the only follow-up gap found in this pass.
+- Confirmed payroll explicit-contract branch filtering is already present in current development; no duplicate payroll patch was added.
+- Added bank-account `lockForUpdate()` to the ignore, restore and match reconciliation flows. Import already locks the selected account. This protects the branch/status authorization check from concurrent account changes during reconciliation.
+- Focused concurrency regression tests and full exact-head CI remain required; no tests are claimed as run by this code-edit step.
+- `main` was not changed. This branch is a clean, reviewable follow-up and is not merged.
