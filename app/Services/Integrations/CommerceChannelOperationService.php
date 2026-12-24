@@ -332,6 +332,11 @@ final class CommerceChannelOperationService
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'provider_not_configured',
                 );
+            } catch (\Illuminate\Contracts\Encryption\DecryptException | \JsonException) {
+                $result = new CommerceChannelOperationResult(
+                    CommerceChannelOperationResult::PERMANENT_FAILURE,
+                    errorCode: 'stored_payload_unreadable',
+                );
             } catch (Throwable) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::RETRYABLE_FAILURE,
