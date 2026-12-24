@@ -2208,7 +2208,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             (require database_path('migrations/2026_12_24_000100_create_financial_receivable_credit_note_refund_reversals.php'))->down();
             $this->fail('A migration rollback must retain customer credit refund reversal evidence.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable accounting history', $exception->getMessage());
         }
 
