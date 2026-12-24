@@ -2659,3 +2659,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current refs: feature `7bbd0d42d62af890819d0f6ce6b5850f28cb017b`; development `a67af80fd26f6f8326dfa406ce3992a69d970399`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1208 / behind 1012; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development and main remain untouched. No rebase, merge, cherry-pick or PR merge was performed.
 - Remaining implementation priorities remain the cross-module finance/commercial reconciliation matrix, statutory/legal-policy-dependent finance rules, a provider-backed marketplace integration only after provider selection and sandbox verification, platform retention decisions, and an owner-controlled production backup/restore rehearsal. The isolated synthetic MySQL 8.4 backup/restore rehearsal passed earlier; it is not production evidence.
+
+
+
+## Exact-head Frontend static-check repair — 2026-12-24
+
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Latest implementation commit: `3234c4f2f93aa412688b68e4b71d99975fd1ea58` (`test: repair personal finance localization contract syntax`).
+- Fixed the malformed regular-expression escaping and invalid escaped template-literal delimiters in `tests/Frontend/PersonalFinance/localization-contract.test.mjs`. Replaced the affected locale-key assertions with ordinary string concatenation so the test source is valid JavaScript and still checks all five locale dictionaries and calendar formatting contracts.
+- The previous exact-head candidate `7bbd0d42d62af890819d0f6ce6b5850f28cb017b` had Security Audit PASS and the full SQLite PHPUnit, purchase-receipt integrity, workflow regression and SQLite migration rollback/reapply steps PASS. Its static-quality step FAILED due to the malformed Personal Finance localization test; frontend contracts/build were skipped as a consequence.
+- The same candidate's MySQL 8.4 migration, full Laravel suite and rollback/reapply steps all reported SUCCESS in the job steps; the workflow run had not yet published a terminal job conclusion when inspected, so this is not recorded as a completed workflow pass.
+- Exact-head CI lookup for `3234c4f` returned no workflow runs at the time of this checkpoint update. No passing result is claimed for the repair yet.
+- Current comparison at the time of the source update: feature is 1209 commits ahead / 1014 behind `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development base commit: `0c62891cf6f879466b762089ffbb9c999024641c`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR was performed. `development` and `main` were not modified.
+- Existing mission estimates remain Financial 86%, Commercial 48%, Integrations 70%, Platform 36%, overall approximately 60%; these are implementation estimates only and do not imply review readiness.
+- Next: verify CI for `3234c4f`; fix any exact-head failures without weakening assertions; then resume the cross-module sales/purchase/refund/settlement reconciliation and platform retention/backup/operational-readiness gaps. Provider-backed marketplace delivery, statutory/legal policy approval and owner-controlled production restore remain external gates.
