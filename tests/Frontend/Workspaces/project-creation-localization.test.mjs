@@ -215,7 +215,6 @@ void test('project directory locale keys exist exactly once in fa/en/zh/fr/ru', 
     }
 });
 
-
 void test('project directory provides a compact mobile card layout without losing bulk selection or access guards', () => {
     const source = page.replace(/\s+/g, ' ');
 
@@ -223,18 +222,28 @@ void test('project directory provides a compact mobile card layout without losin
     assert.ok(source.includes('md:hidden'));
     assert.match(page, /<ul\s+className="space-y-3 md:hidden"/);
     assert.ok(source.includes('projectSelection.toggle('));
-    assert.match(page, /translate\(\s*locale,\s*'projects\.directory\.column\.client'/);
-    assert.match(page, /translate\(\s*locale,\s*'projects\.directory\.column\.contractor'/);
+    assert.match(
+        page,
+        /translate\(\s*locale,\s*'projects\.directory\.column\.client'/,
+    );
+    assert.match(
+        page,
+        /translate\(\s*locale,\s*'projects\.directory\.column\.contractor'/,
+    );
     assert.ok(source.includes('projectDateRange(project, locale)'));
     assert.match(page, /props\.canViewFinance\s*&&\s*\(/);
-    assert.match(page, /translate\(\s*locale,\s*'projects\.directory\.details'/);
+    assert.match(
+        page,
+        /translate\(\s*locale,\s*'projects\.directory\.details'/,
+    );
 });
 
 void test('mobile project cards and desktop table use the same permission-aware project details', () => {
     const source = page.replace(/\s+/g, ' ');
 
     assert.equal(
-        [...page.matchAll(/projectDateRange\(\s*project,\s*locale,?\s*\)/g)].length,
+        [...page.matchAll(/projectDateRange\(\s*project,\s*locale,?\s*\)/g)]
+            .length,
         2,
         'the shared date formatter must be used by the desktop table and mobile cards',
     );
