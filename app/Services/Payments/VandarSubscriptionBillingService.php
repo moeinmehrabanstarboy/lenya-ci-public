@@ -792,12 +792,17 @@ class VandarSubscriptionBillingService
 
         Payment::query()
             ->where('provider', 'vandar')
-            ->whereIn('status', ['pending', 'gateway_unknown'])
+            ->whereIn('status', ['pending', 'gateway_unknown', 'canceled'])
             ->orderBy('id')
             ->chunkById(max(1, min(500, $chunkSize)), function ($payments) use (&$processed): void {
                 foreach ($payments as $payment) {
                     try {
                         $snapshot = $payment->tax_snapshot ?? [];
+                        if ($payment->status === 'canceled'
+                            && ($snapshot['vandar_cancel_requested'] ?? false) !== true) {
+                            continue;
+                        }
+
                         if (($snapshot['vandar_cancel_requested'] ?? false) === true) {
                             $withdrawalId = filled($payment->provider_withdrawal_id)
                                 ? (string) $payment->provider_withdrawal_id
