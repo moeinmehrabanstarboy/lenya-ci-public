@@ -64,3 +64,23 @@ void test('checklist progress is accessible, reversible and account-persisted', 
     assert.match(request, /ONBOARDING_STEPS/);
     assert.match(route, /settings\.preferences\.onboarding\.update/);
 });
+
+void test('onboarding checklist links and status actions meet 44px touch targets', () => {
+    const buttons = [...checklist.matchAll(/<Button\\b[^>]*>/g)].map(
+        (match) => match[0],
+    );
+    const smallButtons = buttons.filter((button) =>
+        /size="sm"/.test(button),
+    );
+
+    assert.equal(smallButtons.length, 3);
+    for (const button of smallButtons) {
+        assert.match(button, /className="min-h-11"/);
+    }
+
+    assert.match(
+        checklist,
+        /<Link[\\s\\S]*?className="[^"]*min-h-11[^"]*"/,
+    );
+    assert.doesNotMatch(checklist, /min-h-10/);
+});

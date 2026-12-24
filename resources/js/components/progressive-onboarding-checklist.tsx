@@ -313,7 +313,7 @@ export default function ProgressiveOnboardingChecklist() {
                                     </p>
                                     <Link
                                         href={step.href}
-                                        className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                                        className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
                                     >
                                         {translate(locale, step.actionKey)}
                                         {direction === 'rtl' ? (
@@ -336,7 +336,8 @@ export default function ProgressiveOnboardingChecklist() {
                                         type="button"
                                         size="sm"
                                         disabled={pendingStep !== null}
-                                        onClick={() =>
+                                        onClick={() =
+                                        className="min-h-11">
                                             void updateStep(
                                                 step.id,
                                                 'completed',
@@ -359,7 +360,8 @@ export default function ProgressiveOnboardingChecklist() {
                                         size="sm"
                                         variant="ghost"
                                         disabled={pendingStep !== null}
-                                        onClick={() =>
+                                        onClick={() =
+                                        className="min-h-11">
                                             void updateStep(step.id, 'skipped')
                                         }
                                     >
@@ -375,7 +377,8 @@ export default function ProgressiveOnboardingChecklist() {
                                         size="sm"
                                         variant="ghost"
                                         disabled={pendingStep !== null}
-                                        onClick={() =>
+                                        onClick={() =
+                                        className="min-h-11">
                                             void updateStep(step.id, 'pending')
                                         }
                                     >
