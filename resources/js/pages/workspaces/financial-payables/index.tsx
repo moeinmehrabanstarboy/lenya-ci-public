@@ -744,7 +744,9 @@ export default function FinancialPayablesPage() {
                                                             {' · '}{creditNote.number}
                                                         </span>
                                                         <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
-                                                            <Badge variant="outline">اعتبار ثبت‌شده</Badge>
+                                                            <Badge variant="outline">
+                                                                {creditNote.reversedAt !== null ? 'اعتبار برگشت‌شده' : 'اعتبار ثبت‌شده'}
+                                                            </Badge>
                                                             {money(creditNote.amount, creditNote.currency)}
                                                             {' · '}سند #{creditNote.journalEntryId}
                                                         </span>
