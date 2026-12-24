@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `f69c51f684cbf7e7f0a9aed9e1b9838c70e63165`
-- Latest branch HEAD before this checkpoint update: `f69c51f684cbf7e7f0a9aed9e1b9838c70e63165`
-- Current observed `development` HEAD: `7417283fb9cf78f97c7c730996f7bb26ede1bd19`
+- Latest implementation commit before this checkpoint update: `b0310bd5e1b3e1369f432d09593df88cc9fa7a41`
+- Latest branch HEAD before this checkpoint update: `b0310bd5e1b3e1369f432d09593df88cc9fa7a41`
+- Current observed `development` HEAD: `15342412dc0c3247b0129762f9ffbe7bd190100c`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1048 / behind 661; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1053 / behind 723; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,8 +19,8 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 85% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
-| Commercial operations | 47% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
+| Financial platform | 86% | AP/AR ageing and payments at original document FX, payment-timezone normalization and AP/AR idempotency now include explicit UTC effective timestamps while preserving legacy/no-date retries, immutable bank and general accounting periods, canonical SHA-256 snapshots, Workspace-first AP/AR locks, period guards and cash-shift reconciliation, FX snapshots, journal/category/budget P&L, fixed assets, opening balances and finance-domain Data Exchange implemented; legacy FX conversion and statutory/local reporting policy remain |
+| Commercial operations | 48% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export, return idempotency/audit and supplier quote revalidation implemented; MySQL concurrency regressions cover sale posting, purchase receipt, exact sale/purchase-return replay, cash movement versus shift close, AP payment versus cash shift close, and AP payment versus accounting-period close; broader cross-module reconciliation remains |
 | External integrations | 70% | Stripe/Vandar billing callbacks and durable Stripe event replay, Webhook/SMS recovery and health, mailer failover configuration visibility, payment webhook backlog metrics, source-referenced order imports and finance-domain imports/exports implemented; accounting-period snapshot Export verifies canonical SHA-256 before delivery, and permanent Export validation errors fail without retrying partial files; finance imports require finance.manage and exports require finance.view; no live OTA/marketplace or provider delivery verification is claimed |
 | Platform management | 36% | Subscription/Workspace quota and selection controls, archive lifecycle, privacy-safe storage/Growth-retention telemetry, Platform Admin billing/payment/webhook health metrics and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
@@ -2034,3 +2034,55 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature vs development: ahead **1048**, behind **661**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
 - Next: verify current SQLite and MySQL run outcomes; fix only confirmed remaining failures. Keep the Composer advisory visible until upstream supplies an audited fixed stable release; do not suppress the audit finding or introduce an unverified development dependency.
+
+
+## Supplier refund reconciliation, cash-shift snapshot correction and latest CI — 2026-12-24
+
+### Supplier cash refund evidence
+- Added `database/migrations/2026_12_23_000900_create_financial_purchase_return_refunds.php`. It stores one immutable, tenant/workspace/branch-scoped record per purchase return with supplier return, financial account, journal entry, invoice/account currencies, refund/base amounts, historical inventory cost, price variance, reason, idempotency key and payload hash. Foreign keys and unique constraints prevent cross-Workspace references and duplicate refunds; SQLite/MySQL update/delete triggers protect accounting evidence and rollback refuses to remove evidence-bearing history.
+- `postPurchaseReturnCashRefund` inserts evidence in the same transaction as the journal. Exact retries require a matching original journal and refund evidence; inconsistent/missing history fails closed. Generic journal reversal is blocked for these records.
+- Bank reconciliation accepts only a positive statement deposit against the original supplier-refund journal and exact same account, date and amount. Invalid amount is rejected.
+- Both account-balance projections (`accountBalanceAsOf` and analytics `bankBalances`) now include these purchase-return refunds; query joins have unique aliases and are present in both projections.
+- `test_purchase_return_idempotency_replays_once_and_rejects_changed_financial_payload` now checks immutable evidence, positive supplier-refund bank matching, rejection of a mismatched deposit, analytics balance, bank-period closing snapshot, generic-reversal rejection and migration rollback protection.
+
+### Cash-shift concurrency correction
+- Previous MySQL run `51472004228` executed 2,045 tests with 24,143 assertions, 3 skipped and 1 failure: `cash shift close serializes with a concurrent cash movement`. Sale posting, purchase receipt, sale/purchase return replay, inventory adjustments, cash-shift payment and accounting-period concurrency tests passed.
+- Root cause in the snapshot calculation: direct shift cash movements were inferred only from `ledger_entries.created_at` time-window filtering. This was not a reliable source of truth for the shift-specific movement under MySQL concurrency.
+- `SharedOperationsService::closeShift` now sums direct movements by the explicit `operations_cash_movements.shift_id` and direction. It excludes those same journal entries from the generic time-window account-ledger sum to prevent double counting, while continuing to include AP/AR, cheque and other advanced financial journal legs in the snapshot.
+- The MySQL concurrency regression remains strict: a successful movement must be reflected in the shift's expected closing amount; if close wins the lock, the movement is rejected and neither ledger nor movement is recorded.
+
+### Static check correction
+- Latest previous tests workflow `51472004221` completed the full SQLite test suite: **2,049 tests and 24,718 assertions** with 22 skips; it then failed the changed-file style check because `Branch` and `LedgerEntry` imports were out of alphabetical order in `CalculatePayrollRunTest`.
+- Import order was corrected in `593b91ba654fd50ec2b0279113e7fb9852a2527a`.
+
+### Security audit finding remains open
+- Composer audit on the previous CI run `51472004240` still reports medium advisory `PKSA-5fcg-ymjr-sx1z` for `spomky-labs/pki-framework 1.6.4`, affected versions `>=1.6.2,<1.6.5`. It is not marked resolved.
+- Packagist currently lists 1.6.4 as the latest stable version; a newer stable fixed version is not available in the checked registry metadata. Do not mask the audit or pin to an unverified development branch.
+- The installed dependency chain is used by Laravel Passkeys/Fortify. Upgrade/replacement needs an audited compatible stable release and full WebAuthn/Passkeys regression validation.
+
+### Changed files since the prior checkpoint
+- `database/migrations/2026_12_23_000900_create_financial_purchase_return_refunds.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- `app/Services/Financial/ReverseFinancialTransaction.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php`
+- This checkpoint.
+
+### Validation on latest implementation HEAD
+- Latest implementation HEAD before this checkpoint update: `b0310bd5e1b3e1369f432d09593df88cc9fa7a41`.
+- Tests workflow `51561877136`: **pending**.
+- Operations MySQL workflow `51561877050`: **in_progress**.
+- Security audit workflow `51561877006`: **completed / failure**.
+- Previous MySQL concurrency failure is fixed in implementation but awaits this new run. No success is claimed before the latest suites conclude.
+- No local PHP, Pint, PHPUnit, MySQL or SQLite command has been executed through this GitHub-only environment.
+
+### Current branch separation and remaining mission
+- Current observed `development`: `15342412dc0c3247b0129762f9ffbe7bd190100c`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development: ahead **1053**, behind **723**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit/file change was made to `development` or `main`.
+- Remaining financial work: statutory/local multi-currency reports, legacy FX policy, broader cheque/branch settlement matrix, and dedicated compensating workflows for specialized credit and inventory evidence.
+- Remaining commercial work: end-to-end sales/purchase/cash/stock reconciliation under multi-branch concurrency, approval edge cases and import/export round trips.
+- Remaining integrations: live provider sandbox verification plus OTA/marketplace contract/credential verification; none are claimed live without credentials and real endpoint checks.
+- Remaining platform work: backup/restore rehearsal, operational retention policy approvals and support/SLA validation.
+- Next: verify current MySQL/SQLite runs on this HEAD, fix only confirmed failures and keep the Composer advisory visible until a fixed, compatible stable release is available.
