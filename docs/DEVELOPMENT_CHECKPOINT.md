@@ -8488,3 +8488,26 @@ Six tests were added for:
 - No application route, permission, finance visibility rule, database schema, migration or business data changed in these test/format corrections.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR or rebase was performed.
 - Next: finish tests and MySQL validation for `d68242942a18980810de8c019abfbb1b4dbd5eb9`; repair only reproducible failures, then continue the mobile project-list card fallback and route-wide accessibility/responsive QA.
+
+
+## Assistant 2 UX — Responsive mobile project directory — 2026-12-24
+
+- Active branch: `development`; application/test implementation base `21a8617de7819a38058412985edd7c0df55e4e65`; JSX structure correction `055d5dc19288903c1e2a4a1ebd1fb8160ad36da3`; latest code/test head after test-contract repair and Oxfmt `a360f69a3c90b87442ea1e1dd0eb1b0bc64c7462`.
+- Project directory now renders the desktop table at `md` and above, and a compact mobile card list below `md`. Mobile cards retain recipient/project-scoped bulk selection, accessible checkbox labels, code/title/status, client/contractor, locale-aware date range, and details navigation.
+- Financial budget values remain guarded by the existing `canViewFinance` projection in both desktop table and mobile cards. No route, backend permission, financial calculation, API, migration, or database data was changed.
+- Extracted shared `projectDateRange(Project, locale)` so desktop and mobile views render identical Persian-calendar/Gregorian localized date ranges.
+- Added two frontend contract tests to `tests/Frontend/Workspaces/project-creation-localization.test.mjs` covering the mobile layout, selection, common date formatting and finance-visibility guard. The file is already included by the existing frontend contract command.
+- Evidence-backed corrections made during implementation:
+  - Formatter first identified two adjacent JSX siblings in the conditional branch; both views are now wrapped in a fragment.
+  - The project date helper contract was changed to accept Oxfmt's multiline calls and optional trailing commas.
+  - Older SHA `d682429` had a frontend contract failure expecting `projects.directory.column.code`; the new mobile code row now consumes that existing five-locale key. That failure belongs to the superseded source SHA and is not a result for the current implementation.
+- Current exact code/test SHA `a360f69a3c90b87442ea1e1dd0eb1b0bc64c7462`:
+  - Security Audit run #51675440192 — **PASS**.
+  - Oxfmt generated commit `a360f69a3c90b87442ea1e1dd0eb1b0bc64c7462` from parent `8aceebaa12b03ea821cfb6ae8cb5e3049319f851`; that formatter commit changes only `tests/Frontend/Workspaces/project-creation-localization.test.mjs`.
+  - Tests workflow #51675434425 — queued/pending with no runner job at last poll; no PHPUnit/frontend/build/browser pass is claimed yet.
+  - Operations/MySQL workflow #51675437329 — in progress at MySQL 8.4 migrations; full suite and rollback/reapply not yet confirmed.
+- The previous exact run on SHA `d682429` completed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply successfully, but frontend contracts failed one assertion before build; the latest mobile implementation is a later SHA and requires its own CI result.
+- Browser/WAMP viewport review for the new mobile card layout has not been performed in this repository-only environment.
+- Changed files in this slice: `resources/js/pages/workspaces/projects/index.tsx`, `tests/Frontend/Workspaces/project-creation-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main was made.
+- Next: finish exact-head CI and browser acceptance for the responsive project directory; then continue route-wide mobile/accessibility audit and operation-level contextual guidance. Keep development exclusively on `development`.
