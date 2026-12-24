@@ -36,22 +36,34 @@ final class WorkspaceIntegrationCredentialService
         $this->validateIdentity($provider, $credentialKey);
         $this->validateSecret($secret);
 
-        $fingerprint = hash_hmac('sha256', $secret, $this->encryptionKey());
-        $ciphertext = Crypt::encryptString($secret);
-
         return DB::transaction(function () use (
             $workspaceId,
             $actor,
             $provider,
             $credentialKey,
-            $fingerprint,
-            $ciphertext,
+            $secret,
         ): int {
             [$tenant, $workspace] = $this->authorizedWorkspace(
                 $workspaceId,
                 $actor,
                 'integrations.manage',
             );
+
+            // Salt the fingerprint with the complete ownership/key identity.
+            // Matching secrets in different Workspaces therefore cannot be
+            // correlated from a database-only disclosure.
+            $fingerprint = hash_hmac(
+                'sha256',
+                implode("\0", [
+                    (string) $tenant->getKey(),
+                    (string) $workspace->getKey(),
+                    $provider,
+                    $credentialKey,
+                    $secret,
+                ]),
+                $this->encryptionKey(),
+            );
+            $ciphertext = Crypt::encryptString($secret);
 
             $existing = DB::table('workspace_integration_credentials')
                 ->where('tenant_id', $tenant->getKey())

@@ -180,6 +180,44 @@ final class WorkspaceIntegrationCredentialServiceTest extends TestCase
         }
     }
 
+    public function test_secret_fingerprints_are_scoped_to_workspace_identity(): void
+    {
+        [$firstOwner, $firstTenant, $firstWorkspace] = $this->createWorkspace();
+        [$secondOwner, $secondTenant, $secondWorkspace] = $this->createWorkspace();
+
+        $secret = 'shared-test-secret-that-must-not-be-correlatable';
+        $service = app(WorkspaceIntegrationCredentialService::class);
+        $firstId = $service->store(
+            (int) $firstWorkspace->getKey(),
+            $firstOwner,
+            'hotel_channel',
+            'api_key',
+            $secret,
+        );
+        $firstFingerprint = DB::table('workspace_integration_credentials')
+            ->where('tenant_id', $firstTenant->getKey())
+            ->where('workspace_id', $firstWorkspace->getKey())
+            ->where('id', $firstId)
+            ->value('secret_fingerprint');
+
+        $secondId = $service->store(
+            (int) $secondWorkspace->getKey(),
+            $secondOwner,
+            'hotel_channel',
+            'api_key',
+            $secret,
+        );
+        $secondFingerprint = DB::table('workspace_integration_credentials')
+            ->where('tenant_id', $secondTenant->getKey())
+            ->where('workspace_id', $secondWorkspace->getKey())
+            ->where('id', $secondId)
+            ->value('secret_fingerprint');
+
+        $this->assertIsString($firstFingerprint);
+        $this->assertIsString($secondFingerprint);
+        $this->assertNotSame($firstFingerprint, $secondFingerprint);
+    }
+
     private function createWorkspace(): array
     {
         $owner = User::factory()->create();
