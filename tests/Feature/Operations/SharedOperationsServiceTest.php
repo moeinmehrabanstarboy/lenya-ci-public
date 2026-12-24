@@ -2166,11 +2166,21 @@ class SharedOperationsServiceTest extends TestCase
                 $this->assertArrayHasKey('entry', $exception->errors());
             }
 
-            $this->assertDatabaseMissing('ledger_entries', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'reversal_of_id' => $specializedEntryId,
-            ]);
+            if ($specializedEntryId === (int) $refund->journal_entry_id) {
+                $this->assertDatabaseHas('ledger_entries', [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'id' => $refundReversalJournalId,
+                    'reversal_of_id' => $specializedEntryId,
+                    'type' => 'reversal',
+                ]);
+            } else {
+                $this->assertDatabaseMissing('ledger_entries', [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'reversal_of_id' => $specializedEntryId,
+                ]);
+            }
         }
 
         $remainingPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
