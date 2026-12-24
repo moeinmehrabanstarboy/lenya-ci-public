@@ -508,7 +508,7 @@ export default function WorkspaceBranches({
                 dir={direction}
                 className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header data-lenya-tour-target="workspace-overview" className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link
                             href="/dashboard"
@@ -522,7 +522,7 @@ export default function WorkspaceBranches({
                             {workspace.name} · {workspace.organization}
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div data-lenya-tour-target="workspace-actions" className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" asChild>
                             <Link
                                 href={
@@ -896,7 +896,7 @@ export default function WorkspaceBranches({
                     </div>
                 )}
 
-                <section className="workspace-branches-list space-y-4">
+                <section data-lenya-tour-target="workspace-list" className="workspace-branches-list space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">

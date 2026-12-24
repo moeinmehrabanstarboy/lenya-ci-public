@@ -399,7 +399,7 @@ export default function BranchMembersPage({
                 dir={direction}
                 className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-branch-members-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header data-lenya-tour-target="workspace-overview" className="workspace-branch-members-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link
                             href="/dashboard"
@@ -446,6 +446,7 @@ export default function BranchMembersPage({
                         )}
                     >
                         <form
+                            data-lenya-tour-target="workspace-actions"
                             onSubmit={addMember}
                             className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end"
                         >
@@ -601,7 +602,7 @@ export default function BranchMembersPage({
                     </BusinessTaskSection>
                 )}
 
-                <section className="workspace-branch-members-list space-y-4">
+                <section data-lenya-tour-target="workspace-members" className="workspace-branch-members-list space-y-4">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">

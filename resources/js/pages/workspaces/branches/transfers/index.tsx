@@ -540,7 +540,7 @@ export default function BranchTransfersPage({
                 dir={direction}
                 className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-branch-transfers-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header data-lenya-tour-target="workspace-overview" className="workspace-branch-transfers-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link
                             href={'/workspaces'}
@@ -606,6 +606,7 @@ export default function BranchTransfersPage({
                     >
                         <form
                             id="branch-transfer-create-form"
+                            data-lenya-tour-target="workspace-actions"
                             noValidate
                             onSubmit={submitDraft}
                             className="space-y-5"
@@ -1265,7 +1266,7 @@ export default function BranchTransfersPage({
                     </BusinessTaskSection>
                 )}
 
-                <section className="workspace-branch-transfers-list space-y-4">
+                <section data-lenya-tour-target="workspace-list" className="workspace-branch-transfers-list space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">

@@ -208,7 +208,7 @@ export default function OrganizationBranchReport({
                 dir={direction}
                 className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="workspace-branch-reports-header space-y-3">
+                <header data-lenya-tour-target="workspace-overview" className="workspace-branch-reports-header space-y-3">
                     <Link
                         href={'/workspaces/' + workspace.id + '/branches'}
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -266,6 +266,7 @@ export default function OrganizationBranchReport({
                         />
                     </div>
                     <form
+                        data-lenya-tour-target="workspace-actions"
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
                     >

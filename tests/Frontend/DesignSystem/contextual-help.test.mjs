@@ -92,6 +92,22 @@ const tenantMembersPage = readFileSync(
     fromRoot('../../../resources/js/pages/tenancy/members/index.tsx'),
     'utf8',
 );
+const branchIndexPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branches/index.tsx'),
+    'utf8',
+);
+const branchMembersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branches/members/index.tsx'),
+    'utf8',
+);
+const branchTransfersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branches/transfers/index.tsx'),
+    'utf8',
+);
+const branchReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branches/reports/index.tsx'),
+    'utf8',
+);
 const adminDashboard = readFileSync(
     fromRoot('../../../resources/js/pages/admin/dashboard.tsx'),
     'utf8',
@@ -379,4 +395,54 @@ void test('contextual help links supported operations to their published public 
     assert.ok(guide.includes('contextualArticleSlug ? ('));
     assert.ok(guide.includes("href={'/docs/' + contextualArticleSlug}"));
     assert.ok(guide.includes('href="/docs"'));
+});
+
+void test('branch pages expose targets for contextual workspace spotlights', () => {
+    assert.match(
+        branchIndexPage,
+        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
+    );
+    assert.match(
+        branchIndexPage,
+        /data-lenya-tour-target="workspace-actions"/,
+    );
+    assert.match(
+        branchIndexPage,
+        /<section[^>]*data-lenya-tour-target="workspace-list"/,
+    );
+
+    assert.match(
+        branchMembersPage,
+        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
+    );
+    assert.match(
+        branchMembersPage,
+        /<form[^>]*data-lenya-tour-target="workspace-actions"/,
+    );
+    assert.match(
+        branchMembersPage,
+        /<section[^>]*data-lenya-tour-target="workspace-members"/,
+    );
+
+    assert.match(
+        branchTransfersPage,
+        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
+    );
+    assert.match(
+        branchTransfersPage,
+        /id="branch-transfer-create-form"\\s+data-lenya-tour-target="workspace-actions"/,
+    );
+    assert.match(
+        branchTransfersPage,
+        /<section[^>]*data-lenya-tour-target="workspace-list"/,
+    );
+
+    assert.match(
+        branchReportsPage,
+        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
+    );
+    assert.match(
+        branchReportsPage,
+        /<form[^>]*data-lenya-tour-target="workspace-actions"/,
+    );
 });
