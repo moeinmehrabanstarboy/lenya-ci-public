@@ -141,10 +141,9 @@ void test('account-scoped dashboard density is accessible, localized and spacing
         ),
     );
     assert.ok(densityRoutes.includes('settings.preferences.density.update'));
-    assert.ok(
-        densityDashboard.includes(
-            "data-density={uxPreferences?.density === 'compact'",
-        ),
+    assert.match(
+        densityDashboard,
+        /data-density=\{\s*uxPreferences\?\.density === 'compact'/,
     );
     assert.match(appearanceDensity, /role="group"/);
     assert.ok(appearanceDensity.includes('aria-pressed={selected}'));

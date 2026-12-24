@@ -7,7 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\AccountDeletionRequest;
 use App\Models\User;
+use App\Services\Identity\AccountDeletionEligibility;
+use App\Services\Identity\CancelAccountDeletionRequest;
+use App\Services\Identity\RequestAccountDeletion;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -23,13 +27,27 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request, AccountDeletionEligibility $eligibility): Response
     {
+        $user = $request->user();
+        $canDeleteAccount = $eligibility->canPhysicallyDelete($user);
+        $deletionRequest = AccountDeletionRequest::query()
+            ->where('user_id', $user->getKey())
+            ->whereIn('status', ['pending', 'in_review', 'approved_for_manual_processing'])
+            ->orderByDesc('id')
+            ->first();
+
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => config('auth.email_verification_required', true)
                 && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'canDeleteAccount' => $this->canDeleteAccount($request->user()),
+            'canDeleteAccount' => $canDeleteAccount,
+            'canRequestDeletionReview' => ! $canDeleteAccount && $deletionRequest === null,
+            'accountDeletionRequest' => $deletionRequest ? [
+                'id' => (int) $deletionRequest->getKey(),
+                'status' => (string) $deletionRequest->status,
+                'requestedAt' => $deletionRequest->requested_at?->toIso8601String(),
+            ] : null,
         ]);
     }
 
@@ -115,19 +133,21 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
-    {
+    public function destroy(
+        ProfileDeleteRequest $request,
+        AccountDeletionEligibility $eligibility,
+    ): RedirectResponse {
         $userId = (int) $request->user()->getKey();
 
         // Serialize physical deletion with identity and membership changes. The
         // restricted pivots/history must be checked while the account row is locked.
-        DB::transaction(function () use ($userId): void {
+        DB::transaction(function () use ($userId, $eligibility): void {
             $user = User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $this->canDeleteAccount($user)) {
+            if (! $eligibility->canPhysicallyDelete($user)) {
                 throw ValidationException::withMessages([
                     'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، ابتدا Tenant، فضای کاری و سوابق شعب باید تعیین تکلیف شوند. حذف فیزیکی این حساب در وضعیت فعلی امکان‌پذیر نیست.',
                 ]);
@@ -150,29 +170,21 @@ class ProfileController extends Controller
         return redirect('/');
     }
 
-    private function canDeleteAccount(User $user): bool
-    {
-        $userId = (int) $user->getKey();
+    public function requestDeletionReview(
+        Request $request,
+        RequestAccountDeletion $deletionRequests,
+    ): RedirectResponse {
+        $deletionRequests->execute($request->user());
 
-        $hasTenantMembershipHistory = DB::table('tenant_user')
-            ->where('user_id', $userId)
-            ->exists();
-        $hasWorkspaceMembershipHistory = DB::table('workspace_user')
-            ->where('user_id', $userId)
-            ->exists();
-        $hasBranchMembershipHistory = DB::table('branch_memberships')
-            ->where('user_id', $userId)
-            ->exists();
-        $ownsOrCreatedTenant = DB::table('tenants')
-            ->where(static function ($query) use ($userId): void {
-                $query->where('created_by', $userId)
-                    ->orWhere('personal_owner_id', $userId);
-            })
-            ->exists();
+        return to_route('profile.edit')->with('status', 'account-deletion-requested');
+    }
 
-        return ! $hasTenantMembershipHistory
-            && ! $hasWorkspaceMembershipHistory
-            && ! $hasBranchMembershipHistory
-            && ! $ownsOrCreatedTenant;
+    public function cancelDeletionReview(
+        Request $request,
+        CancelAccountDeletionRequest $cancel,
+    ): RedirectResponse {
+        $cancel->execute($request->user());
+
+        return to_route('profile.edit')->with('status', 'account-deletion-request-cancelled');
     }
 }

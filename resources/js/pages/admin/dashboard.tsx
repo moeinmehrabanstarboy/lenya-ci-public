@@ -8,6 +8,7 @@ import {
     Building2,
     BrainCircuit,
     ChartPie,
+    ClipboardCheck,
     Gift,
     GitBranch,
     Layers3,
@@ -317,6 +318,12 @@ export default function PlatformAdminDashboard({
                             </span>
                         </div>
                         <div className="admin-console-shortcuts">
+                            <Shortcut
+                                href="/admin/account-deletion-requests"
+                                title="درخواست‌های حذف حساب"
+                                description="بررسی دستی درخواست‌ها و حفظ سوابق مشترک"
+                                icon={<ClipboardCheck aria-hidden="true" />}
+                            />
                             <Shortcut
                                 href="/admin/growth"
                                 title="مرکز رشد"

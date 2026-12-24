@@ -8189,3 +8189,13 @@ Six tests were added for:
 - CI predecessor evidence: tests run `51619409699` on `c17182d` completed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply successfully; Static Quality passed the 394-file lint check but failed only changed-file formatting in three files. Formatter commit `4113fc5` applied Oxfmt. The predecessor MySQL and live AI/browser jobs were cancelled before completion; no MySQL or live AI/browser pass is claimed for this feature.
 - Exact-head tests, build, browser/Axe, MySQL and security validation remain pending after this report change.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Assistant 3 identity integration sync — development HEAD 412f19b — 2026-12-24
+
+- Synced the latest `development` commits `765be219` (localized financial reports with sticky table header) and `412f19b` (Oxfmt) using a two-parent integration commit. Preserved the new workspace financial report page and its contract test, updated UX roadmap, and current root checkpoint.
+- Rebuilt `resources/js/lib/locale.ts` from the exact latest development locale dictionary and reapplied the Identity namespaces without overwriting the new Financial Reports locale keys. Verified all five locales contain 100 Workspace RBAC and 10 account-deletion review keys (110 per locale).
+- Exact prior head `b468576e` passed: AI Core SQLite feature/unit tests, PHP/TS/static/Oxfmt, frontend contracts, frontend build, full SQLite suite, full MySQL 8.4 suite, MySQL migration rollback/reapply, Security Audit, Docs browser, Settings browser, Assistant 4, WAMP, payment gateway/Vandar and Non-Moadian feature suites.
+- The two frontend contract assertions were made formatting-robust; exact-head Assistant 2 quality passed 654/654 frontend contracts and frontend build. Public Docs onboarding PATCH guard passed Docs browser QA.
+- After this latest development sync, all CI must re-run on the new exact head before merging PR #177.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

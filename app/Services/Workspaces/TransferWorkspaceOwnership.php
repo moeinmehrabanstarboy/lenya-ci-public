@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,7 +32,7 @@ class TransferWorkspaceOwnership
         }
 
         return DB::transaction(function () use ($workspace, $tenant, $actor, $newOwner): WorkspaceOwnershipTransfer {
-            $lockedWorkspace = Workspace::query()
+            $lockedWorkspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
@@ -39,10 +40,53 @@ class TransferWorkspaceOwnership
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
+            // Lock accounts and Tenant memberships in stable order before
+            // evaluating either party's eligibility for the transfer.
+            $accounts = User::query()
+                ->whereIn('id', [$actor->getKey(), $newOwner->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $lockedActor = $accounts->get($actor->getKey());
+            $lockedNewOwner = $accounts->get($newOwner->getKey());
+
+            if (
+                ! $lockedActor
+                || ! $lockedNewOwner
+                || $lockedActor->disabled_at !== null
+                || $lockedNewOwner->disabled_at !== null
+            ) {
+                throw new AuthorizationException('Both ownership-transfer accounts must be enabled.');
+            }
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$lockedActor->getKey(), $lockedNewOwner->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $actorTenantMembership = $tenantMemberships->get($lockedActor->getKey());
+            $targetTenantMembership = $tenantMemberships->get($lockedNewOwner->getKey());
+
+            if (
+                ! $actorTenantMembership
+                || $actorTenantMembership->status !== 'active'
+                || ! $targetTenantMembership
+                || $targetTenantMembership->status !== 'active'
+            ) {
+                throw ValidationException::withMessages([
+                    'owner' => 'مالک فعلی و مالک جدید باید عضو فعال همین Tenant باشند.',
+                ]);
+            }
+
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->whereIn('user_id', [$actor->getKey(), $newOwner->getKey()])
+                ->whereIn('user_id', [$lockedActor->getKey(), $lockedNewOwner->getKey()])
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
@@ -66,17 +110,6 @@ class TransferWorkspaceOwnership
             ) {
                 throw ValidationException::withMessages([
                     'owner' => 'مالک جدید باید عضو فعال همین فضای کاری باشد.',
-                ]);
-            }
-
-            $targetBelongsToTenant = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $newOwner->getKey())
-                ->exists();
-
-            if (! $targetBelongsToTenant) {
-                throw ValidationException::withMessages([
-                    'owner' => 'مالک جدید باید عضو فعال همین حساب باشد.',
                 ]);
             }
 
@@ -137,6 +170,6 @@ class TransferWorkspaceOwnership
             );
 
             return $transfer;
-        });
+        }, 3);
     }
 }

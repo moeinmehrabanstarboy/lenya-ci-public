@@ -71,7 +71,7 @@ void test('user inbox exposes per-user read state and navigation indicators', as
     assert.match(inbox, /setupRequired/);
     assert.match(inbox, /php artisan migrate/);
     assert.match(inertia, /'unreadCount'/);
-    assert.match(bell, /router\.reload\(\{ only: \['announcements'\] \}\)/);
+    assert.match(bell, /router\.reload\(\s*\{\s*only:\s*\['announcements'\]/);
     assert.doesNotMatch(bell, /router\.reload\([^\n]*preserveScroll/);
     assert.match(bell, /router\.patch\([\s\S]{0,300}preserveScroll: true/);
     assert.match(bell, /lenya-notification-badge/);

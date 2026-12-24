@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\PlatformAdmin;
 
+use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class PlatformAdminDashboardTest extends TestCase
@@ -72,6 +75,35 @@ class PlatformAdminDashboardTest extends TestCase
             ->assertOk()
             ->assertJsonPath('component', 'admin/dashboard')
             ->assertJsonPath('props.growth.isPlatformAdmin', true);
+    }
+
+    public function test_disabled_allowlisted_platform_admin_is_logged_out_and_platform_admin_guard_denies_access(): void
+    {
+        $admin = User::factory()->create(['disabled_at' => now()]);
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        // The global web middleware runs first and logs disabled accounts out.
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+
+        // Keep the platform-admin boundary independently defensive if it is
+        // ever mounted outside the normal web middleware stack.
+        $request = Request::create('/admin/account-deletion-requests', 'GET');
+        $request->setUserResolver(static fn (): User => $admin);
+
+        try {
+            app(EnsureGrowthPlatformAdmin::class)->handle(
+                $request,
+                static fn () => response()->noContent(),
+            );
+
+            $this->fail('A disabled allowlisted account must not pass the platform-admin guard.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
     }
 
     public function test_regular_users_cannot_access_the_main_platform_admin_dashboard(): void

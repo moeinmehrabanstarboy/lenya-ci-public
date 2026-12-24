@@ -4,17 +4,21 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\WorkspaceInvitation;
+use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -199,7 +203,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         $this->assertNull($created['invitation']->fresh()->revoked_at);
         $this->assertSame(
             1,
-            \App\Models\WorkspaceInvitation::query()
+            WorkspaceInvitation::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('email', 'privileged-invite@example.com')
@@ -231,7 +235,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
 
         $this->assertNotNull($created['invitation']->fresh()->revoked_at);
 
-        $replacement = \App\Models\WorkspaceInvitation::query()
+        $replacement = WorkspaceInvitation::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('email', 'resend@example.com')
@@ -240,7 +244,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->firstOrFail();
 
         $this->assertNotSame($created['invitation']->token_hash, $replacement->token_hash);
-        Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitationNotification::class);
+        Notification::assertSentOnDemand(WorkspaceInvitationNotification::class);
     }
 
     public function test_workspace_members_without_a_configured_limit_can_receive_invitations(): void
@@ -318,7 +322,6 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         ]);
     }
 
-
     public function test_disabled_main_account_cannot_be_added_or_reactivated_in_a_workspace(): void
     {
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
@@ -355,6 +358,116 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_member_management_rechecks_disabled_actor_after_optimistic_authorization(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $authorization = \Mockery::mock(WorkspaceAuthorization::class);
+        $authorization->shouldReceive('assertCanManage')->once();
+        app()->instance(WorkspaceAuthorization::class, $authorization);
+        app()->forgetInstance(ManageWorkspaceMembers::class);
+
+        $target = User::factory()->create(['email' => 'locked-out@example.com']);
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $owner,
+                $target->email,
+                'member',
+            );
+
+            $this->fail('A disabled actor must be rejected after the optimistic authorization check.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $target->getKey(),
+            ]);
+        }
+    }
+
+    public function test_member_management_rechecks_tenant_membership_after_optimistic_authorization(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $authorization = \Mockery::mock(WorkspaceAuthorization::class);
+        $authorization->shouldReceive('assertCanManage')->once();
+        app()->instance(WorkspaceAuthorization::class, $authorization);
+        app()->forgetInstance(ManageWorkspaceMembers::class);
+
+        $target = User::factory()->create(['email' => 'tenant-suspended@example.com']);
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $owner,
+                $target->email,
+                'member',
+            );
+
+            $this->fail('An actor without active Tenant membership must be rejected.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $target->getKey(),
+            ]);
+        }
+    }
+
+    public function test_member_management_rechecks_admin_permission_after_optimistic_authorization(): void
+    {
+        [$owner, $tenant, $workspace, $admin] = $this->createBusinessWorkspaceWithAdmin();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $admin->getKey())
+            ->update(['role' => 'member']);
+
+        $authorization = \Mockery::mock(WorkspaceAuthorization::class);
+        $authorization->shouldReceive('assertCanManage')->once();
+        app()->instance(WorkspaceAuthorization::class, $authorization);
+        app()->forgetInstance(ManageWorkspaceMembers::class);
+
+        $target = User::factory()->create(['email' => 'manager-race@example.com']);
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $admin,
+                $target->email,
+                'member',
+            );
+
+            $this->fail('A downgraded Workspace member must not retain stale member-management permission.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $target->getKey(),
+            ]);
+        }
+    }
 
     private function createBusinessWorkspaceWithAdmin(): array
     {

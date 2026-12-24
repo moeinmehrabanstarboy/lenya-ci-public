@@ -9,6 +9,7 @@ use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,8 +19,7 @@ class ArchiveBusinessWorkspace
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor): void
     {
@@ -32,14 +32,41 @@ class ArchiveBusinessWorkspace
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            // Keep the account, Tenant membership and Workspace membership
+            // stable for the entire archive transaction. This mirrors the
+            // restore lock order and prevents stale owner sessions from
+            // archiving a Workspace after account or Tenant suspension.
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedActor->disabled_at !== null) {
+                throw new AuthorizationException(
+                    'Disabled accounts cannot archive a Workspace.',
+                );
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $lockedActor->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembership || $tenantMembership->status !== 'active') {
+                throw new AuthorizationException(
+                    'An active Tenant membership is required to archive a Workspace.',
+                );
+            }
 
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $actor->getKey())
+                ->where('user_id', $lockedActor->getKey())
                 ->lockForUpdate()
                 ->first();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $lockedActor);
 
             abort_unless(
                 $membership
@@ -72,7 +99,7 @@ class ArchiveBusinessWorkspace
                 $this->auditEvents->execute(
                     $tenant,
                     $lockedWorkspace,
-                    $actor,
+                    $lockedActor,
                     'workspace.invitation.revoked',
                     (int) $invitation->getKey(),
                     [
@@ -98,7 +125,7 @@ class ArchiveBusinessWorkspace
                 $this->auditEvents->execute(
                     $tenant,
                     $lockedWorkspace,
-                    $actor,
+                    $lockedActor,
                     'workspace.ownership_transfer.cancelled',
                     (int) $transfer->getKey(),
                 );
@@ -109,7 +136,7 @@ class ArchiveBusinessWorkspace
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
-                $actor,
+                $lockedActor,
                 'workspace.archived',
                 (int) $lockedWorkspace->getKey(),
             );

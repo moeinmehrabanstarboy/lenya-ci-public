@@ -14,15 +14,16 @@ use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\ManageWorkspacePermissionDefinitions;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -54,16 +55,19 @@ class WorkspaceMembersController extends Controller
             ->contains((int) $workspace->getKey());
         $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
         $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
+        $assignablePermissions = $permissionCatalog->assignableKeysForWorkspace(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
         $customRoles = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('name')
             ->get(['role_key', 'name', 'permissions'])
-            ->map(function (object $role) use ($permissionCatalog): array {
+            ->map(function (object $role) use ($assignablePermissions): array {
                 $decodedPermissions = is_string($role->permissions)
                     ? json_decode($role->permissions, true)
                     : $role->permissions;
-                $assignablePermissions = $permissionCatalog->assignableKeys();
 
                 return [
                     'key' => $role->role_key,
@@ -80,9 +84,23 @@ class WorkspaceMembersController extends Controller
             ->values()
             ->all();
 
+        $permissionDefinitions = DB::table('workspace_permission_definitions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->orderBy('name')
+            ->get(['id', 'code', 'permission_key', 'name', 'description'])
+            ->map(static fn (object $definition): array => [
+                'id' => (int) $definition->id,
+                'code' => (string) $definition->code,
+                'permissionKey' => (string) $definition->permission_key,
+                'name' => (string) $definition->name,
+                'description' => $definition->description,
+            ])
+            ->all();
+
         $rolePermissions = [
-            'owner' => $permissions->permissionsFor('owner'),
-            'admin' => $permissions->permissionsFor('admin'),
+            'owner' => $permissions->permissionsFor('owner', (int) $workspace->getKey()),
+            'admin' => $permissions->permissionsFor('admin', (int) $workspace->getKey()),
             'manager' => $permissions->permissionsFor('manager'),
             'member' => $permissions->permissionsFor('member'),
         ];
@@ -97,7 +115,12 @@ class WorkspaceMembersController extends Controller
             'workspace' => $workspace->only(['id', 'name']),
             'memberQuota' => $entitlements->workspaceMemberQuota($tenant, $workspace),
             'customRoles' => $customRoles,
-            'permissionGroups' => $permissionCatalog->groups(),
+            'permissionGroups' => $permissionCatalog->groupsForWorkspace(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+            ),
+            'permissionDefinitions' => $permissionDefinitions,
+            'canManagePermissionDefinitions' => $canManageRoles && ! $isReadOnly,
             'canManageMembers' => $canManageMembers,
             'canInviteMembers' => $canManageMembers && ! $isReadOnly,
             'isReadOnly' => $isReadOnly,
@@ -267,6 +290,94 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-role-deleted');
+    }
+
+    public function updateRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'permissions' => ['required', 'array', 'min:1', 'max:40'],
+            'permissions.*' => ['required', 'string', 'distinct'],
+        ]);
+
+        $roles->update(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+            $validated['name'],
+            $validated['permissions'],
+        );
+
+        return back()->with('status', 'workspace-role-updated');
+    }
+
+    public function copyRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+        ]);
+
+        $roles->copy(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+            $validated['name'],
+        );
+
+        return back()->with('status', 'workspace-role-copied');
+    }
+
+    public function storePermissionDefinition(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        ManageWorkspacePermissionDefinitions $definitions,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:40', 'regex:/\\A[a-z][a-z0-9_]*\\z/'],
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $definitions->create(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $validated['code'],
+            $validated['name'],
+            $validated['description'] ?? null,
+        );
+
+        return back()->with('status', 'workspace-permission-created');
+    }
+
+    public function destroyPermissionDefinition(
+        Request $request,
+        Workspace $workspace,
+        int $permissionDefinition,
+        CurrentTenant $currentTenant,
+        ManageWorkspacePermissionDefinitions $definitions,
+    ): RedirectResponse {
+        $definitions->delete(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $permissionDefinition,
+        );
+
+        return back()->with('status', 'workspace-permission-deleted');
     }
 
     public function bulkRevokeInvitations(
@@ -672,6 +783,8 @@ class WorkspaceMembersController extends Controller
         return match ($eventKey) {
             'workspace.archived' => 'فضای کاری بایگانی شد',
             'workspace.restored' => 'فضای کاری بازیابی شد',
+            'workspace.permission.created' => 'مجوز اختصاصی ایجاد شد',
+            'workspace.permission.deleted' => 'تعریف مجوز اختصاصی حذف شد',
             'workspace.member.added' => 'عضو جدید اضافه شد',
             'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
             'workspace.member.removed' => 'عضویت یک عضو حذف شد',
@@ -705,6 +818,13 @@ class WorkspaceMembersController extends Controller
     private function auditDetails(AuditEvent $event): ?string
     {
         $metadata = $event->metadata ?? [];
+
+        if (in_array($event->event_key, [
+            'workspace.permission.created',
+            'workspace.permission.deleted',
+        ], true)) {
+            return is_string($metadata['name'] ?? null) ? $metadata['name'] : null;
+        }
 
         if ($event->event_key === 'workspace.member.updated') {
             $before = $metadata['before'] ?? [];

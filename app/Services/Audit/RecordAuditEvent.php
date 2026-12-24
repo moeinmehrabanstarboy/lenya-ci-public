@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Support\Operations\Decimal;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use JsonException;
 
@@ -24,7 +26,11 @@ class RecordAuditEvent
         'workspace.brand.updated' => 'workspace_brand',
         'workspace.brand.logo_uploaded' => 'workspace_brand_asset',
         'workspace.role.created' => 'workspace_role',
+        'workspace.role.updated' => 'workspace_role',
+        'workspace.role.copied' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
+        'workspace.permission.created' => 'workspace_permission',
+        'workspace.permission.deleted' => 'workspace_permission',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.reactivated' => 'user',
@@ -206,7 +212,11 @@ class RecordAuditEvent
         'workspace.brand.updated' => ['changed_fields'],
         'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after', 'role_id_before', 'role_id_after', 'role_key_before', 'role_key_after'],
+        'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
+        'workspace.permission.created' => ['name', 'permission_key'],
+        'workspace.permission.deleted' => ['name', 'permission_key'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.reactivated' => ['before', 'after'],
@@ -450,6 +460,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->exists(),
             'workspace_role' => DB::table('workspace_roles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_permission' => DB::table('workspace_permission_definitions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -913,7 +928,9 @@ class RecordAuditEvent
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
 
-        if (strlen($encodedMetadata) > 2048) {
+        $maximumMetadataBytes = $eventKey === 'workspace.role.updated' ? 4096 : 2048;
+
+        if (strlen($encodedMetadata) > $maximumMetadataBytes) {
             throw new InvalidArgumentException('Audit metadata is too large.');
         }
 
@@ -985,6 +1002,22 @@ class RecordAuditEvent
             ];
         }
 
+        if (in_array($eventKey, ['workspace.permission.created', 'workspace.permission.deleted'], true)) {
+            $name = $metadata['name'] ?? null;
+            $permissionKey = $metadata['permission_key'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100
+                || ! is_string($permissionKey)
+                || ! preg_match('/\\Aworkspace\\.custom\\.[a-z][a-z0-9_]{2,39}\\z/D', $permissionKey)) {
+                throw new InvalidArgumentException('Invalid Workspace permission definition audit metadata.');
+            }
+
+            return [
+                'name' => trim($name),
+                'permission_key' => $permissionKey,
+            ];
+        }
+
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
             $name = $metadata['name'] ?? null;
 
@@ -1003,6 +1036,55 @@ class RecordAuditEvent
             }
 
             return $normalized;
+        }
+
+        if ($eventKey === 'workspace.role.updated') {
+            $beforeName = $metadata['name_before'] ?? null;
+            $afterName = $metadata['name_after'] ?? null;
+            $beforePermissions = $metadata['permissions_before'] ?? null;
+            $afterPermissions = $metadata['permissions_after'] ?? null;
+
+            foreach ([$beforeName, $afterName] as $name) {
+                if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                    throw new InvalidArgumentException('Invalid Workspace role update audit name.');
+                }
+            }
+
+            $roleIdBefore = $this->positiveIdentifier($metadata['role_id_before'] ?? null);
+            $roleIdAfter = $this->positiveIdentifier($metadata['role_id_after'] ?? null);
+            $roleKeyBefore = $metadata['role_key_before'] ?? null;
+            $roleKeyAfter = $metadata['role_key_after'] ?? null;
+
+            foreach ([$roleKeyBefore, $roleKeyAfter] as $roleKey) {
+                if (! is_string($roleKey) || ! Str::isUuid($roleKey)) {
+                    throw new InvalidArgumentException('Invalid Workspace role update audit identity.');
+                }
+            }
+
+            return [
+                'name_before' => trim($beforeName),
+                'name_after' => trim($afterName),
+                'permissions_before' => $this->workspaceRolePermissions($beforePermissions, $tenant, $workspace),
+                'permissions_after' => $this->workspaceRolePermissions($afterPermissions, $tenant, $workspace),
+                'role_id_before' => $roleIdBefore,
+                'role_id_after' => $roleIdAfter,
+                'role_key_before' => $roleKeyBefore,
+                'role_key_after' => $roleKeyAfter,
+            ];
+        }
+
+        if ($eventKey === 'workspace.role.copied') {
+            $name = $metadata['name'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                throw new InvalidArgumentException('Invalid copied Workspace role audit name.');
+            }
+
+            return [
+                'source_role_id' => $this->positiveIdentifier($metadata['source_role_id'] ?? null),
+                'name' => trim($name),
+                'permission_count' => $this->boundedCount($metadata['permission_count'] ?? null, 1, 100),
+            ];
         }
 
         if ($eventKey === 'workspace.updated') {
@@ -3169,6 +3251,39 @@ class RecordAuditEvent
         }
 
         return $version;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function workspaceRolePermissions(
+        mixed $permissions,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): array {
+        if (! is_array($permissions) || count($permissions) < 1 || count($permissions) > 63) {
+            throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+        }
+
+        $allowed = app(WorkspacePermissionCatalog::class)
+            ->assignableKeysForWorkspace((int) $tenant->getKey(), (int) $workspace->getKey());
+        $normalized = [];
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || ! in_array($permission, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+            }
+
+            $normalized[] = $permission;
+        }
+
+        if (count(array_unique($normalized)) !== count($normalized)) {
+            throw new InvalidArgumentException('Duplicate Workspace role permission audit metadata.');
+        }
+
+        sort($normalized, SORT_STRING);
+
+        return $normalized;
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string

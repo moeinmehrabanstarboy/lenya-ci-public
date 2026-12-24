@@ -29,7 +29,7 @@ class ManageWorkspaceMembers
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
-            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->lockAndAssertActorMembership($lockedWorkspace, $tenant, $actor);
 
             if ($role === 'admin' && $actorMembership?->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can grant the admin role.');
@@ -143,7 +143,7 @@ class ManageWorkspaceMembers
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
-            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->lockAndAssertActorMembership($lockedWorkspace, $tenant, $actor);
             $member = User::query()
                 ->whereKey($member->getKey())
                 ->lockForUpdate()
@@ -252,7 +252,7 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
-            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->lockAndAssertActorMembership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership && $actorMembership, 404);
@@ -343,6 +343,52 @@ class ManageWorkspaceMembers
             ->firstOrFail();
     }
 
+    private function lockAndAssertActorMembership(Workspace $workspace, Tenant $tenant, User $actor): object
+    {
+        // Recheck identity state under locks after the optimistic authorization
+        // read. This serializes role changes with account disablement and Tenant
+        // suspension so a stale owner/admin grant cannot mutate members.
+        $lockedActor = User::query()
+            ->whereKey($actor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (! $lockedActor || $lockedActor->disabled_at !== null) {
+            throw new AuthorizationException('Disabled or missing accounts cannot manage Workspace members.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (! $tenantMembership || $tenantMembership->status !== 'active') {
+            throw new AuthorizationException('An active Tenant membership is required to manage Workspace members.');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            ! $membership
+            || $membership->status !== 'active'
+            || ! $this->workspacePermissions->allows(
+                (string) $membership->role,
+                'members.manage',
+                (int) $workspace->getKey(),
+            )
+        ) {
+            throw new AuthorizationException('An active Workspace member with member-management permission is required.');
+        }
+
+        return $membership;
+    }
+
     private function membership(Workspace $workspace, Tenant $tenant, User $member): ?object
     {
         return DB::table('workspace_user')
@@ -372,8 +418,9 @@ class ManageWorkspaceMembers
 
     private function assertRole(Workspace $workspace, Tenant $tenant, string $role): void
     {
-        if (! in_array($role, ['member', 'manager', 'admin'], true)
-            && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role)) {
+        if ($role === 'owner'
+            || (! in_array($role, ['member', 'manager', 'admin'], true)
+                && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role))) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);

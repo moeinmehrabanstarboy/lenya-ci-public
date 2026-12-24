@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,8 +17,7 @@ class RestoreBusinessWorkspace
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor): void
     {
@@ -32,10 +32,33 @@ class RestoreBusinessWorkspace
 
             abort_unless($lockedWorkspace->isBusiness(), 404);
 
+            // Restore is deliberately available only to an enabled owner
+            // with active Tenant and Workspace membership. It cannot rely on
+            // SetCurrentTenant alone because a stale session may still carry an
+            // inactive Tenant membership.
+            $lockedActor = User::query()
+                ->whereKey($actor->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedActor->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot restore a Workspace.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $lockedActor->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembership || $tenantMembership->status !== 'active') {
+                throw new AuthorizationException('An active Tenant membership is required to restore a Workspace.');
+            }
+
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $actor->getKey())
+                ->where('user_id', $lockedActor->getKey())
                 ->lockForUpdate()
                 ->first();
 
@@ -67,7 +90,7 @@ class RestoreBusinessWorkspace
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
-                $actor,
+                $lockedActor,
                 'workspace.restored',
                 (int) $lockedWorkspace->getKey(),
             );

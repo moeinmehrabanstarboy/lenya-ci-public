@@ -80,6 +80,7 @@ void test('account deletion remains permission-gated, password-confirmed, and de
     assert.match(security.deleteUser, /PasswordInput/);
     assert.match(security.deleteUser, /errors\.password/);
     assert.match(security.deleteUser, /accountError/);
+    assert.match(security.deleteUser, /message=\{accountError\}/);
     assert.match(security.deleteUser, /confirm-delete-user-button/);
     assert.match(security.deleteUser, /security\.delete\.warningDescription/);
     assert.match(security.deleteUser, /security\.delete\.blocked\.description/);

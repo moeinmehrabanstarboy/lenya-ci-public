@@ -73,17 +73,37 @@ final class WorkspacePermission
             return [];
         }
 
-        if (array_key_exists($role, self::ROLE_PERMISSIONS)) {
-            return self::ROLE_PERMISSIONS[$role];
-        }
-
-        if ($workspaceId === null || $workspaceId < 1) {
-            return [];
-        }
-
         $tenantId = app(CurrentTenant::class)->id();
+        $workspaceIsInContext = $workspaceId !== null
+            && $workspaceId > 0
+            && $tenantId !== null
+            && DB::table('workspaces')
+                ->where('id', $workspaceId)
+                ->where('tenant_id', $tenantId)
+                ->exists();
 
-        if (! $tenantId) {
+        if (array_key_exists($role, self::ROLE_PERMISSIONS)) {
+            $grants = self::ROLE_PERMISSIONS[$role];
+
+            // Workspace administrators may delegate the definitions created
+            // inside their active Workspace. Other built-in roles do not
+            // implicitly receive Workspace-specific grants.
+            if ($workspaceIsInContext && in_array($role, ['owner', 'admin'], true)) {
+                $grants = array_merge(
+                    $grants,
+                    DB::table('workspace_permission_definitions')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->orderBy('permission_key')
+                        ->pluck('permission_key')
+                        ->all(),
+                );
+            }
+
+            return array_values(array_unique($grants));
+        }
+
+        if (! $workspaceIsInContext) {
             return [];
         }
 
@@ -99,7 +119,8 @@ final class WorkspacePermission
             return [];
         }
 
-        $assignable = app(WorkspacePermissionCatalog::class)->assignableKeys();
+        $assignable = app(WorkspacePermissionCatalog::class)
+            ->assignableKeysForWorkspace((int) $tenantId, (int) $workspaceId);
 
         return array_values(array_filter(
             $decoded,
@@ -114,7 +135,12 @@ final class WorkspacePermission
             return false;
         }
 
-        if (in_array($role, ['owner', 'member', 'manager', 'admin'], true)) {
+        // Ownership is a transfer-only capability, never an assignable role.
+        if ($role === 'owner') {
+            return false;
+        }
+
+        if (in_array($role, ['member', 'manager', 'admin'], true)) {
             return true;
         }
 
