@@ -223,22 +223,25 @@ void test('project directory provides a compact mobile card layout without losin
     assert.ok(source.includes('md:hidden'));
     assert.match(page, /<ul\s+className="space-y-3 md:hidden"/);
     assert.ok(source.includes('projectSelection.toggle('));
-    assert.ok(source.includes("translate(locale, 'projects.directory.column.client')"));
-    assert.ok(source.includes("translate(locale, 'projects.directory.column.contractor')"));
+    assert.match(page, /translate\(\s*locale,\s*'projects\.directory\.column\.client'/);
+    assert.match(page, /translate\(\s*locale,\s*'projects\.directory\.column\.contractor'/);
     assert.ok(source.includes('projectDateRange(project, locale)'));
     assert.match(page, /props\.canViewFinance\s*&&\s*\(/);
-    assert.ok(source.includes("translate(locale, 'projects.directory.details')"));
+    assert.match(page, /translate\(\s*locale,\s*'projects\.directory\.details'/);
 });
 
 void test('mobile project cards and desktop table use the same permission-aware project details', () => {
     const source = page.replace(/\s+/g, ' ');
 
     assert.equal(
-        source.split('projectDateRange(project, locale)').length - 1,
-        3,
-        'the shared date formatter must be used by the helper call sites',
+        [...page.matchAll(/projectDateRange\(\s*project,\s*locale,?\s*\)/g)].length,
+        2,
+        'the shared date formatter must be used by the desktop table and mobile cards',
     );
-    assert.ok(source.includes('projectSelection.validSelectedIds.includes(project.id)'));
+    assert.match(
+        page,
+        /projectSelection\.validSelectedIds\.includes\(\s*project\.id,?\s*\)/,
+    );
     assert.ok(source.includes('projectSelection.toggle('));
     assert.ok(source.includes('props.canViewFinance && ('));
 });
