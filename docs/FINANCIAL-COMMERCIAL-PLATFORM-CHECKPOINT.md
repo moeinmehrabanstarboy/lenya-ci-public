@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`
-- Latest branch HEAD before this checkpoint update: `783484da9aec426dcaca2af12d4f0aa66dabb669`
+- Latest implementation commit before this checkpoint update: `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`
+- Latest branch HEAD before this checkpoint update: `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`
 - Current observed `development` HEAD: `cd16f6cd6a979ca620505314d51f70470cf9f15e`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1202 / behind 1010; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1204 / behind 1010; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2628,3 +2628,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current refs: feature `783484da9aec426dcaca2af12d4f0aa66dabb669`; development `cd16f6cd6a979ca620505314d51f70470cf9f15e`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1202 / behind 1010; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development continues to advance independently. No protected branch changes or history integration were made.
 - Remaining external/approval gates: concrete marketplace provider and sandbox credentials/API contract; official statutory authority documents and independent legal review before activating payroll rates; production backup/restore rehearsal in the owner's controlled infrastructure; approval before scheduling irreversible mission-evidence purge. These are not silently treated as completed.
+
+
+## Latest continuation — finance permission revocation regression — 2026-12-24
+
+- CI on candidate `e4b51a6` completed and exposed one remaining error in the new commerce refund authorization regression. The test attempted to update a custom Workspace role while that role was assigned. The database correctly rejects redefining assigned roles (SQLite trigger and MySQL trigger), so this was a test-fixture error, not a production permission bypass.
+- Corrected `tests/Feature/Integrations/CommerceChannelOperationServiceTest.php` in commit `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`: the fixture now pre-creates a second scoped custom role that retains `store.manage` but omits `finance.manage`, then changes the member's role assignment before the worker runs. This isolates the finance permission revocation while preserving the module permission and respects immutable assigned-role definitions.
+- Candidate `194ae07`: Security Audit `51660719330` **success**. SQLite full suite `51660719364` and MySQL 8.4 `51660719351` were running when this checkpoint was prepared. Do not mark the complete matrix green until both finish. Previous `e4b51a6` suite result was 2,067 SQLite tests with one fixture error; MySQL 8.4 suite had 2,064 pass, 3 skipped, 1 failure for the same fixture error. All migrations completed successfully on that MySQL run.
+- Existing MySQL rollback/reapply and isolated synthetic backup/restore rehearsal passed on earlier candidates; production/owner-host restore has not been run.
+- Current refs: feature `194ae07f2ecff2502b0bdd562138d0b3ebe103ab`; development `cd16f6cd6a979ca620505314d51f70470cf9f15e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1204 / behind 1010; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed; protected branches remain untouched.
