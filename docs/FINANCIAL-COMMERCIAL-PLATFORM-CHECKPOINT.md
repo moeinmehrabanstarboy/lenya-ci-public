@@ -2294,3 +2294,33 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current implementation progress remains Financial **90%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **62%**. The corrections are test-fixture/assertion changes only.
 - Latest observed `development` HEAD during triage: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33`; latest observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`. Branch remains diverged; no merge, rebase, cherry-pick, PR, or protected-branch update.
 - Next: trigger/collect exact-head CI for the combined branch state after `546bde3`; resolve all remaining test failures. Then continue the outstanding financial FX/statutory policy, commercial reconciliation, provider adapter/recovery, and platform lifecycle/backup/support work before the final comprehensive validation phase.
+
+
+## Legacy FX review completion and pagination — 2026-12-24
+
+- Repaired the legacy FX review React page, which was malformed JSX and could not build:
+  - Restored the amount/header container and valid permission-conditional form structure.
+  - Restored the idempotency_key validation error display and added explicit no-valid-rate disabled state.
+  - Kept the form bound to the existing same-Workspace rate options and existing server-side validation; no client-supplied rate value is trusted by the backend.
+- Completed the legacy FX backlog navigation:
+  - ListLegacyLedgerFxEntries::pageData now accepts a bounded page number, uses stable occurred_at/id ordering and 200-row offset pages, and returns page metadata plus hasMore.
+  - Controller passes the integer query value from page.
+  - RTL page exposes previous/next navigation, so entries beyond the first 200 can be reviewed.
+  - Added test_legacy_fx_review_backlog_is_paginated_without_skipping_rows with 201 historical entries and first/second page assertions.
+- Commits:
+  - ba75778f40332480cfb860052f3231a3c5903ecd: repair malformed legacy FX review JSX.
+  - e8d62988b5fae31a1ff1db077fb76ce69bd17656: add service-side pagination.
+  - 0a52f074210ece99fd5e471dd0ac1227b133d47e: pass page parameter from controller.
+  - deb624ccf2102fa5fdc53baceecfe80e0b1f69ba: add RTL previous/next navigation.
+  - ff146bec0780cc2dd7e15708ff340c471b425479: add 201-row pagination regression.
+- No database migration or production ledger mutation was introduced in this slice.
+- Validation:
+  - Security audit run 51614174026 on exact code/test candidate ff146bec: passed (Composer and npm).
+  - Tests run 51614174031: pending at checkpoint update.
+  - MySQL 8.4 run 51614173997: queued/in progress at checkpoint update; no migration or suite result claimed yet.
+  - Earlier baseline run 51613961885 on ba75778 was cancelled after a newer push; it is not a pass.
+  - No local PHP, PHPUnit, TypeScript or browser execution is available in this runtime.
+- Current implementation estimate: Financial 91%, Commercial 50%, Integrations 70%, Platform 36%, overall 63%. The increase reflects the repaired, paginated legacy FX remediation path; it does not represent test completion.
+- Latest observed development HEAD: ea7ad70ae1a10c969ecfb37a6803ffde57e875c1; main remains 0339f608ea3055254128e7008210a1311838a14d. Feature comparison immediately before this checkpoint commit: 1129 ahead / 747 behind, diverged from merge base abdd55484c8502d63508554e6a93f324cce50d04.
+- Protected branches remain unchanged by this mission. No merge, rebase, cherry-pick or PR was performed.
+- Next: collect exact-head tests/MySQL results, resolve failures, then continue the cross-module commercial reconciliation matrix, integration provider recovery/adapter gaps and platform subscription/retention/backup/support gaps. Do not claim external provider connectivity without actual credentials and sandbox evidence.
