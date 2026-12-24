@@ -126,13 +126,34 @@ void test('Workspace role management uses locale-aware labels, dates, numbers an
     const normalizedComponent = component.replace(/\s+/g, ' ');
 
     assert.match(normalizedComponent, /normalizeLocale\(usePage/);
-    assert.match(normalizedComponent, /translate\(locale, 'workspace\.rbac\.title'\)/);
-    assert.match(normalizedComponent, /permissionGroupLabel\(groupKey, group\.label\)/);
-    assert.match(normalizedComponent, /permissionDisplayLabel\(permission, label\)/);
-    assert.match(normalizedComponent, /formatLocaleDateTime\(invitation\.expiresAt, locale\)/);
-    assert.match(normalizedComponent, /numberFormatter\.format\(role\.permissions\.length\)/);
-    assert.match(normalizedComponent, /<Dialog\s+open=\{copyingRole !== null\}/);
-    assert.match(normalizedComponent, /open=\{pendingRoleConfirmation !== null\}/);
+    assert.match(
+        normalizedComponent,
+        /translate\(locale, 'workspace\.rbac\.title'\)/,
+    );
+    assert.match(
+        normalizedComponent,
+        /permissionGroupLabel\(groupKey, group\.label\)/,
+    );
+    assert.match(
+        normalizedComponent,
+        /permissionDisplayLabel\(permission, label\)/,
+    );
+    assert.match(
+        normalizedComponent,
+        /formatLocaleDateTime\(invitation\.expiresAt, locale\)/,
+    );
+    assert.match(
+        normalizedComponent,
+        /numberFormatter\.format\(role\.permissions\.length\)/,
+    );
+    assert.match(
+        normalizedComponent,
+        /<Dialog\s+open=\{copyingRole !== null\}/,
+    );
+    assert.match(
+        normalizedComponent,
+        /open=\{pendingRoleConfirmation !== null\}/,
+    );
     assert.match(normalizedComponent, /onClick=\{confirmPendingRoleAction\}/);
     assert.doesNotMatch(normalizedComponent, /window\.prompt\(/);
     assert.doesNotMatch(normalizedComponent, /formatPersianDateTime/);
@@ -142,10 +163,13 @@ void test('Workspace role management uses locale-aware labels, dates, numbers an
 void test('all built-in Workspace groups, roles and permissions are translated in every supported locale', () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         for (const key of dictionaryKeys) {
@@ -160,7 +184,11 @@ void test('all built-in Workspace groups, roles and permissions are translated i
 void test('role and permission mutations remain bound to the existing server endpoints', () => {
     const normalizedComponent = component.replace(/\s+/g, ' ');
 
-    assert.ok(normalizedComponent.includes("'/workspaces/' + workspace.id + '/roles/' + role.key + '/copy'"));
+    assert.ok(
+        normalizedComponent.includes(
+            "'/workspaces/' + workspace.id + '/roles/' + role.key + '/copy'",
+        ),
+    );
     assert.ok(normalizedComponent.includes("'/permissions/' +"));
     assert.match(normalizedComponent, /router\.delete\(/);
     assert.match(normalizedComponent, /confirmPendingRoleAction/);
