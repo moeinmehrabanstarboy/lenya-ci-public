@@ -3059,3 +3059,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `398dda5`: Tests `51677207736` quality job in progress (environment setup; full SQLite suite pending); MySQL 8.4 `51677207822` container initialization in progress; Security Audit `51677207804` setup in progress. No suite or migration pass is claimed yet.
 - Latest observed feature tip: `398dda507e0a87691485c525b0ba9c738cd57f91`. Comparison against `development`: 1,340 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Reversal-aware matching for payable and receivable payments — 2026-12-24
+
+- `matchBankTransaction()` now recognizes reversal journal IDs on original payment rows:
+  - Supplier/payable payment reversals are positive bank inflows; they use the original payment currency/account currency/amount/base amount and reversal timestamp.
+  - Customer/receivable payment reversals are negative bank outflows and follow the same exact decimal, currency and local-date validation.
+- Added real workflow coverage:
+  - `BankReconciliationTest::test_reversed_supplier_payment_can_be_matched_to_a_bank_inflow` creates a purchase, receipt, posted payable, bank payment and its specialized reversal, then imports and matches the positive bank row.
+  - Existing `SharedOperationsServiceTest::test_receivable_payment_reversal_preserves_status_from_customer_credit_notes` now posts through a bank account, reverses the customer receipt, imports the negative bank row and verifies it reconciles while preserving the original credit-note balance.
+- Commits: service mapping `4ee356edea0ada770aa37e1b5623a1ecdde5c540`; supplier payment test `14d398b34e2ec78f692a838c8e9b35185bba607b`; receivable test `de670ce9c738013a56f16c2effd24bec7f679cd2`; test layout/whitespace follow-ups `398dda507e0a87691485c525b0ba9c738cd57f91` and `fda6c49f16c43da8ef4fde3e408e063db21fc1d1`.
+- Exact-head CI for `fda6c49`: Tests `51677357862` queued; MySQL 8.4 `51677357780` queued; Security Audit `51677357837` in progress (Composer audit passed, npm audit running). No full test-suite or MySQL pass is claimed.
+- Latest observed feature tip: `fda6c49f16c43da8ef4fde3e408e063db21fc1d1`. Comparison against `development`: 1,342 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
