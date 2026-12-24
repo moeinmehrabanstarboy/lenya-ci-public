@@ -8072,3 +8072,13 @@ Six tests were added for:
 - Files changed: `tests/Frontend/AI/form-draft-validation.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
 - Next: verify formatter and all exact-head SQLite/frontend contracts/build, MySQL 8.4 full suite and rollback/reapply, security, and Assistant 4 browser lifecycle.
 - No migration, PR, merge, rebase or change to `main`.
+
+ 
+## Smart Navigation — safe global command shortcut — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `ec5be7c45d51b31f9507259f443c72db13dfd275`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Hardened `Ctrl/Cmd+K`: it now ignores editable inputs, textareas, selects, contenteditable/textbox surfaces, IME composition, repeated keydown events, already-handled events and Alt/Shift combinations.
+- The listener tracks the current `setCommandOpen` callback rather than retaining a stale mount-time closure.
+- Added `aria-keyshortcuts="Control+K Meta+K"` to the Command Center trigger and a frontend contract for the keyboard guards.
+- Exact-head formatting, frontend contracts/build, browser, security and database validation are pending for this commit.
+- No migration, PR, merge, rebase or change to `main`.
