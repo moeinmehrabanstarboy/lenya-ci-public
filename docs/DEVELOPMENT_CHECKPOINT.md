@@ -8418,3 +8418,14 @@ Six tests were added for:
 - This test-only correction is prepared on parent `03295f1245f44ae004c18a65f1d97ba9e6db68bf` but is not yet attached to `development` so the in-progress MySQL workflow is not cancelled.
 - Next: attach only after the parent MySQL suite and rollback/reapply steps finish; then run exact-head full CI. Once contracts are green, apply the prepared project directory localization slice.
 - No PR, merge, rebase or change to `main`.
+
+
+## Assistant 1 compliance operations — development-head sync (2026-12-24)
+
+- Clean branch: `assistant-1-compliance-final-sync`, based on updated `development` HEAD `cbe1a16e94cf2a9d510b098c0e51c00899291b30`. Previous clean branch/PR #178 remained on superseded parent `03295f1245f44ae004c18a65f1d97ba9e6db68bf`; it was not rebased, force-pushed, or merged.
+- Reapplied the narrowly scoped concurrency correction on top of the new development head: bank-account row locks in ignore, restore, direct-match and allocation flows.
+- Added a MySQL-only regression assertion that ignore and restore both issue account-row `FOR UPDATE` locks. SQLite has no equivalent row-lock SQL; no SQLite lock result is claimed.
+- Implementation commit: `c9cdbe8c304789f3651e284806c60a3e15b395dc`.
+- Exact-head CI for this new commit is pending; no test result is claimed yet. Prior security and other CI workflows on the superseded parent do not validate this new commit.
+- Next: verify current PR/branch refs, run exact-head CI, and inspect any failures before marking the PR ready for review.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched. No branch or PR was merged.
