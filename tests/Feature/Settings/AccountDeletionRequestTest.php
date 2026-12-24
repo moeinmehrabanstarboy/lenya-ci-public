@@ -209,6 +209,41 @@ class AccountDeletionRequestTest extends TestCase
         }
     }
 
+    public function test_disabled_allowlisted_platform_admin_cannot_review_an_account_request(): void
+    {
+        $subject = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($subject);
+
+        $this->actingAs($subject)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('profile.deletion-request.store'));
+
+        $request = AccountDeletionRequest::query()
+            ->where('user_id', $subject->getKey())
+            ->firstOrFail();
+
+        $admin = User::factory()->create();
+        config()->set('growth.platform_admin_ids', [(int) $admin->getKey()]);
+        $admin->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(\App\Services\Identity\ReviewAccountDeletionRequest::class)->execute(
+                $request,
+                $admin,
+                'in_review',
+                'Disabled platform admins must be rejected.',
+            );
+
+            $this->fail('A disabled allowlisted platform admin must not review account-deletion requests.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertSame('pending', $request->fresh()->status);
+            $this->assertDatabaseMissing('account_deletion_request_events', [
+                'account_deletion_request_id' => $request->getKey(),
+                'event_key' => 'in_review',
+            ]);
+        }
+    }
+
     public function test_platform_admin_cannot_review_their_own_account_deletion_request(): void
     {
         $admin = User::factory()->create();
