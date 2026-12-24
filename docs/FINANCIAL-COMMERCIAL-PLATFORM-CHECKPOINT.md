@@ -3030,3 +3030,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `11f69c4`: Tests `51676151278` pending; MySQL 8.4 `51676151327` pending; Security Audit `51676151314` queued. The preceding service-only candidate was superseded by the test push. No new test-suite pass is claimed.
 - Latest observed feature tip: `11f69c405e79cdbca97c94e39046fdad1f8ac3d7`. Comparison against `development`: 1,326 ahead / 1,045 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `8cb97c86368dac324c09c7633cac487e399d163a`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Queue-isolated corruption regression tests — 2026-12-24
+
+- Corrected the two new commerce payload-corruption tests to call `Queue::fake()` before submitting work. This keeps the queued worker from running synchronously before the test mutates the persisted ciphertext/hash, so each test exercises the intended pre-provider integrity path deterministically.
+- Test commit: `4ac149cce8f0f951b1777d515cacebbfd887c8ba`.
+- Exact-head CI for `4ac149c`: Tests `51676266161` pending; MySQL 8.4 `51676266099` pending; Security Audit `51676266227` pending. Previous candidate runs were superseded by this test-isolation commit; no new pass is claimed.
+- Latest observed feature tip: `4ac149cce8f0f951b1777d515cacebbfd887c8ba`. Comparison against `development`: 1,330 ahead / 1,045 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `8cb97c86368dac324c09c7633cac487e399d163a`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
