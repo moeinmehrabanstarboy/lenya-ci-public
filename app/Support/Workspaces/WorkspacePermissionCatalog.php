@@ -26,6 +26,13 @@ final class WorkspacePermissionCatalog
                 'members.view' => 'مشاهده اعضا و دعوت‌ها',
             ],
         ],
+        'integrations' => [
+            'label' => 'یکپارچگی‌ها',
+            'permissions' => [
+                'integrations.view' => 'مشاهده اتصال‌ها و وضعیت اعتبارنامه‌ها',
+                'integrations.manage' => 'ثبت، چرخش و لغو کلیدهای اتصال سرویس‌ها',
+            ],
+        ],
         'branches' => [
             'label' => 'شعب',
             'permissions' => [
