@@ -1921,6 +1921,51 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('debit', $fxLossLine->side);
         $this->assertSame('0.1000', Decimal::add('0.0000', (string) $fxLossLine->amount));
 
+        $refundReversalPayload = [
+            'reason' => 'برگشت بازپرداخت به دلیل ثبت اشتباه درخواست مشتری',
+            'idempotency_key' => 'customer-credit-refund-reversal-0001',
+        ];
+        $refundReversalJournalId = $documents->reverseCustomerCreditNoteRefund(
+            (int) $workspace->getKey(),
+            (int) $sourceReceivable->id,
+            (int) $creditNote->id,
+            (int) $refundId,
+            $owner,
+            $refundReversalPayload,
+        );
+        $this->assertGreaterThan(0, $refundReversalJournalId);
+        $this->assertSame(
+            $refundReversalJournalId,
+            $documents->reverseCustomerCreditNoteRefund(
+                (int) $workspace->getKey(),
+                (int) $sourceReceivable->id,
+                (int) $creditNote->id,
+                (int) $refundId,
+                $owner,
+                $refundReversalPayload,
+            ),
+        );
+        try {
+            $documents->reverseCustomerCreditNoteRefund(
+                (int) $workspace->getKey(),
+                (int) $sourceReceivable->id,
+                (int) $creditNote->id,
+                (int) $refundId,
+                $owner,
+                [...$refundReversalPayload, 'reason' => 'دلیل متفاوت برای همان کلید'],
+            );
+            $this->fail('A refund reversal idempotency key cannot be reused with a changed reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+        $this->assertDatabaseHas('financial_receivable_credit_note_refund_reversals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'refund_id' => $refundId,
+            'original_journal_entry_id' => $refund->journal_entry_id,
+            'reversal_journal_entry_id' => $refundReversalJournalId,
+        ]);
+
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1930,6 +1975,7 @@ class SharedOperationsServiceTest extends TestCase
             'date,amount,currency,description,reference',
             $bankDate.',-1.2100,USD,اعتبار مشتری مبلغ نامنطبق,REF-CREDIT-REFUND-INVALID',
             $bankDate.',-1.2000,USD,بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-VALID',
+            $bankDate.',1.2000,USD,برگشت بازپرداخت اعتبار مشتری,REF-CREDIT-REFUND-REVERSAL',
         ]);
         $bankImport = $documents->importBankCsv(
             (int) $workspace->getKey(),
@@ -1945,8 +1991,10 @@ class SharedOperationsServiceTest extends TestCase
             ->keyBy('description');
         $invalidBankTransaction = $bankRows->get('اعتبار مشتری مبلغ نامنطبق');
         $validBankTransaction = $bankRows->get('بازپرداخت اعتبار مشتری');
+        $reversalBankTransaction = $bankRows->get('برگشت بازپرداخت اعتبار مشتری');
         $this->assertNotNull($invalidBankTransaction);
         $this->assertNotNull($validBankTransaction);
+        $this->assertNotNull($reversalBankTransaction);
 
         try {
             $documents->matchBankTransaction(
@@ -1973,11 +2021,24 @@ class SharedOperationsServiceTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => $refund->journal_entry_id,
         ]);
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $reversalBankTransaction->id,
+            $refundReversalJournalId,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversalBankTransaction->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $refundReversalJournalId,
+        ]);
 
         $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankBalance);
-        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $bankBalance['balance']));
+        $this->assertSame('2.2000', Decimal::add('0.0000', (string) $bankBalance['balance']));
 
         $reconciliationRunId = $documents->createBankReconciliationRun(
             (int) $workspace->getKey(),
@@ -1987,7 +2048,7 @@ class SharedOperationsServiceTest extends TestCase
                 'period_start' => $bankDate,
                 'period_end' => $bankDate,
                 'opening_statement_balance' => '2.2000',
-                'closing_statement_balance' => '-0.2100',
+                'closing_statement_balance' => '0.9900',
                 'discrepancy_reason' => 'ردیف نامنطبق آزمایشی برای بررسی تطبیق بازپرداخت اعتبار.',
                 'idempotency_key' => 'customer-credit-refund-bank-close-0001',
             ],
@@ -1996,21 +2057,23 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'id' => $reconciliationRunId,
-            'ledger_balance' => '1.0000',
+            'ledger_balance' => '2.2000',
             'unmatched_count' => 1,
             'status' => 'closed_with_discrepancy',
         ]);
 
         $sourcePage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $sourceCard = collect($sourcePage['receivables'])->firstWhere('id', (int) $sourceReceivable->id);
-        $this->assertSame('1.0000', $sourceCard['creditNotes'][0]['availableCustomerCreditAmount']);
-        $this->assertSame('1.0000', $sourceCard['creditNotes'][0]['refundedAmount']);
+        $this->assertSame('2.0000', $sourceCard['creditNotes'][0]['availableCustomerCreditAmount']);
+        $this->assertSame('0.0000', $sourceCard['creditNotes'][0]['refundedAmount']);
         $this->assertCount(1, $sourceCard['creditNotes'][0]['refunds']);
         $this->assertSame('بانک بازپرداخت اعتبار مشتری', $sourceCard['creditNotes'][0]['refunds'][0]['financialAccountName']);
+        $this->assertSame($refundReversalJournalId, $sourceCard['creditNotes'][0]['refunds'][0]['reversalJournalEntryId']);
+        $this->assertNotNull($sourceCard['creditNotes'][0]['refunds'][0]['reversedAt']);
 
         $targetPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $targetCard = collect($targetPage['receivables'])->firstWhere('id', (int) $targetReceivable->id);
-        $this->assertSame('1.0000', $targetCard['availableCredits'][0]['availableAmount']);
+        $this->assertSame('2.0000', $targetCard['availableCredits'][0]['availableAmount']);
 
         try {
             $documents->applyCustomerCreditNote(
@@ -2019,8 +2082,8 @@ class SharedOperationsServiceTest extends TestCase
                 (int) $targetReceivable->id,
                 $owner,
                 [
-                    'amount' => '1.0001',
-                    'reason' => 'نباید مبلغ پرداخت‌شده دوباره تهاتر شود',
+                    'amount' => '2.0001',
+                    'reason' => 'نباید مبلغ بیش از اعتبار بازیابی‌شده تهاتر شود',
                     'idempotency_key' => 'customer-credit-application-after-refund',
                 ],
             );
@@ -2035,8 +2098,8 @@ class SharedOperationsServiceTest extends TestCase
             (int) $targetReceivable->id,
             $owner,
             [
-                'amount' => '1.0000',
-                'reason' => 'تهاتر مانده پس از بازپرداخت نقدی',
+                'amount' => '2.0000',
+                'reason' => 'تهاتر مانده پس از برگشت بازپرداخت نقدی',
                 'idempotency_key' => 'customer-credit-application-after-refund-0001',
             ],
         );
@@ -2111,6 +2174,37 @@ class SharedOperationsServiceTest extends TestCase
             } catch (QueryException) {
                 // Refund history is protected by database immutability triggers.
             }
+        }
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
+                DB::table('financial_receivable_credit_note_refund_reversals')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('refund_id', $refundId)
+                    ->update(['reason' => 'تغییر غیرمجاز برگشت بازپرداخت']);
+                $this->fail('Customer credit refund reversal evidence must reject updates.');
+            } catch (QueryException) {
+                // Reversal evidence is protected by database immutability triggers.
+            }
+
+            try {
+                DB::table('financial_receivable_credit_note_refund_reversals')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('refund_id', $refundId)
+                    ->delete();
+                $this->fail('Customer credit refund reversal evidence must reject deletes.');
+            } catch (QueryException) {
+                // Reversal evidence is protected by database immutability triggers.
+            }
+        }
+
+        try {
+            (require database_path('migrations/2026_12_24_000100_create_financial_receivable_credit_note_refund_reversals.php'))->down();
+            $this->fail('A migration rollback must retain customer credit refund reversal evidence.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable accounting history', $exception->getMessage());
         }
 
         try {
