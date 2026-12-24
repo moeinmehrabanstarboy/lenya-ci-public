@@ -145,7 +145,7 @@ final class RetentionRunStatusTest extends TestCase
         $recorder->heartbeat($runId);
 
         $stored = DB::table('platform_retention_status')
-            ->where('id', $runId)
+            ->where('run_token', $runId)
             ->first();
         $this->assertSame('running', $stored->last_run_status);
         $this->assertSame($startedAt, $stored->last_run_started_at);
@@ -176,7 +176,16 @@ final class RetentionRunStatusTest extends TestCase
         $this->assertNotNull($newToken);
         $this->assertNotSame($oldToken, $newToken);
 
-        $recorder->heartbeat($oldToken);
+        try {
+            $recorder->heartbeat($oldToken);
+            $this->fail('A stale retention worker must lose its lease and stop before further side effects.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertSame(
+                'The retention run lease is no longer owned by this worker.',
+                $exception->getMessage(),
+            );
+        }
+
         $recorder->complete(
             $oldToken,
             selectedCount: 900,
