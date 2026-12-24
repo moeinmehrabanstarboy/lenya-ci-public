@@ -64,6 +64,13 @@ type Props = {
     };
     reservation_channels: ChannelHealth[];
     commerce_channels: ChannelHealth[];
+    reservation_operations: {
+        by_status: StatusCount[];
+        queued_due: number;
+        retrying_due: number;
+        stale_processing: number;
+        failed_24h: number;
+    };
     commerce_operations: {
         by_status: StatusCount[];
         queued_due: number;
@@ -91,6 +98,9 @@ type Props = {
         data_exchange_declared_cadence: string;
         commerce_command: string;
         commerce_scheduler_declared: boolean;
+        reservation_command: string;
+        reservation_scheduler_declared: boolean;
+        reservation_declared_cadence: string;
         commerce_declared_cadence: string;
         runtime_verified: boolean;
         note: string;
@@ -254,7 +264,7 @@ function dateLabel(value: string | null): string {
         : parsed.toLocaleString('fa-IR');
 }
 
-export default function IntegrationHealth({ workspace, webhooks, sms, email, data_exchange, reservation_channels, commerce_channels, commerce_operations, recovery }: Props) {
+export default function IntegrationHealth({ workspace, webhooks, sms, email, data_exchange, reservation_channels, commerce_channels, reservation_operations, commerce_operations, recovery }: Props) {
     const webhookWarnings =
         Number(webhooks.queue.retry_due ?? 0) +
         Number(webhooks.queue.stale_queued ?? 0) +
@@ -506,6 +516,34 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
 
                 <section className="space-y-3 rounded-xl border p-4">
                     <div>
+                        <h2 className="font-semibold">عملیات کانال‌های رزرو و هتل</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            آمار صف عملیات رزرو در محدوده Workspace؛ بدون نمایش Payload، اطلاعات مهمان یا شناسه‌های خصوصی Provider.
+                        </p>
+                    </div>
+                    <StatusRows rows={reservation_operations.by_status} />
+                    <QueueWarnings
+                        title="صف و بازیابی عملیات رزرو"
+                        queue={{
+                            queued_due: reservation_operations.queued_due,
+                            retrying_due: reservation_operations.retrying_due,
+                            stale_processing: reservation_operations.stale_processing,
+                            failed_24h: reservation_operations.failed_24h,
+                        }}
+                        keys={[
+                            { key: 'queued_due', label: 'عملیات آماده ارسال' },
+                            { key: 'retrying_due', label: 'تلاش مجدد سررسیدشده' },
+                            { key: 'stale_processing', label: 'پردازش متوقف‌شده بیش از ۱۵ دقیقه' },
+                            { key: 'failed_24h', label: 'شکست قطعی در ۲۴ ساعت اخیر' },
+                        ]}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        صف پایدار و بازیابی داخلی فعال است؛ تا زمانی که Adapter، اعتبارنامه و آزمون Sandbox یک Provider واقعی تکمیل نشوند، اتصال زنده فرض نمی‌شود.
+                    </p>
+                </section>
+
+                <section className="space-y-3 rounded-xl border p-4">
+                    <div>
                         <h2 className="font-semibold">عملیات کانال‌های فروش</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
                             آمار صف و تلاش‌های ثبت‌شده در Workspace؛ بدون نمایش Payload، اطلاعات سفارش یا شناسه‌های خصوصی Provider.
@@ -537,7 +575,7 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                         <RefreshCw className="size-5" />
                         بازیابی خودکار تحویل‌ها
                     </div>
-                    <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+                    <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
                         <Metric
                             label="فرمان بازیابی"
                             value={recovery.command}
@@ -554,6 +592,13 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
                             note={recovery.data_exchange_scheduler_declared
                                 ? 'بازه طبق Scheduler: ' + (recovery.data_exchange_declared_cadence === 'everyFifteenMinutes' ? 'هر ۱۵ دقیقه' : recovery.data_exchange_declared_cadence) + '؛ اجرای زنده تأیید نشده است.'
                                 : 'زمان‌بندی بازیابی خروجی‌ها ثبت نشده است.'}
+                        />
+                        <Metric
+                            label="فرمان بازیابی کانال رزرو"
+                            value={recovery.reservation_command}
+                            note={recovery.reservation_scheduler_declared
+                                ? 'بازیابی صف هر ۵ دقیقه زمان‌بندی شده است.'
+                                : 'زمان‌بندی بازیابی کانال رزرو ثبت نشده است.'}
                         />
                         <Metric
                             label="فرمان بازیابی کانال فروش"

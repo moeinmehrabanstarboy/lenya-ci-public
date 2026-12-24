@@ -141,6 +141,51 @@ final class WorkspaceIntegrationHealthTest extends TestCase
             'error_code' => 'provider_rejected',
         ]);
 
+        $baseReservationOperation = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'provider' => 'test_reservations',
+            'operation_type' => 'availability.push',
+            'payload_hash' => hash('sha256', 'health-reservation-payload'),
+            'payload_ciphertext' => Crypt::encryptString('health-reservation-payload'),
+            'requested_by' => $owner->getKey(),
+            'created_at' => now()->subMinutes(30),
+            'updated_at' => now()->subMinutes(30),
+        ];
+        DB::table('reservation_channel_operations')->insert([
+            ...$baseReservationOperation,
+            'idempotency_key' => 'health-reservation-queued-0001',
+            'status' => 'queued',
+            'attempt_count' => 0,
+            'available_at' => now()->subMinute(),
+        ]);
+        DB::table('reservation_channel_operations')->insert([
+            ...$baseReservationOperation,
+            'idempotency_key' => 'health-reservation-retrying-001',
+            'status' => 'retrying',
+            'attempt_count' => 2,
+            'available_at' => now()->addMinutes(5),
+            'error_code' => 'temporary_provider_error',
+        ]);
+        DB::table('reservation_channel_operations')->insert([
+            ...$baseReservationOperation,
+            'idempotency_key' => 'health-reservation-stale-0001',
+            'status' => 'processing',
+            'attempt_count' => 1,
+            'available_at' => now()->subMinutes(30),
+            'processing_at' => now()->subMinutes(20),
+            'processing_token' => str_repeat('r', 48),
+        ]);
+        DB::table('reservation_channel_operations')->insert([
+            ...$baseReservationOperation,
+            'idempotency_key' => 'health-reservation-failed-0001',
+            'status' => 'failed',
+            'attempt_count' => 3,
+            'processed_at' => now()->subMinutes(10),
+            'error_code' => 'provider_rejected',
+        ]);
+
         $baseSms = [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -199,6 +244,17 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertSame(0, $health['commerce_operations']['retrying_due']);
         $this->assertSame(1, $health['commerce_operations']['stale_processing']);
         $this->assertSame(1, $health['commerce_operations']['failed_24h']);
+        $reservationStatuses = collect($health['reservation_operations']['by_status'])->keyBy('status');
+        $this->assertSame(1, $reservationStatuses['queued']['count']);
+        $this->assertSame(1, $reservationStatuses['retrying']['count']);
+        $this->assertSame(1, $reservationStatuses['processing']['count']);
+        $this->assertSame(1, $reservationStatuses['failed']['count']);
+        $this->assertSame(1, $health['reservation_operations']['queued_due']);
+        $this->assertSame(0, $health['reservation_operations']['retrying_due']);
+        $this->assertSame(1, $health['reservation_operations']['stale_processing']);
+        $this->assertSame(1, $health['reservation_operations']['failed_24h']);
+        $this->assertArrayNotHasKey('payload_ciphertext', $health['reservation_operations']);
+        $this->assertArrayNotHasKey('external_reference', $health['reservation_operations']);
         $this->assertArrayNotHasKey('payload_ciphertext', $health['commerce_operations']);
         $this->assertArrayNotHasKey('external_reference', $health['commerce_operations']);
 
@@ -220,6 +276,8 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertFalse($health['email']['delivery_verified']);
         $this->assertSame('non_delivery_transport', $health['email']['status']);
         $this->assertTrue($health['recovery']['scheduler_declared']);
+        $this->assertTrue($health['recovery']['reservation_scheduler_declared']);
+        $this->assertSame('everyFiveMinutes', $health['recovery']['reservation_declared_cadence']);
         $this->assertTrue($health['recovery']['commerce_scheduler_declared']);
         $this->assertSame('everyFiveMinutes', $health['recovery']['commerce_declared_cadence']);
         $this->assertFalse($health['recovery']['runtime_verified']);

@@ -156,6 +156,39 @@ final class WorkspaceIntegrationHealthService
             ],
         ];
 
+        $reservationOperationStatuses = $scope(DB::table('reservation_channel_operations'))
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn ($row): array => [
+                'status' => (string) $row->status,
+                'count' => (int) $row->total,
+            ])
+            ->values()
+            ->all();
+
+        $reservationOperations = [
+            'by_status' => $reservationOperationStatuses,
+            'queued_due' => (int) $scope(DB::table('reservation_channel_operations'))
+                ->where('status', 'queued')
+                ->where(fn ($query) => $query->whereNull('available_at')->orWhere('available_at', '<=', $now))
+                ->count(),
+            'retrying_due' => (int) $scope(DB::table('reservation_channel_operations'))
+                ->where('status', 'retrying')
+                ->where(fn ($query) => $query->whereNull('available_at')->orWhere('available_at', '<=', $now))
+                ->count(),
+            'stale_processing' => (int) $scope(DB::table('reservation_channel_operations'))
+                ->where('status', 'processing')
+                ->where(fn ($query) => $query->whereNull('processing_at')->orWhere('processing_at', '<=', $staleBefore))
+                ->count(),
+            'failed_24h' => (int) $scope(DB::table('reservation_channel_operations'))
+                ->where('status', 'failed')
+                ->where('processed_at', '>=', $now->copy()->subDay())
+                ->count(),
+        ];
+
         $commerceOperationStatuses = $scope(DB::table('commerce_channel_operations'))
             ->select('status')
             ->selectRaw('COUNT(*) AS total')
@@ -215,6 +248,7 @@ final class WorkspaceIntegrationHealthService
             'data_exchange' => $dataExchange,
             'reservation_channels' => $this->reservationChannels->connectionOverview($integrationScope),
             'commerce_channels' => $this->commerceChannels->connectionOverview($integrationScope),
+            'reservation_operations' => $reservationOperations,
             'commerce_operations' => $commerceOperations,
             'sms' => [
                 'environment_enabled' => (bool) config('services.sms.enabled'),
@@ -243,11 +277,14 @@ final class WorkspaceIntegrationHealthService
                 'data_exchange_command' => 'data-exchange:recover-stuck-exports',
                 'data_exchange_scheduler_declared' => true,
                 'data_exchange_declared_cadence' => 'everyFifteenMinutes',
+                'reservation_command' => 'reservation-channels:recover-operations',
+                'reservation_scheduler_declared' => true,
+                'reservation_declared_cadence' => 'everyFiveMinutes',
                 'commerce_command' => 'commerce-channels:recover-operations',
                 'commerce_scheduler_declared' => true,
                 'commerce_declared_cadence' => 'everyFiveMinutes',
                 'runtime_verified' => false,
-                'note' => 'فرمان بازیابی SMS، Webhook، Import، Export و عملیات کانال‌های فروش در Scheduler تعریف شده است؛ اجرای واقعی Scheduler و Worker در این گزارش قابل مشاهده نیست.',
+                'note' => 'فرمان بازیابی SMS، Webhook، Import، Export، عملیات کانال‌های رزرو و کانال‌های فروش در Scheduler تعریف شده است؛ اجرای واقعی Scheduler و Worker در این گزارش قابل مشاهده نیست.',
             ],
         ];
     }
