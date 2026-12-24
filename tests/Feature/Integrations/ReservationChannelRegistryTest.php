@@ -115,7 +115,7 @@ final class ReservationChannelRegistryTest extends TestCase
         app()->instance($adapter::class, $adapter);
         config(['reservation_channels.providers' => ['malformed_channel' => $adapter::class]]);
 
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         app(ReservationChannelRegistry::class)->all();
     }
 
