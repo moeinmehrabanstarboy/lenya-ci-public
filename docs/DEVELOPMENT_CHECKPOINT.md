@@ -7688,3 +7688,6 @@ Keep working only on this feature branch. Do not integrate without separate expl
 - Corrected stale security-matrix claims about dynamic Workspace permission definitions and the false 40-definitions-per-Workspace limit. The actual code has no definition-count cap; the permission code identifier is limited to 40 characters. Added explicit create/delete route-boundary rows.
 - Remaining blockers: owner-side repair and rerun of 37 external frontend failures; coordinator review of the 162-commit divergence and 11 overlapping paths; product/legal approval before shared-account erasure or permanent Workspace deletion. No local WAMP test run was available.
 - Latest detailed findings and run identifiers: `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
+
+
+- Custom permission keys do not encode read/write semantics. Any future mutating service that consumes `workspace.custom.{code}` must call `WorkspaceAuthorization::assertCanManage(..., forWrite: true, requiredPermission: $customKey)`; `WorkspacePermission::assert()` alone is not the write-entitlement boundary for these keys.
