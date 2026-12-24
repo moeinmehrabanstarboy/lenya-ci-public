@@ -2356,3 +2356,19 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The branch head before this update was `81e82e8ddc3275ad6d98f66ea235ac40dded875b`; `development` was `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b`. This feature remains isolated; do not merge/rebase/cherry-pick or write to protected branches.
 - Progress estimate remains Financial **91%**, Commercial **50%**, Integrations **72%**, Platform **36%**, overall **64%**. The increase is limited to tested-source coverage/hardening and is not a claim that external reservation connectivity exists.
 - Next: build the missing durable reservation-channel operation lifecycle (scope revalidation, encrypted payload, idempotency, bounded retry, worker fencing and audit) or document provider-specific blockers; then continue commercial settlement reconciliation and platform support/retention operations.
+
+
+## Platform workspace lifecycle visibility — 2026-12-24
+
+- Platform Admin dashboard now explicitly reports archived Workspace count in addition to total and active counts.
+- Archived Workspace count is derived from the same existing `archived_at` capability check used for active count; it does not change subscription entitlements, quota calculations, or archive state.
+- The UI labels archived workspaces as still consuming capacity, consistent with the entitlement model.
+- Added a Feature regression that creates one personal and two business workspaces, archives one business workspace, and asserts total=3, active=2, archived=1, business=2, personal=1.
+- Commits:
+  - `dc547a648f87ed429349fb58aa06cb74d9a272d1`: expose archived count from platform dashboard controller.
+  - `68ebc80dc66a02f5ca3e5c7a64fee87fcb998ee5`: display archived count in admin dashboard.
+  - `bb2897f71a08eae001cd0ba12a1f099c01946df3` and `dc0ea5a5fe20c4d9d47b0c71d13ffd7f42d5bd45`: add archived capacity regression and its dependencies.
+- No migration or destructive action was introduced. Test execution is pending GitHub Actions for the latest source candidate; no pass is claimed yet.
+- Latest observed branch head: `dc0ea5a5fe20c4d9d47b0c71d13ffd7f42d5bd45`. Latest observed `development` head: `9fd4fe441f03fe96304ff5b2cdf95bdfb1724433`; feature comparison: **1139 ahead / 749 behind**. The merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changes or history rewrites.
+- Current implementation estimate: Financial **91%**, Commercial **50%**, Integrations **72%**, Platform **38%**, overall **65%**. This increase covers archived Workspace reporting only; broader platform lifecycle, support and retention gaps remain.
+- Next: collect exact-head tests/security/MySQL results, then continue with the persistent reservation operation lifecycle and commercial settlement/reconciliation coverage. Branch is not merge-ready while validation is pending and the divergence remains unresolved.
