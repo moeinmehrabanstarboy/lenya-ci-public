@@ -6,10 +6,10 @@
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
 - Latest implementation commit before this checkpoint update: `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`
-- Latest branch HEAD before this checkpoint update: `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`
+- Latest branch HEAD before this checkpoint update: `bbeaad6f0d3dd37d9394d2ea016c44821ad0a79a`
 - Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1194 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1197 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2590,3 +2590,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The previous exact-head `d560c16` security audit passed. Its test and MySQL runs were superseded/cancelled before full completion. The earlier full SQLite run on `4205205` remains in progress, not a pass/fail.
 - Current observed refs: feature `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1194 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed.
+
+
+## Provider-neutral commerce settlement contract — 2026-12-24
+
+- Added `docs/integrations/commerce-channel-provider-contract.md` defining the six existing operation capabilities, normalized payload concepts, tenant/workspace/branch isolation, idempotency, webhook verification, retry and ambiguous-write handling, finance authorization, settlement line matching and reconciliation gates.
+- Linked the contract from `docs/EXTERNAL-INTEGRATION-CONTRACTS.md`.
+- This closes the missing provider-neutral specification, but deliberately does **not** claim a live marketplace integration. `config/commerce_channels.php` remains empty until a specific provider is selected and its official API, sandbox, credential lifecycle and webhook signature behavior can be verified.
+- Commits: contract `d948c8aca612b2841a20926a5b93d748a5b64b81`; overview link `bbeaad6f0d3dd37d9394d2ea016c44821ad0a79a`.
+- Latest code-validation candidate remains `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`: Security Audit success; MySQL 8.4 migrations passed and full Laravel suite was in progress; the full SQLite run was queued behind an earlier full-suite job. Backup/restore rehearsal passed on the isolated MySQL 8.4 workflow. No complete test matrix pass is claimed.
+- Current branch HEAD including documentation: `bbeaad6f0d3dd37d9394d2ea016c44821ad0a79a`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1197 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed.
