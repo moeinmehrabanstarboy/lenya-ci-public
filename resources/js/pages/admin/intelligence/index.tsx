@@ -331,7 +331,6 @@ function localizedCenterValue(
     return fallback ?? legacy ?? value;
 }
 
-
 function localizedPlanLabel(locale: string, planCode: string): string {
     const key = 'adminIntelligence.index.customers.plan' + '.' + planCode;
     const translated = translate(locale, key);
@@ -513,7 +512,6 @@ function CohortTrendChart({
     );
 }
 
-
 function PlanBreakdownPanel({
     items,
     locale = 'fa',
@@ -527,7 +525,9 @@ function PlanBreakdownPanel({
         <article className="intelligence-panel">
             <div className="intelligence-panel-heading">
                 <div>
-                    <span className="intelligence-kicker">SUBSCRIPTION MIX</span>
+                    <span className="intelligence-kicker">
+                        SUBSCRIPTION MIX
+                    </span>
                     <h3>
                         {translate(
                             locale,
@@ -562,7 +562,10 @@ function PlanBreakdownPanel({
                                     )}
                                 </span>
                             </div>
-                            <div className="intelligence-breakdown-track" aria-hidden="true">
+                            <div
+                                className="intelligence-breakdown-track"
+                                aria-hidden="true"
+                            >
                                 <span
                                     className="intelligence-breakdown-fill"
                                     style={{
@@ -591,7 +594,9 @@ function WorkspaceProfileBreakdownPanel({
         <article className="intelligence-panel">
             <div className="intelligence-panel-heading">
                 <div>
-                    <span className="intelligence-kicker">WORKSPACE PROFILE</span>
+                    <span className="intelligence-kicker">
+                        WORKSPACE PROFILE
+                    </span>
                     <h3>
                         {translate(
                             locale,
@@ -628,18 +633,25 @@ function WorkspaceProfileBreakdownPanel({
                                         'adminIntelligence.index.customers.workspaceCountLabel',
                                     )}
                                     {' · '}
-                                    {formatNumber(item.consenting_members, locale)}{' '}
+                                    {formatNumber(
+                                        item.consenting_members,
+                                        locale,
+                                    )}{' '}
                                     {translate(
                                         locale,
                                         'adminIntelligence.index.customers.consentingMemberLabel',
                                     )}
                                 </span>
                             </div>
-                            <div className="intelligence-breakdown-track" aria-hidden="true">
+                            <div
+                                className="intelligence-breakdown-track"
+                                aria-hidden="true"
+                            >
                                 <span
                                     className="intelligence-breakdown-fill"
                                     style={{
-                                        width: (item.workspaces / max) * 100 + '%',
+                                        width:
+                                            (item.workspaces / max) * 100 + '%',
                                     }}
                                 />
                             </div>
@@ -1369,7 +1381,10 @@ export default function LenyaIntelligenceCenter({
                                         locale={locale}
                                     />
                                     <WorkspaceProfileBreakdownPanel
-                                        items={data.workspace_profile_breakdown ?? []}
+                                        items={
+                                            data.workspace_profile_breakdown ??
+                                            []
+                                        }
                                         locale={locale}
                                     />
                                 </div>
