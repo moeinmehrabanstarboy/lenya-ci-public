@@ -2865,3 +2865,35 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Follow-up commit `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066` adds explicit MySQL version log output and millisecond timing. Exact-script rehearsal run `51668797506` was queued at the last poll; its final result is still pending.
 - Latest observed feature tip: `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066`. Latest comparison with `development`: 1257 commits ahead / 1021 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No history integration was performed.
 - `main` and `development` remain untouched. No PR or merge was created. Local PHP/PHPUnit/MySQL/frontend tests were not run in this runtime.
+
+
+## Vandar renewal cancellation race and retry safety — 2026-12-24
+
+- Fixed the race where a scheduled Vandar renewal could be created remotely while cancellation was being processed locally, before the provider withdrawal ID had been persisted.
+- Cancellation now records a durable `vandar_cancel_requested` marker even when there is no provider withdrawal ID yet. When the in-flight provider call returns, the service re-locks the subscription and payment, validates provider authorization/plan/period/cancellation state, and cancels the returned withdrawal instead of leaving it pending.
+- Added a retry path for provider cancellation failures. Marked terminal rows remain eligible for reconciliation until the provider confirms cancellation; non-marked canceled rows are skipped.
+- Added regression coverage for cancellation injected during provider withdrawal creation and for the first provider-cancel attempt failing before a subsequent reconciliation succeeds.
+- Relevant service commits: `9f760172cd39a27f1570fd55ba82fbe96f1cf7e7`, `19c95ee5c4b922bdb6828fde2d344cded4ba9f3a`, `1d3e4dc47391e4462c830528dbd6aaf9bc9d64e0`. Regression test commits: `fda8e171525f4e409d30ddb925223ba889e2d19c`, `de4bba2b8ed3d0be514cea0a11139d765b79b7d4`, `aff80fe247a84159371cd59033c2c35bd50e4914`, `a4935d5a742a223d136cdde47323bf2064686292`.
+- On the pre-reward-quota candidate `1d3e4dc`, Security Audit run `51669688954` completed successfully; Tests run `51669688972` had not started its jobs at the last poll; MySQL run `51669688982` remained in progress. No full-suite pass is claimed.
+
+## Temporary reward plan quota snapshot consistency — 2026-12-24
+
+- Temporary reward grants previously snapshotted feature entitlements only. Per-workspace member and branch quotas remained live reads from `plan_quotas`, so changing a plan quota during the reward period could retroactively change the temporary entitlement.
+- New migration `2026_12_24_000400_add_quota_snapshots_to_subscription_reward_grants.php` adds `quota_snapshot`, backfills existing grants from the quota definitions available at migration time, and creates MySQL/SQLite triggers preventing direct mutation of either `entitlement_snapshot` or `quota_snapshot`. Rollback refuses to drop non-empty quota evidence.
+- `RewardRedemptionService` snapshots plan quotas at issuance; `SubscriptionRewardGrant` rejects Eloquent snapshot updates; `EntitlementService` resolves member/branch quotas from the higher-level reward grant snapshot, and fails closed if that snapshot is missing or malformed. The base paid plan remains authoritative when it is stronger.
+- Regression test changes quota catalogue rows after redemption and verifies effective member/branch limits remain frozen, while both model-level and direct-SQL snapshot mutation are rejected.
+- Relevant commits: reward service `5022f016340b108f5cbd155bcc1f721bd57c4378`; model guard `e56a2c7e20c07c88c706deb4ee55883b675e7ffa`; initial quota resolver `e066f9b1293cb0292b576cb7467df69fa3e683b9`; regression test `497b481996576495c9500102a73ee8ead02c43ef`; migration `aa533b98ba40915d34cb88ad2ac3e5de391f1d8e`; fail-closed resolver `66c155afde70fec8969f515703bae36c0640f9d4`; documentation `2dbd9a6f2087be004c6dcc5181836fa130796f07`.
+- Existing grants are backfilled from the `plan_quotas` values current at migration time. Previous historical quota values cannot be reconstructed if they had already changed before snapshot support.
+
+## Corrected backup/restore rehearsal result — 2026-12-24
+
+- The earlier `5a3e261` note said the exact-script rehearsal was still pending. It subsequently completed successfully: workflow run `51668797506`, job `159715749843`.
+- Verified log output: MySQL server `8.4.13`; backup size `8,278` bytes; SHA-256 `cdda6fbdaaff41847338bd17dffd963c3f108a0f691ae3bea0d2e81a74757687`; backup `63 ms`; restore `78 ms`; all disposable fixture checks passed. This remains a synthetic CI rehearsal, not proof of production backup coverage or recovery targets.
+
+## Latest branch and CI snapshot — 2026-12-24
+
+- Latest observed branch tip: `2dbd9a6f2087be004c6dcc5181836fa130796f07`.
+- Latest comparison against `development`: 1,274 commits ahead / 1,023 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase or history integration is planned without explicit permission.
+- Exact code candidate before documentation-only checkpoint updates: `66c155afde70fec8969f515703bae36c0640f9d4`. Its GitHub Actions runs: Tests `51670394541` pending/queued (jobs not yet exposed); MySQL `51670394598` in progress; Security Audit `51670394560` queued. No results are claimed for tests or MySQL yet.
+- No local PHP/PHPUnit/MySQL/frontend runner is available in this runtime. GitHub Actions remains the validation source.
+- `main` and `development` remain untouched; no merge, rebase, cherry-pick or PR merge was performed.
