@@ -8059,3 +8059,16 @@ Six tests were added for:
 - Files changed: `resources/js/components/ai/form-draft-card.tsx`, `tests/Frontend/AI/form-draft-validation.test.mjs`, `tests/Frontend/SPA/navigation-contract.test.mjs`, `tests/Browser/Assistant4/assistant4.real-actions.browser.test.mjs`, this roadmap and this checkpoint.
 - No local browser execution is claimed here. Exact-head Oxfmt/TypeScript, 646+ frontend contracts, SQLite full suite/build, MySQL 8.4, security and Assistant 4 browser E2E must all be re-run before acceptance.
 - No PR, merge, rebase or change to `main`.
+
+
+## Frontend contract whitespace tolerance after Oxfmt — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `b60f3521d32763beb023669ca9e39fd13d446035`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact HEAD SQLite results: full Laravel PHPUnit suite passed; purchase-receipt integrity passed; workflow regression passed; migration rollback/reapply passed; static quality and public OpenAPI lint passed.
+- Frontend contract run reported 645 passed / 1 failed / 646 total. The only failure is the new queued-preview assertion expecting a one-line JSX `disabled` expression. Oxfmt correctly wrapped the JSX expression across lines; the test was too formatting-sensitive.
+- Updated the assertion to accept whitespace/newlines between the same logical tokens. No production behavior changed.
+- Exact HEAD Security Audit passed. MySQL 8.4 migrations passed; complete Laravel suite was still running when recorded (workflow `51607833694`).
+- Assistant 4 real browser lifecycle and Persian voice workflows passed on parent `e1a0cf59`; `b60f3521` is the formatter-only descendant.
+- Files changed: `tests/Frontend/AI/form-draft-validation.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- Next: verify formatter and all exact-head SQLite/frontend contracts/build, MySQL 8.4 full suite and rollback/reapply, security, and Assistant 4 browser lifecycle.
+- No migration, PR, merge, rebase or change to `main`.
