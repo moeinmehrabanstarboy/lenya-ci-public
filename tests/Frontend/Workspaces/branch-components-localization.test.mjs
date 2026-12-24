@@ -114,7 +114,6 @@ void test('branch cards keep the existing permission gates on actions', () => {
     assert.match(branchCard, /onDelete\(branch\)/);
 });
 
-
 void test('branch management page is localized across all five supported locales', () => {
     const managementKeys = [
         'branch.management.pageTitle',
@@ -173,20 +172,29 @@ void test('branch management page is localized across all five supported locales
         'branch.management.deleting',
         'branch.management.delete',
         'branch.management.cancel',
-        'branch.management.deletingBranch'
+        'branch.management.deletingBranch',
     ];
 
     assert.match(branchDirectory, /localeDirection\(locale\)/);
     assert.match(branchDirectory, /dir=\{direction\}/);
-    assert.match(branchDirectory, /const numberLocale = locale === 'fa' \? 'fa-IR' : locale/);
+    assert.match(
+        branchDirectory,
+        /const numberLocale = locale === 'fa' \? 'fa-IR' : locale/,
+    );
     assert.match(branchDirectory, /toLocaleString\(numberLocale\)/);
     assert.doesNotMatch(branchDirectory, /[\u0600-\u06FF]/);
 
     for (const key of managementKeys) {
-        assert.ok(branchDirectory.includes("'" + key + "'"), 'page must use ' + key);
+        assert.ok(
+            branchDirectory.includes("'" + key + "'"),
+            'page must use ' + key,
+        );
     }
 
-    assert.match(branchDirectory, /translate\(locale, 'branch\.management\.deleteConfirm'/);
+    assert.match(
+        branchDirectory,
+        /translate\(locale, 'branch\.management\.deleteConfirm'/,
+    );
     assert.match(branchDirectory, /replacement_branch_id/);
     assert.match(branchDirectory, /canManageBranches/);
     assert.match(branchDirectory, /isReadOnly/);
@@ -195,9 +203,13 @@ void test('branch management page is localized across all five supported locales
         const start = locale.indexOf('    ' + language + ': {');
         assert.notEqual(start, -1, 'missing locale ' + language);
         const later = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .filter((index) => index > start);
-        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const end = later.length
+            ? Math.min(...later)
+            : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of managementKeys) {
@@ -212,9 +224,21 @@ void test('branch management page is localized across all five supported locales
 
 void test('branch localization preserves existing route and operation guard contracts', () => {
     assert.match(branchDirectory, /form\.put\('\/branches\/' \+ editing\.id/);
-    assert.match(branchDirectory, /form\.post\('\/workspaces\/' \+ workspace\.id \+ '\/branches'/);
-    assert.match(branchDirectory, /router\.delete\('\/branches\/' \+ pendingDelete\.id/);
-    assert.match(branchDirectory, /pendingDelete\.is_main && replacementBranchId === ''/);
-    assert.match(branchDirectory, /branchQuota\.remaining === 0 \|\| isReadOnly/);
+    assert.match(
+        branchDirectory,
+        /form\.post\('\/workspaces\/' \+ workspace\.id \+ '\/branches'/,
+    );
+    assert.match(
+        branchDirectory,
+        /router\.delete\('\/branches\/' \+ pendingDelete\.id/,
+    );
+    assert.match(
+        branchDirectory,
+        /pendingDelete\.is_main && replacementBranchId === ''/,
+    );
+    assert.match(
+        branchDirectory,
+        /branchQuota\.remaining === 0 \|\| isReadOnly/,
+    );
     assert.match(branchDirectory, /canManageBranches &&/);
 });
