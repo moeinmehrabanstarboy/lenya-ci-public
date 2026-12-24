@@ -447,7 +447,7 @@ export default function IntelligenceCustomerProfile({
                                         {data.feature_usage.map((feature) => (
                                             <tr key={feature.feature_key}>
                                                 <td>
-                                                    <strong>{feature.label}</strong>
+                                                    <strong>{localizedValue(locale, 'feature', feature.feature_key)}</strong>
                                                     <span dir="ltr">
                                                         {feature.feature_key}
                                                     </span>
