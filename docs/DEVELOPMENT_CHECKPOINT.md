@@ -7971,3 +7971,15 @@ Six tests were added for:
 - Exact-base CI: formatter `51566588842` succeeded; MySQL 8.4 `51566588846` succeeded; Security Audit `51566588862` succeeded; Tests `51566588865` failed only at the brittle locale source assertion (642 passed, 1 failed). The new candidate must receive fresh exact-head CI before any pass is claimed.
 - No local browser/build/test run is claimed from this GitHub-only editing session. Next: collect exact-head formatter, Tests, MySQL and security results; repair only confirmed regressions; continue the remaining Admin Intelligence localization, mobile/keyboard/screen-reader review and mission-wide UX coverage.
 - No PR, merge, rebase or change to `main`.
+
+
+## Contextual Assistance — operation-aware Learning Center deep links — 2026-12-24
+
+- Active branch: \`development\`; exact base HEAD: \`fd52f4be948eb0c03af36d7618576b390b3e83af\`. Protected \`main\` was rechecked at \`0339f608ea3055254128e7008210a1311838a14d\` and remains unchanged.
+- Contextual Help now resolves an allow-listed documentation article from the actual route path for personal finance, AI/Flame, restaurant, hospitality, manufacturing, projects, store catalog, store operations, payroll and generic workspace routes. Specific vertical routes are matched before the generic workspace fallback.
+- The existing general Learning Center link remains available on every page. The contextual article link is only rendered when a matching documented route is recognized; it only points to existing public/published article slugs from \`config/docs.php\`. It does not expose or change protected workspace pages or content.
+- Added the new \`contextualHelp.relatedGuide\` UI label in fa/en/zh/fr/ru and added a frontend contract that checks all 11 route/article pairs against the actual docs catalog. The test is registered already through the existing contextual-help contract script.
+- Updated roadmap rows 3 and 28 to distinguish route-to-article contextual deep links from the still-open operation/form-level instructions, release-version metadata, full locale coverage and browser/screen-reader acceptance.
+- Files changed: \`resources/js/components/contextual-help.tsx\`, \`resources/js/lib/locale.ts\`, \`tests/Frontend/DesignSystem/contextual-help.test.mjs\`, \`docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md\`, and this checkpoint.
+- No local Node/PHP/browser test run is claimed from this GitHub-only session. Exact-head formatter, frontend contracts, SQLite/MySQL, security and browser workflows must be checked after this commit; the branch was receiving concurrent commits from other assistants during this session, so exact-head acceptance is essential.
+- No PR, merge, rebase or change to \`main\`.

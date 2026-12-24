@@ -1088,6 +1088,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'بخش مربوط به این مرحله برای چند لحظه برجسته شد.',
         'contextualHelp.spotlightUnavailable':
             'بخش مرتبط این مرحله در صفحه فعلی پیدا نشد.',
+        'contextualHelp.relatedGuide': 'راهنمای مرتبط با این بخش',
         'contextualHelp.learningCenter': 'مشاهده مرکز آموزش',
         'contextualHelp.saved': 'ترجیح نمایش راهنما در حساب ذخیره شد.',
         'contextualHelp.local':
@@ -4053,6 +4054,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'The section for this step is highlighted briefly.',
         'contextualHelp.spotlightUnavailable':
             'The section for this step is not available on this page.',
+        'contextualHelp.relatedGuide': 'Guide for this section',
         'contextualHelp.learningCenter': 'Open learning center',
         'contextualHelp.saved':
             'Your guide display preference was saved to your account.',
@@ -7040,6 +7042,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.spotlightAction': '突出显示此区域',
         'contextualHelp.spotlightStarted': '此步骤对应的区域已短暂突出显示。',
         'contextualHelp.spotlightUnavailable': '当前页面没有此步骤对应的区域。',
+        'contextualHelp.relatedGuide': '此部分的相关指南',
         'contextualHelp.learningCenter': '打开学习中心',
         'contextualHelp.saved': '指南显示偏好已保存到您的账户。',
         'contextualHelp.local': '账户同步不可用；本次会话中将隐藏此指南。',
@@ -9893,6 +9896,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La section correspondant à cette étape est brièvement mise en évidence.',
         'contextualHelp.spotlightUnavailable':
             'La section de cette étape n’est pas disponible sur cette page.',
+        'contextualHelp.relatedGuide': 'Guide pour cette section',
         'contextualHelp.learningCenter': 'Ouvrir le centre d’apprentissage',
         'contextualHelp.saved':
             'Votre préférence d’affichage du guide a été enregistrée.',
@@ -13083,6 +13087,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Раздел для этого шага ненадолго выделен.',
         'contextualHelp.spotlightUnavailable':
             'Раздел для этого шага недоступен на этой странице.',
+        'contextualHelp.relatedGuide': 'Руководство по этому разделу',
         'contextualHelp.learningCenter': 'Открыть центр обучения',
         'contextualHelp.saved':
             'Настройка показа руководства сохранена в аккаунте.',
