@@ -481,18 +481,20 @@ final class ReservationChannelOperationService
         }
 
         $profile = $this->profileAccess->profile($workspace);
+        // Reservation channels are used by several industry profiles.
+        // Authorize against the profile's actual primary module (hospitality,
+        // restaurant, rental, industry workflows, store, etc.) instead of
+        // assuming every non-retail business is an operations workspace.
         $modulePermission = ($profile['family'] ?? null) === 'contracting'
             ? 'projects'
-            : (in_array($organization->business_type, ['retail', 'store', 'shop', 'market'], true)
-                ? 'store'
-                : 'operations');
+            : (string) ($profile['primary_module'] ?? 'operations');
         $this->permissions->assert(
             (string) $membership->role,
             $modulePermission.'.manage',
             (int) $workspace->getKey(),
         );
 
-        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
+        $this->profileAccess->assertSupportsAnyModule($workspace, [$modulePermission]);
 
         $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
