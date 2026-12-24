@@ -101,8 +101,7 @@ class ProfileController extends Controller
         return to_route('profile.avatar.edit');
     }
 
-    public function update(ProfileUpdateRequest $request): RedirectResponse
-    {
+    public function update(ProfileUpdateRequest $request): RedirectResponse {
         $user = $request->user();
         $user->fill($request->safe()->except(['current_password']));
 
@@ -136,8 +135,7 @@ class ProfileController extends Controller
     public function destroy(
         ProfileDeleteRequest $request,
         AccountDeletionEligibility $eligibility,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $userId = (int) $request->user()->getKey();
 
         // Serialize physical deletion with identity and membership changes. The

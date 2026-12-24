@@ -19,8 +19,7 @@ class ArchiveBusinessWorkspace
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor): void
     {

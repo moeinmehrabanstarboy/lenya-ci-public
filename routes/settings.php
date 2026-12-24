@@ -8,8 +8,8 @@ use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
 use App\Http\Controllers\Settings\UpdateDashboardLayoutPreferenceController;
 use App\Http\Controllers\Settings\UpdateLocalePreferenceController;
-use App\Http\Controllers\Settings\UpdateNavigationShortcutPinController;
 use App\Http\Controllers\Settings\RecordNavigationShortcutUseController;
+use App\Http\Controllers\Settings\UpdateNavigationShortcutPinController;
 use App\Http\Controllers\Settings\UpdateOnboardingStepController;
 use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
 /* @chisel-password-confirmation */

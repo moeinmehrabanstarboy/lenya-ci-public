@@ -10,6 +10,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use JsonException;
 
@@ -1055,7 +1056,7 @@ class RecordAuditEvent
             $roleKeyAfter = $metadata['role_key_after'] ?? null;
 
             foreach ([$roleKeyBefore, $roleKeyAfter] as $roleKey) {
-                if (! is_string($roleKey) || ! \Illuminate\Support\Str::isUuid($roleKey)) {
+                if (! is_string($roleKey) || ! Str::isUuid($roleKey)) {
                     throw new InvalidArgumentException('Invalid Workspace role update audit identity.');
                 }
             }
