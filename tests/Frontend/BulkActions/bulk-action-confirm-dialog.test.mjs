@@ -133,7 +133,7 @@ void test('bulk selection limit is exposed and announced only when eligible item
 
     assert.ok(
         announcementsPage.includes(
-            'unreadAnnouncementIds.length > selectedCount',
+            'bulkSelectableAnnouncementIds.length > selectedCount',
         ),
     );
     assert.ok(
