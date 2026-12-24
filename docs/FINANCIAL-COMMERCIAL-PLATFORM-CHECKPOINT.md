@@ -2751,3 +2751,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Retention policy correctly distinguishes configured application pruning from infrastructure backup guarantees. Backup location, restore RPO/RTO and a real isolated restore rehearsal remain unverified; production restore/purge is not performed.
 - Local PHP/PHPUnit/MySQL/frontend commands were not run in this runtime. No new application test pass is claimed.
 - Next implementation focus: complete the customer credit-note reversal lifecycle with explicit blockers for applied/refunded value, then extend the sales-return/receivable reconciliation tests. Continue with provider-neutral channel adapter hardening and non-destructive backup/restore rehearsal documentation/tests.
+
+## Customer credit-note reversal implementation — 2026-12-24
+
+- Implemented dedicated customer receivable credit-note reversal on this feature branch.
+- Added immutable evidence migration: `database/migrations/2026_12_24_000300_create_financial_receivable_credit_note_reversals.php` with tenant/workspace/branch scope, unique note/original/reversal/idempotency constraints, restrictive foreign keys, and SQLite/MySQL update/delete immutability triggers.
+- Added `FinancialDocumentService::reverseCustomerCreditNote`: locks workspace, credit note and source receivable; verifies tenant/workspace/branch scope and financial amounts; blocks reversal if any credit-note application exists or any cash refund has not first been reversed; uses the existing journal reversal workflow; restores only the receivable's applied credited amount while preserving received payments; recalculates receivable status; writes immutable reversal evidence and audit event; supports idempotent retries.
+- Extended `ReverseFinancialTransaction` with a dedicated opt-in for this specialized reversal and evidence-table guard. Generic journal reversal remains blocked.
+- Added controller action and route: `POST /financial-receivables/{receivable}/credit-notes/{creditNote}/reverse`.
+- Added feature test `test_customer_credit_note_reversal_restores_receivable_and_is_idempotent` covering ledger reversal, receivable restoration, immutable evidence and idempotent retry.
+- Corrected the test fixture to query the sale-return ID after `SharedOperationsService::returnSale`, which returns void.
+- Latest implementation/test commit: `84c5300af4ff9eef946c86fe50687dd3a10dfc55`.
+- Exact-head CI triggered for `84c5300...`: Tests run `51667051949`, Security Audit `51667051913`, MySQL run `51667051917`; all were pending at checkpoint time. No test pass is claimed yet. Local PHP/PHPUnit/MySQL execution is unavailable in this runtime.
+- Branch remains isolated; latest compare with `development`: 1231 ahead / 1019 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick or PR merge was performed.
+- Next: inspect exact-head CI logs as jobs progress; add explicit negative-path coverage for applied credit-note applications and unreversed refunds; continue reconciliation review for sales returns and supplier/customer settlement edge cases.
