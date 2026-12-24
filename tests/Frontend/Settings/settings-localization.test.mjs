@@ -154,7 +154,7 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.match(profile, /accountDeletionRequest\.status === 'pending'/);
     assert.match(
         profile,
-        /deletionRequestForm\.delete\('\/settings\/profile\/deletion-request'/,
+        /deletionRequestForm\.delete\(\s*'\/settings\/profile\/deletion-request'/,
     );
     assert.match(profile, /settings\/profile\/deletion-request/);
 });

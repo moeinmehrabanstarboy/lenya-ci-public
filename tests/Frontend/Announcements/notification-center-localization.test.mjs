@@ -40,7 +40,7 @@ void test('notification polling pauses in hidden tabs and refreshes when the tab
     );
     assert.match(
         component,
-        /document\.removeEventListener\('visibilitychange', handleVisibilityChange\)/,
+        /document\.removeEventListener\(\s*'visibilitychange',\s*handleVisibilityChange,?\s*\)/,
     );
     assert.match(component, /window\.clearInterval\(interval\)/);
     assert.match(component, /pollNotifications\(\);[\s\S]*interval === null/);
