@@ -35,6 +35,7 @@ type Props = {
     timezone: string;
     entries: LegacyEntry[];
     hasMore: boolean;
+    page: number;
     canManage: boolean;
     cutoff: string;
 };
@@ -204,10 +205,28 @@ export default function FinancialLegacyFxPage(props: Props) {
                     )}
                 </BusinessTaskSection>
 
-                {props.hasMore ? (
-                    <p className="text-xs text-muted-foreground">
-                        بیش از ۲۰۰ ثبت واجد شرایط وجود دارد؛ فهرست فعلی فقط اولین ۲۰۰ مورد را نمایش می‌دهد.
-                    </p>
+                {props.hasMore || props.page > 1 ? (
+                    <nav aria-label="صفحه‌بندی ثبت‌های تاریخی" className="flex items-center justify-between gap-3">
+                        {props.page > 1 ? (
+                            <Link
+                                href={'/workspaces/' + props.workspace.id + '/financial-legacy-fx?page=' + (props.page - 1)}
+                                preserveScroll
+                                className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                            >
+                                موارد قبلی
+                            </Link>
+                        ) : <span />}
+                        <span className="text-xs text-muted-foreground">صفحه {props.page}</span>
+                        {props.hasMore ? (
+                            <Link
+                                href={'/workspaces/' + props.workspace.id + '/financial-legacy-fx?page=' + (props.page + 1)}
+                                preserveScroll
+                                className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                            >
+                                موارد بعدی
+                            </Link>
+                        ) : <span />}
+                    </nav>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
                     تعریف Legacy در این نسخه: ثبت ایجادشده پیش از {props.cutoff} UTC که هنوز Snapshot تبدیل ارز ندارد.
