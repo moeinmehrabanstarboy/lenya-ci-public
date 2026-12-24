@@ -459,6 +459,113 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
+    public function test_worker_schedules_bounded_retry_for_transient_provider_failures(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::RETRYABLE_FAILURE,
+            retryAfterSeconds: 12,
+            errorCode: 'provider_busy',
+        );
+        $this->registerAdapter($adapter);
+        Queue::fake();
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-transient-retry-0001',
+            ['cursor' => 'page-1'],
+        );
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
+        $this->assertSame('retrying', $record->status);
+        $this->assertSame(1, (int) $record->attempt_count);
+        $this->assertSame('provider_busy', $record->error_code);
+        $this->assertNotNull($record->available_at);
+        $this->assertGreaterThan(now()->timestamp, strtotime((string) $record->available_at));
+        $this->assertNull($record->processing_token);
+        Queue::assertPushed(ProcessCommerceChannelOperation::class, 2);
+    }
+
+    public function test_worker_fences_a_late_provider_result_after_a_newer_lease_is_claimed(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'stale-provider-result',
+        );
+        $adapter->duringExecute = static function (CommerceChannelOperation $operation): void {
+            DB::table('commerce_channel_operations')
+                ->where('idempotency_key', $operation->idempotencyKey)
+                ->update(['processing_token' => str_repeat('z', 48)]);
+        };
+        $this->registerAdapter($adapter);
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-stale-worker-0001',
+            [],
+        );
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
+        $this->assertSame('processing', $record->status);
+        $this->assertSame(str_repeat('z', 48), $record->processing_token);
+        $this->assertNull($record->external_reference);
+        $this->assertNull($record->processed_at);
+    }
+
+    public function test_worker_fails_closed_when_transient_failures_reach_the_attempt_ceiling(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::RETRYABLE_FAILURE,
+            retryAfterSeconds: 5,
+            errorCode: 'provider_busy',
+        );
+        $this->registerAdapter($adapter);
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-retry-ceiling-0001',
+            [],
+        );
+        DB::table('commerce_channel_operations')
+            ->where('id', $operationId)
+            ->update(['attempt_count' => 7, 'available_at' => now()->subSecond()]);
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
+        $this->assertSame('failed', $record->status);
+        $this->assertSame(8, (int) $record->attempt_count);
+        $this->assertSame('provider_busy', $record->error_code);
+        $this->assertNull($record->processing_token);
+        $this->assertNotNull($record->processed_at);
+        $this->assertDatabaseHas('audit_events', [
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_failed',
+            'subject_id' => $operationId,
+        ]);
+    }
+
     public function test_unknown_provider_is_not_submitted_or_reported_as_connected(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
@@ -519,7 +626,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
         return new class implements CommerceChannelAdapter {
             public ?CommerceChannelOperation $receivedOperation = null;
             public ?CommerceChannelOperationResult $nextResult = null;
-            public bool $throwOnExecute = false;
+            public bool $throwOnExecute = false;\n            public ?\\Closure $duringExecute = null;
 
             public function key(): string
             {
