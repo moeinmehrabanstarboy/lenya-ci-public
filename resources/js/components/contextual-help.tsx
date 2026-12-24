@@ -60,6 +60,7 @@ function resolveGuide(url: string): GuideId {
     }
 
     if (
+        path.startsWith('/tenant') ||
         path.startsWith('/workspace') ||
         path.startsWith('/workspaces') ||
         path === '/branches' ||
@@ -88,7 +89,12 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
     ],
     assistant: ['assistant-chat', 'assistant-composer', 'assistant-context'],
     finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
-    workspace: ['workspace-overview', 'workspace-list', 'workspace-actions'],
+    workspace: [
+        'workspace-overview',
+        'workspace-list',
+        'workspace-actions',
+        'workspace-members',
+    ],
     admin: ['admin-overview', 'admin-users', 'admin-shortcuts'],
     general: ['general-overview', 'general-search', 'general-guides'],
 };
@@ -131,6 +137,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         pattern: /^\/workspaces\/[^/]+\/operations(?:\/|$)/,
         slug: 'business-operations',
     },
+    { pattern: /^\/tenant\/members(?:\/|$)/, slug: 'members-and-access' },
     { pattern: /^\/workspaces(?:\/|$)/, slug: 'workspaces-and-branches' },
 ];
 
@@ -161,7 +168,8 @@ export default function ContextualHelp() {
         .split('\n')
         .map((tip) => tip.trim())
         .filter(Boolean);
-    const steps = [1, 2, 3].map((step) => ({
+    const stepNumbers = guideId === 'workspace' ? [1, 2, 3, 4] : [1, 2, 3];
+    const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),
     }));
