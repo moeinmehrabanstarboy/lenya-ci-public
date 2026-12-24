@@ -179,6 +179,41 @@ final class WorkspaceIntegrationCredentialServiceTest extends TestCase
         }
     }
 
+    public function test_internal_adapter_credential_resolution_fails_closed_for_inactive_organizations(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $service = app(WorkspaceIntegrationCredentialService::class);
+        $service->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'hotel_channel',
+            'api_key',
+            'inactive-organization-secret-0001',
+        );
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            $service->credentialsForProvider(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'hotel_channel',
+            );
+            $this->fail('A suspended organization must not resolve provider credentials.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_integration_credentials', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'provider' => 'hotel_channel',
+                'credential_key' => 'api_key',
+                'status' => 'active',
+            ]);
+        }
+    }
+
     public function test_secret_fingerprints_are_scoped_to_workspace_identity(): void
     {
         [$firstOwner, $firstTenant, $firstWorkspace] = $this->createWorkspace();

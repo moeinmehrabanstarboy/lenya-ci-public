@@ -11,6 +11,8 @@ use App\Jobs\ProcessReservationChannelOperation;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\ReservationChannelOperationService;
+use App\Services\Integrations\ReservationChannelRegistry;
+use App\Services\Integrations\WorkspaceIntegrationCredentialService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -185,6 +187,13 @@ final class ReservationChannelOperationServiceTest extends TestCase
             nextCursor: 'private-cursor-42',
         );
         $this->registerAdapter($adapter);
+        app(WorkspaceIntegrationCredentialService::class)->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'test_reservations',
+            'api_key',
+            'worker-only-reservation-secret-001',
+        );
         $service = app(ReservationChannelOperationService::class);
         $id = $service->submit(
             (int) $workspace->getKey(), (int) $branch->getKey(), $owner,
@@ -197,6 +206,10 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $this->assertSame('succeeded', $row->status);
         $this->assertSame('reservation-batch-42', $row->external_reference);
         $this->assertSame('private-cursor-42', Crypt::decryptString($row->next_cursor_ciphertext));
+        $this->assertSame(
+            ['api_key' => 'worker-only-reservation-secret-001'],
+            $adapter->received?->credentials,
+        );
         $this->assertNull($row->processing_token);
     }
 
@@ -528,6 +541,56 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $this->assertTrue($event->expression === '*/5 * * * *');
     }
 
+    public function test_connection_probe_receives_scoped_credentials_and_skips_missing_credentials(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+
+        $scope = new IntegrationConnectionScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+        );
+        $registry = app(ReservationChannelRegistry::class);
+        $withoutCredentials = $registry->connectionOverview($scope);
+
+        $this->assertSame(IntegrationConnectionHealth::NOT_CONFIGURED, $withoutCredentials[0]['state']);
+        $this->assertSame('credentials_missing', $withoutCredentials[0]['reason_code']);
+        $this->assertSame(0, $adapter->connectionCheckCount);
+        $this->assertNull($adapter->receivedScope);
+
+        app(WorkspaceIntegrationCredentialService::class)->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'test_reservations',
+            'api_key',
+            'reservation-probe-secret-001',
+        );
+        $withCredentials = $registry->connectionOverview($scope);
+
+        $this->assertSame(IntegrationConnectionHealth::UNKNOWN, $withCredentials[0]['state']);
+        $this->assertSame(1, $adapter->connectionCheckCount);
+        $this->assertSame(
+            ['api_key' => 'reservation-probe-secret-001'],
+            $adapter->receivedScope?->credentials,
+        );
+
+        $credentialId = (int) DB::table('workspace_integration_credentials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('provider', 'test_reservations')
+            ->value('id');
+        app(WorkspaceIntegrationCredentialService::class)->revoke(
+            (int) $workspace->getKey(),
+            $credentialId,
+            $owner,
+        );
+        $afterRevoke = $registry->connectionOverview($scope);
+        $this->assertSame(IntegrationConnectionHealth::NOT_CONFIGURED, $afterRevoke[0]['state']);
+        $this->assertSame(1, $adapter->connectionCheckCount);
+    }
+
     private function createWorkspace(): array
     {
         $owner = User::factory()->create();
@@ -559,6 +622,8 @@ final class ReservationChannelOperationServiceTest extends TestCase
         return new class implements ReservationChannelAdapter {
             public ?ReservationChannelOperation $received = null;
             public ?ReservationChannelOperationResult $result = null;
+            public ?IntegrationConnectionScope $receivedScope = null;
+            public int $connectionCheckCount = 0;
             public ?\Closure $duringExecute = null;
 
             public function key(): string
@@ -573,6 +638,9 @@ final class ReservationChannelOperationServiceTest extends TestCase
 
             public function checkConnection(IntegrationConnectionScope $scope): IntegrationConnectionHealth
             {
+                $this->receivedScope = $scope;
+                $this->connectionCheckCount++;
+
                 return new IntegrationConnectionHealth(IntegrationConnectionHealth::UNKNOWN);
             }
 

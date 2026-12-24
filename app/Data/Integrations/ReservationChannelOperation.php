@@ -24,6 +24,8 @@ final readonly class ReservationChannelOperation
         public int $branchId,
         public string $idempotencyKey,
         public array $payload = [],
+        /** @var array<string, string> plaintext provider credentials; memory-only */
+        public array $credentials = [],
     ) {
         if (! in_array($type, self::supportedTypes(), true)) {
             throw new InvalidArgumentException('Unsupported reservation channel operation.');

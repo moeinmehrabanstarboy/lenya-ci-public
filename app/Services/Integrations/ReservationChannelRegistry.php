@@ -17,6 +17,7 @@ final class ReservationChannelRegistry
     public function __construct(
         private readonly Container $container,
         private readonly ConfigRepository $config,
+        private readonly WorkspaceIntegrationCredentialService $credentialService,
     ) {}
 
     /**
@@ -85,7 +86,27 @@ final class ReservationChannelRegistry
 
         foreach ($this->all() as $key => $adapter) {
             try {
-                $health = $adapter->checkConnection($scope);
+                $credentials = $this->credentialService->credentialsForProvider(
+                    $scope->tenantId,
+                    $scope->workspaceId,
+                    $key,
+                );
+
+                if ($credentials === []) {
+                    $health = new IntegrationConnectionHealth(
+                        IntegrationConnectionHealth::NOT_CONFIGURED,
+                        now()->toIso8601String(),
+                        'credentials_missing',
+                    );
+                } else {
+                    $providerScope = new IntegrationConnectionScope(
+                        $scope->tenantId,
+                        $scope->workspaceId,
+                        $scope->branchId,
+                        $credentials,
+                    );
+                    $health = $adapter->checkConnection($providerScope);
+                }
             } catch (Throwable) {
                 $health = new IntegrationConnectionHealth(
                     IntegrationConnectionHealth::UNKNOWN,

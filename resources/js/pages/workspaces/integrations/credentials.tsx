@@ -28,7 +28,7 @@ export default function IntegrationCredentials({ workspace, canManage, credentia
         event.preventDefault();
         form.post(route('workspaces.integrations.credentials.store', { workspace: workspace.id }), {
             preserveScroll: true,
-            onSuccess: () => form.reset('password'),
+            onFinish: () => form.reset('password'),
         });
     };
 

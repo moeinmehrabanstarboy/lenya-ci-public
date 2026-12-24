@@ -31,6 +31,7 @@ final class CommerceChannelOperationService
         private readonly WorkspacePermission $permissions,
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly CommerceChannelRegistry $channels,
+        private readonly WorkspaceIntegrationCredentialService $credentialService,
     ) {}
 
     public function submit(
@@ -317,6 +318,11 @@ final class CommerceChannelOperationService
                                 (int) $claim->branch_id,
                                 (string) $claim->idempotency_key,
                                 $payload,
+                                $this->credentialService->credentialsForProvider(
+                                    (int) $claim->tenant_id,
+                                    (int) $claim->workspace_id,
+                                    (string) $claim->provider,
+                                ),
                             );
                             $result = $adapter->execute($operation);
                         }

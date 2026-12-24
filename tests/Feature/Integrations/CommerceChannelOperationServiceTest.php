@@ -13,6 +13,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\CommerceChannelOperationService;
 use App\Services\Integrations\CommerceChannelRegistry;
+use App\Services\Integrations\WorkspaceIntegrationCredentialService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -200,6 +201,13 @@ final class CommerceChannelOperationServiceTest extends TestCase
             nextCursor: 'opaque-page-cursor-42',
         );
         $this->registerAdapter($adapter);
+        app(WorkspaceIntegrationCredentialService::class)->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'test_marketplace',
+            'api_key',
+            'worker-only-marketplace-secret-001',
+        );
 
         $service = app(CommerceChannelOperationService::class);
         $operationId = $service->submit(
@@ -218,6 +226,10 @@ final class CommerceChannelOperationServiceTest extends TestCase
         $this->assertSame((int) $workspace->getKey(), $adapter->receivedOperation->workspaceId);
         $this->assertSame((int) $branch->getKey(), $adapter->receivedOperation->branchId);
         $this->assertSame(['sku' => 'SKU-42'], $adapter->receivedOperation->payload);
+        $this->assertSame(
+            ['api_key' => 'worker-only-marketplace-secret-001'],
+            $adapter->receivedOperation->credentials,
+        );
 
         $record = DB::table('commerce_channel_operations')->where('id', $operationId)->firstOrFail();
         $this->assertSame('succeeded', $record->status);
@@ -900,6 +912,56 @@ final class CommerceChannelOperationServiceTest extends TestCase
             )));
     }
 
+    public function test_connection_probe_receives_scoped_credentials_and_skips_missing_credentials(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+
+        $scope = new IntegrationConnectionScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+        );
+        $registry = app(CommerceChannelRegistry::class);
+        $withoutCredentials = $registry->connectionOverview($scope);
+
+        $this->assertSame(IntegrationConnectionHealth::NOT_CONFIGURED, $withoutCredentials[0]['state']);
+        $this->assertSame('credentials_missing', $withoutCredentials[0]['reason_code']);
+        $this->assertSame(0, $adapter->connectionCheckCount);
+        $this->assertNull($adapter->receivedScope);
+
+        app(WorkspaceIntegrationCredentialService::class)->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'test_marketplace',
+            'api_key',
+            'commerce-probe-secret-001',
+        );
+        $withCredentials = $registry->connectionOverview($scope);
+
+        $this->assertSame(IntegrationConnectionHealth::UNKNOWN, $withCredentials[0]['state']);
+        $this->assertSame(1, $adapter->connectionCheckCount);
+        $this->assertSame(
+            ['api_key' => 'commerce-probe-secret-001'],
+            $adapter->receivedScope?->credentials,
+        );
+
+        $credentialId = (int) DB::table('workspace_integration_credentials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('provider', 'test_marketplace')
+            ->value('id');
+        app(WorkspaceIntegrationCredentialService::class)->revoke(
+            (int) $workspace->getKey(),
+            $credentialId,
+            $owner,
+        );
+        $afterRevoke = $registry->connectionOverview($scope);
+        $this->assertSame(IntegrationConnectionHealth::NOT_CONFIGURED, $afterRevoke[0]['state']);
+        $this->assertSame(1, $adapter->connectionCheckCount);
+    }
+
     private function createCommerceWorkspace(): array
     {
         $owner = User::factory()->create();
@@ -934,6 +996,8 @@ final class CommerceChannelOperationServiceTest extends TestCase
             public ?CommerceChannelOperation $receivedOperation = null;
 
             public ?CommerceChannelOperationResult $nextResult = null;
+            public ?IntegrationConnectionScope $receivedScope = null;
+            public int $connectionCheckCount = 0;
 
             public bool $throwOnExecute = false;
 
@@ -951,6 +1015,9 @@ final class CommerceChannelOperationServiceTest extends TestCase
 
             public function checkConnection(IntegrationConnectionScope $scope): IntegrationConnectionHealth
             {
+                $this->receivedScope = $scope;
+                $this->connectionCheckCount++;
+
                 return new IntegrationConnectionHealth(
                     IntegrationConnectionHealth::UNKNOWN,
                     now()->toIso8601String(),

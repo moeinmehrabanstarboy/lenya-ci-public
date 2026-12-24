@@ -38,6 +38,8 @@ Every operation must retain the existing `CommerceChannelOperation` envelope:
 The operation service encrypts the persisted payload and cursor, hashes canonical payload JSON, rejects changed-payload idempotency replay, rechecks active membership/permissions immediately before provider execution, and fences stale workers. Provider adapters must additionally use the same idempotency key with the provider whenever its API supports it.
 
 Provider credentials must be resolved only for the exact tenant/workspace. Never fall back to another tenant, a global credential, a default account, or an operator's personal session.
+- Workers resolve active secrets after authorization and payload-integrity checks, then expose them only on the in-memory `CommerceChannelOperation::$credentials` property. A connection probe receives the same provider-specific values on `IntegrationConnectionScope::$credentials`.
+- Credentials never enter the persisted payload, idempotency hash, audit metadata, result, cursor or application logs. Adapters must not serialize or log operation/scope objects. Missing/revoked credentials are `not_configured` and do not trigger a connection probe.
 
 ## Payload mapping requirements
 

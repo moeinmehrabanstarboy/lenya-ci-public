@@ -286,6 +286,14 @@ final class WorkspaceIntegrationCredentialService
             ->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->first(['status']);
+        if (! $organization || $organization->status !== 'active') {
+            throw new AuthorizationException('Integration credentials are unavailable for an inactive organization.');
+        }
+
         $rows = DB::table('workspace_integration_credentials')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -299,7 +307,7 @@ final class WorkspaceIntegrationCredentialService
             try {
                 $resolved[(string) $row->credential_key] = Crypt::decryptString((string) $row->secret_ciphertext);
             } catch (Throwable) {
-                throw new RuntimeException('An active integration credential could not be authenticated.');
+                throw new AuthorizationException('An active integration credential could not be authenticated.');
             }
         }
 

@@ -31,6 +31,7 @@ final class ReservationChannelOperationService
         private readonly WorkspacePermission $permissions,
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly ReservationChannelRegistry $channels,
+        private readonly WorkspaceIntegrationCredentialService $credentialService,
     ) {}
 
     public function submit(
@@ -327,6 +328,11 @@ final class ReservationChannelOperationService
                             (int) $claim->branch_id,
                             (string) $claim->idempotency_key,
                             $payload,
+                                $this->credentialService->credentialsForProvider(
+                                    (int) $claim->tenant_id,
+                                    (int) $claim->workspace_id,
+                                    (string) $claim->provider,
+                                ),
                         );
                         $result = $adapter->execute($operation);
                     }
