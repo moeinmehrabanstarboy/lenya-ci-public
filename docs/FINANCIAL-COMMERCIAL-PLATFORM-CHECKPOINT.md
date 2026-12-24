@@ -2409,3 +2409,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Other validation from the failed run: runtime route inventory reported 751 routes and 0 unresolved controller targets; AI load tooling Node suite passed 11/11; migrations and MySQL rollback/reapply completed successfully; security audit on prior candidate `d113ea6` passed. Full PHP suite remains unvalidated after the syntax fix.
 - Latest branch comparison observed before this checkpoint: feature was 1144 ahead / 753 behind current development, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Protected branches remain untouched.
 - Immediate next action: obtain exact-head CI for `7b93d0d`, fix all resulting suite failures, and then address the large development divergence under an owner-approved integration strategy. Do not rewrite history or merge automatically.
+
+
+## Post-fix validation queued — 2026-12-24
+
+- Latest code fix: `7b93d0d81989af22a31949019f15fc02f6145ab1`; verified the malformed test line is now exactly `$this->expectException(\\LogicException::class);` (one namespace separator).
+- GitHub Actions for that code candidate:
+  - Tests run `51616791799`: queued at last inspection.
+  - MySQL 8.4 run `51616791855`: queued at last inspection.
+  - Security audit `51616791886`: in progress.
+- Checkpoint-only branch head: `c26b1ff529e4d0e6104a8c78fc2ad90ffc8a52aa`.
+- Current feature comparison: **1146 ahead / 754 behind**; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. Latest observed development SHA at the previous comparison was `e7a0693212bf73ccf303334161870fa8ad7af7c4`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- The failed run on `d113ea6` exposed only the PHPUnit parse error during suite bootstrap; migration rollback/reapply and the Node AI-load tooling checks passed. Full PHP assertions have not yet been rerun successfully after this correction.
+- Integration architecture review confirms the commerce channel already has a durable operation service with encrypted payload, scoped authorization revalidation, idempotency, retry limits and worker fencing. Reservation channels currently have a registry/adapter contract but no equivalent persisted operation lifecycle. Avoid duplicating provider execution machinery without extracting shared primitives; next implementation should reuse the established commerce lifecycle patterns while preserving the separate reservation contract.
+- No changes to `main` or `development`; no PR, merge, rebase or cherry-pick.
