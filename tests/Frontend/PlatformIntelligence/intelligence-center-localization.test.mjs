@@ -9,9 +9,7 @@ void test('Intelligence Center overview and customers use the selected account l
     const page = read('resources/js/pages/admin/intelligence/index.tsx');
 
     assert.ok(page.includes('const selectedLocale = normalizeLocale('));
-    assert.ok(
-        page.includes('usePage<{ locale?: string }>().props.locale'),
-    );
+    assert.ok(page.includes('usePage<{ locale?: string }>().props.locale'));
     assert.ok(
         page.includes(
             "const localizedSection = isOverview || section === 'customers'",
