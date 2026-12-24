@@ -231,6 +231,7 @@ export default function BranchCard({
                                 <Button
                                     type="submit"
                                     size="sm"
+                                    className="min-h-11"
                                     disabled={
                                         renameProcessing ||
                                         renameDraft.trim().length === 0 ||
@@ -250,6 +251,7 @@ export default function BranchCard({
                                 <Button
                                     type="button"
                                     size="sm"
+                                    className="min-h-11"
                                     variant="ghost"
                                     disabled={renameProcessing}
                                     onClick={cancelRename}
@@ -293,7 +295,7 @@ export default function BranchCard({
                                         type="button"
                                         size="sm"
                                         variant="ghost"
-                                        className="h-8 px-2"
+                                        className="h-11 min-w-11 px-2"
                                         aria-label={translate(
                                             locale,
                                             'branch.card.renameAria',
@@ -390,6 +392,7 @@ export default function BranchCard({
                         <Button
                             type="button"
                             size="sm"
+                                    className="min-h-11"
                             variant="outline"
                             asChild
                         >
@@ -413,6 +416,7 @@ export default function BranchCard({
                         <Button
                             type="button"
                             size="sm"
+                                    className="min-h-11"
                             variant="outline"
                             asChild
                         >
@@ -438,6 +442,7 @@ export default function BranchCard({
                             <Button
                                 type="button"
                                 size="sm"
+                                    className="min-h-11"
                                 variant="outline"
                                 asChild
                             >
@@ -455,6 +460,7 @@ export default function BranchCard({
                             <Button
                                 type="button"
                                 size="sm"
+                                    className="min-h-11"
                                 variant="outline"
                                 asChild
                             >
@@ -472,6 +478,7 @@ export default function BranchCard({
                             <Button
                                 type="button"
                                 size="sm"
+                                    className="min-h-11"
                                 variant="outline"
                                 asChild
                             >
@@ -488,6 +495,7 @@ export default function BranchCard({
                             <Button
                                 type="button"
                                 size="sm"
+                                    className="min-h-11"
                                 variant="outline"
                                 onClick={() => onEdit(branch)}
                                 disabled={isRenaming}
@@ -506,6 +514,7 @@ export default function BranchCard({
                             <Button
                                 type="button"
                                 size="sm"
+                                    className="min-h-11"
                                 variant="destructive"
                                 onClick={() => onDelete(branch)}
                                 disabled={isRenaming}
