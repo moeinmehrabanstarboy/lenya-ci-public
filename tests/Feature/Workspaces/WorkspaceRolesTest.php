@@ -1324,6 +1324,32 @@ class WorkspaceRolesTest extends TestCase
         }
     }
 
+    public function test_workspace_custom_permissions_have_no_undocumented_count_limit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $service = app(ManageWorkspacePermissionDefinitions::class);
+
+        for ($index = 1; $index <= 41; $index++) {
+            $service->create(
+                $workspace,
+                $tenant,
+                $owner,
+                'custom_action_'.$index,
+                'عملیات اختصاصی '.$index,
+            );
+        }
+
+        $this->assertSame(
+            41,
+            DB::table('workspace_permission_definitions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
