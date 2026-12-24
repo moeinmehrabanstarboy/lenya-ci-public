@@ -7803,3 +7803,15 @@ Six tests were added for:
 - Exact-base validation status before this implementation: Security Audit `51473757229` failed with the known Composer medium advisory PKSA-5fcg-ymjr-sx1z; MySQL `51473753704` was still running and Tests `51473750319` was queued. No test result for this new commit is claimed yet.
 - Next: run Oxfmt, frontend contracts, TS/build, AnnouncementInboxTest, SQLite/MySQL and security audit on the exact new SHA.
 - No PR, merge, rebase or change to main.
+
+
+## Notification inbox category filter — post-format branch state — 2026-12-23
+
+- Active branch: development; code change commit: `d4f3d34fc60f0314c4ce03c086baf89b38664b42`; current exact HEAD after repository Oxfmt: `86ccb8093b9919ddcd1168e88887a18f2893d7fd`.
+- main was re-read as `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Oxfmt workflow `51474462975` completed successfully; its formatter commit `86ccb8093b9919ddcd1168e88887a18f2893d7fd` is the current exact HEAD.
+- Exact-current-head Security Audit `51474542841`: failed. Composer reports medium advisory `PKSA-5fcg-ymjr-sx1z` for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`. This is a transitive dependency through `web-auth/cose-lib`; no ignore rule or development branch version was added.
+- Exact-current-head MySQL workflow `51474539461`: in progress; the MySQL 8.4 migration step is running and the full suite has not started yet.
+- Exact-current-head Tests workflow `51474536126`: pending; no test job result is available yet. No PHPUnit, frontend contract, TypeScript build or browser pass is claimed for this exact head.
+- Next: inspect the exact-head test workflow when a job materializes, repair only evidence-backed failures, then re-run MySQL and browser acceptance after any code fix.
+- No PR, merge, rebase or change to main.

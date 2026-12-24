@@ -401,3 +401,11 @@ This section records work performed after the original isolated-branch implement
 - Added a feature regression covering billing + mandatory security, security-only view and all-category views, plus frontend contract and fa/en/zh/fr/ru label coverage.
 - Exact base HEAD: 2ec279c09ca67e961687d3b31fd790a63bab2cc5. Before this slice, current-head Security Audit `51473757229` failed on the known medium PKSA-5fcg-ymjr-sx1z dependency advisory; MySQL `51473753704` was in progress and Tests `51473750319` pending. Re-run all validation on the new exact head.
 - `main` was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged. No PR or merge.
+
+
+## Notification Center — category-filter exact-head validation checkpoint — 2026-12-23
+
+- Category filter is committed and Oxfmt has produced current `development` HEAD `86ccb8093b9919ddcd1168e88887a18f2893d7fd`.
+- The category-filter security invariant is recorded in Row 21: product/workspace/billing filters continue to include mandatory security messages; selecting Security shows security-only; All shows every category.
+- Oxfmt completed successfully. Full tests and MySQL are still pending/in progress on the exact head; Security Audit fails on the documented medium transitive Composer advisory. Keep this item 🟡 until exact-head tests and MySQL complete, and until the upstream security advisory has a stable patched release.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
