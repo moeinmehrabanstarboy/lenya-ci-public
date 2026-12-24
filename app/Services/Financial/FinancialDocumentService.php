@@ -3367,12 +3367,19 @@ class FinancialDocumentService
             }
 
             $alreadyCreditedTotal = '0.0000';
-            $priorCreditAmounts = DB::table('financial_receivable_credit_notes')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('receivable_id', $invoice->id)
-                ->orderBy('id')
-                ->get(['amount']);
+            $priorCreditAmounts = DB::table('financial_receivable_credit_notes as credit_notes')
+                ->where('credit_notes.tenant_id', $tenant->getKey())
+                ->where('credit_notes.workspace_id', $workspace->getKey())
+                ->where('credit_notes.receivable_id', $invoice->id)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'credit_notes.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'credit_notes.workspace_id')
+                        ->whereColumn('reversals.credit_note_id', 'credit_notes.id');
+                })
+                ->orderBy('credit_notes.id')
+                ->get(['credit_notes.amount as amount']);
 
             foreach ($priorCreditAmounts as $priorCreditAmount) {
                 $alreadyCreditedTotal = Decimal::add(
