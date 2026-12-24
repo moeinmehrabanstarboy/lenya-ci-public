@@ -6953,6 +6953,25 @@ class FinancialDocumentService
                         'created_at as paid_at',
                     ])
                 : null;
+            $customerCreditRefundReversal = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                    ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenant->getKey())
+                    ->where('reversals.workspace_id', $workspace->getKey())
+                    ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                    ->where('refunds.financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'refunds.currency',
+                        'refunds.account_currency',
+                        'refunds.amount',
+                        'refunds.refund_base_amount as base_amount',
+                        'reversals.created_at as paid_at',
+                    ])
+                : null;
             $purchaseReturnRefund = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_purchase_return_refunds')
                     ->where('tenant_id', $tenant->getKey())
@@ -6971,7 +6990,14 @@ class FinancialDocumentService
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
             // decimal affinity on SQLite and reject numerically equal amounts.
             $paymentMatches = false;
-            foreach ([$payablePayment, $receivablePayment, $customerCreditRefund, $immediateCreditNoteRefund, $purchaseReturnRefund] as $payment) {
+            foreach ([
+                $payablePayment,
+                $receivablePayment,
+                $customerCreditRefund,
+                $immediateCreditNoteRefund,
+                $customerCreditRefundReversal,
+                $purchaseReturnRefund,
+            ] as $payment) {
                 if (! $payment) {
                     continue;
                 }
