@@ -15,10 +15,41 @@ final class WorkspaceCommerceSettlementController extends Controller
 
     public function store(Request $request, int $workspace): JsonResponse
     {
+        $amount = '/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/D';
+        $signedAmount = '/^-?(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/D';
+
+        $validated = $request->validate([
+            'provider' => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9_-]{1,39}$/D'],
+            'provider_account_reference' => ['nullable', 'string', 'max:120'],
+            'settlement_reference' => ['required', 'string', 'max:160'],
+            'payout_reference' => ['nullable', 'string', 'max:160'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'period_start' => ['required', 'date_format:Y-m-d'],
+            'period_end' => ['required', 'date_format:Y-m-d'],
+            'currency' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/D'],
+            'gross_total' => ['required', 'string', "regex:{$amount}"],
+            'discount_total' => ['required', 'string', "regex:{$amount}"],
+            'fee_total' => ['required', 'string', "regex:{$amount}"],
+            'refund_total' => ['required', 'string', "regex:{$amount}"],
+            'adjustment_total' => ['required', 'string', "regex:{$signedAmount}"],
+            'net_payout' => ['required', 'string', "regex:{$signedAmount}"],
+            'idempotency_key' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:-]{16,100}$/D'],
+            'lines' => ['required', 'array', 'min:1', 'max:1000'],
+            'lines.*' => ['required', 'array'],
+            'lines.*.line_type' => ['required', 'string', 'in:sale,refund,chargeback,fee,adjustment'],
+            'lines.*.line_reference' => ['nullable', 'string', 'max:160'],
+            'lines.*.external_order_reference' => ['nullable', 'string', 'max:100'],
+            'lines.*.gross_amount' => ['nullable', 'string', "regex:{$amount}"],
+            'lines.*.discount_amount' => ['nullable', 'string', "regex:{$amount}"],
+            'lines.*.fee_amount' => ['nullable', 'string', "regex:{$amount}"],
+            'lines.*.refund_amount' => ['nullable', 'string', "regex:{$amount}"],
+            'lines.*.adjustment_amount' => ['nullable', 'string', "regex:{$signedAmount}"],
+        ]);
+
         $result = $this->settlements->ingest(
             $workspace,
             $request->user(),
-            $request->all(),
+            $validated,
         );
 
         return response()->json($result, $result['replayed'] ? 200 : 201);
