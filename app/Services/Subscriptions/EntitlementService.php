@@ -498,7 +498,11 @@ class EntitlementService
             && (! $basePlan || (int) $grantPlan->level > (int) $basePlan->level);
 
         if ($grantSuppliesQuota) {
-            $quotaSnapshot = is_array($grant->quota_snapshot) ? $grant->quota_snapshot : [];
+            $quotaSnapshot = $grant->quota_snapshot;
+
+            if (! is_array($quotaSnapshot)) {
+                throw new AuthorizationException('The active reward grant is missing its quota snapshot.');
+            }
 
             if (! array_key_exists($quotaKey, $quotaSnapshot)) {
                 return null;
