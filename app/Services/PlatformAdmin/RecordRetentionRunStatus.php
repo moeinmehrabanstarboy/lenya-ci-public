@@ -78,7 +78,13 @@ final class RecordRetentionRunStatus
             ->where('last_run_status', 'running')
             ->update(['updated_at' => now()]);
 
-        if ($updated !== 1) {
+        // MySQL may report zero changed rows when two heartbeats land
+        // in the same DATETIME second. Confirm ownership separately before
+        // treating that as a stale-worker condition.
+        if ($updated !== 1 && ! DB::table('platform_retention_status')
+            ->where('run_token', $runToken)
+            ->where('last_run_status', 'running')
+            ->exists()) {
             throw new \RuntimeException('The retention run lease is no longer owned by this worker.');
         }
     }
