@@ -132,19 +132,19 @@ void test('Workspace role management uses locale-aware labels, dates, numbers an
     );
     assert.match(
         normalizedComponent,
-        /permissionGroupLabel\(groupKey, group\.label\)/,
+        /permissionGroupLabel\s*\(\s*groupKey\s*,\s*group\.label\s*\)/,
     );
     assert.match(
         normalizedComponent,
-        /permissionDisplayLabel\(permission, label\)/,
+        /permissionDisplayLabel\s*\(\s*permission\s*,\s*label\s*\)/,
     );
     assert.match(
         normalizedComponent,
-        /formatLocaleDateTime\(invitation\.expiresAt, locale\)/,
+        /formatLocaleDateTime\s*\(\s*invitation\.expiresAt\s*,\s*locale\s*\)/,
     );
     assert.match(
         normalizedComponent,
-        /numberFormatter\.format\(role\.permissions\.length\)/,
+        /numberFormatter\.format\s*\(\s*role\.permissions\.length\s*\)/,
     );
     assert.match(
         normalizedComponent,
