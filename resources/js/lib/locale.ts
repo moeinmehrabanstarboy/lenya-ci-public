@@ -1473,7 +1473,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.card.renameRequired': 'نام شعبه الزامی است.',
         'branch.card.renameTooLong':
             'نام شعبه نمی‌تواند بیشتر از ۱۵۰ نویسه باشد.',
-        'branch.card.renameHint': 'کد شعبه و سوابق آن تغییر نمی‌کند؛ فقط نام نمایشی به‌روزرسانی می‌شود.',
+        'branch.card.renameHint':
+            'کد شعبه و سوابق آن تغییر نمی‌کند؛ فقط نام نمایشی به‌روزرسانی می‌شود.',
         'projects.guide.eyebrow': 'راهنمای تکمیل اطلاعات پروژه',
         'projects.guide.title': 'برای انتخاب {name}، ابتدا آن را ثبت کنید',
         'projects.guide.steps': 'مراحل انجام کار',
@@ -4828,7 +4829,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.card.renameRequired': 'A branch name is required.',
         'branch.card.renameTooLong':
             'The branch name cannot exceed 150 characters.',
-        'branch.card.renameHint': 'This updates the display name only; the branch code and existing records stay unchanged.',
+        'branch.card.renameHint':
+            'This updates the display name only; the branch code and existing records stay unchanged.',
         'projects.guide.eyebrow': 'Project setup guide',
         'projects.guide.title': 'Register {name} before selecting it',
         'projects.guide.steps': 'Steps',
@@ -8169,7 +8171,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.card.renameFailed': '无法保存分支名称，请重试。',
         'branch.card.renameRequired': '请输入分支名称。',
         'branch.card.renameTooLong': '分支名称不能超过 150 个字符。',
-        'branch.card.renameHint': '此操作仅更新显示名称；分支代码和现有记录保持不变。',
+        'branch.card.renameHint':
+            '此操作仅更新显示名称；分支代码和现有记录保持不变。',
         'projects.guide.eyebrow': '项目资料设置指南',
         'projects.guide.title': '请先登记{name}，然后再选择',
         'projects.guide.steps': '操作步骤',
@@ -11418,7 +11421,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Le nom de la succursale est obligatoire.',
         'branch.card.renameTooLong':
             'Le nom de la succursale ne peut pas dépasser 150 caractères.',
-        'branch.card.renameHint': 'Seul le nom affiché est modifié ; le code de la succursale et les données existantes restent inchangés.',
+        'branch.card.renameHint':
+            'Seul le nom affiché est modifié ; le code de la succursale et les données existantes restent inchangés.',
         'projects.guide.eyebrow': 'Guide de configuration du projet',
         'projects.guide.title': 'Enregistrez {name} avant de le sélectionner',
         'projects.guide.steps': 'Étapes',
@@ -15011,7 +15015,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.card.renameRequired': 'Укажите название филиала.',
         'branch.card.renameTooLong':
             'Название филиала не может быть длиннее 150 символов.',
-        'branch.card.renameHint': 'Изменится только отображаемое название; код филиала и существующие записи останутся без изменений.',
+        'branch.card.renameHint':
+            'Изменится только отображаемое название; код филиала и существующие записи останутся без изменений.',
         'projects.guide.eyebrow': 'Справка по настройке проекта',
         'projects.guide.title': 'Сначала зарегистрируйте: {name}',
         'projects.guide.steps': 'Порядок действий',

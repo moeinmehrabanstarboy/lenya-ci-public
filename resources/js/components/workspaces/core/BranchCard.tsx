@@ -204,11 +204,15 @@ export default function BranchCard({
                                             locale,
                                             'branch.card.renameLabel',
                                         )}
-                                        aria-invalid={renameFeedback?.type === 'alert'}
+                                        aria-invalid={
+                                            renameFeedback?.type === 'alert'
+                                        }
                                         aria-describedby={[
                                             `branch-${branch.id}-rename-hint`,
                                             ...(renameFeedback?.type === 'alert'
-                                                ? [`branch-${branch.id}-rename-feedback`]
+                                                ? [
+                                                      `branch-${branch.id}-rename-feedback`,
+                                                  ]
                                                 : []),
                                         ].join(' ')}
                                         dir={direction}
@@ -218,7 +222,10 @@ export default function BranchCard({
                                         id={`branch-${branch.id}-rename-hint`}
                                         className="mt-1 text-xs leading-5 text-muted-foreground"
                                     >
-                                        {translate(locale, 'branch.card.renameHint')}
+                                        {translate(
+                                            locale,
+                                            'branch.card.renameHint',
+                                        )}
                                     </p>
                                 </div>
                                 <Button
@@ -231,8 +238,14 @@ export default function BranchCard({
                                     }
                                 >
                                     {renameProcessing
-                                        ? translate(locale, 'branch.card.renameSaving')
-                                        : translate(locale, 'branch.card.renameSave')}
+                                        ? translate(
+                                              locale,
+                                              'branch.card.renameSaving',
+                                          )
+                                        : translate(
+                                              locale,
+                                              'branch.card.renameSave',
+                                          )}
                                 </Button>
                                 <Button
                                     type="button"
@@ -241,7 +254,10 @@ export default function BranchCard({
                                     disabled={renameProcessing}
                                     onClick={cancelRename}
                                 >
-                                    {translate(locale, 'branch.card.renameCancel')}
+                                    {translate(
+                                        locale,
+                                        'branch.card.renameCancel',
+                                    )}
                                 </Button>
                                 {renameFeedback && (
                                     <p
@@ -298,7 +314,10 @@ export default function BranchCard({
                                             className="size-4"
                                         />
                                         <span className="sr-only">
-                                            {translate(locale, 'branch.card.rename')}
+                                            {translate(
+                                                locale,
+                                                'branch.card.rename',
+                                            )}
                                         </span>
                                     </Button>
                                 )}
