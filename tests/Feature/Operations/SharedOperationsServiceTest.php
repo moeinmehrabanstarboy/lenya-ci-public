@@ -6853,7 +6853,92 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_return_id', $return->id)
             ->count());
-    }
+    
+
+        // Reversing the supplier credit restores the gross payable without
+        // changing the supplier payment already posted against it.
+        $reversalPayload = [
+            'reason' => 'اصلاح اعتبار مرجوعی پس از تسویه جزئی',
+            'idempotency_key' => 'supplier-partial-credit-reversal-0001',
+        ];
+        $reversalJournalId = $documents->reverseSupplierCreditNote(
+            (int) $workspace->getKey(),
+            $payableId,
+            (int) $creditNote->id,
+            $owner,
+            $reversalPayload,
+        );
+        $this->assertGreaterThan(0, $reversalJournalId);
+        $this->assertSame(
+            $reversalJournalId,
+            $documents->reverseSupplierCreditNote(
+                (int) $workspace->getKey(),
+                $payableId,
+                (int) $creditNote->id,
+                $owner,
+                $reversalPayload,
+            ),
+        );
+
+        $payableAfterReversal = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $payableAfterReversal->total_amount));
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $payableAfterReversal->base_total));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $payableAfterReversal->paid_amount));
+        $this->assertSame('partially_paid', $payableAfterReversal->status);
+        $this->assertSame('7.0000', Decimal::subtract(
+            (string) $payableAfterReversal->total_amount,
+            (string) $payableAfterReversal->paid_amount,
+        ));
+
+        $paymentAfterReversal = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $this->assertSame($paymentJournalId, (int) $paymentAfterReversal->journal_entry_id);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $paymentAfterReversal->amount));
+
+        $controlLinesAfterReversal = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('chart_account_id', $controlAccountId)
+            ->whereIn('ledger_entry_id', [
+                $payableJournalId,
+                $paymentJournalId,
+                $creditNote->journal_entry_id,
+                $reversalJournalId,
+            ])
+            ->get();
+        $debitsAfterReversal = '0.0000';
+        $creditsAfterReversal = '0.0000';
+        foreach ($controlLinesAfterReversal as $line) {
+            if ($line->side === 'debit') {
+                $debitsAfterReversal = Decimal::add($debitsAfterReversal, (string) $line->amount);
+            } else {
+                $creditsAfterReversal = Decimal::add($creditsAfterReversal, (string) $line->amount);
+            }
+        }
+        $this->assertSame('5.0000', $debitsAfterReversal);
+        $this->assertSame('12.0000', $creditsAfterReversal);
+        $this->assertSame('7.0000', Decimal::subtract($creditsAfterReversal, $debitsAfterReversal));
+
+        $reversedPayablesPage = $documents->payablePageData($workspace->getKey(), $owner);
+        $reversedPayableCard = collect($reversedPayablesPage['payables'])->firstWhere('id', $payableId);
+        $this->assertNotNull($reversedPayableCard);
+        $this->assertSame($reversalJournalId, $reversedPayableCard['creditNotes'][0]['reversalJournalEntryId']);
+        $this->assertNotNull($reversedPayableCard['creditNotes'][0]['reversedAt']);
+        $this->assertDatabaseHas('financial_payable_credit_note_reversals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'credit_note_id' => $creditNote->id,
+            'original_journal_entry_id' => $creditNote->journal_entry_id,
+            'reversal_journal_entry_id' => $reversalJournalId,
+        ]);
+}
 
 
     public function test_customer_credit_note_reversal_restores_receivable_and_is_idempotent(): void
