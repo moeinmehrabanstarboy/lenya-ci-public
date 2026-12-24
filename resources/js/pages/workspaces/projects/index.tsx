@@ -1226,7 +1226,7 @@ export default function ProjectsIndex() {
                             </div>
                         ) : (
                             <>
-                                <div className="hidden overflow-x-auto rounded-lg border md:block">
+                                <div className="hidden overflow-x-auto rounded-lg border lg:block">
                                     <table
                                         aria-label={translate(
                                             locale,
@@ -1376,7 +1376,7 @@ export default function ProjectsIndex() {
                                     </table>
                                 </div>
                                 <ul
-                                    className="space-y-3 md:hidden"
+                                    className="space-y-3 lg:hidden"
                                     aria-label={translate(
                                         locale,
                                         'projects.bulk.tableAria',

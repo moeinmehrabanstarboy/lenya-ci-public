@@ -218,9 +218,9 @@ void test('project directory locale keys exist exactly once in fa/en/zh/fr/ru', 
 void test('project directory provides a compact mobile card layout without losing bulk selection or access guards', () => {
     const source = page.replace(/\s+/g, ' ');
 
-    assert.ok(source.includes('md:block'));
-    assert.ok(source.includes('md:hidden'));
-    assert.match(page, /<ul\s+className="space-y-3 md:hidden"/);
+    assert.ok(source.includes('lg:block'));
+    assert.ok(source.includes('lg:hidden'));
+    assert.match(page, /<ul\s+className="space-y-3 lg:hidden"/);
     assert.ok(source.includes('projectSelection.toggle('));
     assert.match(
         page,
