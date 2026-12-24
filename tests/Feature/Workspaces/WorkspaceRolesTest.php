@@ -11,8 +11,8 @@ use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspacePermissionDefinitions;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
-use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1201,7 +1201,6 @@ class WorkspaceRolesTest extends TestCase
         }
     }
 
-
     public function test_workspace_custom_permission_is_enforced_by_the_backend_authorization_boundary(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
@@ -1267,7 +1266,6 @@ class WorkspaceRolesTest extends TestCase
             ]);
         }
     }
-
 
     public function test_disabled_workspace_owner_cannot_manage_custom_roles(): void
     {
