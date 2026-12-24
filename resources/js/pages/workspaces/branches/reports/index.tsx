@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 
@@ -95,6 +96,7 @@ type Summary = {
 type Props = {
     workspace: { id: number; name: string };
     organization: { id: number; name: string };
+    locale?: string;
     branches: Page<Branch>;
     availableBranches: {
         id: number;
@@ -115,17 +117,20 @@ type Props = {
     };
 };
 
-const number = (value: number) => value.toLocaleString('fa-IR');
+const number = (value: number, locale = 'fa') =>
+    value.toLocaleString(locale === 'fa' ? 'fa-IR' : locale);
 const amount = (value: string, currency: string) => value + ' ' + currency;
 
 function Metric({
     label,
     value,
     icon,
+    locale,
 }: {
     label: string;
     value: string | number;
     icon: ReactNode;
+    locale: string;
 }) {
     return (
         <article className="rounded-xl border bg-card p-4">
@@ -134,7 +139,7 @@ function Metric({
                 <span className="text-muted-foreground">{icon}</span>
             </div>
             <p className="mt-3 text-2xl font-bold tabular-nums">
-                {typeof value === 'number' ? number(value) : value}
+                {typeof value === 'number' ? number(value, locale) : value}
             </p>
         </article>
     );
@@ -149,7 +154,11 @@ export default function OrganizationBranchReport({
     canViewFinancials,
     canManageStaff,
     filters,
+    locale: localePreference,
 }: Props) {
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const formatNumber = (value: number) => formatNumber(value, locale);
     const form = useForm({
         from: filters.from,
         to: filters.to,
@@ -187,9 +196,9 @@ export default function OrganizationBranchReport({
 
     return (
         <>
-            <Head title={'گزارش شعب ـ ' + organization.name} />
+            <Head title={translate(locale, 'branch.report.pageTitle') + ' · ' + organization.name} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <header className="workspace-branch-reports-header space-y-3">
@@ -198,7 +207,7 @@ export default function OrganizationBranchReport({
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowRight aria-hidden="true" className="size-4" />
-                        بازگشت به مدیریت شعب
+                        {translate(locale, 'branch.report.back')}
                     </Link>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -206,11 +215,10 @@ export default function OrganizationBranchReport({
                                 {workspace.name}
                             </p>
                             <h1 className="text-2xl font-bold">
-                                گزارش تجمیعی و مقایسه‌ای شعب
+                                {translate(locale, 'branch.report.heading')}
                             </h1>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {organization.name} · داده‌های عملیاتی ثبت‌شده در
-                                سامانه
+                                {translate(locale, 'branch.report.description', { organization: organization.name })}
                             </p>
                         </div>
                         <Button type="button" variant="outline" asChild>
@@ -231,8 +239,8 @@ export default function OrganizationBranchReport({
 
                 <BusinessTaskSection
                     className="branch-report-filters-card"
-                    title="فیلتر و مقایسه گزارش شعب"
-                    description="بازه زمانی، شعب مورد مقایسه و محدوده نتایج را انتخاب کنید."
+                    title={translate(locale, 'branch.report.filterTitle')}
+                    description={translate(locale, 'branch.report.filterDescription')}
                 >
                     <div className="mb-4 flex items-center gap-2">
                         <Filter
@@ -245,30 +253,52 @@ export default function OrganizationBranchReport({
                         className="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
                     >
                         <div className="space-y-2">
-                            <Label htmlFor="branch-report-from">از تاریخ</Label>
-                            <PersianDateInput
-                                id="branch-report-from"
-                                type="date"
-                                value={form.data.from}
-                                onChange={(event) =>
-                                    form.setData('from', event.target.value)
-                                }
-                            />
+                            <Label htmlFor="branch-report-from">{translate(locale, 'branch.report.fromDate')}</Label>
+                            {locale === 'fa' ? (
+                                <PersianDateInput
+                                    id="branch-report-from"
+                                    type="date"
+                                    value={form.data.from}
+                                    onChange={(event) =>
+                                        form.setData('from', event.target.value)
+                                    }
+                                />
+                            ) : (
+                                <Input
+                                    id="branch-report-from"
+                                    type="date"
+                                    value={form.data.from}
+                                    onChange={(event) =>
+                                        form.setData('from', event.target.value)
+                                    }
+                                />
+                            )}
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="branch-report-to">تا تاریخ</Label>
-                            <PersianDateInput
-                                id="branch-report-to"
-                                type="date"
-                                value={form.data.to}
-                                onChange={(event) =>
-                                    form.setData('to', event.target.value)
-                                }
-                            />
+                            <Label htmlFor="branch-report-to">{translate(locale, 'branch.report.toDate')}</Label>
+                            {locale === 'fa' ? (
+                                <PersianDateInput
+                                    id="branch-report-to"
+                                    type="date"
+                                    value={form.data.to}
+                                    onChange={(event) =>
+                                        form.setData('to', event.target.value)
+                                    }
+                                />
+                            ) : (
+                                <Input
+                                    id="branch-report-to"
+                                    type="date"
+                                    value={form.data.to}
+                                    onChange={(event) =>
+                                        form.setData('to', event.target.value)
+                                    }
+                                />
+                            )}
                         </div>
                         <div className="space-y-2 xl:col-span-2">
                             <Label htmlFor="branch-report-branches">
-                                شعب مورد مقایسه
+                                {translate(locale, 'branch.report.branches')}
                             </Label>
                             <select
                                 id="branch-report-branches"
@@ -296,13 +326,12 @@ export default function OrganizationBranchReport({
                                 id="branch-report-branches-help"
                                 className="text-xs text-muted-foreground"
                             >
-                                برای انتخاب چند شعبه، کلید Ctrl یا Command را
-                                نگه دارید؛ خالی‌بودن یعنی همه شعب مجاز.
+                                {translate(locale, 'branch.report.branchHelp')}
                             </p>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="branch-report-search">
-                                جست‌وجوی شعبه
+                                {translate(locale, 'branch.report.search')}
                             </Label>
                             <Input
                                 id="branch-report-search"
@@ -310,12 +339,12 @@ export default function OrganizationBranchReport({
                                 onChange={(event) =>
                                     form.setData('search', event.target.value)
                                 }
-                                placeholder="نام، کد یا شهر"
+                                placeholder={translate(locale, 'branch.report.searchPlaceholder')}
                             />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="branch-report-status">
-                                وضعیت شعبه
+                                {translate(locale, 'branch.report.status')}
                             </Label>
                             <select
                                 id="branch-report-status"
@@ -329,14 +358,14 @@ export default function OrganizationBranchReport({
                                 }
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">همه</option>
-                                <option value="active">فعال</option>
-                                <option value="inactive">غیرفعال</option>
+                                <option value="all">{translate(locale, 'branch.report.all')}</option>
+                                <option value="active">{translate(locale, 'branch.report.active')}</option>
+                                <option value="inactive">{translate(locale, 'branch.report.inactive')}</option>
                             </select>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="branch-report-per-page">
-                                تعداد در صفحه
+                                {translate(locale, 'branch.report.pageSize')}
                             </Label>
                             <select
                                 id="branch-report-per-page"
@@ -346,14 +375,14 @@ export default function OrganizationBranchReport({
                                 }
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="15">۱۵</option>
-                                <option value="30">۳۰</option>
-                                <option value="50">۵۰</option>
+                                <option value="15">{formatNumber(15)}</option>
+                                <option value="30">{formatNumber(30)}</option>
+                                <option value="50">{formatNumber(50)}</option>
                             </select>
                         </div>
                         <div className="flex items-end gap-2 xl:col-span-2">
                             <Button type="submit" disabled={form.processing}>
-                                اعمال فیلتر
+                                {translate(locale, 'branch.report.apply')}
                             </Button>
                             <Button
                                 type="button"
@@ -361,7 +390,7 @@ export default function OrganizationBranchReport({
                                 disabled={form.processing}
                                 onClick={clearFilters}
                             >
-                                پاک‌کردن
+                                {translate(locale, 'branch.report.clear')}
                             </Button>
                         </div>
                     </form>
@@ -372,62 +401,62 @@ export default function OrganizationBranchReport({
                         خلاصه سازمان در محدوده انتخاب‌شده
                     </h2>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <Metric
+                        <Metric locale={locale}
                             label="کل شعب"
                             value={summary.totalBranches}
                             icon={<Building2 className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="شعب فعال"
                             value={summary.activeBranches}
                             icon={<Building2 className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="شعب غیرفعال"
                             value={summary.inactiveBranches}
                             icon={<Building2 className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="کارکنان یکتا"
                             value={summary.activeStaff}
                             icon={<Users className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="سفارش‌های فروش ثبت‌شده"
                             value={summary.salesCount}
                             icon={<Receipt className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="سفارش‌های خرید"
                             value={summary.purchaseOrders}
                             icon={<ClipboardList className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="سفارش‌های رستوران"
                             value={summary.restaurantOrders}
                             icon={<ClipboardList className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="نشست‌های گیم‌نت"
                             value={summary.gamingSessions}
                             icon={<Gamepad2 className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="گردش‌های انبار"
                             value={summary.inventoryMovements}
                             icon={<Boxes className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="انتقال‌های خروجی"
                             value={summary.outgoingTransfers}
                             icon={<BarChart3 className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="انتقال‌های ورودی"
                             value={summary.incomingTransfers}
                             icon={<BarChart3 className="size-4" />}
                         />
-                        <Metric
+                        <Metric locale={locale}
                             label="انتقال‌های تکمیل‌شده"
                             value={summary.transfers.completed}
                             icon={<BarChart3 className="size-4" />}
@@ -440,7 +469,7 @@ export default function OrganizationBranchReport({
                             <div>
                                 <p className="text-muted-foreground">کل</p>
                                 <p className="mt-1 font-semibold tabular-nums">
-                                    {number(summary.transfers.total)}
+                                    {formatNumber(summary.transfers.total)}
                                 </p>
                             </div>
                             <div>
@@ -448,7 +477,7 @@ export default function OrganizationBranchReport({
                                     در جریان
                                 </p>
                                 <p className="mt-1 font-semibold tabular-nums">
-                                    {number(summary.transfers.inProgress)}
+                                    {formatNumber(summary.transfers.inProgress)}
                                 </p>
                             </div>
                             <div>
@@ -456,19 +485,19 @@ export default function OrganizationBranchReport({
                                     تکمیل‌شده
                                 </p>
                                 <p className="mt-1 font-semibold tabular-nums">
-                                    {number(summary.transfers.completed)}
+                                    {formatNumber(summary.transfers.completed)}
                                 </p>
                             </div>
                             <div>
                                 <p className="text-muted-foreground">ردشده</p>
                                 <p className="mt-1 font-semibold tabular-nums">
-                                    {number(summary.transfers.rejected)}
+                                    {formatNumber(summary.transfers.rejected)}
                                 </p>
                             </div>
                             <div>
                                 <p className="text-muted-foreground">لغوشده</p>
                                 <p className="mt-1 font-semibold tabular-nums">
-                                    {number(summary.transfers.cancelled)}
+                                    {formatNumber(summary.transfers.cancelled)}
                                 </p>
                             </div>
                         </div>
@@ -498,7 +527,7 @@ export default function OrganizationBranchReport({
                                                     {item.currency}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {number(item.count ?? 0)}{' '}
+                                                    {formatNumber(item.count ?? 0)}{' '}
                                                     سند ثبت‌شده
                                                 </p>
                                             </div>
@@ -570,9 +599,9 @@ export default function OrganizationBranchReport({
                         <div>
                             <h2 className="font-semibold">مقایسه عملکرد شعب</h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                نمایش {number(branches.from ?? 0)} تا{' '}
-                                {number(branches.to ?? 0)} از{' '}
-                                {number(branches.total)} شعبه مجاز
+                                نمایش {formatNumber(branches.from ?? 0)} تا{' '}
+                                {formatNumber(branches.to ?? 0)} از{' '}
+                                {formatNumber(branches.total)} شعبه مجاز
                             </p>
                         </div>
                     </div>
@@ -658,13 +687,13 @@ export default function OrganizationBranchReport({
                                                 کارکنان فعال
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics.uniqueStaff,
                                                 )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 عضویت فعال:{' '}
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .activeStaffAssignments,
                                                 )}
@@ -675,7 +704,7 @@ export default function OrganizationBranchReport({
                                                 فروش ناخالص (پیش از مرجوعی)
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics.salesCount,
                                                 )}
                                             </p>
@@ -700,7 +729,7 @@ export default function OrganizationBranchReport({
                                                 سفارش خرید
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .purchaseOrders,
                                                 )}
@@ -711,7 +740,7 @@ export default function OrganizationBranchReport({
                                                 سفارش رستوران
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .restaurantOrders,
                                                 )}
@@ -722,14 +751,14 @@ export default function OrganizationBranchReport({
                                                 نشست گیم‌نت
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .gamingSessions,
                                                 )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 مدت ثبت‌شده:{' '}
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .gamingDurationSeconds,
                                                 )}{' '}
@@ -741,7 +770,7 @@ export default function OrganizationBranchReport({
                                                 گردش انبار
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .inventoryMovements,
                                                 )}
@@ -752,7 +781,7 @@ export default function OrganizationBranchReport({
                                                 انتقال خروجی
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .outgoingTransfers,
                                                 )}
@@ -763,7 +792,7 @@ export default function OrganizationBranchReport({
                                                 انتقال ورودی
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {number(
+                                                {formatNumber(
                                                     branch.metrics
                                                         .incomingTransfers,
                                                 )}
@@ -830,8 +859,8 @@ export default function OrganizationBranchReport({
                     {branches.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
                             <p className="text-sm text-muted-foreground">
-                                صفحه {number(branches.current_page)} از{' '}
-                                {number(branches.last_page)}
+                                صفحه {formatNumber(branches.current_page)} از{' '}
+                                {formatNumber(branches.last_page)}
                             </p>
                             <div className="flex gap-2">
                                 {branches.prev_page_url && (
