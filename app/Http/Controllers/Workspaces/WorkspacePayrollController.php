@@ -97,6 +97,12 @@ final class WorkspacePayrollController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('employee_id', $employees->modelKeys())
+            ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                // A contract's explicit branch takes precedence over the employee's
+                // default branch. Do not expose cross-branch contracts merely because
+                // the employee also has an assignment in an allowed branch.
+                $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+            }))
             ->with(['employee:id,employee_code,full_name,branch_id', 'costCenter:id,name,branch_id'])
             ->orderByDesc('starts_on')
             ->limit(100)
