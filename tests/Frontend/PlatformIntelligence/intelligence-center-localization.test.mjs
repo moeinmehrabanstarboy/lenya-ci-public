@@ -37,6 +37,9 @@ void test('Intelligence Center overview and customers use the selected account l
 void test('Intelligence Center shell, overview, customers and navigation labels exist in all five central dictionaries', () => {
     const page = read('resources/js/pages/admin/intelligence/index.tsx');
     const locale = read('resources/js/lib/locale.ts');
+const controller = read('app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php');
+const metrics = read('app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php');
+const css = read('resources/css/lenya-intelligence.css');
     const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
     const sectionKeys = [
         'overview',
@@ -95,4 +98,22 @@ void test('Unmigrated Intelligence Center sections retain their Persian RTL fall
     assert.ok(page.includes('return fallback ?? legacy ?? value'));
     assert.ok(page.includes('labels[value]'));
     assert.ok(page.includes('eventLabels[value]'));
+});
+
+
+void test('Customer 360 cohort filters are bounded, consent-aware and expose aggregate-only counts', () => {
+    assert.ok(controller.includes("'cohort' => ['nullable', 'in:all,new,active,consented']"));
+    assert.ok(controller.includes("$metrics->customers($search, $from, $to, $cohort)"));
+    assert.ok(controller.includes("'cohort' => $cohort"));
+    assert.ok(metrics.includes("->whereBetween('occurred_at', [$from, $to])"));
+    assert.ok(metrics.includes("'cohort_counts' =>"));
+    assert.ok(metrics.includes("'filtered_users' => $filteredUsers"));
+    assert.ok(metrics.includes("'consented' => $consentedUsers"));
+    assert.ok(page.includes('name="cohort"'));
+    assert.ok(page.includes('defaultValue={filters.cohort}'));
+    assert.ok(page.includes('data.cohort_counts?.active'));
+    assert.ok(page.includes('data.cohort_counts?.consented'));
+    assert.ok(page.includes('adminIntelligence.index.customers.cohortNote'));
+    assert.ok(css.includes('.intelligence-cohort-filter'));
+    assert.ok(css.includes('.intelligence-metrics-grid--four'));
 });

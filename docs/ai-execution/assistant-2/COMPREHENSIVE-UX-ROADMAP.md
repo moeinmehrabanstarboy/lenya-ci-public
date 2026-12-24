@@ -31,7 +31,7 @@
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
 | 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb و پین/اخیر/پرتکرار حساب‌محور در Command Center موجودند؛ Recent Items در Sidebar نیز از مسیرهای مجاز ساخته و از آیتم‌های pin/صفحه فعال deduplicate می‌شود | مسیر چندسطحی، مدیریت مستقل همه صفحات/ابزارها/فایل‌ها و پذیرش موبایل/کیبورد |
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
-| 17 | Admin Feature Adoption | 🟡 Customer 360 account/profile/activity/adoption is localized in fa/en/zh/fr/ru; 66 feature labels, 73 profile labels and 15 module labels use canonical keys. Admin Intelligence overview and customer list now select the account locale while unmigrated sections retain the existing Persian fallback. Consent and unobserved-feature semantics remain correct; cohort/aggregate trends and wider telemetry coverage remain open | تکمیل رویدادهای مجاز، فیلترهای cohort و گزارش تجمیعی؛ «ثبت‌نشدن» هرگز به معنی عدم استفاده قطعی تلقی نشود |
+| 17 | Admin Feature Adoption | 🟡 Customer 360 includes explicit all/new/active-consented/consented cohorts, date-bounded activity, overlapping aggregate counts and five-locale UX. Active counts only consented events; missing events are not classified as non-use. Broader telemetry and richer plan/workspace dimensions remain | Complete allowlisted event coverage, plan/workspace cohort dimensions, admin aggregate trends and acceptance; keep consent semantics explicit |
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
@@ -470,3 +470,11 @@ This section records work performed after the original isolated-branch implement
 - Unmigrated sections keep their Persian fallback rather than showing partially translated or mixed-language UI.
 - Exact-head tests on `92ffeed3` had 640/641 contracts pass. The sole failure expected a one-line expression and was incompatible with Oxfmt's valid multiline formatting.
 - The focused contract now verifies selected-locale resolution and supported-section scope independently from line wrapping; exact-head CI must confirm it.
+
+
+## Customer 360 cohort filters — 2026-12-24
+
+- Added all/new/active-consented/consented cohort selection and a date range to Customer 360; all counts are aggregate and overlap by design.
+- Active cohort membership uses only consented telemetry within the selected dates. Unobserved activity is not inferred as non-use. Individual Customer 360 export remains unavailable.
+- The five locale dictionaries include filter labels, metric labels and methodology copy; responsive filters/cards are covered by a frontend source contract.
+- Admin Feature Adoption remains 🟡 because broader event coverage and plan/workspace dimensions are still open.

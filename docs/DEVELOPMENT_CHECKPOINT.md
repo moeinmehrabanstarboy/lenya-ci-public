@@ -7930,3 +7930,13 @@ Six tests were added for:
 - Added feature regression data including a legacy event attached to an account without analytics consent to ensure it is not counted.
 - Frontend controls, five-locale copy, responsive styling and frontend contracts are a separate next implementation step.
 - No PR, merge, rebase or change to main.
+
+
+## Customer 360 cohort UI — 2026-12-24
+
+- Active branch: development; base HEAD: 81137023c299250c91e1aad942aa3605ec83e924. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- Customer 360 now presents a date-window selector and explicit all/new/active/consented cohort selector alongside the existing account search.
+- Four aggregate cards report enabled accounts, new accounts in the date window, accounts with consented events in that window, and accounts with an analytics-consent timestamp. Cohorts overlap; the explanatory copy states that an unobserved event is not proof of non-use.
+- The customer table event column is explicitly labelled as events in the selected date range. Customer CSV remains disabled.
+- Added matching fa/en/zh/fr/ru copy, responsive control/card styling, and a frontend contract for consent semantics and aggregate-only output.
+- After this change, rerun exact-head PHP feature tests, frontend contracts, TypeScript, Oxfmt, frontend build, MySQL and security audit. No PR, merge, rebase or change to main.

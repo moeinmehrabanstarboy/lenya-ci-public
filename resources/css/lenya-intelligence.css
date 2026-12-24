@@ -393,7 +393,28 @@
 }
 
 .intelligence-date-filters input,
-.intelligence-search input {
+.intelligence-date-filters select,
+.intelligence-search input,
+.intelligence-cohort-filter select {
+    min-height: 2.25rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.65rem;
+    background: var(--lenya-color-canvas);
+    padding: 0.45rem 0.6rem;
+    color: var(--lenya-color-content);
+    font: inherit;
+    font-size: 0.72rem;
+}
+
+.intelligence-cohort-filter {
+    display: grid;
+    min-width: 12rem;
+    gap: 0.25rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.64rem;
+}
+
+.intelligence-cohort-filter select {
     min-height: 2.25rem;
     border: 1px solid var(--lenya-color-border);
     border-radius: 0.65rem;
@@ -455,6 +476,10 @@
 
 .intelligence-metrics-grid--three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.intelligence-metrics-grid--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .intelligence-metric {
@@ -1186,4 +1211,21 @@
     color: var(--lenya-color-content);
     direction: ltr;
     unicode-bidi: isolate;
+}
+
+
+@media (max-width: 900px) {
+    .intelligence-metrics-grid--four {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .intelligence-metrics-grid--four {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .intelligence-cohort-filter {
+        width: 100%;
+    }
 }
