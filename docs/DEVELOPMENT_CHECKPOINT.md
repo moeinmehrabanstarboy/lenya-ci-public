@@ -8598,3 +8598,18 @@ Six tests were added for:
 - Changed-frontend formatter #695 (run `51684422528`) was pending without a job assigned at the observation.
 - No workflow is marked passed based on this snapshot. Recheck these exact run IDs before accepting the change.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was created.
+
+
+## Assistant 2 UX — Branch report pagination accessibility — 2026-12-24
+
+- Active branch: `development`; implementation commit `44afa262209fae90dbb456501e687b3424cf2fde`; five-locale label commit `d560653d1ffe4655d283a61cc5ea1c9e493a551d`; regression-contract commit and current code/test head `6b14acdf906747974812d1eb10829ebe07b27ead`.
+- Branch report pagination now uses a named `nav` landmark with a localized accessible name, semantic `rel="prev"` / `rel="next"` links, visible keyboard focus rings, and 44px minimum link height.
+- The pagination layout stacks on narrow screens and switches to a horizontal layout at the `sm` breakpoint; wrapped controls prevent narrow-viewport overflow.
+- Added `branch.report.paginationNavigation` once to each fa/en/zh/fr/ru dictionary and extended the registered branch localization contract to check the landmark, relation metadata, touch target and localized key.
+- Static source checks passed: responsive classes, nav open/close, both rel attributes, focus/touch target class, one key in the contract, and exactly one correct translation in each of the five locale dictionaries.
+- Exact-head GitHub Actions for code/test SHA `6b14acdf906747974812d1eb10829ebe07b27ead`: Tests #13008 (run `51684821888`), Operations/MySQL #10972 (run `51684821886`), Security Audit #12396 (run `51684821898`), and changed-frontend Oxfmt #696 (run `51684821896`) were pending at the last poll. No CI pass is claimed yet.
+- Earlier Tests run `51684422630` and Operations/MySQL run `51684422537` on superseded SHA `9be3851d1c7d65598da5b22893ebc36ffa34fa16` were still in progress at the last poll; they are not acceptance evidence for the current pagination change.
+- Local tests/build and visual WAMP/browser, keyboard-only, screen-reader and narrow-viewport review were not run in this GitHub-only environment.
+- Changed files: `resources/js/pages/workspaces/branches/reports/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, and this checkpoint.
+- No backend route, API, permission, calculation, schema, migration or business data changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase was performed.
+- Next: collect exact-head formatter, Tests and MySQL results; fix only evidence-backed failures, then continue the remaining mobile/accessibility and contextual-assistance audit on `development`.
