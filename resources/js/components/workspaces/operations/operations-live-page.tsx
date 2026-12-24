@@ -1070,6 +1070,16 @@ export default function OperationsLivePage({
         movements = rows(records.movements),
         orders = rows(records.orders),
         orderItems = rows(records.orderItems);
+    const discountApprovals =
+        records.discountApprovals && typeof records.discountApprovals === 'object'
+            ? (records.discountApprovals as Record<string, Row[]>)
+            : {};
+    const pendingDiscountOrders = orders.filter(
+        (order) =>
+            scalarString(order.discount_approval_status) === 'pending' &&
+            Number(order.discount_approval_completed_level ?? 0) <
+                Number(order.discount_approval_required_level ?? 0),
+    );
     const shifts = rows(records.shifts),
         branches = rows(records.branches),
         accounts = rows(records.accounts);
@@ -1110,6 +1120,7 @@ export default function OperationsLivePage({
     );
     const [processing, setProcessing] = useState(false);
     const processingRef = useRef(false);
+    const [discountApprovalReasons, setDiscountApprovalReasons] = useState<Record<number, string>>({});
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
@@ -1185,10 +1196,13 @@ export default function OperationsLivePage({
     ) => {
         const inventoryWrite = path.startsWith('/inventory/');
         const financePolicyWrite = path === '/sales/discount-policy';
+        const discountApprovalWrite = /^\/sales\/\d+\/discount-approvals$/.test(path) &&
+            (canManage || canManageFinancials);
         const allowed =
             canManage ||
             (inventoryWrite && canManageInventory) ||
-            (financePolicyWrite && canManageFinancials);
+            (financePolicyWrite && canManageFinancials) ||
+            discountApprovalWrite;
         if (!allowed || processingRef.current) return;
 
         processingRef.current = true;
@@ -1302,6 +1316,22 @@ export default function OperationsLivePage({
             if (!window.confirm(message)) return;
             send(path, build(), 'post');
         };
+    const approveSaleDiscount = (order: Row) => {
+        const reason = (discountApprovalReasons[Number(order.id)] ?? '').trim();
+        if (reason.length < 5 || reason.length > 255) {
+            setFeedbackType('alert');
+            setFeedback('شرح تأیید تخفیف باید بین ۵ تا ۲۵۵ نویسه باشد.');
+            return;
+        }
+
+        send(
+            `/sales/${order.id}/discount-approvals`,
+            { reason },
+            'post',
+            false,
+            () => setDiscountApprovalReasons((current) => ({ ...current, [Number(order.id)]: '' })),
+        );
+    };
     const confirmAndSend = (
         message: string,
         path: string,
@@ -3943,6 +3973,75 @@ export default function OperationsLivePage({
                                       </Button>
                                   </div>
                               </form>,
+                          )
+                        : null}
+                    {section === 'sales' && pendingDiscountOrders.length > 0
+                        ? panel(
+                              'تأیید تخفیف سفارش‌های فروش',
+                              'سفارش‌های دارای تخفیفِ نیازمند تأیید در اینجا نمایش داده می‌شوند. مرحله دوم فقط با مجوز مالی و توسط تأییدکننده‌ای متفاوت از مرحله اول ثبت می‌شود.',
+                              <div className="space-y-3">
+                                  {pendingDiscountOrders.map((order) => {
+                                      const requiredLevel = Number(order.discount_approval_required_level ?? 0);
+                                      const completedLevel = Number(order.discount_approval_completed_level ?? 0);
+                                      const nextLevel = completedLevel + 1;
+                                      const approvals = discountApprovals[String(order.id)] ?? [];
+                                      const canApprove = nextLevel === 1
+                                          ? canManage
+                                          : nextLevel === 2
+                                            ? canManageFinancials
+                                            : false;
+
+                                      return (
+                                          <div key={String(order.id)} className="grid gap-3 rounded-xl border p-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)]">
+                                              <div className="min-w-0 space-y-1">
+                                                  <div className="flex flex-wrap items-center gap-2">
+                                                      <p className="font-semibold">
+                                                          سفارش {display(order.number ?? order.id)}
+                                                      </p>
+                                                      <Badge variant="secondary">
+                                                          مرحله {nextLevel.toLocaleString('fa-IR')} از {requiredLevel.toLocaleString('fa-IR')}
+                                                      </Badge>
+                                                  </div>
+                                                  <p className="text-xs text-muted-foreground">
+                                                      تخفیف {display(order.discount_total_amount)} از مبلغ ناخالص {display(order.gross_total_amount)} · {display(order.discount_reason)}
+                                                  </p>
+                                                  {approvals.map((approval) => (
+                                                      <p key={String(approval.id)} className="text-xs text-muted-foreground">
+                                                          مرحله {display(approval.approval_level)} · {display(approval.approver_name)} · {formatPersianDateTime(String(approval.approved_at), props.workspace.timezone)}
+                                                          {approval.reason ? ' · ' + String(approval.reason) : ''}
+                                                      </p>
+                                                  ))}
+                                              </div>
+                                              {canApprove ? (
+                                                  <div className="flex flex-wrap items-center gap-2">
+                                                      <Input
+                                                          value={discountApprovalReasons[Number(order.id)] ?? ''}
+                                                          onChange={(event) => setDiscountApprovalReasons((current) => ({ ...current, [Number(order.id)]: event.target.value }))}
+                                                          placeholder="شرح تأیید تخفیف"
+                                                          maxLength={255}
+                                                          minLength={5}
+                                                          aria-label={`شرح تأیید تخفیف سفارش ${display(order.number ?? order.id)}`}
+                                                      />
+                                                      <Button
+                                                          type="button"
+                                                          size="sm"
+                                                          disabled={processing || (discountApprovalReasons[Number(order.id)] ?? '').trim().length < 5}
+                                                          onClick={() => approveSaleDiscount(order)}
+                                                      >
+                                                          تأیید مرحله {nextLevel.toLocaleString('fa-IR')}
+                                                      </Button>
+                                                  </div>
+                                              ) : (
+                                                  <p className="self-center text-xs text-muted-foreground">
+                                                      {nextLevel === 2
+                                                          ? 'در انتظار مدیر مالی مجاز برای تأیید مرحله دوم'
+                                                          : 'برای تأیید این سفارش، دسترسی مدیریت عملیات لازم است.'}
+                                                  </p>
+                                              )}
+                                          </div>
+                                      );
+                                  })}
+                              </div>,
                           )
                         : null}
                     {section === 'pos' && canManageFinancials ? (
