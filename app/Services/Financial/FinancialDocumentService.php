@@ -1543,10 +1543,13 @@ class FinancialDocumentService
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('id', $refund->financial_account_id)
                 ->first(['id', 'type', 'currency', 'branch_id']);
+            $cashAccountBranchId = $cashAccount?->branch_id === null
+                ? null
+                : (int) $cashAccount->branch_id;
             if ($cashAccount === null
                 || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)
                 || strtoupper((string) $cashAccount->currency) !== strtoupper((string) $refund->account_currency)
-                || ($cashAccount->branch_id === null ? null : (int) $cashAccount->branch_id) !== $branchId) {
+                || ($cashAccountBranchId !== null && $cashAccountBranchId !== $branchId)) {
                 throw ValidationException::withMessages([
                     'purchase_return_id' => 'حساب نقدی/بانکی ثبت‌شده برای بازپرداخت با شعبه یا ارز آن سازگار نیست.',
                 ]);
