@@ -8,12 +8,15 @@ use App\Models\RewardRedemption;
 use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\Tenant;
+use App\Models\Workspace;
 use App\Models\User;
 use App\Services\PlatformMissions\PointsLedgerService;
 use App\Services\PlatformMissions\RewardRedemptionService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -40,6 +43,57 @@ class RewardRedemptionServiceTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
         $snapshot = app(EntitlementService::class)->snapshotForTenant($tenant);
         $this->assertSame(1, $snapshot['features']['business_workspaces']['limit']);
+
+        $grant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $first->getKey())
+            ->firstOrFail();
+        $this->assertSame(10, $grant->quota_snapshot['workspace_members']);
+        $this->assertSame(3, $grant->quota_snapshot['workspace_branches']);
+
+        $workspace = new Workspace([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+        ]);
+        $workspace->setAttribute('id', 987654);
+
+        // A temporary plan grant must not inherit future edits to the live
+        // catalogue after issuance; numeric quotas are resolved from its snapshot.
+        DB::table('plan_quotas')
+            ->where('plan_id', $grant->plan_id)
+            ->where('quota_key', 'workspace_members')
+            ->update(['quota_limit' => 99]);
+        DB::table('plan_quotas')
+            ->where('plan_id', $grant->plan_id)
+            ->where('quota_key', 'workspace_branches')
+            ->update(['quota_limit' => 77]);
+
+        $entitlements = app(EntitlementService::class);
+        $this->assertSame(10, $entitlements->workspaceMemberQuota($tenant, $workspace)['limit']);
+        $this->assertSame(3, $entitlements->workspaceBranchQuota($tenant, $workspace)['limit']);
+
+        $grant->quota_snapshot = [
+            ...$grant->quota_snapshot,
+            'workspace_members' => 100,
+        ];
+        try {
+            $grant->save();
+            $this->fail('Reward grant quota snapshots must be immutable after issuance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('grant', $exception->errors());
+        }
+
+        try {
+            DB::table('subscription_reward_grants')
+                ->where('id', $grant->getKey())
+                ->update(['quota_snapshot' => json_encode(['workspace_members' => 100], JSON_THROW_ON_ERROR)]);
+            $this->fail('Direct SQL must not mutate reward grant entitlement snapshots.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('immutable', strtolower($exception->getMessage()));
+        }
+
+        $grant->refresh();
+        $this->assertSame(10, $grant->quota_snapshot['workspace_members']);
+        $this->assertSame(3, $grant->quota_snapshot['workspace_branches']);
     }
 
     public function test_insufficient_points_roll_back_redemption_and_grant_creation(): void
