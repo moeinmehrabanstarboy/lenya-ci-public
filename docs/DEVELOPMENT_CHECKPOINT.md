@@ -8374,3 +8374,16 @@ Six tests were added for:
 - Roadmap rows 3, 11 and 23 remain in progress pending exact-head CI and browser/RTL/LTR acceptance.
 - Next: run exact-head frontend contracts/build, SQLite and MySQL suites, security and formatter; then continue operation-level guidance and route-wide accessibility/responsive acceptance.
 - No PR, merge, rebase or change to `main`.
+
+
+## Assistant 2 UX — Frontend contract hardening after Oxfmt — 2026-12-24
+
+- Active branch: `development`; correction base SHA: `370f29472008506efabb95afa8854201ff407451`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head test run #51664606284 on `370f29472008506efabb95afa8854201ff407451`: full SQLite PHPUnit, receipt integrity, SQLite workflow regressions, migration rollback/reapply, static quality and OpenAPI lint all passed. Frontend contract suite completed 668/669; the sole failure was `project-stage-inline-editor.test.mjs` matching the pre-Oxfmt single-line `translate(locale, ...)` expression.
+- Hardened that editor contract to accept whitespace and Oxfmt's multiline function-call layout without weakening the checks for direction, permission, draft-only editing or PATCH persistence.
+- Corrected the project reference-guide contract's appended whitespace normalizer and adjusted its translation-use checks for Oxfmt's multiline calls.
+- Project reference guide implementation and all five locale dictionaries are unchanged by this test-only correction.
+- Exact-head MySQL run #51664609810 was still executing the full Laravel suite when this correction was prepared; no final MySQL result is claimed for `370f29472008506efabb95afa8854201ff407451`.
+- Security Audit #51664613196 on `370f29472008506efabb95afa8854201ff407451` — PASS. Oxfmt formatter commit is `370f29472008506efabb95afa8854201ff407451`.
+- Next: formatter and exact-head frontend contracts/SQLite/MySQL/security rerun; fix only reproducible regressions, then continue remaining localized project list and responsive/accessibility scope.
+- No PR, merge, rebase or change to `main`.

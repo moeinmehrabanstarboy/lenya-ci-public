@@ -113,23 +113,23 @@ void test('project creation strings exist exactly once in all five dictionaries'
 });
 
 void test('project reference guide is localized and preserves workspace permission boundaries', () => {
-    const source = page.replace(/\\s+/g, ' ');
+    const source = page.replace(/\s+/g, ' ');
     assert.ok(
-        source.includes("translate(locale, 'projects.guide.refreshFailed')"),
+        source.includes("translate( locale, 'projects.guide.refreshFailed')"),
     );
     assert.ok(source.includes("translate(locale, 'projects.guide.title'"));
     assert.ok(
         source.includes("translate(locale, 'projects.guide.step1Description'"),
     );
-    assert.ok(source.includes("translate(locale, 'projects.guide.privacy')"));
+    assert.ok(source.includes("translate( locale, 'projects.guide.privacy')"));
     assert.ok(
         source.includes(
-            "translate(locale, 'projects.guide.partnerPermission')",
+            "translate( locale, 'projects.guide.partnerPermission')",
         ),
     );
     assert.ok(
         source.includes(
-            "translate(locale, 'projects.guide.financePermission')",
+            "translate( locale, 'projects.guide.financePermission')",
         ),
     );
     assert.ok(source.includes("only: ['parties', 'costCenters']"));

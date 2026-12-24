@@ -39,7 +39,10 @@ void test('project stage inline editor keeps its permission and persistence boun
     assert.match(source, /stage\.status === 'draft'/);
     assert.match(source, /stageEditForm\.patch\(projectBase \+ '\/stages\/' \+ editingStageId/);
     assert.match(editor, /dir=\{direction\}/);
-    assert.match(editor, /aria-label=\{translate\(locale, 'workspace\.project\.stageEdit\.formLabel'\)\}/);
+    assert.match(
+        editor,
+        /aria-label=\{translate\(\s*locale,\s*'workspace\.project\.stageEdit\.formLabel',?\s*\)\}/,
+    );
 
     for (const key of keys.slice(2)) {
         assert.ok(editor.includes(`'${key}'`), `editor must use ${key}`);
