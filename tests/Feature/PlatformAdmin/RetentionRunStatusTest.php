@@ -79,4 +79,53 @@ final class RetentionRunStatusTest extends TestCase
         $this->assertArrayNotHasKey('last_failure_message', (array) $latest);
         $this->assertStringNotContainsString('tokenized-secret', json_encode((array) $latest));
     }
+    public function test_start_rejects_overlapping_retention_run_within_thirty_minute_lease(): void
+    {
+        $recorder = app(RecordRetentionRunStatus::class);
+        $runId = $recorder->start('growth_tracking_events', true, 365, 1000);
+        $this->assertNotNull($runId);
+
+        $startedAt = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->value('last_run_started_at');
+
+        try {
+            $recorder->start('growth_tracking_events', false, 365, 1000);
+            $this->fail('A second retention process must not overlap an active run.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('A retention run is already active.', $exception->getMessage());
+        }
+
+        $stored = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->first();
+        $this->assertSame('running', $stored->last_run_status);
+        $this->assertSame('dry_run', $stored->last_run_mode);
+        $this->assertSame($startedAt, $stored->last_run_started_at);
+    }
+
+    public function test_start_can_reclaim_a_retention_run_older_than_thirty_minutes(): void
+    {
+        $recorder = app(RecordRetentionRunStatus::class);
+        $runId = $recorder->start('growth_media_assets', false, 365, 1000);
+        $this->assertNotNull($runId);
+
+        DB::table('platform_retention_status')
+            ->where('job_key', 'growth_media_assets')
+            ->update(['last_run_started_at' => now()->subMinutes(31)]);
+
+        $reclaimedRunId = $recorder->start('growth_media_assets', true, 365, 500);
+        $this->assertSame($runId, $reclaimedRunId);
+
+        $stored = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_media_assets')
+            ->first();
+        $this->assertSame('running', $stored->last_run_status);
+        $this->assertSame('dry_run', $stored->last_run_mode);
+        $this->assertSame(500, (int) $stored->batch_limit);
+        $this->assertTrue(
+            \Illuminate\Support\Carbon::parse((string) $stored->last_run_started_at)->greaterThan(now()->subMinutes(1)),
+        );
+    }
+
 }
