@@ -2505,3 +2505,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - CI for candidate `fae88af` exposed a PHP syntax error in the newly added test's fully-qualified Schedule/Closure names (escaped backslashes); this was fixed. The same run's Node load-tool tests passed 11/11; PHPUnit did not start because of the syntax error. Its MySQL run was cancelled by subsequent pushes, so it is not evidence.
 - Candidate `b4c7a57` is the current code-validation target; exact-head Actions results must be checked before declaring these tests green.
 - Current integration risk: branch divergence from development continues to grow as development advances. No history rewrite or protected-branch change is authorized by this task; readiness for merge requires a separately approved integration strategy after the feature code and CI are stable.
+
+
+## Retention safeguards for channel operation history — 2026-12-24
+
+- Extended `docs/platform/data-retention-and-archival-policy.md` to cover the new commerce and reservation operation ledgers.
+- Explicitly documented that operation history and encrypted payload/cursor are not currently auto-purged; rollback is blocked when history exists; no raw provider payload is written to Audit; future retention must preserve idempotency, dispute/chargeback windows and legal holds.
+- Documentation commit: `ffd2a66179a76e1dc64c7a3a990b2c5b530c9374`.
+- Validation candidate `b4c7a57f5c2cb0d0d70ccf147c893d2a1ee6cefc`: security audit success; test workflow queued behind earlier in-progress suite; MySQL workflow in progress. The previous `061bc0d` suite remains running and is not yet a final pass/fail.
+- No retention purge, backup mutation, provider connection, merge, rebase or protected branch update was performed.
