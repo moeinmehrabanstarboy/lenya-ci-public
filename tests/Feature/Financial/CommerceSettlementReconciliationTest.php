@@ -341,7 +341,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $growth = Plan::query()->where('code', 'growth')->firstOrFail();
-        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey());
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای تسویه کانال فروش'],
