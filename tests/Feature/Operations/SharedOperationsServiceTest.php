@@ -6780,4 +6780,121 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_customer_credit_note_reversal_restores_receivable_and_is_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت اعتبار مشتری و بازیابی دریافتنی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'CUSTOMER-CREDIT-NOTE-REVERSAL-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'CUSTOMER-CREDIT-NOTE-REVERSAL-WH');
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری آزمون برگشت اعتبار',
+            'type' => 'customer',
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-note-reversal-stock-01',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'customer-credit-note-reversal-sale-01',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $saleReturnId = $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'customer-credit-note-reversal-return-01',
+            'reason' => 'آزمون برگشت سند بستانکاری مشتری',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_return_id', $saleReturnId)
+            ->firstOrFail();
+
+        $before = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $before->credited_amount));
+        $this->assertSame('paid', $before->status);
+
+        $data = [
+            'reason' => 'اصلاح سند بستانکاری اشتباه',
+            'idempotency_key' => 'customer-credit-note-reversal-0001',
+        ];
+        $documents = app(FinancialDocumentService::class);
+        $reversalId = $documents->reverseCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            (int) $creditNote->id,
+            $owner,
+            $data,
+        );
+        $retryReversalId = $documents->reverseCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            (int) $creditNote->id,
+            $owner,
+            $data,
+        );
+
+        $after = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+
+        $this->assertSame($reversalId, $retryReversalId);
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->credited_amount));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->received_amount));
+        $this->assertSame('open', $after->status);
+        $this->assertDatabaseHas('financial_receivable_credit_note_reversals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'credit_note_id' => $creditNote->id,
+            'original_journal_entry_id' => $creditNote->journal_entry_id,
+            'reversal_journal_entry_id' => $reversalId,
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $creditNote->journal_entry_id,
+            'type' => 'reversal',
+        ]);
+    }
+
+
 }
