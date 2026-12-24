@@ -426,7 +426,7 @@ void test('workspace sidebar navigation controls meet minimum touch target sizin
 
     const navItemRules = [
         ...workspaceSidebarCss.matchAll(
-            /\.lenya-workspace-nav-item\s*\{([^}]*)\}/g,
+            /^\.lenya-workspace-nav-item\s*\{([^}]*)\}/gm,
         ),
     ];
     assert.equal(navItemRules.length, 2);
@@ -441,7 +441,7 @@ void test('workspace sidebar navigation controls meet minimum touch target sizin
 
     const groupTrigger = [
         ...workspaceSidebarCss.matchAll(
-            /\.lenya-workspace-nav-group-trigger\s*\{([^}]*)\}/g,
+            /^\.lenya-workspace-nav-group-trigger\s*\{([^}]*)\}/gm,
         ),
     ].map((match) => match[1]);
     assert.ok(groupTrigger.length >= 1);
