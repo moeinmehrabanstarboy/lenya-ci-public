@@ -374,6 +374,12 @@ final class WorkspaceCommerceSettlementService
                 ->first();
 
             abort_unless($batch, 404);
+            $this->authorization->assertCanAccessBranch(
+                $workspace,
+                $tenant,
+                $actor,
+                $batch->branch_id === null ? null : (int) $batch->branch_id,
+            );
             $line = $this->lockedLine((int) $tenant->getKey(), (int) $workspace->getKey(), $batchId, $lineId);
             if ($line->line_type !== 'sale' || $line->external_order_reference === null) {
                 throw ValidationException::withMessages([
@@ -401,8 +407,8 @@ final class WorkspaceCommerceSettlementService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $sale->warehouse_id)
                 ->first(['branch_id']);
-            if ($batch->branch_id !== null
-                && (int) ($warehouse->branch_id ?? 0) !== (int) $batch->branch_id) {
+            if (! $warehouse || ($batch->branch_id !== null
+                && (int) ($warehouse->branch_id ?? 0) !== (int) $batch->branch_id)) {
                 throw ValidationException::withMessages([
                     'sale_order_id' => 'سفارش فروش به شعبه حساب تسویه تعلق ندارد.',
                 ]);
@@ -487,6 +493,12 @@ final class WorkspaceCommerceSettlementService
                 ->first();
 
             abort_unless($batch, 404);
+            $this->authorization->assertCanAccessBranch(
+                $workspace,
+                $tenant,
+                $actor,
+                $batch->branch_id === null ? null : (int) $batch->branch_id,
+            );
             $line = $this->lockedLine((int) $tenant->getKey(), (int) $workspace->getKey(), $batchId, $lineId);
             if (! in_array($line->line_type, ['refund', 'chargeback'], true)
                 || $line->external_order_reference === null) {
@@ -523,7 +535,8 @@ final class WorkspaceCommerceSettlementService
 
             if (! $note
                 || ! hash_equals((string) $line->external_order_reference, (string) ($note->source_reference ?? ''))
-                || strtoupper((string) $note->sale_currency) !== strtoupper((string) $batch->currency)) {
+                || strtoupper((string) ($note->refund_account_currency ?? $note->currency)) !== strtoupper((string) $batch->currency)
+                || ($batch->branch_id !== null && (int) ($note->branch_id ?? 0) !== (int) $batch->branch_id)) {
                 throw ValidationException::withMessages([
                     'credit_note_id' => 'اعتبارنامه باید به همان شناسه مبدأ سفارش و ارز تسویه تعلق داشته باشد.',
                 ]);
@@ -581,6 +594,136 @@ final class WorkspaceCommerceSettlementService
                     'line_id' => $lineId,
                     'credit_note_id' => $creditNoteId,
                     'source_reference' => $note->source_reference,
+                    'matched_amount' => $accountAmount,
+                ],
+            );
+
+            return $matchId;
+        }, 3);
+    }
+
+    /** Match a later, separately recorded cash refund to its provider settlement line. */
+    public function matchRefundRecordLine(
+        int $workspaceId,
+        int $batchId,
+        int $lineId,
+        int $refundRecordId,
+        User $actor,
+    ): int {
+        [$tenant, $workspace] = $this->authorizedWorkspace($workspaceId, $actor);
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $batchId, $lineId, $refundRecordId): int {
+            $batch = DB::table('financial_commerce_settlement_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $batchId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($batch, 404);
+            $this->authorization->assertCanAccessBranch(
+                $workspace,
+                $tenant,
+                $actor,
+                $batch->branch_id === null ? null : (int) $batch->branch_id,
+            );
+            $line = $this->lockedLine((int) $tenant->getKey(), (int) $workspace->getKey(), $batchId, $lineId);
+            if (! in_array($line->line_type, ['refund', 'chargeback'], true)
+                || $line->external_order_reference === null) {
+                throw ValidationException::withMessages([
+                    'line' => 'فقط ریزخط بازپرداخت یا برگشت وجه دارای شناسه سفارش قابل تطبیق است.',
+                ]);
+            }
+
+            $refund = DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                    $join->on('notes.id', '=', 'refunds.credit_note_id')
+                        ->on('notes.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('notes.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->join('operations_sales_returns as returns', function ($join): void {
+                    $join->on('returns.id', '=', 'notes.sale_return_id')
+                        ->on('returns.tenant_id', '=', 'notes.tenant_id')
+                        ->on('returns.workspace_id', '=', 'notes.workspace_id');
+                })
+                ->join('operations_sales_orders as sales', function ($join): void {
+                    $join->on('sales.id', '=', 'returns.sale_order_id')
+                        ->on('sales.tenant_id', '=', 'returns.tenant_id')
+                        ->on('sales.workspace_id', '=', 'returns.workspace_id');
+                })
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->where('refunds.id', $refundRecordId)
+                ->lockForUpdate()
+                ->first([
+                    'refunds.id',
+                    'refunds.currency',
+                    'refunds.account_currency',
+                    'refunds.amount',
+                    'refunds.refund_base_amount',
+                    'refunds.branch_id',
+                    'sales.source_reference',
+                ]);
+
+            if (! $refund
+                || ! hash_equals((string) $line->external_order_reference, (string) ($refund->source_reference ?? ''))
+                || strtoupper((string) $refund->account_currency) !== strtoupper((string) $batch->currency)
+                || ($batch->branch_id !== null && (int) ($refund->branch_id ?? 0) !== (int) $batch->branch_id)) {
+                throw ValidationException::withMessages([
+                    'refund_record_id' => 'بازپرداخت باید به شناسه مبدأ سفارش و حساب/ارز همین تسویه تعلق داشته باشد.',
+                ]);
+            }
+
+            $accountAmount = strtoupper((string) $refund->currency) === strtoupper((string) $refund->account_currency)
+                ? (string) $refund->amount
+                : (string) $refund->refund_base_amount;
+            if (Decimal::compare($accountAmount, (string) $line->refund_amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'line' => 'مبلغ بازپرداخت Provider با سند بازپرداخت نقدی محلی یکسان نیست.',
+                ]);
+            }
+
+            $alreadyMatched = DB::table('financial_commerce_settlement_line_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_type', 'credit_note_refund')
+                ->where('credit_note_refund_id', $refundRecordId)
+                ->exists();
+            if ($alreadyMatched) {
+                throw ValidationException::withMessages([
+                    'refund_record_id' => 'این سند بازپرداخت قبلاً به یک ریزخط تسویه متصل شده است.',
+                ]);
+            }
+
+            $matchId = (int) DB::table('financial_commerce_settlement_line_matches')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'batch_id' => $batchId,
+                'settlement_line_id' => $lineId,
+                'source_type' => 'credit_note_refund',
+                'sale_order_id' => null,
+                'credit_note_id' => null,
+                'credit_note_refund_id' => $refundRecordId,
+                'source_reference' => (string) $refund->source_reference,
+                'matched_amount' => $accountAmount,
+                'matched_by' => $actor->getKey(),
+                'matched_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.commerce.settlement.refund_record_matched',
+                'financial_commerce_settlement_line_match',
+                $matchId,
+                [
+                    'batch_id' => $batchId,
+                    'line_id' => $lineId,
+                    'credit_note_refund_id' => $refundRecordId,
+                    'source_reference' => $refund->source_reference,
                     'matched_amount' => $accountAmount,
                 ],
             );
