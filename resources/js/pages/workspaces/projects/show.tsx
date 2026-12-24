@@ -602,7 +602,9 @@ export default function ProjectShow() {
         idempotency_key: key('project-wbs-revision'),
     });
     const [editingStageId, setEditingStageId] = useState<number | null>(null);
-    const [savingStageAssignmentId, setSavingStageAssignmentId] = useState<number | null>(null);
+    const [savingStageAssignmentId, setSavingStageAssignmentId] = useState<
+        number | null
+    >(null);
     const [stageAssignmentFeedback, setStageAssignmentFeedback] = useState<{
         stageId: number;
         state: 'saved' | 'failed';
@@ -2895,65 +2897,145 @@ export default function ProjectShow() {
                                                                 )
                                                             }
                                                         >
-                                                            {translate(locale, 'workspace.project.stageEdit.open')}
+                                                            {translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.open',
+                                                            )}
                                                         </Button>
                                                     )}
                                             </div>
                                             {stage.assignee_name && (
                                                 <p className="w-full text-xs text-muted-foreground">
-                                                    {translate(locale, 'workspace.project.stageAssignment.label')}: {stage.assignee_name}
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.project.stageAssignment.label',
+                                                    )}
+                                                    : {stage.assignee_name}
                                                 </p>
                                             )}
-                                            {props.canManage && props.stageAssignees.length > 0 && (
-                                                <div className="w-full max-w-sm space-y-1">
-                                                    <label className="grid gap-1.5 text-sm">
-                                                        <span className="font-medium">
-                                                            {translate(locale, 'workspace.project.stageAssignment.label')}
-                                                        </span>
-                                                        <select
-                                                            dir={direction}
-                                                            aria-label={translate(locale, 'workspace.project.stageAssignment.selectAria') + ': ' + stage.title}
-                                                            value={stage.assignee_user_id == null ? '' : String(stage.assignee_user_id)}
-                                                            disabled={savingStageAssignmentId !== null}
-                                                            onChange={(event) => updateStageAssignee(stage, event.target.value)}
-                                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                                        >
-                                                            <option value="">
-                                                                {translate(locale, 'workspace.project.stageAssignment.unassigned')}
-                                                            </option>
-                                                            {props.stageAssignees.map((assignee) => (
-                                                                <option key={assignee.id} value={String(assignee.id)}>
-                                                                    {assignee.name}
+                                            {props.canManage &&
+                                                props.stageAssignees.length >
+                                                    0 && (
+                                                    <div className="w-full max-w-sm space-y-1">
+                                                        <label className="grid gap-1.5 text-sm">
+                                                            <span className="font-medium">
+                                                                {translate(
+                                                                    locale,
+                                                                    'workspace.project.stageAssignment.label',
+                                                                )}
+                                                            </span>
+                                                            <select
+                                                                dir={direction}
+                                                                aria-label={
+                                                                    translate(
+                                                                        locale,
+                                                                        'workspace.project.stageAssignment.selectAria',
+                                                                    ) +
+                                                                    ': ' +
+                                                                    stage.title
+                                                                }
+                                                                value={
+                                                                    stage.assignee_user_id ==
+                                                                    null
+                                                                        ? ''
+                                                                        : String(
+                                                                              stage.assignee_user_id,
+                                                                          )
+                                                                }
+                                                                disabled={
+                                                                    savingStageAssignmentId !==
+                                                                    null
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    updateStageAssignee(
+                                                                        stage,
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                            >
+                                                                <option value="">
+                                                                    {translate(
+                                                                        locale,
+                                                                        'workspace.project.stageAssignment.unassigned',
+                                                                    )}
                                                                 </option>
-                                                            ))}
-                                                        </select>
-                                                    </label>
-                                                    {savingStageAssignmentId === stage.id && (
-                                                        <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
-                                                            {translate(locale, 'workspace.project.stageAssignment.saving')}
-                                                        </p>
-                                                    )}
-                                                    {stageAssignmentFeedback?.stageId === stage.id && (
-                                                        <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
-                                                            {translate(locale, stageAssignmentFeedback.state === 'saved'
-                                                                ? 'workspace.project.stageAssignment.saved'
-                                                                : 'workspace.project.stageAssignment.failed')}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            )}
+                                                                {props.stageAssignees.map(
+                                                                    (
+                                                                        assignee,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                assignee.id
+                                                                            }
+                                                                            value={String(
+                                                                                assignee.id,
+                                                                            )}
+                                                                        >
+                                                                            {
+                                                                                assignee.name
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </select>
+                                                        </label>
+                                                        {savingStageAssignmentId ===
+                                                            stage.id && (
+                                                            <p
+                                                                role="status"
+                                                                aria-live="polite"
+                                                                className="text-xs text-muted-foreground"
+                                                            >
+                                                                {translate(
+                                                                    locale,
+                                                                    'workspace.project.stageAssignment.saving',
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                        {stageAssignmentFeedback?.stageId ===
+                                                            stage.id && (
+                                                            <p
+                                                                role="status"
+                                                                aria-live="polite"
+                                                                className="text-xs text-muted-foreground"
+                                                            >
+                                                                {translate(
+                                                                    locale,
+                                                                    stageAssignmentFeedback.state ===
+                                                                        'saved'
+                                                                        ? 'workspace.project.stageAssignment.saved'
+                                                                        : 'workspace.project.stageAssignment.failed',
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
                                             {editingStageId === stage.id && (
                                                 <form
                                                     onSubmit={submitStageEdit}
                                                     dir={direction}
-                                                    aria-label={translate(locale, 'workspace.project.stageEdit.formLabel')}
+                                                    aria-label={translate(
+                                                        locale,
+                                                        'workspace.project.stageEdit.formLabel',
+                                                    )}
                                                     className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2"
                                                 >
                                                     <p className="text-xs text-muted-foreground sm:col-span-2">
-                                                        {translate(locale, 'workspace.project.stageEdit.immutableCode')}
+                                                        {translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.immutableCode',
+                                                        )}
                                                     </p>
                                                     <Field
-                                                        label={translate(locale, 'workspace.project.stageEdit.title')}
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.title',
+                                                        )}
                                                         value={
                                                             stageEditForm.data
                                                                 .title
@@ -2967,7 +3049,10 @@ export default function ProjectShow() {
                                                         required
                                                     />
                                                     <SelectField
-                                                        label={translate(locale, 'workspace.project.stageEdit.parent')}
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.parent',
+                                                        )}
                                                         value={
                                                             stageEditForm.data
                                                                 .parent_stage_id
@@ -2999,7 +3084,10 @@ export default function ProjectShow() {
                                                             )}
                                                     />
                                                     <Field
-                                                        label={translate(locale, 'workspace.project.stageEdit.weight')}
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.weight',
+                                                        )}
                                                         type="number"
                                                         min="0"
                                                         max="100"
@@ -3018,9 +3106,14 @@ export default function ProjectShow() {
                                                     />
                                                     {props.canManageFinance && (
                                                         <Field
-                                                            label={
-                                                                translate(locale, 'workspace.project.stageEdit.budget', { currency: project.currency })
-                                                            }
+                                                            label={translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.budget',
+                                                                {
+                                                                    currency:
+                                                                        project.currency,
+                                                                },
+                                                            )}
                                                             type="number"
                                                             min="0"
                                                             step="0.0001"
@@ -3038,7 +3131,10 @@ export default function ProjectShow() {
                                                         />
                                                     )}
                                                     <Field
-                                                        label={translate(locale, 'workspace.project.stageEdit.plannedStart')}
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.plannedStart',
+                                                        )}
                                                         type="date"
                                                         value={
                                                             stageEditForm.data
@@ -3052,7 +3148,10 @@ export default function ProjectShow() {
                                                         }
                                                     />
                                                     <Field
-                                                        label={translate(locale, 'workspace.project.stageEdit.plannedFinish')}
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.plannedFinish',
+                                                        )}
                                                         type="date"
                                                         value={
                                                             stageEditForm.data
@@ -3072,7 +3171,10 @@ export default function ProjectShow() {
                                                                 stageEditForm.processing
                                                             }
                                                         >
-                                                            {translate(locale, 'workspace.project.stageEdit.save')}
+                                                            {translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.save',
+                                                            )}
                                                         </Button>
                                                         <Button
                                                             type="button"
@@ -3083,7 +3185,10 @@ export default function ProjectShow() {
                                                                 )
                                                             }
                                                         >
-                                                            {translate(locale, 'workspace.project.stageEdit.cancel')}
+                                                            {translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.cancel',
+                                                            )}
                                                         </Button>
                                                         <InputError
                                                             message={

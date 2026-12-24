@@ -1412,13 +1412,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'activity.event.manufacturing.production_order.status_changed':
             'به‌روزرسانی سفارش تولید',
         'activity.event.projects.project.created': 'ایجاد پروژه',
-        'activity.event.projects.stage.assignment_changed': 'تغییر مسئول مرحله پروژه',
+        'activity.event.projects.stage.assignment_changed':
+            'تغییر مسئول مرحله پروژه',
         'workspace.project.stageAssignment.label': 'مسئول مرحله',
         'workspace.project.stageAssignment.unassigned': 'بدون مسئول',
-        'workspace.project.stageAssignment.selectAria': 'تعیین مسئول برای مرحله',
+        'workspace.project.stageAssignment.selectAria':
+            'تعیین مسئول برای مرحله',
         'workspace.project.stageAssignment.saving': 'در حال ذخیره مسئول مرحله…',
         'workspace.project.stageAssignment.saved': 'مسئول مرحله ذخیره شد.',
-        'workspace.project.stageAssignment.failed': 'ذخیره مسئول مرحله انجام نشد. دوباره تلاش کنید.',
+        'workspace.project.stageAssignment.failed':
+            'ذخیره مسئول مرحله انجام نشد. دوباره تلاش کنید.',
         'workspace.project.stageEdit.open': 'ویرایش',
         'workspace.project.stageEdit.formLabel': 'ویرایش مرحله پروژه',
         'workspace.project.stageEdit.immutableCode':
@@ -4718,13 +4721,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'activity.event.manufacturing.production_order.status_changed':
             'Updated production order status',
         'activity.event.projects.project.created': 'Created a project',
-        'activity.event.projects.stage.assignment_changed': 'Project stage assignee changed',
+        'activity.event.projects.stage.assignment_changed':
+            'Project stage assignee changed',
         'workspace.project.stageAssignment.label': 'Stage assignee',
         'workspace.project.stageAssignment.unassigned': 'Unassigned',
-        'workspace.project.stageAssignment.selectAria': 'Assign a project stage',
+        'workspace.project.stageAssignment.selectAria':
+            'Assign a project stage',
         'workspace.project.stageAssignment.saving': 'Saving stage assignee…',
         'workspace.project.stageAssignment.saved': 'Stage assignee saved.',
-        'workspace.project.stageAssignment.failed': 'Could not save stage assignee. Try again.',
+        'workspace.project.stageAssignment.failed':
+            'Could not save stage assignee. Try again.',
         'workspace.project.stageEdit.open': 'Edit',
         'workspace.project.stageEdit.formLabel': 'Edit project stage',
         'workspace.project.stageEdit.immutableCode':
@@ -8018,13 +8024,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'activity.event.manufacturing.production_order.status_changed':
             '更新生产订单状态',
         'activity.event.projects.project.created': '创建项目',
-        'activity.event.projects.stage.assignment_changed': '项目阶段负责人已更改',
+        'activity.event.projects.stage.assignment_changed':
+            '项目阶段负责人已更改',
         'workspace.project.stageAssignment.label': '阶段负责人',
         'workspace.project.stageAssignment.unassigned': '未分配',
         'workspace.project.stageAssignment.selectAria': '分配项目阶段负责人',
         'workspace.project.stageAssignment.saving': '正在保存负责人…',
         'workspace.project.stageAssignment.saved': '阶段负责人已保存。',
-        'workspace.project.stageAssignment.failed': '无法保存阶段负责人，请重试。',
+        'workspace.project.stageAssignment.failed':
+            '无法保存阶段负责人，请重试。',
         'workspace.project.stageEdit.open': '编辑',
         'workspace.project.stageEdit.formLabel': '编辑项目阶段',
         'workspace.project.stageEdit.immutableCode':
@@ -11213,13 +11221,17 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'activity.event.manufacturing.production_order.status_changed':
             'Statut de production modifié',
         'activity.event.projects.project.created': 'Projet créé',
-        'activity.event.projects.stage.assignment_changed': 'Responsable de l’étape modifié',
+        'activity.event.projects.stage.assignment_changed':
+            'Responsable de l’étape modifié',
         'workspace.project.stageAssignment.label': 'Responsable de l’étape',
         'workspace.project.stageAssignment.unassigned': 'Non attribué',
-        'workspace.project.stageAssignment.selectAria': 'Attribuer un responsable à l’étape',
-        'workspace.project.stageAssignment.saving': 'Enregistrement du responsable…',
+        'workspace.project.stageAssignment.selectAria':
+            'Attribuer un responsable à l’étape',
+        'workspace.project.stageAssignment.saving':
+            'Enregistrement du responsable…',
         'workspace.project.stageAssignment.saved': 'Responsable enregistré.',
-        'workspace.project.stageAssignment.failed': 'Impossible d’enregistrer le responsable. Réessayez.',
+        'workspace.project.stageAssignment.failed':
+            'Impossible d’enregistrer le responsable. Réessayez.',
         'workspace.project.stageEdit.open': 'Modifier',
         'workspace.project.stageEdit.formLabel': 'Modifier l’étape du projet',
         'workspace.project.stageEdit.immutableCode':
@@ -14759,13 +14771,17 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'activity.event.manufacturing.production_order.status_changed':
             'Статус производственного заказа обновлён',
         'activity.event.projects.project.created': 'Создан проект',
-        'activity.event.projects.stage.assignment_changed': 'Изменён ответственный за этап проекта',
+        'activity.event.projects.stage.assignment_changed':
+            'Изменён ответственный за этап проекта',
         'workspace.project.stageAssignment.label': 'Ответственный за этап',
         'workspace.project.stageAssignment.unassigned': 'Не назначен',
-        'workspace.project.stageAssignment.selectAria': 'Назначить ответственного за этап',
-        'workspace.project.stageAssignment.saving': 'Сохранение ответственного…',
+        'workspace.project.stageAssignment.selectAria':
+            'Назначить ответственного за этап',
+        'workspace.project.stageAssignment.saving':
+            'Сохранение ответственного…',
         'workspace.project.stageAssignment.saved': 'Ответственный сохранён.',
-        'workspace.project.stageAssignment.failed': 'Не удалось сохранить ответственного. Повторите попытку.',
+        'workspace.project.stageAssignment.failed':
+            'Не удалось сохранить ответственного. Повторите попытку.',
         'workspace.project.stageEdit.open': 'Изменить',
         'workspace.project.stageEdit.formLabel': 'Изменить этап проекта',
         'workspace.project.stageEdit.immutableCode':
