@@ -33,7 +33,9 @@ export default function TenantMembersPage() {
         type: 'status' | 'alert';
         message: string;
     } | null>(null);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
 
     const changeStatus = (member: TenantMember): void => {
         if (
@@ -55,12 +57,18 @@ export default function TenantMembersPage() {
                 onSuccess: () =>
                     setFeedback({
                         type: 'status',
-                        message: translate(locale, 'tenant.members.statusUpdated'),
+                        message: translate(
+                            locale,
+                            'tenant.members.statusUpdated',
+                        ),
                     }),
                 onError: () =>
                     setFeedback({
                         type: 'alert',
-                        message: translate(locale, 'tenant.members.statusUpdateFailed'),
+                        message: translate(
+                            locale,
+                            'tenant.members.statusUpdateFailed',
+                        ),
                     }),
                 onFinish: () => setUpdatingId(null),
             },
@@ -88,7 +96,9 @@ export default function TenantMembersPage() {
                 {feedback ? (
                     <p
                         role={feedback.type === 'alert' ? 'alert' : 'status'}
-                        aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'}
+                        aria-live={
+                            feedback.type === 'alert' ? 'assertive' : 'polite'
+                        }
                         aria-atomic="true"
                         className={
                             feedback.type === 'alert'
@@ -105,7 +115,10 @@ export default function TenantMembersPage() {
                         data-lenya-tour-target="workspace-members"
                         className="rounded-2xl border border-dashed p-8 text-center"
                     >
-                        <Users className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+                        <Users
+                            className="mx-auto size-8 text-muted-foreground"
+                            aria-hidden="true"
+                        />
                         <p className="mt-3 text-sm text-muted-foreground">
                             {translate(locale, 'tenant.members.empty')}
                         </p>
@@ -118,10 +131,13 @@ export default function TenantMembersPage() {
                     >
                         {members.map((member) => {
                             const isUpdating = updatingId === member.id;
-                            const canRestore = member.status === 'inactive' && !member.isDisabled;
-                            const actionLabel = member.status === 'active'
-                                ? 'tenant.members.suspend'
-                                : 'tenant.members.restore';
+                            const canRestore =
+                                member.status === 'inactive' &&
+                                !member.isDisabled;
+                            const actionLabel =
+                                member.status === 'active'
+                                    ? 'tenant.members.suspend'
+                                    : 'tenant.members.restore';
 
                             return (
                                 <article
@@ -130,29 +146,59 @@ export default function TenantMembersPage() {
                                 >
                                     <div className="flex items-start gap-3">
                                         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
-                                            <ShieldCheck className="size-5" aria-hidden="true" />
+                                            <ShieldCheck
+                                                className="size-5"
+                                                aria-hidden="true"
+                                            />
                                         </span>
                                         <div className="min-w-0 flex-1">
-                                            <h2 className="truncate text-sm font-semibold">{member.name}</h2>
-                                            <p className="mt-1 break-all text-xs text-muted-foreground">{member.email}</p>
+                                            <h2 className="truncate text-sm font-semibold">
+                                                {member.name}
+                                            </h2>
+                                            <p className="mt-1 text-xs break-all text-muted-foreground">
+                                                {member.email}
+                                            </p>
                                             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                                                 <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                                                    {translate(locale, member.role === 'owner' ? 'tenant.members.owner' : 'tenant.members.member')}
+                                                    {translate(
+                                                        locale,
+                                                        member.role === 'owner'
+                                                            ? 'tenant.members.owner'
+                                                            : 'tenant.members.member',
+                                                    )}
                                                 </span>
                                                 <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                                                    {translate(locale, member.status === 'active' ? 'tenant.members.active' : 'tenant.members.inactive')}
+                                                    {translate(
+                                                        locale,
+                                                        member.status ===
+                                                            'active'
+                                                            ? 'tenant.members.active'
+                                                            : 'tenant.members.inactive',
+                                                    )}
                                                 </span>
                                                 {member.isDisabled && (
                                                     <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                                                        {translate(locale, 'tenant.members.disabledAccount')}
+                                                        {translate(
+                                                            locale,
+                                                            'tenant.members.disabledAccount',
+                                                        )}
                                                     </span>
                                                 )}
                                             </div>
                                             <p className="mt-3 text-xs leading-6 text-muted-foreground">
-                                                {translate(locale, 'tenant.members.workspaceSummary', {
-                                                    active: numberFormatter.format(member.activeWorkspaceCount),
-                                                    inactive: numberFormatter.format(member.inactiveWorkspaceCount),
-                                                })}
+                                                {translate(
+                                                    locale,
+                                                    'tenant.members.workspaceSummary',
+                                                    {
+                                                        active: numberFormatter.format(
+                                                            member.activeWorkspaceCount,
+                                                        ),
+                                                        inactive:
+                                                            numberFormatter.format(
+                                                                member.inactiveWorkspaceCount,
+                                                            ),
+                                                    },
+                                                )}
                                             </p>
                                         </div>
                                     </div>
@@ -164,13 +210,26 @@ export default function TenantMembersPage() {
                                                 variant="outline"
                                                 size="sm"
                                                 className="min-h-11"
-                                                disabled={updatingId !== null || (member.status === 'inactive' && !canRestore)}
+                                                disabled={
+                                                    updatingId !== null ||
+                                                    (member.status ===
+                                                        'inactive' &&
+                                                        !canRestore)
+                                                }
                                                 aria-label={`${translate(locale, actionLabel)}: ${member.name}`}
-                                                onClick={() => changeStatus(member)}
+                                                onClick={() =>
+                                                    changeStatus(member)
+                                                }
                                             >
                                                 {isUpdating
-                                                    ? translate(locale, 'tenant.members.updating')
-                                                    : translate(locale, actionLabel)}
+                                                    ? translate(
+                                                          locale,
+                                                          'tenant.members.updating',
+                                                      )
+                                                    : translate(
+                                                          locale,
+                                                          actionLabel,
+                                                      )}
                                             </Button>
                                         </div>
                                     )}

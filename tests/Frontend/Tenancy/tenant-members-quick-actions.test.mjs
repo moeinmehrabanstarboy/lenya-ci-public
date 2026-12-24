@@ -13,7 +13,9 @@ const locale = readFileSync(
     'utf8',
 );
 const controller = readFileSync(
-    fromRoot('../../../app/Http/Controllers/Tenancy/TenantMembersController.php'),
+    fromRoot(
+        '../../../app/Http/Controllers/Tenancy/TenantMembersController.php',
+    ),
     'utf8',
 );
 const service = readFileSync(
@@ -25,16 +27,31 @@ void test('Tenant member quick actions preserve server authority and provide acc
     const source = page.replace(/\s+/g, ' ');
 
     assert.match(source, /member\.canChangeStatus &&/);
-    assert.match(source, /router\.patch\( `\/tenant\/members\/\$\{member\.id\}\/status`/);
+    assert.match(
+        source,
+        /router\.patch\( `\/tenant\/members\/\$\{member\.id\}\/status`/,
+    );
     assert.match(source, /disabled=\{updatingId !== null/);
     assert.match(source, /onSuccess: \(\) => setFeedback/);
     assert.match(source, /onError: \(\) => setFeedback/);
-    assert.match(source, /role=\{feedback\.type === 'alert' \? 'alert' : 'status'\}/);
-    assert.match(source, /aria-live=\{feedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(
+        source,
+        /role=\{feedback\.type === 'alert' \? 'alert' : 'status'\}/,
+    );
+    assert.match(
+        source,
+        /aria-live=\{feedback\.type === 'alert' \? 'assertive' : 'polite'\}/,
+    );
     assert.match(source, /tenant\.members\.updating/);
 
-    assert.match(controller, /'status' => \['required', 'in:active,inactive'\]/);
-    assert.match(service, /Only an active Tenant owner can manage Tenant memberships/);
+    assert.match(
+        controller,
+        /'status' => \['required', 'in:active,inactive'\]/,
+    );
+    assert.match(
+        service,
+        /Only an active Tenant owner can manage Tenant memberships/,
+    );
     assert.match(service, /\$targetMembership->role === 'owner'/);
     assert.match(service, /\$lockedMember->disabled_at !== null/);
 });
@@ -50,10 +67,13 @@ void test('tenant member quick-action feedback is translated in all supported lo
     for (const language of languages) {
         const start = locale.indexOf(`    ${language}: {`);
         assert.notEqual(start, -1, `missing locale dictionary: ${language}`);
-        const nextLocale = languages
-            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            languages
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         for (const key of keys) {
