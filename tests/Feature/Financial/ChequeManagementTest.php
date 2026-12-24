@@ -273,7 +273,7 @@ class ChequeManagementTest extends TestCase
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->count());
-    
+
         $cheques = app(ChequeManagementService::class);
         $reversalReason = 'برگشت تسویه تک‌سندی چک';
         $reversalId = $cheques->reverseSettlement(
@@ -334,7 +334,7 @@ class ChequeManagementTest extends TestCase
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->count());
-}
+    }
 
     public function test_foreign_currency_cheque_settlement_uses_the_stored_fx_snapshot_for_base_currency_ledger(): void
     {
