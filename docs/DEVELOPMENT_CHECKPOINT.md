@@ -8511,3 +8511,19 @@ Six tests were added for:
 - Changed files in this slice: `resources/js/pages/workspaces/projects/index.tsx`, `tests/Frontend/Workspaces/project-creation-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main was made.
 - Next: finish exact-head CI and browser acceptance for the responsive project directory; then continue route-wide mobile/accessibility audit and operation-level contextual guidance. Keep development exclusively on `development`.
+
+
+## Assistant 2 UX — Project directory tablet breakpoint refinement — 2026-12-24
+
+- Application/test SHA: `0142a5f8ad5e504450d8be08cc6faef0b6d80b17` (`fix(ux): extend project card layout to tablet widths`).
+- The project table now appears only at the `lg` breakpoint and above; the responsive card list remains visible below `lg`. This avoids presenting the 860px minimum-width table in the 768–1023px tablet range.
+- Updated the mobile contract to assert the `lg:block` / `lg:hidden` split and the responsive card-list class.
+- Exact SHA validation snapshot:
+  - Changed-frontend Oxfmt workflow #51675846650 — **PASS**.
+  - Security audit #51675846709 — **PASS**.
+  - Tests workflow #51675846663 — pending/no job assigned at the last poll.
+  - Operations/MySQL workflow #51675846706 — in progress while initializing MySQL 8.4.
+- The previous exact run for code SHA `a360f69a3c90b87442ea1e1dd0eb1b0bc64c7462` had SQLite PHPUnit in progress; it is superseded by this breakpoint refinement and is not the final acceptance for `0142a5f8ad5e504450d8be08cc6faef0b6d80b17`.
+- The mobile/tablet layout still needs actual browser/WAMP viewport review; contract and formatter results do not replace visual acceptance.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main.
+- Next: collect exact-SHA tests and MySQL results, then carry on with the route-wide responsive/accessibility audit and operation-level contextual assistance on `development`.
