@@ -34,57 +34,59 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { normalizeLocale, translate } from '@/lib/locale';
 import type { NavItem, Tenancy } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'داشبورد',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'مستندات',
-        href: 'https://laravel.com/docs',
-        icon: BookOpen,
-    },
-    {
-        title: 'مخزن پروژه',
-        href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
-        icon: FolderGit2,
-    },
-];
-
 export function AppSidebar() {
-    const { tenancy, growth } = usePage<{
+    const { tenancy, growth, locale: localePreference } = usePage<{
         tenancy: Tenancy;
         growth: { isPlatformAdmin: boolean };
+        locale?: string;
     }>().props;
+    const locale = normalizeLocale(localePreference);
     const navItems: NavItem[] = [
-        ...mainNavItems,
+        {
+            title: translate(locale, 'header.dashboard'),
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
         { title: 'Lenya Club', href: '/club', icon: Sparkles },
-        { title: 'مأموریت‌ها و پاداش‌ها', href: '/missions', icon: Trophy },
+        {
+            title: translate(locale, 'navigation.adminMissions'),
+            href: '/missions',
+            icon: Trophy,
+        },
         ...(growth.isPlatformAdmin
             ? [
                   {
-                      title: 'مأموریت‌ها و پاداش‌ها (مدیریت)',
+                      title: translate(locale, 'navigation.adminMissionManagement'),
                       href: '/admin/growth/missions',
                       icon: ClipboardList,
                   },
                   {
-                      title: 'مدیریت Lenya Club',
+                      title: translate(locale, 'navigation.adminClubManagement'),
                       href: '/admin/growth/club',
                       icon: Sparkles,
                   },
                   {
-                      title: 'بازاریابی',
+                      title: translate(locale, 'navigation.adminGrowth'),
                       href: '/admin/growth',
                       icon: Megaphone,
                   },
               ]
             : []),
+    ];
+    const footerNavItems: NavItem[] = [
+        {
+            title: translate(locale, 'contextualHelp.learningCenter'),
+            href: '/docs',
+            icon: BookOpen,
+        },
+        {
+            title: translate(locale, 'header.projectRepository'),
+            href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
+            icon: FolderGit2,
+        },
     ];
 
     const currentTenant = tenancy.currentTenant;
@@ -132,7 +134,7 @@ export function AppSidebar() {
                                                 {currentTenant.name}
                                             </span>
                                             <span className="truncate text-xs text-muted-foreground">
-                                                فضای کاری فعال
+                                                {translate(locale, 'navigation.activeWorkspace')}
                                             </span>
                                         </div>
 
@@ -146,7 +148,7 @@ export function AppSidebar() {
                                     side="bottom"
                                 >
                                     <DropdownMenuLabel>
-                                        انتخاب فضای حساب
+                                        {translate(locale, 'navigation.selectTenant')}
                                     </DropdownMenuLabel>
 
                                     <DropdownMenuSeparator />

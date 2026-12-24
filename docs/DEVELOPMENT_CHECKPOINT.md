@@ -7975,14 +7975,14 @@ Six tests were added for:
 
 ## Contextual Assistance — operation-aware Learning Center deep links — 2026-12-24
 
-- Active branch: \`development\`; exact base HEAD: \`fd52f4be948eb0c03af36d7618576b390b3e83af\`. Protected \`main\` was rechecked at \`0339f608ea3055254128e7008210a1311838a14d\` and remains unchanged.
+- Active branch: `development`; exact base HEAD: `fd52f4be948eb0c03af36d7618576b390b3e83af`. Protected `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
 - Contextual Help now resolves an allow-listed documentation article from the actual route path for personal finance, AI/Flame, restaurant, hospitality, manufacturing, projects, store catalog, store operations, payroll and generic workspace routes. Specific vertical routes are matched before the generic workspace fallback.
-- The existing general Learning Center link remains available on every page. The contextual article link is only rendered when a matching documented route is recognized; it only points to existing public/published article slugs from \`config/docs.php\`. It does not expose or change protected workspace pages or content.
-- Added the new \`contextualHelp.relatedGuide\` UI label in fa/en/zh/fr/ru and added a frontend contract that checks all 11 route/article pairs against the actual docs catalog. The test is registered already through the existing contextual-help contract script.
+- The existing general Learning Center link remains available on every page. The contextual article link is only rendered when a matching documented route is recognized; it only points to existing public/published article slugs from `config/docs.php`. It does not expose or change protected workspace pages or content.
+- Added the new `contextualHelp.relatedGuide` UI label in fa/en/zh/fr/ru and added a frontend contract that checks all 11 route/article pairs against the actual docs catalog. The test is registered already through the existing contextual-help contract script.
 - Updated roadmap rows 3 and 28 to distinguish route-to-article contextual deep links from the still-open operation/form-level instructions, release-version metadata, full locale coverage and browser/screen-reader acceptance.
-- Files changed: \`resources/js/components/contextual-help.tsx\`, \`resources/js/lib/locale.ts\`, \`tests/Frontend/DesignSystem/contextual-help.test.mjs\`, \`docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md\`, and this checkpoint.
+- Files changed: `resources/js/components/contextual-help.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
 - No local Node/PHP/browser test run is claimed from this GitHub-only session. Exact-head formatter, frontend contracts, SQLite/MySQL, security and browser workflows must be checked after this commit; the branch was receiving concurrent commits from other assistants during this session, so exact-head acceptance is essential.
-- No PR, merge, rebase or change to \`main\`.
+- No PR, merge, rebase or change to `main`.
 
 
 ## Customer 360 plan and workspace profile breakdowns — 2026-12-24
@@ -8019,3 +8019,15 @@ Six tests were added for:
 - Gated authenticated AI staging load, live Persian Piper/Whisper, live Qwen tool calls and Assistant 4 browser job were skipped by workflow conditions; they are not claimed as passed.
 - Customer 360 daily cohort trend, active-plan distribution and consent-scoped workspace-profile aggregates are SQLite/MySQL/frontend/security validated. Wider event coverage, full adaptive experience, remaining inline/bulk editing, Collaboration and 131-page browser/accessibility acceptance remain open.
 - No PR, merge, rebase or change to `main`.
+
+## Legacy AppSidebar localization — 2026-12-24
+
+- Active branch: `development`; implementation base: `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; current checkpoint base: `4c77a9bc41635544575cfc8e9807e0ff859b606a`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Localized the generic AppSidebar dashboard, active-workspace label, tenant selector, mission links and admin menu using the account locale. The platform-admin visibility guard remains `growth.isPlatformAdmin`; tenant switching remains the existing POST action.
+- Replaced the external Laravel documentation link with Lenya's `/docs` Learning Center. NavFooter now uses Inertia SPA navigation for internal links while preserving safe new-tab behavior for HTTPS external links.
+- Localized the main navigation group title and added the required `navigation.primary`, `navigation.adminClubManagement` and `navigation.adminMissionManagement` labels in fa/en/zh/fr/ru.
+- Added a frontend contract covering locale labels, no hard-coded Persian text in AppSidebar/NavMain, retained authorization/tenant behavior and internal-vs-external navigation. Updated roadmap rows 8 and 23.
+- Repaired literal escaped backticks in the earlier Contextual Assistance checkpoint section so Markdown formatting renders correctly.
+- Files changed: `resources/js/components/app-sidebar.tsx`, `resources/js/components/nav-main.tsx`, `resources/js/components/nav-footer.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- This change has not yet been validated by exact-head CI. Next action: run SQLite/frontend contracts and build, MySQL 8.4, security and relevant browser acceptance on the new commit.
+- No migration, PR, merge, rebase or change to `main`.
