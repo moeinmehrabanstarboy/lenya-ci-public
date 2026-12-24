@@ -2707,3 +2707,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `2aca64b` was queued: Tests `51664799804`, MySQL `51664799739`, Security Audit `51664799794`. No test pass is claimed yet.
 - Existing cheque coverage also exercises stored-rate settlement after later rate revisions, multi-document allocation/reversal, bank-statement reconciliation, customer-credit offsets, and immutable settlement evidence. This new case adds cross-currency, base-currency-bank and multi-document coverage in one path.
 - Next: collect exact-head CI results, then continue remaining refund/payment reversal and reconciliation edge cases before moving to commercial channel and platform lifecycle work.
+
+
+## Branch coordination refresh — 2026-12-24
+
+- Current observed feature tip after the above implementation and checkpoint commits: `9a1dc6203db396e80c2335c6572bc9e7521640e3`.
+- Current comparison with `development`: 1218 commits ahead / 1016 behind; status `diverged`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. Current observed `development` tip: `370f29472008506efabb95afa8854201ff407451`.
+- Latest code-validation candidate: `2aca64bbb44e7af79b625ac1854d22c8a45d2c0d`. Its Tests run `51664799804` remained pending; MySQL run `51664799739` and Security Audit run `51664799794` were in progress when last checked. Earlier Security Audit `51664562670` on the preceding supplier-credit candidate completed successfully; its MySQL and Tests were not complete at that inspection.
+- No local application tests were executed. Do not treat queued or in-progress CI as passing.
+- `main` and `development` remain untouched by this branch work. No rebase, merge, cherry-pick or PR merge was performed.
