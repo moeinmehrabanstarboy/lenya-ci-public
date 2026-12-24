@@ -1369,10 +1369,11 @@ class WorkspaceRolesTest extends TestCase
             ->where('name', 'نقش موجود')
             ->firstOrFail();
 
+        $admin = $this->addMember($tenant, $workspace, 'role-admin-lock', 'admin');
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $owner->getKey())
+            ->where('user_id', $admin->getKey())
             ->update(['role' => 'member']);
 
         $authorization = \Mockery::mock(WorkspaceAuthorization::class);
@@ -1384,7 +1385,7 @@ class WorkspaceRolesTest extends TestCase
             app(ManageWorkspaceRoles::class)->update(
                 $workspace,
                 $tenant,
-                $owner,
+                $admin,
                 $role->role_key,
                 'نقش تغییر یافته',
                 ['reports.view'],
