@@ -166,6 +166,37 @@ final class LegacyLedgerFxSnapshotTest extends TestCase
             ->count());
     }
 
+    public function test_legacy_fx_review_backlog_is_paginated_without_skipping_rows(): void
+    {
+        [$owner, , $workspace, $branch, $account, $category] = $this->createLegacyForeignIncome();
+
+        for ($index = 0; $index < 201; $index++) {
+            $this->createLegacyEntry(
+                $workspace,
+                $owner,
+                $account,
+                $category,
+                $branch,
+                '1.0000',
+            );
+        }
+
+        $service = app(ListLegacyLedgerFxEntries::class);
+        $firstPage = $service->pageData($workspace, $owner);
+        $secondPage = $service->pageData($workspace, $owner, 2);
+
+        $this->assertCount(200, $firstPage['entries']);
+        $this->assertTrue($firstPage['hasMore']);
+        $this->assertSame(1, $firstPage['page']);
+        $this->assertCount(1, $secondPage['entries']);
+        $this->assertFalse($secondPage['hasMore']);
+        $this->assertSame(2, $secondPage['page']);
+        $this->assertNotSame(
+            $firstPage['entries'][199]['id'],
+            $secondPage['entries'][0]['id'],
+        );
+    }
+
     public function test_legacy_fx_snapshot_rejects_closed_period_and_non_legacy_or_wrong_currency_rows(): void
     {
         [$owner, $tenant, $workspace, $branch, $account, $category, $rateId] = $this->createLegacyForeignIncome();
