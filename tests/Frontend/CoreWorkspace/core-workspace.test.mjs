@@ -7,7 +7,7 @@ const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const compact = (path) => read(path).replace(/\s+/g, ' ').trim();
 const localeCatalog = read('resources/js/lib/locale.ts');
-const compactLocaleCatalog = localeCatalog.replace(/\\s+/g, ' ');
+const compactLocaleCatalog = localeCatalog.replace(/\s+/g, ' ');
 const pages = {
     dashboard: 'resources/js/pages/dashboard.tsx',
     onboarding: 'resources/js/pages/workspaces/create.tsx',
