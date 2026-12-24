@@ -7702,6 +7702,25 @@ class FinancialDocumentService
                         'created_at as paid_at',
                     ])
                 : null;
+            $purchaseReturnRefundReversal = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_purchase_return_refund_reversals as reversals')
+                    ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenant->getKey())
+                    ->where('reversals.workspace_id', $workspace->getKey())
+                    ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                    ->where('refunds.financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'refunds.currency',
+                        'refunds.account_currency',
+                        'refunds.amount',
+                        'refunds.base_amount',
+                        'reversals.created_at as paid_at',
+                    ])
+                : null;
 
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
             // decimal affinity on SQLite and reject numerically equal amounts.
@@ -7713,6 +7732,7 @@ class FinancialDocumentService
                 $immediateCreditNoteRefund,
                 $customerCreditRefundReversal,
                 $purchaseReturnRefund,
+                $purchaseReturnRefundReversal,
             ] as $payment) {
                 if (! $payment) {
                     continue;
