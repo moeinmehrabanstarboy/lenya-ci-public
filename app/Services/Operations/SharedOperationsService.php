@@ -338,10 +338,17 @@ class SharedOperationsService
 
     private function lockWorkspaceForFinanceOperation(int $workspaceId): void
     {
-        $tenant = $this->currentTenant->require();
+        // Resolve the tenant ID from the already-established request context
+        // without querying the tenants table. Under MySQL REPEATABLE READ,
+        // CurrentTenant::require() performs a consistent read and can create a
+        // stale snapshot before this workspace lock is acquired.
+        $tenantId = $this->currentTenant->id();
+        if ($tenantId === null) {
+            throw new AuthorizationException('An active tenant is required to access this resource.');
+        }
 
         Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
+            ->where('tenant_id', $tenantId)
             ->whereKey($workspaceId)
             ->lockForUpdate()
             ->firstOrFail();
