@@ -271,8 +271,8 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 'auth.password_confirmed_at' => time(),
             ])
             ->post(route('workspace-ownership-transfers.accept', $transfer), [
-            'current_password' => 'password',
-        ])
+                'current_password' => 'password',
+            ])
             ->assertForbidden();
 
         $this->assertDatabaseHas('workspace_ownership_transfers', [
@@ -458,8 +458,8 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $this->actingAs($recipient)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspace-ownership-transfers.accept', $transfer), [
-            'current_password' => 'password',
-        ])
+                'current_password' => 'password',
+            ])
             ->assertRedirect()
             ->assertSessionHasErrors('ownership');
 
@@ -503,8 +503,8 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $this->actingAs($recipient)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspace-ownership-transfers.accept', $transfer), [
-            'current_password' => 'password',
-        ])
+                'current_password' => 'password',
+            ])
             ->assertRedirect()
             ->assertSessionHasErrors('ownership');
 
