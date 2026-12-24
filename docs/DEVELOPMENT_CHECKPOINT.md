@@ -8333,3 +8333,16 @@ Six tests were added for:
 - Test-only correction: the feature test now explicitly restores the known `CurrentTenant` before using the globally tenant-scoped AuditEvent model after an HTTP request. No production authorization, audit persistence, branch update logic, route or database schema changed.
 - Exact-head reruns are required after this correction. The test error does not indicate a product audit write failure; the failing test query ran with an empty current-tenant scope.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase.
+
+
+## Assistant 2 UX — Project creation form localization — 2026-12-24
+
+- Active branch: `development`; implementation base SHA: `cd16f6cd6a979ca620505314d51f70470cf9f15e`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Localized the project creation card, visible field labels, empty partner/cost-center states, finance-permission helper and submit/pending feedback across fa/en/zh/fr/ru.
+- Project creation page direction now follows the active locale. Select placeholders and empty-state guide controls are localized and use logical text alignment.
+- Added `tests/Frontend/Workspaces/project-creation-localization.test.mjs` to the frontend contract suite. It checks dictionary uniqueness/coverage, translation key usage, locale direction and preservation of existing management/finance/validation/idempotency boundaries.
+- No project creation route, server authorization, finance permission, partner visibility rule, validation rule, idempotency behavior, business data, migration or database schema changed. The separate reference setup dialog remains Persian and is a follow-up localization task.
+- Parent exact-head verification on `cd16f6cd6a979ca620505314d51f70470cf9f15e`: Tests #51657967001 — PASS; Operations/MySQL #51657966873 — PASS; Security Audit #51657966974 — PASS. These parent results do not validate this new localization slice; exact-head CI is pending.
+- Roadmap rows 11 and 23 remain in progress pending exact-head CI and browser/RTL/LTR acceptance. No overall UX domain is marked complete.
+- Next: run exact-head frontend contracts/build, SQLite and MySQL suites, security and formatter; then localize the remaining project reference dialog and continue route-wide responsive/accessibility acceptance.
+- No PR, merge, rebase or change to `main`.

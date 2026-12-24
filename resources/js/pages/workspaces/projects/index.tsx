@@ -38,7 +38,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { formatPersianDate } from '@/lib/persian-calendar';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
@@ -164,7 +164,9 @@ function SelectField({
     options,
     required = false,
     onEmptyClick,
-    emptyLabel = 'هنوز موردی ثبت نشده است؛ برای راهنما کلیک کنید',
+    emptyLabel,
+    guideLabel,
+    unselectedLabel,
 }: {
     id: string;
     label: string;
@@ -176,6 +178,8 @@ function SelectField({
     required?: boolean;
     onEmptyClick?: () => void;
     emptyLabel?: string;
+    guideLabel?: string;
+    unselectedLabel?: string;
 }) {
     const errorId = id + '-error';
 
@@ -186,18 +190,18 @@ function SelectField({
                 <button
                     id={id}
                     type="button"
-                    aria-label={label + '؛ مشاهده راهنمای ثبت'}
+                    aria-label={label + ' — ' + (guideLabel ?? label)}
                     aria-haspopup="dialog"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
                     onClick={onEmptyClick}
-                    className="flex h-10 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-right text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex h-10 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-start text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <span className="truncate text-muted-foreground">
                         {emptyLabel}
                     </span>
                     <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                        راهنما
+                        {guideLabel}
                     </span>
                 </button>
             ) : (
@@ -212,7 +216,7 @@ function SelectField({
                     onChange={(event) => onChange(event.target.value)}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                    <option value="">انتخاب نشده</option>
+                    <option value="">{unselectedLabel}</option>
                     {options.map((option) => (
                         <option key={option.value} value={option.value}>
                             {option.label}
@@ -229,6 +233,7 @@ export default function ProjectsIndex() {
     const props = usePage().props as unknown as PageProps;
     const { workspace } = props;
     const locale = normalizeLocale(props.locale);
+    const direction = localeDirection(locale);
     const base = '/workspaces/' + workspace.id + '/projects';
     const projectIds = useMemo(
         () => props.projects.data.map((project) => project.id),
@@ -477,7 +482,7 @@ export default function ProjectsIndex() {
         <>
             <Head title={'پروژه و پیمانکاری · ' + workspace.name} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
@@ -533,20 +538,16 @@ export default function ProjectsIndex() {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Plus className="size-4" />
-                                تعریف پروژه جدید
+                                {translate(locale, 'projects.create.cardTitle')}
                             </CardTitle>
                             <CardDescription>
-                                پروژه به شعبه، کارفرما، پیمانکار و مرکز هزینه
-                                معتبر همین فضای کاری متصل می‌شود.
+                                {translate(locale, 'projects.create.description')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             {!props.canViewPartnerDirectory && (
                                 <p className="mb-3 text-sm text-muted-foreground">
-                                    دفتر طرف‌حساب‌ها در سطح مدیریت فضای کاری است.
-                                    مدیر می‌تواند طرف‌حساب را ثبت و به پروژه متصل
-                                    کند؛ ایجاد پروژه در این سطح بدون انتخاب
-                                    طرف‌حساب انجام می‌شود.
+                                    {translate(locale, 'projects.create.directoryRestricted')}
                                 </p>
                             )}
                             <form
@@ -555,7 +556,7 @@ export default function ProjectsIndex() {
                             >
                                 <Field
                                     id="project-title"
-                                    label="عنوان پروژه"
+                                    label={translate(locale, 'projects.create.field.title')}
                                     value={form.data.title}
                                     onChange={(v) =>
                                         setProjectField('title', v)
@@ -571,7 +572,8 @@ export default function ProjectsIndex() {
                                 />
                                 <SelectField
                                     id="project-branch"
-                                    label="شعبه"
+                                    label={translate(locale, 'projects.create.field.branch')}
+                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
                                     required={!props.canViewPartnerDirectory}
                                     value={form.data.branch_id}
                                     onChange={(v) =>
@@ -594,7 +596,8 @@ export default function ProjectsIndex() {
                                 />
                                 <SelectField
                                     id="project-client"
-                                    label="کارفرما"
+                                    label={translate(locale, 'projects.create.field.client')}
+                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
                                     value={form.data.client_party_id}
                                     onChange={(v) =>
                                         setProjectField('client_party_id', v)
@@ -610,14 +613,16 @@ export default function ProjectsIndex() {
                                         form.errors.client_party_id
                                     }
                                     options={clientOptions}
-                                    emptyLabel="کارفرمایی ثبت نشده · مشاهده راهنمای ایجاد"
+                                    guideLabel={translate(locale, 'projects.create.guideLabel')}
+                                    emptyLabel={translate(locale, 'projects.create.empty.client')}
                                     onEmptyClick={() =>
                                         setSetupDialog('client')
                                     }
                                 />
                                 <SelectField
                                     id="project-contractor"
-                                    label="پیمانکار اصلی"
+                                    label={translate(locale, 'projects.create.field.contractor')}
+                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
                                     value={form.data.contractor_party_id}
                                     onChange={(v) =>
                                         setProjectField(
@@ -636,14 +641,16 @@ export default function ProjectsIndex() {
                                         form.errors.contractor_party_id
                                     }
                                     options={contractorOptions}
-                                    emptyLabel="پیمانکار اصلی ثبت نشده · مشاهده راهنمای ایجاد"
+                                    guideLabel={translate(locale, 'projects.create.guideLabel')}
+                                    emptyLabel={translate(locale, 'projects.create.empty.contractor')}
                                     onEmptyClick={() =>
                                         setSetupDialog('contractor')
                                     }
                                 />
                                 <SelectField
                                     id="project-cost-center"
-                                    label="مرکز هزینه"
+                                    label={translate(locale, 'projects.create.field.costCenter')}
+                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
                                     value={form.data.cost_center_id}
                                     onChange={(v) =>
                                         setProjectField('cost_center_id', v)
@@ -666,14 +673,15 @@ export default function ProjectsIndex() {
                                                 center.name,
                                         }),
                                     )}
-                                    emptyLabel="مرکز هزینه قابل انتخابی نیست · مشاهده راهنمای ایجاد"
+                                    guideLabel={translate(locale, 'projects.create.guideLabel')}
+                                    emptyLabel={translate(locale, 'projects.create.empty.costCenter')}
                                     onEmptyClick={() =>
                                         setSetupDialog('cost_center')
                                     }
                                 />
                                 <Field
                                     id="project-location"
-                                    label="محل پروژه"
+                                    label={translate(locale, 'projects.create.field.location')}
                                     value={form.data.location}
                                     onChange={(v) =>
                                         setProjectField('location', v)
@@ -690,7 +698,7 @@ export default function ProjectsIndex() {
                                 />
                                 <Field
                                     id="project-starts-on"
-                                    label="تاریخ شروع"
+                                    label={translate(locale, 'projects.create.field.startsOn')}
                                     type="date"
                                     value={form.data.starts_on}
                                     onChange={(v) => {
@@ -711,7 +719,7 @@ export default function ProjectsIndex() {
                                 />
                                 <Field
                                     id="project-ends-on"
-                                    label="تاریخ پایان"
+                                    label={translate(locale, 'projects.create.field.endsOn')}
                                     type="date"
                                     value={form.data.ends_on}
                                     onChange={(v) =>
@@ -729,7 +737,7 @@ export default function ProjectsIndex() {
                                     <Field
                                         id="project-budget"
                                         label={
-                                            'بودجه (' + workspace.currency + ')'
+                                            translate(locale, 'projects.create.field.budget', { currency: workspace.currency })
                                         }
                                         type="number"
                                         min="0"
@@ -753,7 +761,7 @@ export default function ProjectsIndex() {
                                 )}
                                 {!props.canManageFinance && (
                                     <p className="self-end text-xs text-muted-foreground">
-                                        ثبت بودجه به مجوز مدیریت مالی نیاز دارد.
+                                        {translate(locale, 'projects.create.budgetPermission')}
                                     </p>
                                 )}
                                 <InputError
@@ -769,8 +777,8 @@ export default function ProjectsIndex() {
                                 <div className="sm:col-span-2 lg:col-span-3">
                                     <Button disabled={form.processing}>
                                         {form.processing
-                                            ? 'در حال ثبت…'
-                                            : 'ایجاد پروژه'}
+                                            ? translate(locale, 'projects.create.submitting')
+                                            : translate(locale, 'projects.create.submit')}
                                     </Button>
                                 </div>
                             </form>
