@@ -825,7 +825,8 @@ export default function BranchTransfersPage({
                                         className="text-xs text-muted-foreground"
                                         aria-live="polite"
                                     >
-                                        {formatNumber(form.data.items.length)}/{formatNumber(100)}
+                                        {formatNumber(form.data.items.length)}/
+                                        {formatNumber(100)}
                                     </span>
                                 </div>
                                 <InputError
