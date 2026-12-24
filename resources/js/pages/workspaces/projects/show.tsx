@@ -19,7 +19,7 @@ import {
     formatPersianDate,
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Project = {
@@ -518,6 +518,7 @@ function sendConfirmed(
 export default function ProjectShow() {
     const props = usePage().props as unknown as Props;
     const locale = normalizeLocale(props.locale);
+    const direction = localeDirection(locale);
     const project = props.project;
     const base = '/workspaces/' + props.workspaceId + '/projects';
     const projectBase = base + '/' + project.id;
@@ -2861,22 +2862,22 @@ export default function ProjectShow() {
                                                                 )
                                                             }
                                                         >
-                                                            ویرایش
+                                                            {translate(locale, 'workspace.project.stageEdit.open')}
                                                         </Button>
                                                     )}
                                             </div>
                                             {editingStageId === stage.id && (
                                                 <form
                                                     onSubmit={submitStageEdit}
+                                                    dir={direction}
+                                                    aria-label={translate(locale, 'workspace.project.stageEdit.formLabel')}
                                                     className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2"
                                                 >
-                                                    <p className="text-xs text-muted-foreground">
-                                                        شناسه مرحله ثبت‌شده ثابت
-                                                        می‌ماند و قابل ویرایش
-                                                        نیست.
+                                                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                                                        {translate(locale, 'workspace.project.stageEdit.immutableCode')}
                                                     </p>
                                                     <Field
-                                                        label="عنوان مرحله"
+                                                        label={translate(locale, 'workspace.project.stageEdit.title')}
                                                         value={
                                                             stageEditForm.data
                                                                 .title
@@ -2890,7 +2891,7 @@ export default function ProjectShow() {
                                                         required
                                                     />
                                                     <SelectField
-                                                        label="مرحله والد (اختیاری)"
+                                                        label={translate(locale, 'workspace.project.stageEdit.parent')}
                                                         value={
                                                             stageEditForm.data
                                                                 .parent_stage_id
@@ -2922,7 +2923,7 @@ export default function ProjectShow() {
                                                             )}
                                                     />
                                                     <Field
-                                                        label="وزن (%)"
+                                                        label={translate(locale, 'workspace.project.stageEdit.weight')}
                                                         type="number"
                                                         min="0"
                                                         max="100"
@@ -2942,9 +2943,7 @@ export default function ProjectShow() {
                                                     {props.canManageFinance && (
                                                         <Field
                                                             label={
-                                                                'بودجه (' +
-                                                                project.currency +
-                                                                ')'
+                                                                translate(locale, 'workspace.project.stageEdit.budget', { currency: project.currency })
                                                             }
                                                             type="number"
                                                             min="0"
@@ -2963,7 +2962,7 @@ export default function ProjectShow() {
                                                         />
                                                     )}
                                                     <Field
-                                                        label="شروع برنامه‌ای"
+                                                        label={translate(locale, 'workspace.project.stageEdit.plannedStart')}
                                                         type="date"
                                                         value={
                                                             stageEditForm.data
@@ -2977,7 +2976,7 @@ export default function ProjectShow() {
                                                         }
                                                     />
                                                     <Field
-                                                        label="پایان برنامه‌ای"
+                                                        label={translate(locale, 'workspace.project.stageEdit.plannedFinish')}
                                                         type="date"
                                                         value={
                                                             stageEditForm.data
@@ -2997,7 +2996,7 @@ export default function ProjectShow() {
                                                                 stageEditForm.processing
                                                             }
                                                         >
-                                                            ثبت تغییرات
+                                                            {translate(locale, 'workspace.project.stageEdit.save')}
                                                         </Button>
                                                         <Button
                                                             type="button"
@@ -3008,7 +3007,7 @@ export default function ProjectShow() {
                                                                 )
                                                             }
                                                         >
-                                                            انصراف
+                                                            {translate(locale, 'workspace.project.stageEdit.cancel')}
                                                         </Button>
                                                         <InputError
                                                             message={
