@@ -2482,3 +2482,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest compare: feature **1164 ahead / 989 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development advanced during this work; no protected ref was written.
 - Exact source candidate CI remains tied to `a4ffa796973744602278e322dc0510b757770fe9`: security audit success; tests queued/pending; MySQL 8.4 migration step in progress. No suite or migration pass is claimed yet.
 - No merge, rebase, cherry-pick or PR. Branch remains isolated and not ready for integration while CI is incomplete and divergence is unresolved.
+
+
+## Scheduled reservation recovery hardening — 2026-12-24
+
+- Found an operational gap during scheduler review: reservation operations had a recovery Artisan command but it was not registered in the production scheduler. Added a five-minute schedule with overlap protection, matching the existing commerce recovery cadence.
+- Added a safe no-op guard when the reservation operation table is not installed, so deployments that have not migrated do not fail the scheduler.
+- Expanded stale lease detection to recover legacy/incomplete `processing` rows with a null `processing_at` using their `updated_at` timestamp, while retaining the 15-minute threshold.
+- Added a feature test asserting the recovery command is scheduled every five minutes.
+- Changed files: `app/Console/Commands/RecoverReservationChannelOperations.php`, `routes/console.php`, `tests/Feature/Integrations/ReservationChannelOperationServiceTest.php`.
+- Commits: command hardening `f359c30fb4ab1fa9230a1f7dde138b426bd722b9`; scheduler `0fee817eb6b5bfec11585502582464828d7922d9`; test `68c540197641dc3904e52fa3c5fdae2214e4c3c7`; Schema facade import correction `4b6822dec648d2e53b9fe084b62023a17eca715c`.
+- Exact candidate `4b6822dec648d2e53b9fe084b62023a17eca715c` triggered CI: tests pending, security audit and MySQL jobs in progress at checkpoint time. Earlier intermediate CI runs were cancelled by later pushes and are not validation evidence.
+- Next: await exact-head test/MySQL/security results, fix any failures, then move to commercial settlement reconciliation and operational backup/support readiness gaps.
