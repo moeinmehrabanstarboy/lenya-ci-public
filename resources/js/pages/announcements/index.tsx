@@ -520,7 +520,8 @@ export default function AnnouncementsIndex({
                                 value={categoryFilter}
                                 onChange={(event) =>
                                     updateCategory(
-                                        event.target.value as AnnouncementCategoryFilter,
+                                        event.target
+                                            .value as AnnouncementCategoryFilter,
                                     )
                                 }
                                 className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -542,7 +543,8 @@ export default function AnnouncementsIndex({
                                     <option key={category} value={category}>
                                         {translate(
                                             locale,
-                                            'notifications.category.' + category,
+                                            'notifications.category.' +
+                                                category,
                                         )}
                                     </option>
                                 ))}
@@ -768,8 +770,16 @@ export default function AnnouncementsIndex({
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="font-extrabold">{item.title}</h2>
-                                                <span className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">{translate(locale, 'notifications.category.' + item.category)}</span>
+                                                <h2 className="font-extrabold">
+                                                    {item.title}
+                                                </h2>
+                                                <span className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">
+                                                    {translate(
+                                                        locale,
+                                                        'notifications.category.' +
+                                                            item.category,
+                                                    )}
+                                                </span>
                                                 {unread ? (
                                                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-primary">
                                                         {translate(

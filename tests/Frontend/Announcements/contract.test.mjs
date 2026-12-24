@@ -170,7 +170,10 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     ]);
 
     assert.match(controller, /'q' => \['nullable', 'string', 'max:120'\]/);
-    assert.match(controller, /'category' => \['nullable', 'in:all,product,workspace,billing,security'\]/);
+    assert.match(
+        controller,
+        /'category' => \['nullable', 'in:all,product,workspace,billing,security'\]/,
+    );
     assert.match(controller, /orWhere\('announcement\.category', 'security'\)/);
     assert.match(controller, /where\('recipient\.user_id', \$userId\)/);
     assert.match(controller, /whereNotNull\('recipient\.archived_at'\)/);
