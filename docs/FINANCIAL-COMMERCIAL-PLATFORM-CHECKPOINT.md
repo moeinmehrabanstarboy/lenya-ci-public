@@ -2086,3 +2086,24 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Remaining integrations: live provider sandbox verification plus OTA/marketplace contract/credential verification; none are claimed live without credentials and real endpoint checks.
 - Remaining platform work: backup/restore rehearsal, operational retention policy approvals and support/SLA validation.
 - Next: verify current MySQL/SQLite runs on this HEAD, fix only confirmed failures and keep the Composer advisory visible until a fixed, compatible stable release is available.
+
+
+## Continuation — MySQL cash-shift snapshot race and CI repair — 2026-12-24
+
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Implementation commits:
+  - `84ea9cf4a91288a49a7663f0f8c21ed96d5fd795`: fixed stale cash-shift close snapshots under MySQL REPEATABLE READ.
+  - `4c5c23df5f4b7738a25f48ef4425d73914ff334c`: sorted imports in `OperationsConcurrencyTest.php` to satisfy the changed-file PHP formatter.
+- Root cause from exact-head MySQL run `51562492317`: `cash shift close serializes with a concurrent cash movement` observed one persisted movement but an expected closing amount of `0.0000` instead of `15.0000`. The close transaction made non-locking permission/branch reads before acquiring the Workspace lock. Under MySQL REPEATABLE READ those reads established a snapshot older than the movement commit, so the later explicit shift-movement query still read stale data despite lock serialization.
+- Correction: `assertFinanceWritePermission` now performs a `lockForUpdate` membership read; `closeShift` acquires the Workspace row lock before its first consistent branch read, matching the Workspace-first write-lock order used by cash movements. The existing concurrency regression remains unchanged and continues to assert both persisted movement evidence and the exact shift snapshot.
+- Exact-head CI evidence before these two corrective commits (candidate `bd3935920cf4cd86421c850953a22e49396d47d8`):
+  - SQLite full suite: **2,049 tests, 24,718 assertions, 22 skipped**, passed.
+  - Changed-file static quality: failed only because imports in `OperationsConcurrencyTest.php` were not alphabetically ordered; corrected in `4c5c23d`.
+  - MySQL 8.4 full suite: **2,045 passed, 1 failed, 3 skipped, 24,149 assertions**. Sole failure was the cash-shift stale-snapshot race described above; corrected in `84ea9cf`.
+  - Security Audit: failed because Composer still reports medium advisory `PKSA-5fcg-ymjr-sx1z` for `spomky-labs/pki-framework 1.6.4`, affected range `>=1.6.2,<1.6.5`. No suppression or unverified dependency replacement was made.
+  - Frontend contracts/build and downstream quality steps were skipped after static quality failed. No pass is claimed for the two corrective commits until exact-head CI reruns.
+- CI run IDs on candidate `bd393592`: Tests `51562492336`; Operations MySQL `51562492317`; Security Audit `51562492369`.
+- Current observed `development` HEAD: `4df708536053c194cbe4ce9e8aeec3c5b2d1ca27`; `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development after implementation commits: ahead **1057**, behind **729**, status `diverged`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR. `main` and `development` were not modified.
+- Validation limitation: no local PHP/MySQL/Node runtime is available in this GitHub-only environment. Only GitHub Actions provides executable test evidence.
+- Next: verify current feature HEAD, then continue remaining supplier/customer-credit compensation, branch-level bank/cheque settlement and sale/purchase/stock reconciliation. Keep the final broad test matrix deferred until implementation scope is complete; run targeted CI after this confirmed concurrency repair. Keep the Composer advisory visible until an audited stable fix is available.
