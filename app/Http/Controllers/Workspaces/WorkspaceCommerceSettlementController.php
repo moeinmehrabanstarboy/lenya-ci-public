@@ -44,7 +44,7 @@ final class WorkspaceCommerceSettlementController extends Controller
             'net_payout' => ['required', 'string', "regex:{$signedAmount}"],
             'idempotency_key' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:-]{16,100}$/D'],
             'lines' => ['required', 'array', 'min:1', 'max:1000'],
-            'lines.*' => ['required', 'array'],
+            'lines.*' => ['required', 'array:line_type,line_reference,external_order_reference,gross_amount,discount_amount,fee_amount,refund_amount,adjustment_amount'],
             'lines.*.line_type' => ['required', 'string', 'in:sale,refund,chargeback,fee,adjustment'],
             'lines.*.line_reference' => ['nullable', 'string', 'max:160'],
             'lines.*.external_order_reference' => ['nullable', 'string', 'max:100'],
