@@ -122,7 +122,10 @@ export function NotificationCenter() {
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
             stopPolling();
         };
     }, []);
@@ -231,7 +234,13 @@ export function NotificationCenter() {
                                         />
                                         <span className="min-w-0 flex-1">
                                             <strong>{item.title}</strong>
-                                            <small className="block text-[0.7rem] font-semibold text-primary">{translate(locale, 'notifications.category.' + item.category)}</small>
+                                            <small className="block text-[0.7rem] font-semibold text-primary">
+                                                {translate(
+                                                    locale,
+                                                    'notifications.category.' +
+                                                        item.category,
+                                                )}
+                                            </small>
                                             <span>{item.body}</span>
                                             <time dateTime={item.created_at}>
                                                 {formatLocaleDateTime(
