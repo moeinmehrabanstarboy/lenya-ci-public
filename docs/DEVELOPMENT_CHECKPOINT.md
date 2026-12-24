@@ -8387,3 +8387,12 @@ Six tests were added for:
 - Security Audit #51664613196 on `370f29472008506efabb95afa8854201ff407451` — PASS. Oxfmt formatter commit is `370f29472008506efabb95afa8854201ff407451`.
 - Next: formatter and exact-head frontend contracts/SQLite/MySQL/security rerun; fix only reproducible regressions, then continue remaining localized project list and responsive/accessibility scope.
 - No PR, merge, rebase or change to `main`.
+
+
+## Assistant 2 UX — Final Oxfmt-aware guide contract assertion adjustment — 2026-12-24
+
+- Base HEAD: `9eb49d76116f38998ac50523b9ec836f63b0dfdf` on `development`; protected `main` unchanged.
+- The guide test's two remaining source assertions for `projects.guide.title` and `projects.guide.step1Description` now match the whitespace-normalized multiline output produced by repository Oxfmt.
+- The project-stage inline editor contract's aria-label assertion is already whitespace-tolerant after the previous test-only correction.
+- No application code or permission behavior changed in this adjustment.
+- Exact-head tests and MySQL validation for `9eb49d76116f38998ac50523b9ec836f63b0dfdf` were still active/pending at the time of this correction and will need a fresh exact-head run.

@@ -117,9 +117,9 @@ void test('project reference guide is localized and preserves workspace permissi
     assert.ok(
         source.includes("translate( locale, 'projects.guide.refreshFailed')"),
     );
-    assert.ok(source.includes("translate(locale, 'projects.guide.title'"));
+    assert.ok(source.includes("translate( locale, 'projects.guide.title'"));
     assert.ok(
-        source.includes("translate(locale, 'projects.guide.step1Description'"),
+        source.includes("translate( locale, 'projects.guide.step1Description'"),
     );
     assert.ok(source.includes("translate( locale, 'projects.guide.privacy')"));
     assert.ok(
