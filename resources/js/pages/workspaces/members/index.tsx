@@ -849,11 +849,11 @@ export default function WorkspaceMembers({
                         className="mt-2 text-sm text-muted-foreground"
                         aria-live="polite"
                     >
-                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
+                        اعضای فعال: {numberFormatter.format(memberQuota.used)}{' '}
                         از{' '}
                         {memberQuota.limit === null
                             ? 'سقف در پلن تعیین نشده'
-                            : memberQuota.limit.toLocaleString('fa-IR')}
+                            : numberFormatter.format(memberQuota.limit)}
                         {memberQuota.remaining === 0 &&
                             ' · ظرفیت تکمیل شده است'}
                     </p>
@@ -899,9 +899,7 @@ export default function WorkspaceMembers({
                                 : memberQuota.remaining === 0
                                   ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
                                   : ' ظرفیت باقی‌مانده: ' +
-                                    memberQuota.remaining.toLocaleString(
-                                        'fa-IR',
-                                    ) +
+                                    numberFormatter.format(memberQuota.remaining) +
                                     ' عضو.'}
                         </p>
                         <form
@@ -1016,25 +1014,22 @@ export default function WorkspaceMembers({
                 {canManageRoles && (
                     <section className="workspace-members-panel space-y-4 rounded-xl border p-5">
                         <div>
-                            <h2 className="font-semibold">نقش‌های سفارشی</h2>
+                            <h2 className="font-semibold">{translate(locale, 'workspace.rbac.title')}</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب
-                                کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل
-                                واگذاری به نقش سفارشی نیست.
+                                {translate(locale, 'workspace.rbac.description')}
                             </p>
                         </div>
                         {canManagePermissionDefinitions && (
                             <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
                                 <div>
-                                    <h3 className="font-medium">مجوزهای اختصاصی فضای کاری</h3>
+                                    <h3 className="font-medium">{translate(locale, 'workspace.rbac.permissionsTitle')}</h3>
                                     <p className="mt-1 text-sm text-muted-foreground">
-                                        این مجوزها فقط در همین فضای کاری قابل انتخاب‌اند؛ نقش‌های سفارشی پس از انتخاب آن‌ها این دسترسی را دریافت می‌کنند. برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.
-                                        برای محافظت از یک عملیات واقعی، کنترل سمت سرور آن عملیات نیز باید همین کلید مجوز را بررسی کند.
+                                        {translate(locale, 'workspace.rbac.permissionsDescription')}
                                     </p>
                                 </div>
                                 <form onSubmit={submitPermissionDefinition} className="grid gap-3 md:grid-cols-3">
                                     <div className="space-y-1">
-                                        <Label htmlFor="custom-permission-code">شناسه انگلیسی</Label>
+                                        <Label htmlFor="custom-permission-code">{translate(locale, 'workspace.rbac.definitionCodeLabel')}</Label>
                                         <Input
                                             id="custom-permission-code"
                                             value={permissionDefinitionForm.data.code}
@@ -1050,7 +1045,7 @@ export default function WorkspaceMembers({
                                         <InputError message={permissionDefinitionValidation.errors.code ?? permissionDefinitionForm.errors.code} />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label htmlFor="custom-permission-name">نام مجوز</Label>
+                                        <Label htmlFor="custom-permission-name">{translate(locale, 'workspace.rbac.definitionNameLabel')}</Label>
                                         <Input
                                             id="custom-permission-name"
                                             value={permissionDefinitionForm.data.name}
@@ -1065,7 +1060,7 @@ export default function WorkspaceMembers({
                                         <InputError message={permissionDefinitionValidation.errors.name ?? permissionDefinitionForm.errors.name} />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label htmlFor="custom-permission-description">توضیحات</Label>
+                                        <Label htmlFor="custom-permission-description">{translate(locale, 'workspace.rbac.definitionDescriptionLabel')}</Label>
                                         <Input
                                             id="custom-permission-description"
                                             value={permissionDefinitionForm.data.description}
@@ -1083,7 +1078,7 @@ export default function WorkspaceMembers({
                                             type="submit"
                                             disabled={permissionDefinitionForm.processing || pendingMutation !== null || !permissionDefinitionForm.data.code.trim() || !permissionDefinitionForm.data.name.trim()}
                                         >
-                                            {permissionDefinitionForm.processing ? 'در حال ثبت...' : 'ایجاد مجوز اختصاصی'}
+                                            {permissionDefinitionForm.processing ? translate(locale, 'workspace.rbac.definitionCreating') : translate(locale, 'workspace.rbac.definitionCreate')}
                                         </Button>
                                     </div>
                                 </form>
@@ -1104,7 +1099,7 @@ export default function WorkspaceMembers({
                                                     onClick={() => deletePermissionDefinition(definition)}
                                                 >
                                                     <Trash2 className="ml-1 size-4" />
-                                                    حذف تعریف
+                                                    {translate(locale, 'workspace.rbac.definitionDelete')}
                                                 </Button>
                                             </div>
                                         ))}
@@ -1116,7 +1111,7 @@ export default function WorkspaceMembers({
                             <form onSubmit={submitRole} className="space-y-4">
                                 <div className="max-w-md space-y-2">
                                     <Label htmlFor="custom-role-name">
-                                        {editingRoleKey ? 'ویرایش نقش سفارشی' : 'نام نقش جدید'}
+                                        {translate(locale, 'workspace.rbac.roleNameLabel')}
                                     </Label>
                                     <Input
                                         id="custom-role-name"
@@ -1162,7 +1157,7 @@ export default function WorkspaceMembers({
                                                 className="space-y-2 rounded-lg border p-3"
                                             >
                                                 <legend className="px-1 text-sm font-medium">
-                                                    {group.label}
+                                                    {permissionGroupLabel(groupKey, group.label)}
                                                 </legend>
                                                 {Object.entries(
                                                     group.permissions,
@@ -1185,7 +1180,7 @@ export default function WorkspaceMembers({
                                                                 )
                                                             }
                                                         />
-                                                        {label}
+                                                        {permissionDisplayLabel(permission, label)}
                                                     </label>
                                                 ))}
                                             </fieldset>
@@ -1207,10 +1202,10 @@ export default function WorkspaceMembers({
                                         }
                                     >
                                         {roleForm.processing
-                                            ? 'در حال ذخیره...'
+                                            ? translate(locale, 'workspace.rbac.roleCreating')
                                             : editingRoleKey
-                                              ? 'ذخیره تغییرات نقش'
-                                              : 'ایجاد نقش سفارشی'}
+                                              ? translate(locale, 'workspace.rbac.roleUpdate')
+                                              : translate(locale, 'workspace.rbac.roleCreate')}
                                     </Button>
                                     {editingRoleKey && (
                                         <Button
@@ -1219,7 +1214,7 @@ export default function WorkspaceMembers({
                                             onClick={cancelRoleEdit}
                                             disabled={roleForm.processing}
                                         >
-                                            انصراف از ویرایش
+                                            {translate(locale, 'workspace.rbac.roleCancel')}
                                         </Button>
                                     )}
                                 </div>
@@ -1237,10 +1232,9 @@ export default function WorkspaceMembers({
                                                 {role.name}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {role.permissions.length.toLocaleString(
-                                                    'fa-IR',
-                                                )}{' '}
-                                                مجوز فعال
+                                                {translate(locale, 'workspace.rbac.rolePermissionsCount', {
+                                                    count: numberFormatter.format(role.permissions.length),
+                                                })}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
@@ -1254,7 +1248,7 @@ export default function WorkspaceMembers({
                                                         onClick={() => editRole(role)}
                                                     >
                                                         <Pencil className="ml-1 size-4" />
-                                                        ویرایش
+                                                        {translate(locale, 'workspace.rbac.roleEdit')}
                                                     </Button>
                                                     <Button
                                                         type="button"
@@ -1264,7 +1258,7 @@ export default function WorkspaceMembers({
                                                         onClick={() => copyRole(role)}
                                                     >
                                                         <Copy className="ml-1 size-4" />
-                                                        کپی
+                                                        {translate(locale, 'workspace.rbac.roleCopy')}
                                                     </Button>
                                                 </>
                                             )}
@@ -1276,7 +1270,7 @@ export default function WorkspaceMembers({
                                                 onClick={() => deleteRole(role)}
                                             >
                                                 <Trash2 className="ml-1 size-4" />
-                                                حذف نقش
+                                                {translate(locale, 'workspace.rbac.roleDelete')}
                                             </Button>
                                         </div>
                                     </div>
@@ -1284,7 +1278,7 @@ export default function WorkspaceMembers({
                             </div>
                         ) : (
                             <p className="workspace-members-empty rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                                هنوز نقش سفارشی تعریف نشده است.
+                                {translate(locale, 'workspace.rbac.roleEmpty')}
                             </p>
                         )}
                     </section>
@@ -1316,14 +1310,10 @@ export default function WorkspaceMembers({
                                 },
                             )}
                             selectionLabel={
-                                selectedInvitationCount.toLocaleString(
-                                    'fa-IR',
-                                ) + ' دعوت انتخاب شده'
+                                numberFormatter.format(selectedInvitationCount) + ' دعوت انتخاب شده'
                             }
                             totalLabel={
-                                selectableInvitationIds.length.toLocaleString(
-                                    'fa-IR',
-                                ) + ' دعوت قابل لغو · سقف ۵۰ مورد در هر عملیات'
+                                numberFormatter.format(selectableInvitationIds.length) + ' دعوت قابل لغو · سقف ۵۰ مورد در هر عملیات'
                             }
                             clearLabel="پاک‌کردن انتخاب"
                         >
@@ -1360,24 +1350,18 @@ export default function WorkspaceMembers({
                                     نتیجه لغو گروهی دعوت‌ها
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {invitationBulkResult.requested.toLocaleString(
-                                        'fa-IR',
-                                    )}{' '}
+                                    {numberFormatter.format(invitationBulkResult.requested)}{' '}
                                     مورد بررسی شد
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
                                 <span>
                                     لغوشده:{' '}
-                                    {invitationBulkResult.revoked.toLocaleString(
-                                        'fa-IR',
-                                    )}
+                                    {numberFormatter.format(invitationBulkResult.revoked)}
                                 </span>
                                 <span>
                                     ناموفق:{' '}
-                                    {invitationBulkResult.failed.toLocaleString(
-                                        'fa-IR',
-                                    )}
+                                    {numberFormatter.format(invitationBulkResult.failed)}
                                 </span>
                             </div>
                             <ul className="mt-3 grid gap-2 text-sm">
@@ -1444,9 +1428,7 @@ export default function WorkspaceMembers({
                                     </p>
                                     <p className="text-xs text-muted-foreground">
                                         {roleLabel(invitation.role)} · انقضا:{' '}
-                                        {formatPersianDateTime(
-                                            invitation.expiresAt,
-                                        )}
+                                        {formatLocaleDateTime(invitation.expiresAt, locale)}
                                     </p>
                                 </div>
                             </div>
@@ -1511,9 +1493,7 @@ export default function WorkspaceMembers({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مهلت پذیرش:{' '}
-                                            {formatPersianDateTime(
-                                                transfer.expiresAt,
-                                            )}
+                                            {formatLocaleDateTime(transfer.expiresAt, locale)}
                                         </p>
                                     </div>
                                     <Button
@@ -1561,13 +1541,11 @@ export default function WorkspaceMembers({
                                 },
                             )}
                             selectionLabel={
-                                selectedCount.toLocaleString('fa-IR') +
+                                numberFormatter.format(selectedCount) +
                                 ' عضو انتخاب شده'
                             }
                             totalLabel={
-                                selectableMemberIds.length.toLocaleString(
-                                    'fa-IR',
-                                ) +
+                                numberFormatter.format(selectableMemberIds.length) +
                                 ' عضو قابل مدیریت · سقف ۵۰ مورد در هر عملیات'
                             }
                             clearLabel="پاک‌کردن انتخاب"
@@ -1623,26 +1601,22 @@ export default function WorkspaceMembers({
                                     نتیجه عملیات گروهی
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {bulkResult.requested.toLocaleString(
-                                        'fa-IR',
-                                    )}{' '}
+                                    {numberFormatter.format(bulkResult.requested)}{' '}
                                     مورد بررسی شد
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
                                 <span>
                                     موفق:{' '}
-                                    {bulkResult.updated.toLocaleString('fa-IR')}
+                                    {numberFormatter.format(bulkResult.updated)}
                                 </span>
                                 <span>
                                     بدون تغییر:{' '}
-                                    {bulkResult.unchanged.toLocaleString(
-                                        'fa-IR',
-                                    )}
+                                    {numberFormatter.format(bulkResult.unchanged)}
                                 </span>
                                 <span>
                                     ناموفق:{' '}
-                                    {bulkResult.failed.toLocaleString('fa-IR')}
+                                    {numberFormatter.format(bulkResult.failed)}
                                 </span>
                             </div>
                             <ul className="mt-3 grid gap-2 text-sm">
@@ -1888,9 +1862,7 @@ export default function WorkspaceMembers({
                                             className="text-xs text-muted-foreground"
                                             dateTime={event.occurredAt}
                                         >
-                                            {formatPersianDateTime(
-                                                event.occurredAt,
-                                            )}
+                                            {formatLocaleDateTime(event.occurredAt, locale)}
                                         </time>
                                     </div>
                                     {event.details && (
@@ -1974,6 +1946,108 @@ export default function WorkspaceMembers({
                 }
                 onConfirm={confirmBulkUpdateStatus}
             />
+            <Dialog
+                open={copyingRole !== null}
+                onOpenChange={closeRoleCopyDialog}
+            >
+                <DialogContent>
+                    <form onSubmit={submitRoleCopy} className="space-y-5">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {translate(locale, 'workspace.rbac.roleCopyTitle')}
+                            </DialogTitle>
+                            <DialogDescription>
+                                {translate(locale, 'workspace.rbac.roleCopyDescription', {
+                                    name: copyingRole?.name ?? '',
+                                })}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-2">
+                            <Label htmlFor="copy-custom-role-name">
+                                {translate(locale, 'workspace.rbac.roleCopyName')}
+                            </Label>
+                            <Input
+                                id="copy-custom-role-name"
+                                value={copyRoleName}
+                                onChange={(event) => {
+                                    setCopyRoleName(event.target.value);
+                                    setCopyRoleError(null);
+                                }}
+                                maxLength={100}
+                                required
+                                autoFocus
+                                aria-invalid={Boolean(copyRoleError)}
+                            />
+                            <InputError message={copyRoleError ?? undefined} />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={pendingMutation !== null}
+                                onClick={() => closeRoleCopyDialog(false)}
+                            >
+                                {translate(locale, 'workspace.rbac.confirmCancel')}
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={pendingMutation !== null || !copyRoleName.trim()}
+                            >
+                                {translate(locale, 'workspace.rbac.roleCopySubmit')}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={pendingRoleConfirmation !== null}
+                onOpenChange={(open) => {
+                    if (!open && pendingMutation === null) {
+                        setPendingRoleConfirmation(null);
+                    }
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {pendingRoleConfirmation?.kind === 'delete-role'
+                                ? translate(locale, 'workspace.rbac.roleDeleteTitle')
+                                : translate(locale, 'workspace.rbac.definitionDeleteTitle')}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {pendingRoleConfirmation?.kind === 'delete-role'
+                                ? translate(locale, 'workspace.rbac.roleDeleteDescription', {
+                                      name: pendingRoleConfirmation.role.name,
+                                  })
+                                : pendingRoleConfirmation?.kind === 'delete-permission'
+                                  ? translate(locale, 'workspace.rbac.definitionDeleteDescription', {
+                                        name: pendingRoleConfirmation.definition.name,
+                                    })
+                                  : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={pendingMutation !== null}
+                            onClick={() => setPendingRoleConfirmation(null)}
+                        >
+                            {translate(locale, 'workspace.rbac.confirmCancel')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={pendingMutation !== null}
+                            onClick={confirmPendingRoleAction}
+                        >
+                            {pendingRoleConfirmation?.kind === 'delete-role'
+                                ? translate(locale, 'workspace.rbac.roleDelete')
+                                : translate(locale, 'workspace.rbac.definitionDelete')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <Dialog
                 open={ownershipTarget !== null}
                 onOpenChange={closeOwnershipDialog}
