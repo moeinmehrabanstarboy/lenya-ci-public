@@ -5,6 +5,7 @@ namespace App\Services\Integrations;
 use App\Data\Integrations\CommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperationResult;
 use App\Jobs\ProcessCommerceChannelOperation;
+use App\Services\Financial\WorkspaceCommerceSettlementService;
 use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
@@ -32,6 +33,7 @@ final class CommerceChannelOperationService
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly CommerceChannelRegistry $channels,
         private readonly WorkspaceIntegrationCredentialService $credentialService,
+        private readonly WorkspaceCommerceSettlementService $settlements,
     ) {}
 
     public function submit(
@@ -325,6 +327,37 @@ final class CommerceChannelOperationService
                                 ),
                             );
                             $result = $adapter->execute($operation);
+
+                            if ($result->settlementBatch !== null) {
+                                if (! $result->succeeded()
+                                    || (string) $claim->operation_type !== CommerceChannelOperation::PULL_SETTLEMENTS) {
+                                    $result = new CommerceChannelOperationResult(
+                                        CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                        errorCode: 'unexpected_settlement_payload',
+                                    );
+                                } elseif (! is_string($result->settlementBatch['provider'] ?? null)
+                                    || ! hash_equals((string) $claim->provider, (string) $result->settlementBatch['provider'])) {
+                                    $result = new CommerceChannelOperationResult(
+                                        CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                        errorCode: 'settlement_provider_mismatch',
+                                    );
+                                } else {
+                                    try {
+                                        $this->settlements->ingest(
+                                            (int) $claim->workspace_id,
+                                            $actor,
+                                            $result->settlementBatch,
+                                        );
+                                    } catch (ValidationException) {
+                                        // Invalid normalized provider evidence is permanent. Do not retry
+                                        // a malformed batch or persist any of its untrusted contents.
+                                        $result = new CommerceChannelOperationResult(
+                                            CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                            errorCode: 'settlement_payload_invalid',
+                                        );
+                                    }
+                                }
+                            }
                         }
                     }
                 }

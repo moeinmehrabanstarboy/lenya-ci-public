@@ -17,6 +17,8 @@ final readonly class CommerceChannelOperationResult
         public ?string $nextCursor = null,
         public ?int $retryAfterSeconds = null,
         public ?string $errorCode = null,
+        /** @var array<string, mixed>|null normalized settlement evidence; never persisted on the operation row */
+        public ?array $settlementBatch = null,
     ) {
         if (! in_array($status, self::supportedStatuses(), true)) {
             throw new InvalidArgumentException('Unsupported commerce channel result status.');

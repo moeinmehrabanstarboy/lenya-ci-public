@@ -74,6 +74,8 @@ Reconciliation must be explicit and repeatable:
 6. Present differences and require an authorized finance user to resolve them.
 7. Only then create a local reconciliation record and, where accounting policy explicitly defines the treatment, a journal entry linked to the source settlement. Never create duplicate revenue or refund postings for sales already recorded in Lenya.
 
+For `settlements.pull`, a successful adapter may return one normalized batch on the in-memory `CommerceChannelOperationResult::$settlementBatch` field. The operation worker verifies the returned Provider key, then passes the normalized batch to `WorkspaceCommerceSettlementService::ingest`. The batch payload is never copied into the durable operation row, operation result, cursor or Audit metadata. A malformed batch or a Provider-key mismatch fails permanently; transient database failures retain the bounded retry behavior.
+
 A provider's settlement report is evidence for matching, not an authoritative replacement for Lenya's sales ledger or bank statement. Fees, chargebacks, reserves and delayed payouts require distinct classifications; do not collapse them into a single generic expense.
 
 ## Webhook and security requirements

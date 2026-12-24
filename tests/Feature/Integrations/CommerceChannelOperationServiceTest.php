@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Integrations\CommerceChannelOperationService;
 use App\Services\Integrations\CommerceChannelRegistry;
 use App\Services\Integrations\WorkspaceIntegrationCredentialService;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -257,6 +258,165 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'id' => $operationId,
             'status' => 'succeeded',
         ]);
+    }
+
+    public function test_pull_settlements_worker_ingests_normalized_batch_as_financial_evidence_without_posting_a_journal(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب دریافت تسویه کانال',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $date = now('UTC')->toDateString();
+        $settlement = [
+            'provider' => 'test_marketplace',
+            'provider_account_reference' => 'TEST-ACCOUNT-SETTLEMENT',
+            'settlement_reference' => 'EXT-SETTLEMENT-PULL-0001',
+            'payout_reference' => 'EXT-PAYOUT-PULL-0001',
+            'financial_account_id' => $account->id,
+            'period_start' => $date,
+            'period_end' => $date,
+            'currency' => 'USD',
+            'gross_total' => '10.0000',
+            'discount_total' => '0.0000',
+            'fee_total' => '1.0000',
+            'refund_total' => '0.0000',
+            'adjustment_total' => '0.0000',
+            'net_payout' => '9.0000',
+            'idempotency_key' => 'provider-settlement-batch-0001',
+            'lines' => [
+                [
+                    'line_type' => 'sale',
+                    'line_reference' => 'SALE-LINE-PULL-001',
+                    'external_order_reference' => 'EXT-ORDER-PULL-001',
+                    'gross_amount' => '10.0000',
+                ],
+                [
+                    'line_type' => 'fee',
+                    'line_reference' => 'FEE-LINE-PULL-001',
+                    'fee_amount' => '1.0000',
+                ],
+            ],
+        ];
+
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-settlement-page-001',
+            nextCursor: 'settlement-cursor-001',
+            settlementBatch: $settlement,
+        );
+        $this->registerAdapter($adapter);
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_SETTLEMENTS,
+            'settlement-pull-worker-0001',
+            ['period_start' => $date, 'period_end' => $date],
+        );
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'operation_type' => CommerceChannelOperation::PULL_SETTLEMENTS,
+            'status' => 'succeeded',
+            'external_reference' => 'provider-settlement-page-001',
+        ]);
+        $batch = DB::table('financial_commerce_settlement_batches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('provider', 'test_marketplace')
+            ->where('settlement_reference', 'EXT-SETTLEMENT-PULL-0001')
+            ->firstOrFail();
+        $this->assertSame('9.0000', $batch->net_payout);
+        $this->assertSame(2, (int) $batch->line_count);
+        $this->assertSame(2, DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch->id)
+            ->count());
+        $this->assertSame(
+            $ledgerCountBefore,
+            DB::table('ledger_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+        );
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.commerce.settlement.imported',
+            'subject_type' => 'financial_commerce_settlement_batch',
+            'subject_id' => $batch->id,
+        ]);
+    }
+
+    public function test_pull_settlements_worker_rejects_a_batch_claiming_another_provider(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب تسویه با Provider نادرست',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $date = now('UTC')->toDateString();
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            settlementBatch: [
+                'provider' => 'different_provider',
+                'settlement_reference' => 'MISMATCHED-PROVIDER-SETTLEMENT',
+                'financial_account_id' => $account->id,
+                'period_start' => $date,
+                'period_end' => $date,
+                'currency' => 'USD',
+                'gross_total' => '1.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '1.0000',
+                'idempotency_key' => 'provider-scope-mismatch-0001',
+                'lines' => [[
+                    'line_type' => 'sale',
+                    'external_order_reference' => 'EXT-ORDER-MISMATCH-001',
+                    'gross_amount' => '1.0000',
+                ]],
+            ],
+        );
+        $this->registerAdapter($adapter);
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_SETTLEMENTS,
+            'settlement-provider-mismatch-0001',
+            [],
+        );
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'failed',
+            'error_code' => 'settlement_provider_mismatch',
+        ]);
+        $this->assertDatabaseCount('financial_commerce_settlement_batches', 0);
     }
 
     public function test_worker_rejects_a_persisted_payload_hash_mismatch_before_provider_execution(): void
