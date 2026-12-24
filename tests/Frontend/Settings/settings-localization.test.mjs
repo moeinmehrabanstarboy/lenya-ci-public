@@ -18,8 +18,12 @@ const appearanceTabs = read(
 );
 const avatar = read('../../../resources/js/pages/settings/avatar.tsx');
 const locale = read('../../../resources/js/lib/locale.ts');
-const settingsBrowserRouter = read('../../../tests/Browser/Settings/router.php');
-const settingsBrowserWorkflow = read('../../../.github/workflows/settings-browser.yml');
+const settingsBrowserRouter = read(
+    '../../../tests/Browser/Settings/router.php',
+);
+const settingsBrowserWorkflow = read(
+    '../../../.github/workflows/settings-browser.yml',
+);
 
 const settingsShellKeys = [
     'settings.layout.title',
@@ -278,7 +282,6 @@ void test('settings localization keys are present in every supported locale', ()
     }
 });
 
-
 void test('Settings browser QA serves Inertia settings routes through its isolated fixture router', () => {
     for (const route of [
         '/settings/profile',
@@ -299,6 +302,12 @@ void test('Settings browser QA serves Inertia settings routes through its isolat
         ),
         'The Settings browser workflow must start the PHP fixture router.',
     );
-    assert.ok(settingsBrowserRouter.includes("isset($_SERVER['HTTP_X_INERTIA'])"));
-    assert.ok(settingsBrowserRouter.includes("header('X-Inertia-Location: ' . $path)"));
+    assert.ok(
+        settingsBrowserRouter.includes("isset($_SERVER['HTTP_X_INERTIA'])"),
+    );
+    assert.ok(
+        settingsBrowserRouter.includes(
+            "header('X-Inertia-Location: ' . $path)",
+        ),
+    );
 });
