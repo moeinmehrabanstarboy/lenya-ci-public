@@ -326,6 +326,21 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'commerce_refund_operator_without_finance',
+            'name' => 'اپراتور فروش بدون دسترسی مالی',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'store.view',
+                'store.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         DB::table('workspace_user')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -362,17 +377,15 @@ final class CommerceChannelOperationServiceTest extends TestCase
             ['external_order_id' => 'ORDER-REFUND-01', 'amount' => '12.00'],
         );
 
-        DB::table('workspace_roles')
+        // Custom role definitions are immutable while assigned. Revoke only
+        // finance.manage by switching to a pre-defined role that retains the
+        // store permissions required by this operation.
+        DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('role_key', 'commerce_refund_operator')
+            ->where('user_id', $member->getKey())
             ->update([
-                'permissions' => json_encode([
-                    'workspace.view',
-                    'branches.view',
-                    'store.view',
-                    'store.manage',
-                ], JSON_THROW_ON_ERROR),
+                'role' => 'commerce_refund_operator_without_finance',
                 'updated_at' => now(),
             ]);
 
