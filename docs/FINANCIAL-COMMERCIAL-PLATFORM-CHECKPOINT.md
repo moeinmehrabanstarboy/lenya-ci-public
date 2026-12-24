@@ -2783,3 +2783,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest branch comparison: 1236 commits ahead / 1020 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development is advancing independently; no rebase, merge, cherry-pick or PR merge was performed.
 - No local PHP/PHPUnit/MySQL tests were executed in this environment. No passing result is claimed pending exact-head CI.
 - Remaining immediate work: observe exact-head CI, add negative-path coverage for credit applications/refunds, then continue sales/purchase settlement reconciliation and commerce/platform tracks.
+
+## Reversed credit-note downstream lifecycle hardening — 2026-12-24
+
+- Prevented new credit-note applications and cash refunds after a customer credit note has been reversed. Existing idempotent retries are resolved before the reversal guard, preserving safe replay semantics.
+- Receivable page data now joins immutable credit-note reversal evidence, exposes reversal journal/reason/time in the credit-note history, reports zero available customer credit for reversed notes, and excludes reversed notes from the cross-invoice available-credit pool.
+- Added test coverage for blocking credit-note reversal while a cash refund is still active, blocking reversal after a credit-note application exists, preventing a new refund after reversal, and exposing reversal metadata/zero available credit.
+- Latest implementation/test commit: `3071ec1d3576cca2f35f3c41e7225de86d994f8f`.
+- Exact-head CI for `3071ec1...`: Tests `51667492151`, MySQL `51667492130`, Security Audit `51667492152`; all pending at last poll. Earlier run `51667230806` was still in progress for its earlier code candidate; it is not exact-head validation.
+- Latest compare with `development`: 1240 ahead / 1020 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No history integration, merge or PR merge was performed.
+- No local PHP/PHPUnit/MySQL execution is available here; test success remains unverified until exact-head CI completes.
