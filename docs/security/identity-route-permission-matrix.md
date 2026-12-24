@@ -30,7 +30,9 @@
 | \`DELETE /workspaces/{workspace}/members/{user}\` | Revoke Workspace membership | \`members.manage\`; last-owner and ownership-transfer protections apply |
 | \`POST /workspaces/{workspace}/members/bulk-status\` | Bulk member status changes | Same service authorization as a single-member update; each target is independently validated |
 | \`POST /workspaces/{workspace}/leave\` | Leave a Workspace | Enabled account; active Tenant/Workspace membership; owner must transfer ownership first |
-| \`POST /workspaces/{workspace}/roles\` | Create custom role | Active Workspace owner/Admin; \`members.manage\`; permission keys validated against central catalog; actor-held grants only |
+| \`POST /workspaces/{workspace}/roles\` | Create custom role | Active Workspace owner/Admin; \`members.manage\`; permission keys validated against the central catalog plus active permission definitions scoped to the exact Tenant + Workspace; actor-held grants only |
+| \`POST /workspaces/{workspace}/permissions\` | Create a Workspace-specific permission definition | Active Workspace owner/Admin; enabled account, active Tenant + Workspace membership, \`members.manage\`, writable Workspace entitlement, bounded code/name/description validation, unique key within exact Tenant + Workspace, audit event |
+| \`DELETE /workspaces/{workspace}/permissions/{permissionDefinition}\` | Delete a Workspace-specific permission definition | Same owner/Admin and entitlement boundary; exact Tenant + Workspace + definition lookup; denied while any custom role references the key; audit event |
 | \`PATCH /workspaces/{workspace}/roles/{roleKey}\` | Update a custom role | Owner/Admin; exact Tenant + Workspace + role key; delegated grants checked; if unassigned, the existing role identity is updated; if assigned, a replacement role identity is created and all member/invitation references are transactionally reassigned before the prior immutable row is retired; before/after identity and grants are audited |
 | \`POST /workspaces/{workspace}/roles/{roleKey}/copy\` | Copy custom role | Owner/Admin; exact source scope; creates new UUID; memberships and invitations are not copied |
 | \`DELETE /workspaces/{workspace}/roles/{roleKey}\` | Delete a custom role | Owner/Admin; denied while a Workspace membership or invitation references the role |
@@ -124,7 +126,8 @@ These checks are now covered by regression tests in \`WorkspaceInvitationTest\`,
 - Unassigned role updates preserve the existing role key. When memberships or invitations reference a role, the database's immutable-assigned-role triggers are respected: the service locks the Workspace and references, moves them within one transaction, replaces the role row with a new UUID, restores every reference to that UUID, and retires the old row only after it has no references. The transaction prevents clients from observing the intermediate built-in-member state. Copy creates a new key and does not copy references.
 - Role update/copy/delete/create events are written via the existing \`RecordAuditEvent\` service. The update event contains bounded before/after permission snapshots; copied-role events identify the source role and grant count.
 - Role and invitation lookups remain Workspace-scoped. The resolver has no cache; avoid introducing one without measured need and tenant/workspace-versioned invalidation.
-- Limitation: this mission branch does not add a facility for administrators to invent arbitrary new permission identifiers per Workspace. It supports Workspace-specific grants over the existing central catalog. A dynamic permission-definition system needs a separate catalog/schema/API/UI design and migration strategy.
+- Workspace-specific permission definitions are implemented through the scoped `workspace_permission_definitions` table and the `/workspaces/{workspace}/permissions` create/delete endpoints. Definitions use `workspace.custom.{code}` keys and are available only in the exact Tenant + Workspace. Built-in `owner` and `admin` roles resolve the definitions for that Workspace; other built-in roles do not receive them implicitly. Custom roles may receive only currently-defined custom keys and only within that Workspace.
+- A dynamic key is a grant identifier, not automatic protection for arbitrary existing features. Every concrete service/controller that relies on a custom key must call the authoritative Workspace authorization boundary with that exact key; existing static permissions and entitlement gates remain in force otherwise.
 
 ## Ownership transfer and membership lifecycle
 
@@ -203,7 +206,7 @@ This section supersedes earlier route inventory counts in this document.
 ## Dynamic Workspace Permission definitions
 
 - `workspace_permission_definitions` stores unique `workspace.custom.{code}` keys scoped to the exact Tenant + Workspace composite identity.
-- Maximum 40 definitions per Workspace; service locks the Workspace and rechecks enabled account, active Tenant membership and active Workspace owner/admin status in the transaction.
+- No per-Workspace definition-count quota is configured (a regression test creates 41 definitions successfully). The `code` identifier is limited to 40 characters. The service locks the Workspace and rechecks the enabled account, active Tenant membership, active Workspace owner/Admin status and writable entitlement before create/delete.
 - Custom definitions may be assigned through scoped custom-role create/update/copy flows and are included in audit events. Deletion is blocked while referenced; malformed stored role grants fail closed.
 - Creating a key and assigning it to a role does not automatically protect an arbitrary business action. Every consuming controller/service must explicitly check the custom key; existing service permissions and entitlements remain authoritative until then.
 
