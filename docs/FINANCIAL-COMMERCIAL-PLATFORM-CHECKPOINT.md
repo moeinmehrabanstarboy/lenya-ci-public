@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`
-- Latest branch HEAD before this checkpoint update: `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`
+- Latest implementation commit before this checkpoint update: `5bff9ad976e806e5b85b387c7c4418ec0045dd53`
+- Latest branch HEAD before this checkpoint update: `5bff9ad976e806e5b85b387c7c4418ec0045dd53`
 - Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1186 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1188 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2543,3 +2543,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current observed refs: feature `7ed9e9b5a950c2e9810de120e244ed0e20e711f0`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Current compare: feature 1186 ahead / 1009 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch remains isolated and is not integration-ready. No merge, rebase, cherry-pick or PR was performed; protected refs remain untouched.
 - Next: inspect exact-head CI results, resolve failures, then continue the cross-module sales/purchase/refund/settlement reconciliation and platform operational-readiness gaps. Real provider delivery, OTA/marketplace connectivity, and infrastructure backup/restore remain unverified and must not be represented as complete.
+
+
+## Isolated backup/restore CI coverage enabled for this branch — 2026-12-24
+
+- Added `feature/lenya-financial-commercial-platform` to the push branches for `.github/workflows/backup-restore-rehearsal.yml`.
+- This workflow uses only an ephemeral MySQL 8.4 service container, creates two uniquely named disposable databases, writes synthetic fixtures, performs a logical dump and restore, and validates rows, exact DECIMAL values, foreign keys, stored procedure, trigger and event metadata. It does not read application secrets or a user database.
+- Changed file: `.github/workflows/backup-restore-rehearsal.yml`. Commit: `5bff9ad976e806e5b85b387c7c4418ec0045dd53`.
+- Exact-head workflow run: `51656949487` (`backup-restore-rehearsal`) was queued when inspected; completion is pending. No restore pass is claimed yet.
+- The operator runbook remains a manual production-operator procedure; no production backup, restore, purge or live infrastructure operation was executed.
+- Current observed refs: feature `5bff9ad976e806e5b85b387c7c4418ec0045dd53`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: ahead 1188 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed.
