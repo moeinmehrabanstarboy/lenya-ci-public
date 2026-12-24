@@ -112,7 +112,7 @@ final class RetentionRunStatusTest extends TestCase
 
         DB::table('platform_retention_status')
             ->where('job_key', 'growth_media_assets')
-            ->update(['last_run_started_at' => now()->subMinutes(31)]);
+            ->update(['updated_at' => now()->subMinutes(31)]);
 
         $reclaimedRunId = $recorder->start('growth_media_assets', true, 365, 500);
         $this->assertSame($runId, $reclaimedRunId);
@@ -127,5 +127,39 @@ final class RetentionRunStatusTest extends TestCase
             \Illuminate\Support\Carbon::parse((string) $stored->last_run_started_at)->greaterThan(now()->subMinutes(1)),
         );
     }
+
+    public function test_heartbeat_keeps_a_long_retention_run_active_without_resetting_its_start_time(): void
+    {
+        $recorder = app(RecordRetentionRunStatus::class);
+        $runId = $recorder->start('growth_tracking_events', false, 365, 1000);
+        $this->assertNotNull($runId);
+
+        $startedAt = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->value('last_run_started_at');
+
+        DB::table('platform_retention_status')
+            ->where('id', $runId)
+            ->update(['updated_at' => now()->subMinutes(31)]);
+
+        $recorder->heartbeat($runId);
+
+        $stored = DB::table('platform_retention_status')
+            ->where('id', $runId)
+            ->first();
+        $this->assertSame('running', $stored->last_run_status);
+        $this->assertSame($startedAt, $stored->last_run_started_at);
+        $this->assertTrue(
+            \Illuminate\Support\Carbon::parse((string) $stored->updated_at)->greaterThan(now()->subMinutes(1)),
+        );
+
+        try {
+            $recorder->start('growth_tracking_events', true, 365, 500);
+            $this->fail('A heartbeat must keep the original retention run protected from stale-run reclamation.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('A retention run is already active.', $exception->getMessage());
+        }
+    }
+
 
 }
