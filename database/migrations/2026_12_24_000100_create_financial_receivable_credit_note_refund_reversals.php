@@ -37,6 +37,8 @@ return new class extends Migration
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
 
             $table->unique(['tenant_id', 'workspace_id', 'refund_id'], 'fin_credit_refund_rev_refund_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'original_journal_entry_id'], 'fin_credit_refund_rev_original_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'reversal_journal_entry_id'], 'fin_credit_refund_rev_reversal_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_credit_refund_rev_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'created_at'], 'fin_credit_refund_rev_branch_date_index');
         });
