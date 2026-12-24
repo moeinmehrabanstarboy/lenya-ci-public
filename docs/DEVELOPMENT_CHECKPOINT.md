@@ -8229,3 +8229,11 @@ Six tests were added for:
 - Existing exact app-base CI on `dc21ac57`: Tests, Operations/MySQL, Security Audit, Settings browser, Growth validation, WAMP AI setup and frontend formatter all succeeded. The new documentation+UX commit still requires exact-head checks; no local test/build/browser execution is claimed.
 - No migration, permission, endpoint, data projection or switch behavior changed. No PR or merge was created; no rebase; `main` untouched.
 - Next: verify exact-head CI, then continue with the remaining untouched and partial UX domains (inline editing/quick actions, collaboration, operation-level contextual assistance, broad responsive/accessibility route acceptance and admin adoption coverage).
+
+
+## Workspace Directory i18n contract — exact string-count assertion repair — 2026-12-24
+
+- Follow-up to `efd6ca2208042bd91e6365ddc273afd62f7d0f9a`: review of the committed frontend contract found the dynamic RegExp was over-escaped and would search for a literal backslash instead of whitespace.
+- Replaced it with a direct exact-key token count, preserving the requirement that each of the 13 new keys occurs once in each of the five locale dictionaries.
+- No production code changed in this follow-up. The original implementation commit's CI runs were queued when inspected; this correction is the new exact head and must be validated there.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase.
