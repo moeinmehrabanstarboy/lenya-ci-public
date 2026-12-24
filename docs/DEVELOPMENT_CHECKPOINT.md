@@ -8269,3 +8269,16 @@ Six tests were added for:
 - No backend authorization, membership semantics, route, database schema, audit behavior or account data changed. No migration.
 - Next: verify current workflow results on the new exact head after this documentation commit; address only real failures. Continue with the remaining UX half-complete areas, starting with broader inline editing/quick actions and operation-level contextual assistance. Complete route-wide responsive/accessibility/browser acceptance before marking any global domain complete.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or direct main change.
+
+
+## Assistant 2 UX — Project WBS inline editor localization — 2026-12-24
+
+- Active branch: `development`; exact application/test registration SHA: `926bf70b63a6614a893a77f4f5e6c11a3ce6bac6`; subsequent roadmap documentation SHA: `75ea75520a46b905b34fe0560c3dfcc6433485fd`.
+- Updated `resources/js/pages/workspaces/projects/show.tsx` to localize the existing WBS stage inline editor action, immutable-code explanation, form accessible name, field labels, currency-aware budget label, save and cancel across fa/en/zh/fr/ru. The form now follows `localeDirection`.
+- Updated `resources/js/lib/locale.ts` with eleven project stage editor strings in all five dictionaries.
+- Added `tests/Frontend/Workspaces/project-stage-inline-editor.test.mjs` and registered it in `package.json`. The test checks the existing permission/draft gates, PATCH persistence route, active form direction, translated editor content and exact dictionary coverage.
+- No WBS business rules, server validations, permission conditions, idempotency key, finance visibility condition, endpoint or stored data were changed.
+- CI evidence on application/test SHA `926bf70b`: Security Audit succeeded (#51654851615); Tests were queued (#51654851639); formatter had one in-progress run (#51654851728) and one pending run (#51654851620); WAMP setup was in progress (#51654851647); Growth validation was queued (#51654851668). On earlier feature SHA `6458f8b`, frontend formatter passed (#51654521374, #51654521375), Security Audit passed (#51654521362), and WAMP AI setup passed (#51654521437), but Tests and Growth validation were cancelled after a newer push. Do not treat cancellations as passes.
+- At last branch check, development included the documentation-only roadmap commit `75ea755`; main remained `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: collect the latest exact-head frontend formatter and Tests results, let the formatter trigger the MySQL/security/test reruns, repair any evidence-backed failure, and continue broad Inline Editing, contextual assistance and route-wide accessibility/responsive acceptance.
+- No PR, merge, rebase or main write.
