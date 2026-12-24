@@ -1445,6 +1445,228 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Reverse a supplier credit note without mutating its immutable source
+     * evidence. The payable balance is restored by the original credit amount.
+     */
+    public function reverseSupplierCreditNote(
+        int $workspaceId,
+        int $payableId,
+        int $creditNoteId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت اعتبار تأمین‌کننده باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت اعتبار تأمین‌کننده معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $payableId,
+            $creditNoteId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $payable = DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $payableId)
+                ->whereNull('payroll_slip_id')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($payable !== null, 404);
+
+            $creditNote = DB::table('financial_payable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('payable_id', $payableId)
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote !== null, 404);
+
+            $purchaseReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $creditNote->purchase_return_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($purchaseReturn !== null, 404);
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $purchaseReturn->purchase_order_id)
+                ->first();
+
+            abort_unless($order !== null, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first(['branch_id']);
+
+            abort_unless($warehouse !== null, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+
+            if ((int) $purchaseReturn->purchase_order_id !== (int) $payable->purchase_order_id
+                || (int) $order->party_id !== (int) $payable->supplier_party_id
+                || ($payable->branch_id === null ? null : (int) $payable->branch_id) !== $branchId
+                || ($creditNote->branch_id === null ? null : (int) $creditNote->branch_id) !== $branchId
+                || (int) $purchaseReturn->ledger_entry_id !== (int) $creditNote->journal_entry_id
+                || strtoupper((string) $payable->currency) !== strtoupper((string) $creditNote->currency)
+                || Decimal::compare((string) $payable->exchange_rate, (string) $creditNote->exchange_rate) !== 0
+                || Decimal::compare((string) $creditNote->amount, '0') <= 0
+                || Decimal::compare((string) $creditNote->base_amount, '0') <= 0
+                || ! in_array((string) $payable->status, ['open', 'partially_paid', 'paid'], true)) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'اعتبار تأمین‌کننده با سفارش، شعبه، پرداختنی یا وضعیت فعلی آن سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $payloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'credit_note_id' => $creditNoteId,
+                'purchase_return_id' => (int) $creditNote->purchase_return_id,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_payable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($creditNoteId, $idempotencyKey): void {
+                    $query->where('credit_note_id', $creditNoteId)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                if (hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && (int) $existingReversal->credit_note_id === $creditNoteId) {
+                    return (int) $existingReversal->reversal_journal_entry_id;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این اعتبار تأمین‌کننده قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $creditNote->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($originalEntry->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'شعبه سند دفترکل اعتبار با شعبه سفارش یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowSupplierCreditNoteReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            $newPayableTotal = Decimal::add((string) $payable->total_amount, (string) $creditNote->amount);
+            $newPayableBaseTotal = Decimal::add((string) $payable->base_total, (string) $creditNote->base_amount);
+            if (Decimal::compare($newPayableTotal, (string) $payable->paid_amount) < 0
+                || Decimal::compare($newPayableBaseTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'برگشت اعتبار با مانده پرداختنی فعلی سازگار نیست.',
+                ]);
+            }
+
+            $newStatus = Decimal::compare($newPayableTotal, (string) $payable->paid_amount) === 0
+                ? 'paid'
+                : (Decimal::compare((string) $payable->paid_amount, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $payableId)
+                ->update([
+                    'total_amount' => $newPayableTotal,
+                    'base_total' => $newPayableBaseTotal,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $reversalEvidenceId = (int) DB::table('financial_payable_credit_note_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'credit_note_id' => $creditNoteId,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.payable.credit_note.reversed',
+                'financial_payable_credit_note_reversal',
+                $reversalEvidenceId,
+                [
+                    'payable_id' => $payableId,
+                    'credit_note_id' => $creditNoteId,
+                    'purchase_return_id' => (int) $creditNote->purchase_return_id,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'payable_total_before_reversal' => (string) $payable->total_amount,
+                    'payable_total_after_reversal' => $newPayableTotal,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
     public function createDraftPayableForReceipt(
         int $workspaceId,
         User $actor,
