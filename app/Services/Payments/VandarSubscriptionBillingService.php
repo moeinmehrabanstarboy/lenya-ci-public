@@ -720,42 +720,46 @@ class VandarSubscriptionBillingService
 
     public function cancelScheduledRenewal(Subscription $subscription): void
     {
-        $pending = DB::transaction(function () use ($subscription): ?array {
-            $payment = Payment::query()
+        $pending = DB::transaction(function () use ($subscription): array {
+            $payments = Payment::query()
                 ->where('subscription_id', $subscription->getKey())
                 ->where('provider', 'vandar')
                 ->whereNotNull('billing_period_key')
                 ->whereIn('status', ['pending', 'gateway_unknown'])
-                ->latest('id')
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first();
+                ->get();
 
-            if ($payment === null) {
-                return null;
+            $marked = [];
+
+            foreach ($payments as $payment) {
+                $snapshot = $payment->tax_snapshot ?? [];
+                unset($snapshot['vandar_cancel_track_not_found_at']);
+                $snapshot['vandar_cancel_requested'] = true;
+                $snapshot['vandar_cancel_requested_at'] = now()->toIso8601String();
+                $payment->forceFill(['tax_snapshot' => $snapshot])->save();
+
+                $marked[] = [
+                    'payment_id' => (int) $payment->getKey(),
+                    'withdrawal_id' => filled($payment->provider_withdrawal_id)
+                        ? (string) $payment->provider_withdrawal_id
+                        : null,
+                ];
             }
 
-            $snapshot = $payment->tax_snapshot ?? [];
-            unset($snapshot['vandar_cancel_track_not_found_at']);
-            $snapshot['vandar_cancel_requested'] = true;
-            $snapshot['vandar_cancel_requested_at'] = now()->toIso8601String();
-            $payment->forceFill(['tax_snapshot' => $snapshot])->save();
-
-            return [
-                'payment_id' => (int) $payment->getKey(),
-                'withdrawal_id' => filled($payment->provider_withdrawal_id)
-                    ? (string) $payment->provider_withdrawal_id
-                    : null,
-            ];
+            return $marked;
         }, attempts: 1);
 
-        if ($pending === null || $pending['withdrawal_id'] === null) {
-            // The provider request may still be in flight. Its completion path
-            // observes this marker and cancels the returned withdrawal.
-            return;
-        }
+        foreach ($pending as $item) {
+            if ($item['withdrawal_id'] === null) {
+                // The provider request may still be in flight. Its completion
+                // path observes the durable marker and cancels the returned ID.
+                continue;
+            }
 
-        $this->directDebit->cancelWithdrawal($pending['withdrawal_id']);
-        $this->finalizeCanceledRenewalWithdrawal($pending['payment_id'], $pending['withdrawal_id']);
+            $this->directDebit->cancelWithdrawal($item['withdrawal_id']);
+            $this->finalizeCanceledRenewalWithdrawal($item['payment_id'], $item['withdrawal_id']);
+        }
     }
 
     private function finalizeCanceledRenewalWithdrawal(int $paymentId, ?string $withdrawalId): void
