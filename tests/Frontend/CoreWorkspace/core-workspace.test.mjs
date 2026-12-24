@@ -211,16 +211,16 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'setPendingDelete(null)',
         'onStart: () => setDeleting(true)',
         'onFinish: () => setDeleting(false)',
-        'شعبه با موفقیت حذف شد.',
-        'شعبه جدید با موفقیت ثبت شد',
-        'تغییرات شعبه با موفقیت ذخیره شد.',
+        'branch.management.deleteSuccess',
+        'branch.management.createdToast',
+        'branch.management.formSaved',
         'disabled={deleting}',
-        'حذف شعبه انجام نشد',
+        'branch.management.deleteFailed',
         'role="group"',
         'aria-labelledby="delete-branch-title"',
         "aria-live={deleteError ? 'assertive' : 'polite'}",
         'aria-atomic="true"',
-        'پاک‌کردن جست‌وجو و فیلترها',
+        'branch.management.clearFilters',
     ]) {
         assert.ok(
             typeof token === 'string'
@@ -235,6 +235,16 @@ await test('branch deletion is single-flight and filtered empty states are recov
             source.includes("'assertive'") &&
             source.includes("'polite'"),
     );
+    for (const [key, copy] of [
+        ['branch.management.deleteSuccess', 'شعبه با موفقیت حذف شد.'],
+        ['branch.management.createdToast', 'شعبه جدید با موفقیت ثبت شد'],
+        ['branch.management.formSaved', 'تغییرات شعبه با موفقیت ذخیره شد.'],
+        ['branch.management.deleteFailed', 'حذف شعبه انجام نشد.'],
+        ['branch.management.clearFilters', 'پاک‌کردن جست‌وجو و فیلترها'],
+    ]) {
+        assert.ok(localeCatalog.includes("'" + key + "': '" + copy));
+    }
+
 });
 
 await test('business workspace cards expose the dedicated dashboard for every supported business type', () => {
@@ -1145,11 +1155,11 @@ await test('branch management panel, live capacity and success toast keep their 
         "document.addEventListener('pointerdown'",
         "only: ['branchQuota', 'activeBranchCount']",
         'setToast({',
-        'شعبه جدید با موفقیت ثبت شد',
-        'تمام ظرفیت شعب استفاده شده است.',
-        'در حال استفاده از آخرین ظرفیت شعب هستید.',
-        'شعب فعال:',
-        'سهمیه مصرف‌شده:',
+        'branch.management.createdToast',
+        'branch.management.capacityFull',
+        'branch.management.capacityNear',
+        'branch.management.activeBranches',
+        'branch.management.quotaUsed',
         'activeToneClasses',
         'activeDotClasses',
         'quotaToneClasses',
@@ -1159,6 +1169,16 @@ await test('branch management panel, live capacity and success toast keep their 
             source.includes(token),
             'Missing branch management experience contract: ' + token,
         );
+    }
+
+    for (const [key, copy] of [
+        ['branch.management.createdToast', 'شعبه جدید با موفقیت ثبت شد'],
+        ['branch.management.capacityFull', 'تمام ظرفیت شعب استفاده شده است.'],
+        ['branch.management.capacityNear', 'در حال استفاده از آخرین ظرفیت شعب هستید.'],
+        ['branch.management.activeBranches', 'شعب فعال'],
+        ['branch.management.quotaUsed', 'سهمیه مصرف‌شده'],
+    ]) {
+        assert.ok(localeCatalog.includes("'" + key + "': '" + copy));
     }
 
     const activeToneLogic = source.slice(

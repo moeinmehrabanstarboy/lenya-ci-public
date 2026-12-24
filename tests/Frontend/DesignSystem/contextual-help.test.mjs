@@ -430,7 +430,7 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
     );
     assert.match(
         branchTransfersPage,
-        /id="branch-transfer-create-form"\\s+data-lenya-tour-target="workspace-actions"/,
+        /id="branch-transfer-create-form"\s+data-lenya-tour-target="workspace-actions"/,
     );
     assert.match(
         branchTransfersPage,

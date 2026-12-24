@@ -535,7 +535,7 @@ void test('branch members page localizes roles, membership operations and bulk c
     assert.doesNotMatch(branchMembers, /branchMembers\.addMember'\}\}\}/);
     assert.match(
         branchMembers,
-        /selectionLabel=\{translate\(locale, 'branchMembers\.selectionLabel'/,
+        /selectionLabel=\{translate\(\s*locale,\s*'branchMembers\.selectionLabel'/,
     );
     assert.doesNotMatch(branchMembers, /[\u0600-\u06FF]/);
     assert.match(branchMembers, /canManageMember/);
@@ -640,7 +640,7 @@ void test('branch report overview, transfer status, financial ledger and branch 
 
     assert.match(
         branchReport,
-        /<nav[\s\S]*?aria-label=\{translate\(locale, 'branch\.report\.paginationNavigation'\)\}/,
+        /<nav[\s\S]*?aria-label=\{translate\(\s*locale,\s*'branch\.report\.paginationNavigation'/,
     );
     assert.match(branchReport, /rel="prev"/);
     assert.match(branchReport, /rel="next"/);

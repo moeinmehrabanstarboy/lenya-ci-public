@@ -148,14 +148,6 @@ const directoryKeys = [
     'projects.directory.listTitle',
     'projects.directory.listDescription',
     'projects.directory.empty',
-    'projects.directory.column.code',
-    'projects.directory.column.title',
-    'projects.directory.column.client',
-    'projects.directory.column.contractor',
-    'projects.directory.column.dateRange',
-    'projects.directory.column.budget',
-    'projects.directory.column.status',
-    'projects.directory.column.actions',
     'projects.directory.details',
     'projects.directory.dateRange',
     'projects.directory.pagination',
@@ -173,6 +165,16 @@ void test('project directory is localized across five languages and uses locale-
             source.includes("'" + key + "'"),
             'directory must use ' + key,
         );
+    }
+
+    assert.ok(source.includes("'projects.directory.column.' + column"));
+
+    const columnListStart = page.indexOf("'code',");
+    const columnListEnd = page.indexOf("].map((column) =>", columnListStart);
+    assert.ok(columnListStart >= 0 && columnListEnd > columnListStart);
+    const columnList = page.slice(columnListStart, columnListEnd);
+    for (const column of ['code', 'title', 'client', 'contractor', 'dateRange', 'budget', 'status', 'actions']) {
+        assert.ok(columnList.includes("'" + column + "'"), 'missing directory column: ' + column);
     }
 
     assert.ok(source.includes('const numberLocale = locale ==='));
@@ -230,7 +232,7 @@ void test('project directory provides a compact mobile card layout without losin
         page,
         /translate\(\s*locale,\s*'projects\.directory\.column\.contractor'/,
     );
-    assert.match(page, /projectDateRange\\(\\s*project,\\s*locale,?\\s*\\)/);
+    assert.match(page, /projectDateRange\(\s*project,\s*locale,?\s*\)/);
     assert.match(page, /props\.canViewFinance\s*&&\s*\(/);
     assert.match(
         page,
