@@ -8026,6 +8026,8 @@ class FinancialDocumentService
                         ->where('side', $accountLineSide)
                         ->exists();
 
+                // Keep multi-allocation reconciliation aligned with direct matching:
+                // each bank movement may originate from a payment, refund or immutable reversal.
                 $payablePayment = $accountLineSide === 'credit'
                     ? DB::table('financial_payable_payments')
                         ->where('tenant_id', $tenant->getKey())
@@ -8041,11 +8043,145 @@ class FinancialDocumentService
                         ->where('workspace_id', $workspace->getKey())
                         ->where('journal_entry_id', $journalEntryId)
                         ->where('financial_account_id', $bank->financial_account_id)
-                        ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'base_amount',
+                            'received_at as paid_at',
+                        ])
+                    : null;
+
+                $payablePaymentReversal = $accountLineSide === 'debit'
+                    ? DB::table('financial_payable_payments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('reversal_journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->whereNotNull('reversed_at')
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'base_amount',
+                            'reversed_at as paid_at',
+                        ])
+                    : null;
+
+                $receivablePaymentReversal = $accountLineSide === 'credit'
+                    ? DB::table('financial_receivable_payments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('reversal_journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->whereNotNull('reversed_at')
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'base_amount',
+                            'reversed_at as paid_at',
+                        ])
+                    : null;
+
+                $customerCreditRefund = $accountLineSide === 'credit'
+                    ? DB::table('financial_receivable_credit_note_refunds')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'refund_base_amount as base_amount',
+                            'created_at as paid_at',
+                        ])
+                    : null;
+
+                $immediateCreditNoteRefund = $accountLineSide === 'credit'
+                    ? DB::table('financial_receivable_credit_notes')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->where('refund_amount', '>', '0')
+                        ->first([
+                            'currency',
+                            'refund_account_currency as account_currency',
+                            'refund_amount as amount',
+                            'refund_base_amount as base_amount',
+                            'created_at as paid_at',
+                        ])
+                    : null;
+
+                $customerCreditRefundReversal = $accountLineSide === 'debit'
+                    ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                        ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                            $join->on('refunds.id', '=', 'reversals.refund_id')
+                                ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                                ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                        })
+                        ->where('reversals.tenant_id', $tenant->getKey())
+                        ->where('reversals.workspace_id', $workspace->getKey())
+                        ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                        ->where('refunds.financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'refunds.currency',
+                            'refunds.account_currency',
+                            'refunds.amount',
+                            'refunds.refund_base_amount as base_amount',
+                            'reversals.created_at as paid_at',
+                        ])
+                    : null;
+
+                $purchaseReturnRefund = $accountLineSide === 'debit'
+                    ? DB::table('financial_purchase_return_refunds')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'base_amount',
+                            'created_at as paid_at',
+                        ])
+                    : null;
+
+                $purchaseReturnRefundReversal = $accountLineSide === 'credit'
+                    ? DB::table('financial_purchase_return_refund_reversals as reversals')
+                        ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                            $join->on('refunds.id', '=', 'reversals.refund_id')
+                                ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                                ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                        })
+                        ->where('reversals.tenant_id', $tenant->getKey())
+                        ->where('reversals.workspace_id', $workspace->getKey())
+                        ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                        ->where('refunds.financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'refunds.currency',
+                            'refunds.account_currency',
+                            'refunds.amount',
+                            'refunds.base_amount',
+                            'reversals.created_at as paid_at',
+                        ])
                     : null;
 
                 $paymentMatches = false;
-                foreach ([$payablePayment, $receivablePayment] as $payment) {
+                foreach ([
+                    $payablePayment,
+                    $receivablePayment,
+                    $payablePaymentReversal,
+                    $receivablePaymentReversal,
+                    $customerCreditRefund,
+                    $immediateCreditNoteRefund,
+                    $customerCreditRefundReversal,
+                    $purchaseReturnRefund,
+                    $purchaseReturnRefundReversal,
+                ] as $payment) {
                     if (! $payment) {
                         continue;
                     }
@@ -8059,10 +8195,9 @@ class FinancialDocumentService
                     $accountAmount = $paymentCurrency === $accountCurrency
                         ? (string) $payment->amount
                         : (string) $payment->base_amount;
-                    $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
 
                     if (Decimal::compare($accountAmount, $amount) === 0
-                        && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                        && CarbonImmutable::parse($payment->paid_at, 'UTC')
                             ->setTimezone((string) $organization->timezone)
                             ->toDateString() === (string) $bank->transaction_date) {
                         $paymentMatches = true;
