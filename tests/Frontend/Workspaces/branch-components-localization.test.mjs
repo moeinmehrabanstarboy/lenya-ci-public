@@ -511,6 +511,7 @@ void test('branch members page localizes roles, membership operations and bulk c
     assert.match(branchMembers, /localeDirection\(locale\)/);
     assert.match(branchMembers, /dir=\{direction\}/);
     assert.match(branchMembers, /numberFormatter\.format\(value\)/);
+    assert.match(branchMembers, /selectionLabel=\{translate\(locale, 'branchMembers\.selectionLabel'/);
     assert.doesNotMatch(branchMembers, /[\u0600-\u06FF]/);
     assert.match(branchMembers, /canManageMember/);
     assert.match(branchMembers, /canAssignElevatedRoles/);

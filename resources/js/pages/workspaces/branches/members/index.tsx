@@ -308,7 +308,7 @@ export default function BranchMembersPage({
     function deactivateMember(member: Member) {
         if (
             !window.confirm(
-                translate(locale, 'branchMembers.confirmDeactivate', { name: member.name })',
+                translate(locale, 'branchMembers.confirmDeactivate', { name: member.name }),
             )
         )
             return;
@@ -331,7 +331,7 @@ export default function BranchMembersPage({
                     name: member.name,
                     source: branch.name,
                     destination: destination.name,
-                })',
+                }),
             )
         )
             return;
@@ -636,9 +636,9 @@ export default function BranchMembersPage({
                                     ),
                                 },
                             )}
-                            selectionLabel={
-                                formatNumber(selectedCount)
-                            }
+                            selectionLabel={translate(locale, 'branchMembers.selectionLabel', {
+                                count: formatNumber(selectedCount),
+                            })}
                             totalLabel={
                                 translate(locale, 'branchMembers.selectionTotal', {
                                     count: formatNumber(selectableMemberIds.length),

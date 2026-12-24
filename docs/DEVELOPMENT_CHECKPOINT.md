@@ -8560,3 +8560,17 @@ Six tests were added for:
 - Files changed across this slice: `resources/js/pages/workspaces/branches/index.tsx`, `resources/js/pages/workspaces/branches/reports/index.tsx`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main occurred.
 - Next: collect exact-head tests/MySQL/security/format results on the new checkpoint descendant; then continue route-wide mobile/accessibility and contextual-assistance coverage.
+
+
+## Assistant 2 UX — Branch membership five-locale localization — 2026-12-24
+
+- Implementation commit: `5d42d9f6ea0b0d29fd7655b2f70aebf53d88dce8`; follow-up source/test correction is recorded by the next commit.
+- `resources/js/pages/workspaces/branches/members/index.tsx` now has 79 new translation keys in each supported dictionary (fa/en/zh/fr/ru), covering role names, branch membership actions, success/error feedback, add-member form, filters, selection and bulk-action summaries, member cards, pagination and confirmation dialog copy.
+- The page root now follows RTL/LTR locale direction; numeric display uses the active locale; search icon and input use logical end/padding classes. Fixed Persian UI strings are removed from the page.
+- Existing operation endpoints and behavior remain: add member POST, role/status PATCH, default-branch POST, membership DELETE, transfer POST, bulk status POST, and existing feature-use recording. Management checks, elevated-role restriction, self-member exclusion, selected-ID revalidation, transfer destination validation and server-side authorization behavior were not loosened.
+- Added a registered test contract for the locale dictionaries, absence of Persian hard-coded page copy, role/access restrictions, bulk selection, branch transfer and confirmation behavior. A follow-up assertion checks that the visible selected-member count uses its translated label.
+- Initial exact-SHA CI on `5d42d9f6ea0b0d29fd7655b2f70aebf53d88dce8`: Security Audit #51682102545 — **PASS**; changed-frontend formatting #51682102548 — **FAIL** due to stray quotes left after the two interpolated confirmation translations (the source fix is included in the following commit); full Tests #51682102465 and Operations/MySQL #51682102488 were still running at last poll. The global formatter #51682102459 also stopped on the same parse error. No full test or MySQL pass is claimed on this SHA.
+- Browser/WAMP viewport, keyboard-only member management and screen-reader/axe review remain open.
+- Files in this slice: `resources/js/pages/workspaces/branches/members/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or change to main occurred.
+- Next: collect exact-head formatter/security/tests/MySQL on the corrected commit, then continue remaining branch-report copy and route-wide accessibility/responsive review.
