@@ -678,6 +678,11 @@ class BranchLifecycleTest extends TestCase
             'name' => 'شعبه به‌روزشده',
         ]);
 
+        // The authenticated request middleware clears its request-scoped tenant context
+        // after the response. Restore the known tenant before querying the tenant-scoped
+        // AuditEvent model in this test.
+        app(CurrentTenant::class)->set($tenant);
+
         $event = AuditEvent::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())

@@ -8318,3 +8318,18 @@ Six tests were added for:
 - The earlier tests run on 926bf70 completed its quality job successfully: full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests and frontend build all passed. It covers the Tenant action feedback and Project WBS editor slices, but predates the Tenant Members contextual-tour change.
 - Frontend formatter on application/test SHA 22b21196 succeeded and created only the formatter commit 59de9f3. The 59de9f3 Security Audit succeeded. This checkpoint update is documentation-only.
 - Protected main remains 0339f608ea3055254128e7008210a1311838a14d unchanged.
+
+
+## Branch inline rename — exact-head SQLite/MySQL failure analysis and test-context repair — 2026-12-24
+
+- Validation of application/test SHA `56f30ac891b3e75716c716a099b94b878499baa1`:
+  - Security Audit — PASS.
+  - Assistant 4 browser/axe workflow — PASS.
+  - Live Qwen Persian inference/tool-call workflow — PASS.
+  - Live Persian Piper/Faster-Whisper round trip — PASS.
+  - SQLite full suite — 1,991 tests, 24,211 assertions, 1 error, 13 skipped. The sole error was the new branch-rename feature test's tenant-scoped `AuditEvent::query()` after the HTTP middleware had cleared `CurrentTenant`.
+  - MySQL 8.4 full suite — 1,988 passed, 1 failed, 2 skipped, 23,543 assertions; the same sole AuditEvent test-context error. MySQL migrations and rollback/reapply — PASS.
+  - Oxfmt and its local `--check` succeeded for the changed frontend files, but formatter push jobs hit non-fast-forward races with concurrent Checkpoint commits. No formatter workflow pass is claimed.
+- Test-only correction: the feature test now explicitly restores the known `CurrentTenant` before using the globally tenant-scoped AuditEvent model after an HTTP request. No production authorization, audit persistence, branch update logic, route or database schema changed.
+- Exact-head reruns are required after this correction. The test error does not indicate a product audit write failure; the failing test query ran with an empty current-tenant scope.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase.
