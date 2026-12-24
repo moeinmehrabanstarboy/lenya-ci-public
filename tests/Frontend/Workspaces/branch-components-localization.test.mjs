@@ -288,6 +288,14 @@ void test('branch report shell uses five locale dictionaries, locale dates and n
     assert.match(branchReport, /dir=\{direction\}/);
     assert.match(
         branchReport,
+        /const formatNumber = \(value: number\) =>\s+value\.toLocaleString\(locale === 'fa' \? 'fa-IR' : locale\)/,
+    );
+    assert.doesNotMatch(
+        branchReport,
+        /const formatNumber = \(value: number\) =>\s+formatNumber\(/,
+    );
+    assert.match(
+        branchReport,
         /toLocaleString\(locale === 'fa' \? 'fa-IR' : locale\)/,
     );
     assert.ok(branchReport.includes("locale === 'fa' ? ("));
