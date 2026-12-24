@@ -2765,3 +2765,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI triggered for `84c5300...`: Tests run `51667051949`, Security Audit `51667051913`, MySQL run `51667051917`; all were pending at checkpoint time. No test pass is claimed yet. Local PHP/PHPUnit/MySQL execution is unavailable in this runtime.
 - Branch remains isolated; latest compare with `development`: 1231 ahead / 1019 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick or PR merge was performed.
 - Next: inspect exact-head CI logs as jobs progress; add explicit negative-path coverage for applied credit-note applications and unreversed refunds; continue reconciliation review for sales returns and supplier/customer settlement edge cases.
+
+## Reversed-credit return-cap correction — 2026-12-24
+
+- Follow-up review found a downstream reconciliation issue: the sale-return credit-note limit calculation counted historical credit notes even after their dedicated reversal. The source receivable balance was restored, but the cumulative invoice-credit cap could still reject a later legitimate return.
+- Updated `recordSaleReturnCreditNote` to exclude credit notes present in `financial_receivable_credit_note_reversals` from the prior-credit aggregate. Original credit-note rows remain immutable; only active credits count toward the cap.
+- Extended `test_customer_credit_note_reversal_restores_receivable_and_is_idempotent` to return half the sale, reverse that credit note, then return the remaining half and verify a new credit note can be posted.
+- Latest implementation/test commit: `f3f19552c4afbade3520f529b56bc6765d05af6a`.
+- Exact-head CI for that commit: Tests `51667167699` and Security Audit `51667167688` pending; MySQL `51667167776` queued at last poll. No test result is claimed until these complete.
+- Branch remains isolated from `development` and `main`; no history integration was performed.
