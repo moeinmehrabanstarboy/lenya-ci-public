@@ -4740,6 +4740,7 @@ class FinancialDocumentService
             }
 
             $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereKey((int) $refund->journal_entry_id)
                 ->firstOrFail();
@@ -4759,7 +4760,7 @@ class FinancialDocumentService
             );
 
             $reversalId = (int) $reversal->getKey();
-            DB::table('financial_receivable_credit_note_refund_reversals')->insert([
+            $reversalEvidenceId = (int) DB::table('financial_receivable_credit_note_refund_reversals')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
@@ -4780,7 +4781,7 @@ class FinancialDocumentService
                 (int) $actor->getKey(),
                 'financial.receivable.credit_note.refund_reversed',
                 'financial_receivable_credit_note_refund_reversal',
-                $reversalId,
+                $reversalEvidenceId,
                 [
                     'credit_note_id' => $creditNoteId,
                     'refund_id' => $refundId,
