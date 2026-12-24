@@ -369,7 +369,7 @@ void test('legacy sidebar and footer use account locale with internal SPA naviga
     assert.ok(appNavFooter.includes('target="_blank"'));
 
     for (const component of [appSidebar, appNavMain]) {
-        assert.ok(!/[\\u0600-\\u06FF]/.test(component));
+        assert.ok(!/[؀-ۿ]/.test(component));
     }
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {

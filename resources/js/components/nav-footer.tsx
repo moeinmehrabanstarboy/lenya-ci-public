@@ -25,9 +25,10 @@ export function NavFooter({
             <SidebarGroupContent>
                 <SidebarMenu>
                     {items.map((item) => {
-                        const isExternal = /^https?:\\/\\//i.test(
-                            String(item.href),
-                        );
+                        const href = String(item.href);
+                        const isExternal =
+                            href.startsWith('http://') ||
+                            href.startsWith('https://');
 
                         return (
                             <SidebarMenuItem key={item.title}>

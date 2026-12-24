@@ -8031,3 +8031,12 @@ Six tests were added for:
 - Files changed: `resources/js/components/app-sidebar.tsx`, `resources/js/components/nav-main.tsx`, `resources/js/components/nav-footer.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
 - This change has not yet been validated by exact-head CI. Next action: run SQLite/frontend contracts and build, MySQL 8.4, security and relevant browser acceptance on the new commit.
 - No migration, PR, merge, rebase or change to `main`.
+## NavFooter syntax and frontend contract repair — 2026-12-24
+
+- Base commit: `c0a8d6dea7ec45fb08408ee22372f93c4a2cf4fe` on `development`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The first formatter/TypeScript validation for the AppSidebar localization commit failed because `NavFooter` used a malformed escaped URL regular expression (`Invalid Unicode escape sequence`). Production frontend Build, Qwen live integration, Persian Piper/Whisper round-trip and Assistant 4 browser workflow succeeded; the static quality step failed before frontend contracts could complete.
+- Replaced URL detection with literal `http://` / `https://` prefix checks, keeping `Link` SPA navigation for internal URLs and safe `target=_blank` behavior for external URLs.
+- Corrected the frontend no-Persian assertion to use the actual Arabic Unicode block range rather than an escaped character-class string.
+- MySQL run `51583799564` was still running when this repair was prepared. Previous exact-head MySQL acceptance at `5c4b5926` passed; the new repair commit will receive its own exact-head workflow evidence.
+- Next: verify Oxfmt, TypeScript, SQLite frontend contracts/build, Growth validation, MySQL and security on the repaired commit.
+- No migrations, PR, merge, rebase or change to `main`.
