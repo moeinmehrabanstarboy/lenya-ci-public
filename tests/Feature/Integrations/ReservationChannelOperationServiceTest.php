@@ -193,6 +193,18 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $this->assertDatabaseHas('reservation_channel_operations', ['id' => $fresh, 'status' => 'processing']);
     }
 
+
+    public function test_reservation_operation_recovery_is_scheduled_every_five_minutes(): void
+    {
+        $events = app(\\Illuminate\\Console\\Scheduling\\Schedule::class)->events();
+        $event = collect($events)->first(
+            fn ($scheduled): bool => str_contains((string) $scheduled->command, 'reservation-channels:recover-operations'),
+        );
+
+        $this->assertNotNull($event);
+        $this->assertTrue($event->expression === '*/5 * * * *');
+    }
+
     private function createWorkspace(): array
     {
         $owner = User::factory()->create();
