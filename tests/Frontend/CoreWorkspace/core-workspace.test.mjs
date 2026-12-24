@@ -7,6 +7,7 @@ const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const compact = (path) => read(path).replace(/\s+/g, ' ').trim();
 const localeCatalog = read('resources/js/lib/locale.ts');
+const compactLocaleCatalog = localeCatalog.replace(/\\s+/g, ' ');
 const pages = {
     dashboard: 'resources/js/pages/dashboard.tsx',
     onboarding: 'resources/js/pages/workspaces/create.tsx',
@@ -242,7 +243,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
         ['branch.management.deleteFailed', 'حذف شعبه انجام نشد.'],
         ['branch.management.clearFilters', 'پاک‌کردن جست‌وجو و فیلترها'],
     ]) {
-        assert.ok(localeCatalog.includes("'" + key + "': '" + copy));
+        assert.ok(compactLocaleCatalog.includes("'" + key + "': '" + copy));
     }
 });
 
@@ -1180,7 +1181,7 @@ await test('branch management panel, live capacity and success toast keep their 
         ['branch.management.activeBranches', 'شعب فعال'],
         ['branch.management.quotaUsed', 'سهمیه مصرف‌شده'],
     ]) {
-        assert.ok(localeCatalog.includes("'" + key + "': '" + copy));
+        assert.ok(compactLocaleCatalog.includes("'" + key + "': '" + copy));
     }
 
     const activeToneLogic = source.slice(
