@@ -7995,3 +7995,27 @@ Six tests were added for:
 - Added backend regression coverage for expired-plan exclusion, consent-scoped profile counts, active membership checks and aggregate-only DTOs; added a five-locale frontend contract and responsive list styling.
 - Exact-head formatting, SQLite/MySQL suites, TypeScript/frontend contracts/build and security audit are pending for this new commit. No final acceptance is claimed.
 - No PR, merge, rebase or change to `main`.
+
+
+## Customer 360 aggregate analytics — exact-head cross-database acceptance — 2026-12-24
+
+- Active branch: `development`; exact code candidate: `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0` (Oxfmt-only descendant of implementation commit `b252cb4d1f5649c73a51ba3fdc9e3c698df1d8cd`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Formatter run `51581064298`: success; produced exact code candidate `5c4b5926`.
+- Tests workflow `51581135171` on exact code candidate: success.
+  - Full SQLite PHPUnit suite: 1,944 tests, 23,542 assertions, 13 skipped.
+  - SQLite purchase-receipt integrity tests: success.
+  - SQLite workflow regression tests: success.
+  - SQLite migration rollback/reapply: success.
+  - Static quality checks and public OpenAPI lint: success.
+  - Frontend contracts: 645 passed, 0 failed.
+  - Production frontend build: success (2,609 modules transformed).
+  - Separate SQLite Loyalty regression: 9 passed, 58 assertions.
+- MySQL 8.4 workflow `51581138890` on the same exact candidate: success.
+  - Complete Laravel suite: 1,942 passed, 2 skipped, 22,878 assertions.
+  - MySQL 8.4 migrations: success.
+  - Latest MySQL migrations rollback and reapply: success.
+- Security Audit `51581142527` on exact code candidate: success; Composer and npm audits passed.
+- Browser acceptance on pre-format implementation candidate `b252cb4d` (formatter follow-up changed formatting only): Settings/accessibility 12/12 passed; Workspace/pricing 11/11 passed. These browser runs are recorded separately from exact-HEAD CI.
+- Gated authenticated AI staging load, live Persian Piper/Whisper, live Qwen tool calls and Assistant 4 browser job were skipped by workflow conditions; they are not claimed as passed.
+- Customer 360 daily cohort trend, active-plan distribution and consent-scoped workspace-profile aggregates are SQLite/MySQL/frontend/security validated. Wider event coverage, full adaptive experience, remaining inline/bulk editing, Collaboration and 131-page browser/accessibility acceptance remain open.
+- No PR, merge, rebase or change to `main`.
