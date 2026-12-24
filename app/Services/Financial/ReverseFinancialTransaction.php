@@ -170,8 +170,13 @@ class ReverseFinancialTransaction
 
                 // A customer credit note is reversed only through its dedicated
                 // receivable/subledger compensation workflow.
-                if ($allowCustomerCreditNoteReversal
-                    && $table === 'financial_receivable_credit_notes') {
+                if ($allowCustomerCreditNoteReversal && in_array($table, [
+                    'financial_receivable_credit_notes',
+                    'operations_sales_returns',
+                ], true)) {
+                    // The dedicated receivable workflow validates the credit-note
+                    // source return before reversing the journal. Both immutable
+                    // rows remain untouched and are retained as audit evidence.
                     continue;
                 }
 
