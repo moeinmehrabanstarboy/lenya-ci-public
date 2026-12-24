@@ -25,7 +25,7 @@ class PruneGrowthMediaAssets extends Command
     ): int {
         $limit = max(1, min(500, (int) $this->option('limit')));
         $dryRun = (bool) $this->option('dry-run');
-        $runId = $runStatus->start('growth_media_assets', $dryRun, null, $limit);
+        $runToken = $runStatus->start('growth_media_assets', $dryRun, null, $limit);
         $candidateCount = 0;
         $eligible = 0;
         $pruned = 0;
@@ -41,6 +41,7 @@ class PruneGrowthMediaAssets extends Command
 
             if ($dryRun) {
                 foreach ($assetIds as $assetId) {
+                    $runStatus->heartbeat($runToken);
                     $asset = GrowthMediaAsset::query()->find($assetId);
                     if (! $asset
                         || $asset->retention_until === null
@@ -53,14 +54,16 @@ class PruneGrowthMediaAssets extends Command
                     $eligible++;
                 }
 
-                $runStatus->complete($runId, $candidateCount, $eligible, 0);
+                $runStatus->complete($runToken, $candidateCount, $eligible, 0);
                 $this->info("Dry run: {$eligible} of {$candidateCount} selected expired Growth media asset(s) are eligible for pruning; no files or records were deleted.");
 
                 return self::SUCCESS;
             }
 
             foreach ($assetIds as $assetId) {
-                DB::transaction(function () use ($assetId, &$pruned, &$eligible, $uploadQuota): void {
+                $runStatus->heartbeat($runToken);
+
+                DB::transaction(function () use ($assetId, &$pruned, &$eligible, $uploadQuota, $runStatus, $runToken): void {
                     $uploadQuota->lockForMutation();
                     $asset = GrowthMediaAsset::query()->lockForUpdate()->find($assetId);
                     if (! $asset || $asset->retention_until === null || $asset->retention_until->isFuture()) {
@@ -102,15 +105,16 @@ class PruneGrowthMediaAssets extends Command
 
                     $asset->delete();
                     $pruned++;
+                    $runStatus->heartbeat($runToken);
                 }, 3);
             }
 
-            $runStatus->complete($runId, $candidateCount, $eligible, $pruned);
+            $runStatus->complete($runToken, $candidateCount, $eligible, $pruned);
             $this->info("Pruned {$pruned} expired Growth media asset(s).");
 
             return self::SUCCESS;
         } catch (Throwable $exception) {
-            $runStatus->fail($runId, $exception, $candidateCount, $eligible, $pruned);
+            $runStatus->fail($runToken, $exception, $candidateCount, $eligible, $pruned);
 
             throw $exception;
         }
