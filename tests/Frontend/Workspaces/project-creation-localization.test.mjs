@@ -176,8 +176,8 @@ void test('project directory is localized across five languages and uses locale-
     }
 
     assert.ok(source.includes('const numberLocale = locale ==='));
-    assert.match(page, /formatLocaleDate\(\s*project\.starts_on,\s*locale\s*\)/);
-    assert.match(page, /formatLocaleDate\(\s*project\.ends_on,\s*locale\s*\)/);
+    assert.match(page, /formatLocaleDate\(\s*project\.starts_on,\s*locale,?\s*\)/);
+    assert.match(page, /formatLocaleDate\(\s*project\.ends_on,\s*locale,?\s*\)/);
     assert.match(page, /projectStatusLabel\(\s*project\.status,\s*locale\s*\)/);
     assert.ok(source.includes('text-start text-sm'));
     assert.doesNotMatch(page, /formatPersianDate/);
