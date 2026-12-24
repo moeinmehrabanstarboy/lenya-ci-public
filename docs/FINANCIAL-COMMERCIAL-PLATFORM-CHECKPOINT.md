@@ -2793,3 +2793,10 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `3071ec1...`: Tests `51667492151`, MySQL `51667492130`, Security Audit `51667492152`; all pending at last poll. Earlier run `51667230806` was still in progress for its earlier code candidate; it is not exact-head validation.
 - Latest compare with `development`: 1240 ahead / 1020 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No history integration, merge or PR merge was performed.
 - No local PHP/PHPUnit/MySQL execution is available here; test success remains unverified until exact-head CI completes.
+
+## CI progress refresh — 2026-12-24
+
+- Exact code candidate `3071ec1d3576cca2f35f3c41e7225de86d994f8f`: Security Audit run `51667492152` **PASS** (dependency vulnerability audit succeeded).
+- Tests run `51667492151`: quality job has completed PHP/Node setup, dependency installation, Laravel preparation and route inventory export; AI load-tool validation is currently running. Full SQLite PHPUnit suite and subsequent migration/static/frontend checks have not started yet.
+- MySQL run `51667492130`: job is still initializing containers; MySQL 8.4 migrations and full Laravel suite have not started.
+- Therefore only Security Audit is currently green; no full test suite result is claimed.
