@@ -67,7 +67,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
         $this->assertStringNotContainsString('PRIVATE-SKU-01', (string) $record->payload_ciphertext);
         $this->assertSame($payload, json_decode(Crypt::decryptString((string) $record->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR));
 
-        Queue::assertPushed(\App\Jobs\ProcessCommerceChannelOperation::class, 1);
+        Queue::assertPushed(ProcessCommerceChannelOperation::class, 1);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -698,11 +698,11 @@ final class CommerceChannelOperationServiceTest extends TestCase
                 [],
             );
             $this->fail('A provider absent from configuration must not accept operations.');
-        } catch (\App\Exceptions\Integrations\CommerceChannelNotConfigured) {
+        } catch (CommerceChannelNotConfigured) {
             $this->assertDatabaseCount('commerce_channel_operations', 0);
         }
 
-        $this->assertSame([], app(\App\Services\Integrations\CommerceChannelRegistry::class)
+        $this->assertSame([], app(CommerceChannelRegistry::class)
             ->connectionOverview(new IntegrationConnectionScope(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -739,10 +739,14 @@ final class CommerceChannelOperationServiceTest extends TestCase
 
     private function adapter(): object
     {
-        return new class implements CommerceChannelAdapter {
+        return new class implements CommerceChannelAdapter
+        {
             public ?CommerceChannelOperation $receivedOperation = null;
+
             public ?CommerceChannelOperationResult $nextResult = null;
+
             public bool $throwOnExecute = false;
+
             public ?\Closure $duringExecute = null;
 
             public function key(): string
