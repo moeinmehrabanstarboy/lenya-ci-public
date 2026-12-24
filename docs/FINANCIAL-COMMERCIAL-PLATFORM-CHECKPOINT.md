@@ -2161,3 +2161,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Updated progress estimate: Financial **89%**, Commercial **48%**, Integrations **70%**, Platform **36%**, overall **61%**. Supplier credit-note compensation is now implemented; supplier cash-refund compensation and remaining branch settlement cases are still open.
 - Git state at candidate: `development` HEAD `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1086**, behind **737**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR; protected branches remain untouched.
 - Next: collect the exact-head CI results for both compensation workflows, fix any failures, then continue supplier cash-refund compensation, cheque/bank branch settlement and remaining commercial/integration/platform gaps.
+
+
+## MySQL migration identifier correction — 2026-12-24
+
+- Exact MySQL 8.4 failure on candidate `831cbec6`: migration `2026_12_24_000100_create_financial_receivable_credit_note_refund_reversals.php` generated an overlong default FK name for `created_by` (`financial_receivable_credit_note_refund_reversals_created_by_foreign`; MySQL error 1059). The migration stopped after table creation, so the subsequent rollback/reapply step also encountered the unrecorded partial table.
+- Corrected both new reversal migrations to use explicit short FK names:
+  - `fin_credit_refund_rev_created_by_fk`
+  - `fin_payable_credit_rev_created_by_fk`
+- Fix commits: `dc3bb805319860d6e111612cc35be0bbb3e25eb9` and `db52c20a0cfff2035b3c94e2b9e95c0513945e0a`.
+- Candidate `db52c20a` CI: Operations MySQL `51581471581` queued; full tests `51581471603` pending; security audit `51581471489` in progress. No successful migration/test result is claimed until these complete.
+- Current observed `development` HEAD: `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`. Feature branch remains isolated and diverged (ahead **1090**, behind **737** at this candidate); no merge, rebase, cherry-pick or PR.
+- Next: verify MySQL migrations complete cleanly on a fresh runner, then review the SQLite/MySQL feature test results and repair any additional issues before continuing.
