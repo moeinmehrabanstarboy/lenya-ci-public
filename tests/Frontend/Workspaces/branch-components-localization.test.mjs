@@ -566,3 +566,84 @@ void test('branch members page localizes roles, membership operations and bulk c
         }
     }
 });
+
+
+void test('branch report overview, transfer status, financial ledger and branch cards are localized', () => {
+    const keys = [
+        'branch.report.manageBranches',
+        'branch.report.organizationSummary',
+        'branch.report.metricTotalBranches',
+        'branch.report.metricActiveBranches',
+        'branch.report.metricInactiveBranches',
+        'branch.report.metricUniqueStaff',
+        'branch.report.metricSalesOrders',
+        'branch.report.metricPurchaseOrders',
+        'branch.report.metricRestaurantOrders',
+        'branch.report.metricGamingSessions',
+        'branch.report.metricInventoryMovements',
+        'branch.report.metricOutgoingTransfers',
+        'branch.report.metricIncomingTransfers',
+        'branch.report.metricCompletedTransfers',
+        'branch.report.transferStatus',
+        'branch.report.total',
+        'branch.report.inProgress',
+        'branch.report.completed',
+        'branch.report.rejected',
+        'branch.report.cancelled',
+        'branch.report.grossSalesByCurrency',
+        'branch.report.noFinalizedSales',
+        'branch.report.recordedDocument',
+        'branch.report.ledgerByCurrency',
+        'branch.report.noBranchFinancials',
+        'branch.report.income',
+        'branch.report.expense',
+        'branch.report.net',
+        'branch.report.comparePerformance',
+        'branch.report.resultsRange',
+        'branch.report.noBranchResults',
+        'branch.report.checkFiltersAccess',
+        'branch.report.mainBranch',
+        'branch.report.branchCode',
+        'branch.report.branchStaff',
+        'branch.report.branchTransfers',
+        'branch.report.activeStaff',
+        'branch.report.activeMemberships',
+        'branch.report.grossSalesBeforeReturns',
+        'branch.report.purchaseOrder',
+        'branch.report.restaurantOrder',
+        'branch.report.gamingSession',
+        'branch.report.recordedDuration',
+        'branch.report.seconds',
+        'branch.report.inventoryMovements',
+        'branch.report.outgoingTransfer',
+        'branch.report.incomingTransfer',
+        'branch.report.branchLedger',
+        'branch.report.pagination',
+        'branch.report.previous',
+        'branch.report.next',
+        'branch.report.financeDisclaimer'
+    ];
+
+    assert.doesNotMatch(branchReport, /[\u0600-\u06FF]/);
+    assert.match(branchReport, /canViewFinancials &&/);
+    assert.match(branchReport, /canManageStaff &&/);
+    assert.match(branchReport, /branch\.report\.resultsRange/);
+    assert.match(branchReport, /branch\.report\.financeDisclaimer/);
+
+    for (const key of keys) {
+        assert.ok(branchReport.includes("'" + key + "'"), 'report page must use ' + key);
+    }
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const later = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .filter((index) => index > start);
+        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const dictionary = locale.slice(start, end);
+
+        for (const key of keys) {
+            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+        }
+    }
+});

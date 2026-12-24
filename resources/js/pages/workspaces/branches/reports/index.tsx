@@ -241,7 +241,7 @@ export default function OrganizationBranchReport({
                                     aria-hidden="true"
                                     className="ml-2 size-4"
                                 />
-                                مدیریت شعب
+                                {translate(locale, 'branch.report.manageBranches')}
                             </Link>
                         </Button>
                     </div>
@@ -427,95 +427,95 @@ export default function OrganizationBranchReport({
 
                 <section className="workspace-branch-reports-section space-y-3">
                     <h2 className="font-semibold">
-                        خلاصه سازمان در محدوده انتخاب‌شده
+                        {translate(locale, 'branch.report.organizationSummary')}
                     </h2>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <Metric
                             locale={locale}
-                            label="کل شعب"
+                            label={translate(locale, 'branch.report.metricTotalBranches')}
                             value={summary.totalBranches}
                             icon={<Building2 className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="شعب فعال"
+                            label={translate(locale, 'branch.report.metricActiveBranches')}
                             value={summary.activeBranches}
                             icon={<Building2 className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="شعب غیرفعال"
+                            label={translate(locale, 'branch.report.metricInactiveBranches')}
                             value={summary.inactiveBranches}
                             icon={<Building2 className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="کارکنان یکتا"
+                            label={translate(locale, 'branch.report.metricUniqueStaff')}
                             value={summary.activeStaff}
                             icon={<Users className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="سفارش‌های فروش ثبت‌شده"
+                            label={translate(locale, 'branch.report.metricSalesOrders')}
                             value={summary.salesCount}
                             icon={<Receipt className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="سفارش‌های خرید"
+                            label={translate(locale, 'branch.report.metricPurchaseOrders')}
                             value={summary.purchaseOrders}
                             icon={<ClipboardList className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="سفارش‌های رستوران"
+                            label={translate(locale, 'branch.report.metricRestaurantOrders')}
                             value={summary.restaurantOrders}
                             icon={<ClipboardList className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="نشست‌های گیم‌نت"
+                            label={translate(locale, 'branch.report.metricGamingSessions')}
                             value={summary.gamingSessions}
                             icon={<Gamepad2 className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="گردش‌های انبار"
+                            label={translate(locale, 'branch.report.metricInventoryMovements')}
                             value={summary.inventoryMovements}
                             icon={<Boxes className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="انتقال‌های خروجی"
+                            label={translate(locale, 'branch.report.metricOutgoingTransfers')}
                             value={summary.outgoingTransfers}
                             icon={<BarChart3 className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="انتقال‌های ورودی"
+                            label={translate(locale, 'branch.report.metricIncomingTransfers')}
                             value={summary.incomingTransfers}
                             icon={<BarChart3 className="size-4" />}
                         />
                         <Metric
                             locale={locale}
-                            label="انتقال‌های تکمیل‌شده"
+                            label={translate(locale, 'branch.report.metricCompletedTransfers')}
                             value={summary.transfers.completed}
                             icon={<BarChart3 className="size-4" />}
                         />
                     </div>
 
                     <div className="rounded-xl border bg-card p-4">
-                        <h3 className="font-semibold">وضعیت گردش انتقال‌ها</h3>
+                        <h3 className="font-semibold">{translate(locale, 'branch.report.transferStatus')}</h3>
                         <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
                             <div>
-                                <p className="text-muted-foreground">کل</p>
+                                <p className="text-muted-foreground">{translate(locale, 'branch.report.total')}</p>
                                 <p className="mt-1 font-semibold tabular-nums">
                                     {formatNumber(summary.transfers.total)}
                                 </p>
                             </div>
                             <div>
                                 <p className="text-muted-foreground">
-                                    در جریان
+                                    {translate(locale, 'branch.report.inProgress')}
                                 </p>
                                 <p className="mt-1 font-semibold tabular-nums">
                                     {formatNumber(summary.transfers.inProgress)}
@@ -523,20 +523,20 @@ export default function OrganizationBranchReport({
                             </div>
                             <div>
                                 <p className="text-muted-foreground">
-                                    تکمیل‌شده
+                                    {translate(locale, 'branch.report.completed')}
                                 </p>
                                 <p className="mt-1 font-semibold tabular-nums">
                                     {formatNumber(summary.transfers.completed)}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-muted-foreground">ردشده</p>
+                                <p className="text-muted-foreground">{translate(locale, 'branch.report.rejected')}</p>
                                 <p className="mt-1 font-semibold tabular-nums">
                                     {formatNumber(summary.transfers.rejected)}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-muted-foreground">لغوشده</p>
+                                <p className="text-muted-foreground">{translate(locale, 'branch.report.cancelled')}</p>
                                 <p className="mt-1 font-semibold tabular-nums">
                                     {formatNumber(summary.transfers.cancelled)}
                                 </p>
@@ -549,12 +549,11 @@ export default function OrganizationBranchReport({
                     <section className="workspace-branch-reports-grid grid gap-4 xl:grid-cols-2">
                         <div className="rounded-xl border bg-card p-4">
                             <h2 className="font-semibold">
-                                مبلغ ناخالص اسناد فروش به تفکیک ارز
+                                {translate(locale, 'branch.report.grossSalesByCurrency')}
                             </h2>
                             {!summary.salesByCurrency?.length ? (
                                 <p className="mt-3 text-sm text-muted-foreground">
-                                    سند فروش نهایی‌شده‌ای برای این فیلتر وجود
-                                    ندارد.
+                                    {translate(locale, 'branch.report.noFinalizedSales')}
                                 </p>
                             ) : (
                                 <div className="mt-3 space-y-3">
@@ -571,7 +570,7 @@ export default function OrganizationBranchReport({
                                                     {formatNumber(
                                                         item.count ?? 0,
                                                     )}{' '}
-                                                    سند ثبت‌شده
+                                                    {translate(locale, 'branch.report.recordedDocument')}
                                                 </p>
                                             </div>
                                             <p className="font-semibold tabular-nums">
@@ -587,11 +586,11 @@ export default function OrganizationBranchReport({
                         </div>
                         <div className="rounded-xl border bg-card p-4">
                             <h2 className="font-semibold">
-                                دفترکل به تفکیک ارز
+                                {translate(locale, 'branch.report.ledgerByCurrency')}
                             </h2>
                             {!summary.financialByCurrency?.length ? (
                                 <p className="mt-3 text-sm text-muted-foreground">
-                                    ثبت مالی شعبه‌ای برای این فیلتر وجود ندارد.
+                                    {translate(locale, 'branch.report.noBranchFinancials')}
                                 </p>
                             ) : (
                                 <div className="mt-3 space-y-3">
@@ -605,25 +604,19 @@ export default function OrganizationBranchReport({
                                             </p>
                                             <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
                                                 <div>
-                                                    <dt className="text-xs text-muted-foreground">
-                                                        درآمد
-                                                    </dt>
+                                                    <dt className="text-xs text-muted-foreground">{translate(locale, 'branch.report.income')}</dt>
                                                     <dd className="mt-1 tabular-nums">
                                                         {item.income}
                                                     </dd>
                                                 </div>
                                                 <div>
-                                                    <dt className="text-xs text-muted-foreground">
-                                                        هزینه
-                                                    </dt>
+                                                    <dt className="text-xs text-muted-foreground">{translate(locale, 'branch.report.expense')}</dt>
                                                     <dd className="mt-1 tabular-nums">
                                                         {item.expense}
                                                     </dd>
                                                 </div>
                                                 <div>
-                                                    <dt className="text-xs text-muted-foreground">
-                                                        خالص
-                                                    </dt>
+                                                    <dt className="text-xs text-muted-foreground">{translate(locale, 'branch.report.net')}</dt>
                                                     <dd className="mt-1 font-semibold tabular-nums">
                                                         {item.net}
                                                     </dd>
@@ -640,11 +633,13 @@ export default function OrganizationBranchReport({
                 <section className="workspace-branch-reports-section space-y-3">
                     <div className="flex items-end justify-between gap-3">
                         <div>
-                            <h2 className="font-semibold">مقایسه عملکرد شعب</h2>
+                            <h2 className="font-semibold">{translate(locale, 'branch.report.comparePerformance')}</h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                نمایش {formatNumber(branches.from ?? 0)} تا{' '}
-                                {formatNumber(branches.to ?? 0)} از{' '}
-                                {formatNumber(branches.total)} شعبه مجاز
+                                {translate(locale, 'branch.report.resultsRange', {
+                                    from: formatNumber(branches.from ?? 0),
+                                    to: formatNumber(branches.to ?? 0),
+                                    total: formatNumber(branches.total),
+                                })}
                             </p>
                         </div>
                     </div>
@@ -652,10 +647,10 @@ export default function OrganizationBranchReport({
                         <div className="rounded-xl border border-dashed p-8 text-center">
                             <BarChart3 className="mx-auto size-8 text-muted-foreground" />
                             <p className="mt-3 font-medium">
-                                شعبه‌ای برای نمایش پیدا نشد.
+                                {translate(locale, 'branch.report.noBranchResults')}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                فیلترها یا محدوده دسترسی را بررسی کنید.
+                                {translate(locale, 'branch.report.checkFiltersAccess')}
                             </p>
                         </div>
                     ) : (
@@ -673,17 +668,15 @@ export default function OrganizationBranchReport({
                                                 </h3>
                                                 {branch.is_main && (
                                                     <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
-                                                        شعبه اصلی
+                                                        {translate(locale, 'branch.report.mainBranch')}
                                                     </span>
                                                 )}
                                                 <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-                                                    {branch.status === 'active'
-                                                        ? 'فعال'
-                                                        : 'غیرفعال'}
+                                                    {translate(locale, branch.status === 'active' ? 'branch.report.active' : 'branch.report.inactive')}
                                                 </span>
                                             </div>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                کد شعبه: {branch.code}
+                                                {translate(locale, 'branch.report.branchCode', { code: branch.code })}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
@@ -701,7 +694,7 @@ export default function OrganizationBranchReport({
                                                             '/members'
                                                         }
                                                     >
-                                                        کارکنان شعبه
+                                                        {translate(locale, 'branch.report.branchStaff')}
                                                     </Link>
                                                 </Button>
                                             )}
@@ -718,7 +711,7 @@ export default function OrganizationBranchReport({
                                                         '/transfers'
                                                     }
                                                 >
-                                                    انتقال‌ها
+                                                    {translate(locale, 'branch.report.branchTransfers')}
                                                 </Link>
                                             </Button>
                                         </div>
@@ -727,7 +720,7 @@ export default function OrganizationBranchReport({
                                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                کارکنان فعال
+                                                {translate(locale, 'branch.report.activeStaff')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -735,7 +728,7 @@ export default function OrganizationBranchReport({
                                                 )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                عضویت فعال:{' '}
+                                                {translate(locale, 'branch.report.activeMemberships')}:{' '}
                                                 {formatNumber(
                                                     branch.metrics
                                                         .activeStaffAssignments,
@@ -744,7 +737,7 @@ export default function OrganizationBranchReport({
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                فروش ناخالص (پیش از مرجوعی)
+                                                {translate(locale, 'branch.report.grossSalesBeforeReturns')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -769,7 +762,7 @@ export default function OrganizationBranchReport({
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                سفارش خرید
+                                                {translate(locale, 'branch.report.purchaseOrder')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -780,7 +773,7 @@ export default function OrganizationBranchReport({
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                سفارش رستوران
+                                                {translate(locale, 'branch.report.restaurantOrder')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -791,7 +784,7 @@ export default function OrganizationBranchReport({
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                نشست گیم‌نت
+                                                {translate(locale, 'branch.report.gamingSession')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -800,17 +793,17 @@ export default function OrganizationBranchReport({
                                                 )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                مدت ثبت‌شده:{' '}
+                                                {translate(locale, 'branch.report.recordedDuration')}:{' '}
                                                 {formatNumber(
                                                     branch.metrics
                                                         .gamingDurationSeconds,
                                                 )}{' '}
-                                                ثانیه
+                                                {translate(locale, 'branch.report.seconds')}
                                             </p>
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                گردش انبار
+                                                {translate(locale, 'branch.report.inventoryMovements')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -821,7 +814,7 @@ export default function OrganizationBranchReport({
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                انتقال خروجی
+                                                {translate(locale, 'branch.report.outgoingTransfer')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -832,7 +825,7 @@ export default function OrganizationBranchReport({
                                         </div>
                                         <div className="rounded-lg bg-muted/40 p-3">
                                             <p className="text-xs text-muted-foreground">
-                                                انتقال ورودی
+                                                {translate(locale, 'branch.report.incomingTransfer')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatNumber(
@@ -848,7 +841,7 @@ export default function OrganizationBranchReport({
                                         branch.metrics.financial.length > 0 && (
                                             <div className="rounded-lg border p-3">
                                                 <h4 className="text-sm font-semibold">
-                                                    دفترکل شعبه به تفکیک ارز
+                                                    {translate(locale, 'branch.report.branchLedger')}
                                                 </h4>
                                                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                                     {branch.metrics.financial.map(
@@ -865,7 +858,7 @@ export default function OrganizationBranchReport({
                                                                     }
                                                                 </p>
                                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                                    درآمد:{' '}
+                                                                    {translate(locale, 'branch.report.income')}:{' '}
                                                                     {amount(
                                                                         item.income ??
                                                                             '0',
@@ -873,7 +866,7 @@ export default function OrganizationBranchReport({
                                                                     )}
                                                                 </p>
                                                                 <p className="text-xs text-muted-foreground">
-                                                                    هزینه:{' '}
+                                                                    {translate(locale, 'branch.report.expense')}:{' '}
                                                                     {amount(
                                                                         item.expense ??
                                                                             '0',
@@ -881,7 +874,7 @@ export default function OrganizationBranchReport({
                                                                     )}
                                                                 </p>
                                                                 <p className="mt-1 font-semibold">
-                                                                    خالص:{' '}
+                                                                    {translate(locale, 'branch.report.net')}:{' '}
                                                                     {amount(
                                                                         item.net ??
                                                                             '0',
@@ -902,8 +895,10 @@ export default function OrganizationBranchReport({
                     {branches.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
                             <p className="text-sm text-muted-foreground">
-                                صفحه {formatNumber(branches.current_page)} از{' '}
-                                {formatNumber(branches.last_page)}
+                                {translate(locale, 'branch.report.pagination', {
+                                    current: formatNumber(branches.current_page),
+                                    last: formatNumber(branches.last_page),
+                                })}
                             </p>
                             <div className="flex gap-2">
                                 {branches.prev_page_url && (
@@ -912,7 +907,7 @@ export default function OrganizationBranchReport({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه قبل
+                                        {translate(locale, 'branch.report.previous')}
                                     </Link>
                                 )}
                                 {branches.next_page_url && (
@@ -921,7 +916,7 @@ export default function OrganizationBranchReport({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه بعد
+                                        {translate(locale, 'branch.report.next')}
                                     </Link>
                                 )}
                             </div>
@@ -930,11 +925,7 @@ export default function OrganizationBranchReport({
                 </section>
 
                 <p className="text-xs text-muted-foreground">
-                    مبالغ فقط برای نقش‌های دارای مجوز مالی نمایش داده می‌شوند؛
-                    ارزهای متفاوت جدا نگه داشته شده‌اند. مبلغ اسناد فروش، ناخالص
-                    و پیش از مرجوعی است؛ مانده خالص مالی از دفترکل محاسبه می‌شود.
-                    سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها
-                    به‌عنوان هزینه قطعی تلقی نشده است.
+                    {translate(locale, 'branch.report.financeDisclaimer')}
                 </p>
             </div>
         </>
