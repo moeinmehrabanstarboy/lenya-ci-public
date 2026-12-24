@@ -8613,3 +8613,16 @@ Six tests were added for:
 - Changed files: `resources/js/pages/workspaces/branches/reports/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, and this checkpoint.
 - No backend route, API, permission, calculation, schema, migration or business data changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase was performed.
 - Next: collect exact-head formatter, Tests and MySQL results; fix only evidence-backed failures, then continue the remaining mobile/accessibility and contextual-assistance audit on `development`.
+
+
+## Assistant 2 UX — Branch card mobile touch targets — 2026-12-24
+
+- Active branch: `development`; component implementation commit `e6568bc287ede803e72c9f233d619004611eeaee`; frontend contract commit and current code/test head `dbe801b62ec9fc0401bfc804e916adc96f6bb63a`.
+- All ten small branch-card actions now have a minimum 44px touch target: nine text actions use `min-h-11`, and the icon-only rename action uses `h-11 min-w-11`. Existing button labels, permission gates, pending-state behavior and action handlers are preserved.
+- Added a regression contract asserting all ten small actions retain the minimum sizing pattern (nine standard targets and one square icon target). The existing rename accessibility and five-locale contracts remain intact.
+- Static source checks passed: ten small buttons, nine minimum-height targets, one square icon target, and the new contract are present.
+- Exact-head workflows for `dbe801b62ec9fc0401bfc804e916adc96f6bb63a`: changed-frontend Oxfmt #697 (run `51685000483`), Tests #13009 (run `51685000411`), Operations/MySQL #10973 (run `51685000492`), and Security Audit #12397 (run `51685000457`) were pending/queued at the last poll. No CI pass is claimed yet.
+- Local tests/build and visual touch-device, keyboard and screen-reader review were not run in this GitHub-only environment.
+- Changed files in this slice: `resources/js/components/workspaces/core/BranchCard.tsx`, `tests/Frontend/Workspaces/branch-card-inline-rename.test.mjs`, and this checkpoint.
+- No endpoint, permission, persistence, route, schema, migration or business data changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase was performed.
+- Next: collect exact-head formatter, Tests and MySQL results; continue remaining responsive/accessibility audit and operation-level contextual assistance on `development`.
