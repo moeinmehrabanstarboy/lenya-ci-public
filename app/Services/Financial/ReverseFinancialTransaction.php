@@ -31,9 +31,9 @@ class ReverseFinancialTransaction
         bool $allowPayrollRunCorrection = false,
         bool $allowChequeSettlementReversal = false,
         bool $allowCustomerCreditRefundReversal = false,
-        bool $allowCustomerCreditNoteReversal = false,
         bool $allowSupplierCreditNoteReversal = false,
         bool $allowPurchaseReturnCashRefundReversal = false,
+        bool $allowCustomerCreditNoteReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
