@@ -29,6 +29,10 @@ export default function TenantMembersPage() {
     const direction = localeDirection(locale);
     const members = props.members ?? [];
     const [updatingId, setUpdatingId] = useState<number | null>(null);
+    const [feedback, setFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
     const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
 
     const changeStatus = (member: TenantMember): void => {
@@ -41,12 +45,23 @@ export default function TenantMembersPage() {
         }
 
         const status = member.status === 'active' ? 'inactive' : 'active';
+        setFeedback(null);
         setUpdatingId(member.id);
         router.patch(
             `/tenant/members/${member.id}/status`,
             { status },
             {
                 preserveScroll: true,
+                onSuccess: () =>
+                    setFeedback({
+                        type: 'status',
+                        message: translate(locale, 'tenant.members.statusUpdated'),
+                    }),
+                onError: () =>
+                    setFeedback({
+                        type: 'alert',
+                        message: translate(locale, 'tenant.members.statusUpdateFailed'),
+                    }),
                 onFinish: () => setUpdatingId(null),
             },
         );
@@ -69,6 +84,21 @@ export default function TenantMembersPage() {
                         {translate(locale, 'tenant.members.description')}
                     </p>
                 </header>
+
+                {feedback ? (
+                    <p
+                        role={feedback.type === 'alert' ? 'alert' : 'status'}
+                        aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'}
+                        aria-atomic="true"
+                        className={
+                            feedback.type === 'alert'
+                                ? 'rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'
+                                : 'rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground'
+                        }
+                    >
+                        {feedback.message}
+                    </p>
+                ) : null}
 
                 {members.length === 0 ? (
                     <section className="rounded-2xl border border-dashed p-8 text-center">
@@ -126,10 +156,13 @@ export default function TenantMembersPage() {
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
-                                                disabled={isUpdating || (member.status === 'inactive' && !canRestore)}
+                                                disabled={updatingId !== null || (member.status === 'inactive' && !canRestore)}
+                                                aria-label={`${translate(locale, actionLabel)}: ${member.name}`}
                                                 onClick={() => changeStatus(member)}
                                             >
-                                                {translate(locale, actionLabel)}
+                                                {isUpdating
+                                                    ? translate(locale, 'tenant.members.updating')
+                                                    : translate(locale, actionLabel)}
                                             </Button>
                                         </div>
                                     )}
