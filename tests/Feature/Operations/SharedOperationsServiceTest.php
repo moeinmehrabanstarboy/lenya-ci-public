@@ -3317,6 +3317,43 @@ class SharedOperationsServiceTest extends TestCase
 
         try {
             $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => 'purchase-return-account-without-amount-0001',
+                'reason' => 'حساب بازپرداخت بدون مبلغ',
+                'financial_account_id' => $account->getKey(),
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A cash refund account must not be accepted without a refund amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('refund_amount', $exception->errors());
+        }
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => 'purchase-return-amount-without-account-0001',
+                'reason' => 'مبلغ بازپرداخت بدون حساب',
+                'refund_amount' => '3.0000',
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A cash refund amount must not be accepted without a receiving account.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->count());
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'purchase_order_id' => $purchaseId,
+            'id' => $itemId,
+            'returned_quantity' => '0.0000',
+        ]);
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
                 'idempotency_key' => 'purchase-return-mixed-settlement-0001',
                 'reason' => 'مرجوعی با انتخاب تسویه ناسازگار',
                 'refund_amount' => '3.0000',
