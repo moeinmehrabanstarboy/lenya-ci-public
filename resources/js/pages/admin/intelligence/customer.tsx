@@ -40,12 +40,16 @@ type Workspace = {
     type: 'personal' | 'business';
     tenant_role: string;
     workspace_role: string;
+    profile_id: string | null;
+    profile_name_en: string | null;
     profile_name: string | null;
     profile_family: string | null;
     business_type: string | null;
     industry_type: string | null;
     contracting_type: string | null;
     active_branches: number;
+    profile_module_keys: string[];
+    licensed_module_keys: string[] | null;
     profile_modules: string[];
     licensed_modules: string[] | null;
 };
@@ -118,6 +122,23 @@ function localizedValue(locale: string, scope: string, value: string): string {
     const translated = translate(locale, key);
 
     return translated === key ? value : translated;
+}
+
+function localizedProfileName(locale: string, workspace: Workspace): string {
+    if (!workspace.profile_id) {
+        return workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined');
+    }
+
+    const key = 'adminIntelligence.customer.profile.' + workspace.profile_id;
+    const translated = translate(locale, key);
+
+    if (translated !== key) {
+        return translated;
+    }
+
+    return locale === 'fa'
+        ? workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined')
+        : workspace.profile_name_en ?? workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined');
 }
 
 function Metric({
@@ -540,8 +561,7 @@ export default function IntelligenceCustomerProfile({
                                     <div className="intelligence-profile-facts">
                                         <span>
                                             {translate(locale, 'adminIntelligence.customer.profilePrefix')}{' '}
-                                            {workspace.profile_name ??
-                                                translate(locale, 'adminIntelligence.customer.notDefined')}
+                                            {localizedProfileName(locale, workspace)}
                                         </span>
                                         <span>
                                             {translate(locale, 'adminIntelligence.customer.organizationRolePrefix')}{' '}
@@ -556,18 +576,18 @@ export default function IntelligenceCustomerProfile({
                                         <div>
                                             <strong>{translate(locale, 'adminIntelligence.customer.baseProfileModules')}</strong>
                                             <ChipList
-                                                values={
-                                                    workspace.profile_modules
-                                                }
+                                                values={workspace.profile_module_keys.map(
+                                                    (module) => localizedValue(locale, 'module', module),
+                                                )}
                                                 empty={translate(locale, 'adminIntelligence.customer.noStandardProfile')}
                                             />
                                         </div>
                                         <div>
                                             <strong>{translate(locale, 'adminIntelligence.customer.licensedModules')}</strong>
                                             <ChipList
-                                                values={
-                                                    workspace.licensed_modules
-                                                }
+                                                values={workspace.licensed_module_keys?.map(
+                                                    (module) => localizedValue(locale, 'module', module),
+                                                ) ?? null}
                                                 empty={translate(locale, 'adminIntelligence.customer.licensedModulesMissing')}
                                             />
                                         </div>
