@@ -2595,7 +2595,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $payment->id)
             ->value('reversed_at'));
-            
+
         $reversedPayment = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
