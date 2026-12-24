@@ -2646,8 +2646,82 @@ final class ChequeManagementService
             $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
             if ($cheque->status !== 'cleared') {
+                // A retry after a committed reversal must return the original
+                // result instead of failing because the cheque is now returned.
+                // Replays are accepted only for the same actor/reason and a
+                // complete, internally consistent reversal set.
+                if ($cheque->status === 'returned') {
+                    $settlementSequence = max(1, (int) ($cheque->settlement_revision ?? 0));
+                    $existingReversals = DB::table('financial_cheque_settlement_reversals')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('cheque_id', $chequeId)
+                        ->where('settlement_sequence', $settlementSequence)
+                        ->orderBy('id')
+                        ->get();
+
+                    if ($existingReversals->isNotEmpty()) {
+                        $allocationCount = DB::table('financial_cheque_settlement_allocations')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('cheque_id', $chequeId)
+                            ->where('settlement_sequence', $settlementSequence)
+                            ->count();
+                        $expectedNote = $allocationCount > 0
+                            ? 'reversal_count:'.$allocationCount
+                            : 'reversal_id:'.(int) $existingReversals->first()->id;
+                        $reversalEvent = DB::table('financial_cheque_events')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('cheque_id', $chequeId)
+                            ->where('event_key', 'settlement_reversed')
+                            ->orderByDesc('id')
+                            ->first(['note']);
+
+                        $expectedPaymentIds = $allocationCount > 0
+                            ? DB::table('financial_cheque_settlement_allocations')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('cheque_id', $chequeId)
+                                ->where('settlement_sequence', $settlementSequence)
+                                ->orderBy('payment_id')
+                                ->pluck('payment_id')
+                                ->map(static fn ($id): int => (int) $id)
+                                ->all()
+                            : [(int) $existingReversals->first()->payment_id];
+                        $reversedPaymentIds = $existingReversals->pluck('payment_id')
+                            ->map(static fn ($id): int => (int) $id)
+                            ->all();
+                        sort($expectedPaymentIds);
+                        sort($reversedPaymentIds);
+
+                        $paymentTable = $cheque->direction === 'outgoing'
+                            ? 'financial_payable_payments'
+                            : 'financial_receivable_payments';
+                        $reversedPaymentsCount = DB::table($paymentTable)
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->whereIn('id', $reversedPaymentIds)
+                            ->whereNotNull('reversed_at')
+                            ->whereNotNull('reversal_journal_entry_id')
+                            ->count();
+
+                        $complete = $existingReversals->count() === ($allocationCount > 0 ? $allocationCount : 1)
+                            && $existingReversals->every(fn (object $row): bool => (int) $row->created_by === (int) $actor->getKey()
+                                && hash_equals((string) $row->reason, $reason))
+                            && $expectedPaymentIds === $reversedPaymentIds
+                            && $reversedPaymentsCount === $existingReversals->count()
+                            && $reversalEvent !== null
+                            && (string) $reversalEvent->note === $expectedNote;
+
+                        if ($complete) {
+                            return (int) $existingReversals->first()->id;
+                        }
+                    }
+                }
+
                 throw ValidationException::withMessages([
-                    'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است.',
+                    'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است؛ تکرار برگشت فقط با همان دلیل و سابقه کامل مجاز است.',
                 ]);
             }
 
