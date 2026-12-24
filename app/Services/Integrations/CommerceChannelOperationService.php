@@ -163,7 +163,7 @@ final class CommerceChannelOperationService
             return $id;
         }, 3);
 
-        ProcessCommerceChannelOperation::dispatch($operationId);
+        ProcessCommerceChannelOperation::dispatch($operationId)->afterCommit();
 
         return $operationId;
     }
@@ -451,7 +451,7 @@ final class CommerceChannelOperationService
         }, 3);
 
         if ($saved !== null && $retryAt !== null) {
-            ProcessCommerceChannelOperation::dispatch($operationId)->delay($retryAt);
+            ProcessCommerceChannelOperation::dispatch($operationId)->delay($retryAt)->afterCommit();
         }
     }
 
