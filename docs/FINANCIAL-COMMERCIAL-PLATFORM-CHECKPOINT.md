@@ -3047,3 +3047,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `600e7cf`: Tests `51676865000` pending; MySQL 8.4 `51676865114` initializing containers; Security Audit `51676865010` in progress (dependency setup). No full-suite or MySQL pass is claimed yet. Earlier candidate runs were superseded by test/format commits.
 - Latest observed feature tip: `600e7cf8b1b5f1edf8e76590f64d2c2eb4be4bbf`. Comparison against `development`: 1,335 ahead / 1,047 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `36c213874715120ecaaf4baa8cf3a572b78777bb`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Bank reconciliation for reversed document payments — 2026-12-24
+
+- Extended `matchBankTransaction()` with two additional source-aware candidates:
+  - Reversed supplier/payable payments match positive bank movements using `financial_payable_payments.reversal_journal_entry_id`, account, original/account-currency amounts and `reversed_at`.
+  - Reversed customer/receivable payments match negative bank movements using the equivalent receivable payment fields.
+- Together with the preceding purchase-return refund reversal mapping, the reconciler now explicitly handles all three reversal origins: supplier cash refunds (negative), supplier payments (positive), and customer receipts (negative). Original payment rows remain unchanged except for their existing reversal metadata.
+- Service commit for document-payment reversal mapping: `4ee356edea0ada770aa37e1b5623a1ecdde5c540`; supplier-payment inflow regression: `14d398b34e2ec78f692a838c8e9b35185bba607b`; receivable-payment outflow regression: `de670ce9c738013a56f16c2effd24bec7f679cd2`; test formatting follow-up: `398dda507e0a87691485c525b0ba9c738cd57f91`.
+- Purchase-return cash refund reversal mapping and end-to-end bank matching: service `0fe1efb8fda22501357c56d91bfe524d3883fd75`, test `350fb6968d2fe10bfd5645f68c908cde42e061e5`, fixture/style commits `2c04c79e312f67493f89426fa36269398ab41c23` and `600e7cf8b1b5f1edf8e76590f64d2c2eb4be4bbf`.
+- Exact-head CI for `398dda5`: Tests `51677207736` quality job in progress (environment setup; full SQLite suite pending); MySQL 8.4 `51677207822` container initialization in progress; Security Audit `51677207804` setup in progress. No suite or migration pass is claimed yet.
+- Latest observed feature tip: `398dda507e0a87691485c525b0ba9c738cd57f91`. Comparison against `development`: 1,340 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
