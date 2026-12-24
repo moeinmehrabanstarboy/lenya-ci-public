@@ -669,6 +669,10 @@ class VandarSubscriptionBillingService
             $snapshot = $lockedPayment->tax_snapshot ?? [];
             $subscriptionStillEligible = $lockedSubscription->status === Subscription::STATUS_ACTIVE
                 && $lockedSubscription->payment_provider === 'vandar'
+                && hash_equals(
+                    (string) $subscription->provider_subscription_id,
+                    (string) $lockedSubscription->provider_subscription_id,
+                )
                 && (int) $lockedSubscription->plan_id === (int) $lockedPayment->plan_id
                 && $lockedSubscription->ends_at !== null
                 && $lockedSubscription->ends_at->equalTo($periodStart)
