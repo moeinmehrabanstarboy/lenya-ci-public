@@ -555,6 +555,72 @@ class VandarSubscriptionBillingTest extends TestCase
         $this->assertArrayNotHasKey('vandar_cancel_requested', $payment->tax_snapshot);
     }
 
+    public function test_reconciliation_retries_a_pending_vandar_renewal_cancellation(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-cancel-retry-001',
+            'starts_at' => now(),
+            'ends_at' => now()->addMonth(),
+            'cancel_at_period_end' => true,
+        ])->save();
+
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-cancel-retry-001',
+            'provider_withdrawal_id' => 'withdrawal-cancel-retry-001',
+            'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':'.now()->addMonth()->format('Ymd'),
+            'billing_attempt' => 1,
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'direct_debit_renewal',
+                'vandar_track_id' => 'lenya-renewal-cancel-retry-001',
+                'vandar_cancel_requested' => true,
+                'vandar_cancel_requested_at' => now()->subMinutes(2)->toIso8601String(),
+            ],
+        ]);
+
+        Http::fake(function ($request) {
+            if ($request->method() === 'PUT'
+                && str_ends_with($request->url(), '/subscription/withdrawal/withdrawal-cancel-retry-001')) {
+                return Http::response(['status' => 1], 200);
+            }
+
+            return Http::response([], 500);
+        });
+
+        $processed = app(VandarSubscriptionBillingService::class)->reconcilePendingWithdrawals();
+
+        $payment->refresh();
+        $this->assertSame(1, $processed);
+        $this->assertSame('canceled', $payment->status);
+        $this->assertNull($payment->provider_withdrawal_id);
+        $this->assertSame(
+            'withdrawal-cancel-retry-001',
+            $payment->tax_snapshot['vandar_cancelled_withdrawal_id'],
+        );
+        $this->assertSame('CANCELED', $payment->tax_snapshot['vandar_withdrawal_status']);
+        $this->assertArrayNotHasKey('vandar_cancel_requested', $payment->tax_snapshot);
+    }
+
     public function test_direct_debit_cannot_start_without_explicit_customer_consent(): void
     {
         config([
