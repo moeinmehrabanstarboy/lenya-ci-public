@@ -437,10 +437,18 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'processing_at' => now()->subMinutes(2),
             'processing_token' => str_repeat('c', 48),
         ]);
+        $legacyStaleId = (int) DB::table('commerce_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'recovery-commerce-null-lease-0001',
+            'status' => 'processing',
+            'available_at' => now()->subMinutes(30),
+            'processing_at' => null,
+            'processing_token' => str_repeat('d', 48),
+        ]);
 
         Artisan::call('commerce-channels:recover-operations', ['--limit' => 100]);
 
-        Queue::assertPushed(ProcessCommerceChannelOperation::class, 2);
+        Queue::assertPushed(ProcessCommerceChannelOperation::class, 3);
         Queue::assertPushed(
             ProcessCommerceChannelOperation::class,
             fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $queuedId,
@@ -448,6 +456,10 @@ final class CommerceChannelOperationServiceTest extends TestCase
         Queue::assertPushed(
             ProcessCommerceChannelOperation::class,
             fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $staleId,
+        );
+        Queue::assertPushed(
+            ProcessCommerceChannelOperation::class,
+            fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $legacyStaleId,
         );
         $this->assertDatabaseHas('commerce_channel_operations', [
             'id' => $futureRetryId,
