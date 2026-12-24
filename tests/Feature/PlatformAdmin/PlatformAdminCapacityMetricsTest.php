@@ -243,7 +243,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $now = now();
         DB::table('growth_tracking_events')->insert([
             [
-                'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'event_uuid' => (string) Str::uuid(),
                 'event_name' => 'page_view',
                 'visitor_key' => hash('sha256', 'retention-old-visitor'),
                 'occurred_at' => $now->copy()->subDays(366),
@@ -251,7 +251,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
                 'updated_at' => $now->copy()->subDays(366),
             ],
             [
-                'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'event_uuid' => (string) Str::uuid(),
                 'event_name' => 'page_view',
                 'visitor_key' => hash('sha256', 'retention-boundary-visitor'),
                 'occurred_at' => $now->copy()->subDays(365),
@@ -259,7 +259,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
                 'updated_at' => $now->copy()->subDays(365),
             ],
             [
-                'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'event_uuid' => (string) Str::uuid(),
                 'event_name' => 'page_view',
                 'visitor_key' => hash('sha256', 'retention-recent-visitor'),
                 'occurred_at' => $now->copy()->subDays(10),
@@ -304,7 +304,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ],
         ]);
 
-        $retentionRuns = app(\App\Services\PlatformAdmin\RecordRetentionRunStatus::class);
+        $retentionRuns = app(RecordRetentionRunStatus::class);
         $trackingRun = $retentionRuns->start('growth_tracking_events', true, 365, 1000);
         $retentionRuns->complete($trackingRun, 1, 1, 0);
 
@@ -360,7 +360,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
     public function test_growth_retention_overview_marks_stale_running_jobs_without_mutating_them(): void
     {
-        $recorder = app(\App\Services\PlatformAdmin\RecordRetentionRunStatus::class);
+        $recorder = app(RecordRetentionRunStatus::class);
         $staleRunToken = $recorder->start('growth_tracking_events', false, 365, 1000);
         $staleRun = DB::table('platform_retention_status')
             ->where('job_key', 'growth_tracking_events')
