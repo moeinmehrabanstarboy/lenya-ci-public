@@ -287,7 +287,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
 
     public function test_reservation_operation_recovery_is_scheduled_every_five_minutes(): void
     {
-        $events = app(\\Illuminate\\Console\\Scheduling\\Schedule::class)->events();
+        $events = app(\Illuminate\Console\Scheduling\Schedule::class)->events();
         $event = collect($events)->first(
             fn ($scheduled): bool => str_contains((string) $scheduled->command, 'reservation-channels:recover-operations'),
         );
@@ -327,7 +327,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         return new class implements ReservationChannelAdapter {
             public ?ReservationChannelOperation $received = null;
             public ?ReservationChannelOperationResult $result = null;
-            public ?\\Closure $duringExecute = null;
+            public ?\Closure $duringExecute = null;
 
             public function key(): string
             {
