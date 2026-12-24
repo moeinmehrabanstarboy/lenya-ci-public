@@ -591,7 +591,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
         $this->assertNotNull($record->available_at);
         $this->assertGreaterThan(now()->timestamp, strtotime((string) $record->available_at));
         $this->assertNull($record->processing_token);
-        Queue::assertPushed(ProcessCommerceChannelOperation::class, 2);
+        Queue::assertPushed(ProcessCommerceChannelOperation::class, 1);
     }
 
     public function test_worker_fences_a_late_provider_result_after_a_newer_lease_is_claimed(): void
