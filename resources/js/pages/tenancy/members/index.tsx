@@ -163,6 +163,7 @@ export default function TenantMembersPage() {
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
+                                                className="min-h-11"
                                                 disabled={updatingId !== null || (member.status === 'inactive' && !canRestore)}
                                                 aria-label={`${translate(locale, actionLabel)}: ${member.name}`}
                                                 onClick={() => changeStatus(member)}

@@ -168,3 +168,18 @@ void test('bulk selection limit is exposed and announced only when eligible item
         );
     }
 });
+
+void test('bulk toolbar select-all and clear controls meet 44px touch targets', () => {
+    const checkboxStart = toolbarSource.indexOf('<Checkbox');
+    const checkboxEnd = toolbarSource.indexOf('/>', checkboxStart);
+    const checkbox = toolbarSource.slice(checkboxStart, checkboxEnd + 2);
+    assert.ok(checkboxStart >= 0 && checkboxEnd > checkboxStart);
+    assert.match(checkbox, /className="min-h-11 min-w-11"/);
+
+    const clearStart = toolbarSource.lastIndexOf('<Button');
+    const clearEnd = toolbarSource.indexOf('</Button>', clearStart);
+    const clearButton = toolbarSource.slice(clearStart, clearEnd + 9);
+    assert.ok(clearStart >= 0 && clearEnd > clearStart);
+    assert.match(clearButton, /size="sm"/);
+    assert.match(clearButton, /className="min-h-11"/);
+});

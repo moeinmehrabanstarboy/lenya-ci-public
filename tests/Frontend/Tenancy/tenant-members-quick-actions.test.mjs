@@ -65,3 +65,14 @@ void test('tenant member quick-action feedback is translated in all supported lo
         }
     }
 });
+
+void test('tenant member status action meets the 44px touch target', () => {
+    const start = page.indexOf('{member.canChangeStatus && (');
+    const end = page.indexOf('</Button>', start);
+    const action = page.slice(start, end + 9);
+
+    assert.ok(start >= 0 && end > start);
+    assert.match(action, /size="sm"/);
+    assert.match(action, /className="min-h-11"/);
+    assert.match(action, /disabled=\{updatingId !== null/);
+});

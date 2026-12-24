@@ -41,6 +41,7 @@ export default function BulkActionToolbar({
         <section className="bulk-action-toolbar" aria-label={ariaLabel}>
             <div className="bulk-action-toolbar-selection">
                 <Checkbox
+                    className="min-h-11 min-w-11"
                     checked={
                         allSelected
                             ? true
@@ -75,6 +76,7 @@ export default function BulkActionToolbar({
                         type="button"
                         variant="ghost"
                         size="sm"
+                        className="min-h-11"
                         onClick={onClear}
                     >
                         <X aria-hidden="true" className="size-4" />
