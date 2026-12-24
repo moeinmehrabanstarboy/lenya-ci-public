@@ -165,6 +165,7 @@ final class PlatformIntelligenceMetrics
                 'users' => $totalUsers,
                 'tracked_users' => $activeUsers,
             ],
+            'cohort_trend' => $this->dailyCohortTrend($from, $to),
             'cohort_counts' => [
                 'all' => $totalUsers,
                 'new' => $newUsers,
@@ -1196,6 +1197,47 @@ final class PlatformIntelligenceMetrics
                 'uses' => (int) $row->uses,
                 'users' => (int) $row->users,
             ])->all();
+    }
+
+    /**
+     * Return daily sign-ups and distinct active users without exposing account-level data.
+     * Activity is sourced exclusively from users who granted analytics consent.
+     *
+     * @return list<array{date: string, new_users: int, active_users: int}>
+     */
+    private function dailyCohortTrend(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $newUsers = DB::table('users')
+            ->whereNull('disabled_at')
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+            ->groupByRaw('DATE(created_at)')
+            ->pluck('total', 'day');
+
+        $activeUsers = $this->consentedEvents()
+            ->whereBetween('occurred_at', [$from, $to])
+            ->whereNotNull('user_id')
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('users as enabled_users')
+                    ->whereColumn('enabled_users.id', 'platform_intelligence_events.user_id')
+                    ->whereNull('enabled_users.disabled_at');
+            })
+            ->selectRaw('DATE(occurred_at) as day, COUNT(DISTINCT user_id) as total')
+            ->groupByRaw('DATE(occurred_at)')
+            ->pluck('total', 'day');
+
+        $trend = [];
+        for ($day = $from->startOfDay(); $day->lte($to); $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $trend[] = [
+                'date' => $date,
+                'new_users' => (int) ($newUsers[$date] ?? 0),
+                'active_users' => (int) ($activeUsers[$date] ?? 0),
+            ];
+        }
+
+        return $trend;
     }
 
     private function dailyTrend(CarbonImmutable $from, CarbonImmutable $to): array

@@ -107,6 +107,70 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.filtered_users', 2));
     }
 
+    public function test_customer_cohort_trend_is_daily_aggregated_and_excludes_unconsented_activity(): void
+    {
+        $admin = User::factory()->create();
+        $activeCustomer = User::factory()->create();
+        $unconsentedCustomer = User::factory()->create();
+
+        $activeCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $activeEventAt = now()->subDay()->setTime(10, 0);
+
+        PlatformIntelligenceEvent::query()->create([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $activeCustomer->getKey(),
+            'module' => 'dashboard',
+            'source' => 'web',
+            'session_fingerprint' => hash('sha256', 'cohort-trend-active-session'),
+            'schema_version' => 1,
+            'occurred_at' => $activeEventAt,
+        ]);
+
+        // A legacy event without consent must not be counted as active telemetry.
+        DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $unconsentedCustomer->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'module' => 'dashboard',
+            'feature_key' => null,
+            'source' => 'web',
+            'session_fingerprint' => null,
+            'properties' => null,
+            'schema_version' => 1,
+            'occurred_at' => $activeEventAt,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $today = now()->toDateString();
+        $activeDay = $activeEventAt->toDateString();
+        $from = now()->subDays(7)->toDateString();
+        $to = now()->toDateString();
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers?from='.$from.'&to='.$to)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.cohort_trend', function ($trend) use ($today, $activeDay): bool {
+                    $todayPoint = collect($trend)->firstWhere('date', $today);
+                    $activePoint = collect($trend)->firstWhere('date', $activeDay);
+
+                    $this->assertNotNull($todayPoint);
+                    $this->assertNotNull($activePoint);
+                    $this->assertSame(3, (int) $todayPoint['new_users']);
+                    $this->assertSame(1, (int) $activePoint['active_users']);
+                    $this->assertSame(0, (int) $activePoint['new_users']);
+
+                    return true;
+                }));
+    }
+
     public function test_each_intelligence_section_uses_the_same_platform_admin_guard(): void
     {
         $user = User::factory()->create();

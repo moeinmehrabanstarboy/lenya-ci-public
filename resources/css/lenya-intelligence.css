@@ -1227,3 +1227,67 @@
         width: 100%;
     }
 }
+
+
+.intelligence-cohort-trend-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.66rem;
+}
+
+.intelligence-cohort-trend-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.intelligence-cohort-trend-swatch {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 0.18rem;
+    background: var(--lenya-color-interactive);
+}
+
+.intelligence-cohort-trend-swatch--active {
+    background: oklch(0.63 0.13 155);
+}
+
+.intelligence-cohort-trend {
+    display: flex;
+    min-height: 7.5rem;
+    align-items: flex-end;
+    gap: 0.25rem;
+    overflow-x: auto;
+    padding: 0.7rem 0.15rem 0.25rem;
+    scrollbar-width: thin;
+}
+
+.intelligence-cohort-trend-day {
+    display: flex;
+    height: 7rem;
+    flex: 0 0 0.72rem;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.1rem;
+}
+
+.intelligence-cohort-trend-bar {
+    width: 0.3rem;
+    min-height: 0;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background: var(--lenya-color-interactive);
+    transition: height 180ms ease;
+}
+
+.intelligence-cohort-trend-bar--active {
+    background: oklch(0.63 0.13 155);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .intelligence-cohort-trend-bar {
+        transition: none;
+    }
+}

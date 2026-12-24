@@ -2846,6 +2846,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'رضایت ثبت‌شده در حساب',
         'adminIntelligence.index.customers.cohortNote':
             'گروه‌ها هم‌پوشانی دارند. فعالیت فقط از رویدادهای ثبت‌شده با رضایت تحلیل و در بازهٔ انتخاب‌شده محاسبه می‌شود؛ نبود رویداد به معنی عدم استفاده نیست.',
+        'adminIntelligence.index.customers.cohortTrendTitle': 'روند روزانه ثبت‌نام و فعالیت',
         'adminIntelligence.index.customers.eventsInRange': 'رویدادها در بازه',
         'adminIntelligence.index.fromDate': 'از تاریخ',
         'adminIntelligence.index.toDate': 'تا تاریخ',
@@ -5912,6 +5913,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Current account consent setting',
         'adminIntelligence.index.customers.cohortNote':
             'Cohorts overlap. Activity uses only consented events in the selected date range; no observed event is not evidence of non-use.',
+        'adminIntelligence.index.customers.cohortTrendTitle': 'Daily sign-ups and activity',
         'adminIntelligence.index.customers.eventsInRange': 'Events in range',
         'adminIntelligence.index.fromDate': 'From date',
         'adminIntelligence.index.toDate': 'To date',
@@ -8646,6 +8648,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '账户当前的授权设置',
         'adminIntelligence.index.customers.cohortNote':
             '群组可能重叠。活跃情况仅依据所选日期范围内、经用户同意记录的事件；没有观察到事件并不代表用户未使用。',
+        'adminIntelligence.index.customers.cohortTrendTitle': '每日注册与活跃情况',
         'adminIntelligence.index.customers.eventsInRange': '所选范围内的事件',
         'adminIntelligence.index.fromDate': '开始日期',
         'adminIntelligence.index.toDate': '结束日期',
@@ -11836,6 +11839,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Consentement actuel du compte',
         'adminIntelligence.index.customers.cohortNote':
             'Les groupes peuvent se chevaucher. L’activité repose uniquement sur les événements consentis pendant la période sélectionnée ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
+        'adminIntelligence.index.customers.cohortTrendTitle': 'Inscriptions et activité quotidiennes',
         'adminIntelligence.index.customers.eventsInRange':
             'Événements sur la période',
         'adminIntelligence.index.fromDate': 'Du',
@@ -14976,6 +14980,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Текущее согласие аккаунта',
         'adminIntelligence.index.customers.cohortNote':
             'Группы могут пересекаться. Активность учитывает только события, записанные с согласием за выбранный период; отсутствие события не означает отсутствие использования.',
+        'adminIntelligence.index.customers.cohortTrendTitle': 'Ежедневные регистрации и активность',
         'adminIntelligence.index.customers.eventsInRange': 'События за период',
         'adminIntelligence.index.fromDate': 'С даты',
         'adminIntelligence.index.toDate': 'По дату',

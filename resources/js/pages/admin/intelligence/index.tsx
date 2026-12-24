@@ -52,6 +52,7 @@ type Section =
 
 type NavigationItem = { key: Section; label: string };
 type TrendPoint = { date: string; count: number };
+type CohortTrendPoint = { date: string; new_users: number; active_users: number };
 type ModuleMetric = { module: string; views: number; users: number };
 type FeatureUsageMetric = { feature_key: string; uses: number; users: number };
 type EventMetric = { event_name: string; total: number };
@@ -192,6 +193,7 @@ type IntelligenceData = {
     feature_usage?: FeatureUsageMetric[];
     event_breakdown?: EventMetric[];
     recent_activity?: ActivityItem[];
+    cohort_trend?: CohortTrendPoint[];
     cohort_counts?: {
         all: number;
         new: number;
@@ -390,6 +392,80 @@ function TrendChart({
                     />
                 </div>
             ))}
+        </div>
+    );
+}
+
+
+function CohortTrendChart({
+    points,
+    locale = 'fa',
+}: {
+    points: CohortTrendPoint[];
+    locale?: string;
+}) {
+    const max = Math.max(
+        0,
+        ...points.flatMap((point) => [point.new_users, point.active_users]),
+    );
+
+    if (max === 0) {
+        return (
+            <div className="intelligence-empty-inline">
+                {translate(locale, 'adminIntelligence.index.overview.noEvents')}
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className="intelligence-cohort-trend"
+            role="img"
+            aria-label={translate(
+                locale,
+                'adminIntelligence.index.customers.cohortTrendTitle',
+            )}
+        >
+            {points.map((point) => {
+                const dayLabel = formatDate(point.date, locale);
+                const newUsers = formatNumber(point.new_users, locale);
+                const activeUsers = formatNumber(point.active_users, locale);
+
+                return (
+                    <div
+                        key={point.date}
+                        className="intelligence-cohort-trend-day"
+                        title={
+                            dayLabel +
+                            ' · ' +
+                            translate(locale, 'adminIntelligence.index.customers.cohortCounts.new') +
+                            ': ' +
+                            newUsers +
+                            ' · ' +
+                            translate(locale, 'adminIntelligence.index.customers.cohortCounts.active') +
+                            ': ' +
+                            activeUsers
+                        }
+                    >
+                        <span
+                            className="intelligence-cohort-trend-bar intelligence-cohort-trend-bar--new"
+                            style={{
+                                height: point.new_users > 0
+                                    ? Math.max(2, (point.new_users / max) * 100) + '%'
+                                    : '0%',
+                            }}
+                        />
+                        <span
+                            className="intelligence-cohort-trend-bar intelligence-cohort-trend-bar--active"
+                            style={{
+                                height: point.active_users > 0
+                                    ? Math.max(2, (point.active_users / max) * 100) + '%'
+                                    : '0%',
+                            }}
+                        />
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -1071,6 +1147,41 @@ export default function LenyaIntelligenceCenter({
                                         locale={locale}
                                     />
                                 </div>
+                                <article className="intelligence-panel intelligence-panel--wide">
+                                    <div className="intelligence-panel-heading">
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                CUSTOMER ADOPTION
+                                            </span>
+                                            <h3>
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohortTrendTitle',
+                                                )}
+                                            </h3>
+                                        </div>
+                                        <div className="intelligence-cohort-trend-legend">
+                                            <span>
+                                                <i className="intelligence-cohort-trend-swatch intelligence-cohort-trend-swatch--new" />
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohortCounts.new',
+                                                )}
+                                            </span>
+                                            <span>
+                                                <i className="intelligence-cohort-trend-swatch intelligence-cohort-trend-swatch--active" />
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohortCounts.active',
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <CohortTrendChart
+                                        points={data.cohort_trend ?? []}
+                                        locale={locale}
+                                    />
+                                </article>
                                 <p className="intelligence-inline-note">
                                     {translate(
                                         locale,
