@@ -89,6 +89,7 @@ type DashboardProps = {
     locale?: string;
     uxPreferences?: {
         dashboardLayout?: DashboardLayoutValue;
+        density?: 'comfortable' | 'compact';
     };
 };
 type WorkspaceFilter =
@@ -1276,6 +1277,7 @@ export default function Dashboard() {
             <div
                 dir={direction}
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
+                data-density={uxPreferences?.density === 'compact' ? 'compact' : 'comfortable'}
             >
                 <DashboardLayoutBuilder
                     items={dashboardLayoutItems}

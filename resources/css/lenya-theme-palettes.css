@@ -309,3 +309,121 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+.lenya-density-section {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    padding: clamp(1rem, 3vw, 1.25rem);
+    background: var(--lenya-color-surface);
+}
+
+.lenya-density-heading h2 {
+    color: var(--lenya-color-content);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.lenya-density-heading p {
+    margin-top: 0.25rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.8rem;
+    line-height: 1.8;
+}
+
+.lenya-density-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0.65rem;
+}
+
+.lenya-density-option {
+    display: flex;
+    min-width: 0;
+    min-height: 4.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    padding: 0.7rem 0.8rem;
+    background: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+    text-align: start;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-density-option:hover {
+    border-color: color-mix(
+        in oklch,
+        var(--lenya-color-interactive) 45%,
+        var(--lenya-color-border)
+    );
+}
+
+.lenya-density-option[aria-pressed='true'] {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    box-shadow: inset 0 0 0 1px var(--lenya-color-interactive);
+}
+
+.lenya-density-option:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-density-option-copy {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 0.15rem;
+}
+
+.lenya-density-option-copy strong {
+    color: var(--lenya-color-content);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.lenya-density-option-copy > span {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.72rem;
+    line-height: 1.65;
+}
+
+.lenya-density-check {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 999px;
+    background: color-mix(
+        in oklch,
+        var(--lenya-color-interactive) 12%,
+        transparent
+    );
+    color: var(--lenya-color-interactive);
+}
+
+@media (max-width: 420px) {
+    .lenya-density-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Compact mode reduces dashboard whitespace without removing content or shrinking controls. */
+.dashboard-experience[data-density='compact']
+    > :not([hidden]) ~ :not([hidden]) {
+    margin-block-start: 1.2rem;
+}
+
+.dashboard-experience[data-density='compact'] .dashboard-account-bar,
+.dashboard-experience[data-density='compact'] .dashboard-workspace-toolbar {
+    gap: 0.7rem;
+}

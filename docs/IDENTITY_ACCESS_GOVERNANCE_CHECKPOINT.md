@@ -343,3 +343,15 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - PR #177 remains open and authorized for integration. This sync only merges development history into the feature branch; it does not merge the PR. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: repair the two whitespace-tolerant frontend contract expressions, rerun exact-head SQLite/MySQL/Static/Security/Browser checks, then merge into `development` when required checks are green or known unrelated failures are clearly isolated.
 - Linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved retention policy.
+
+
+## Assistant 3 identity integration sync with adaptive density — 2026-12-24
+
+- Synced latest development head `e7a0693212bf73ccf303334161870fa8ad7af7c4`, including adaptive dashboard density (account-scoped density preference UI, palette CSS, locale additions, dashboard/appearance wiring and theme tests).
+- Development's `routes/settings.php`, `UserPreferenceService`, and density controller/request/tests from the previous sync remain intact. The latest locale dictionary is the base; Identity retains 110 additional keys per locale (100 Workspace RBAC + 10 account-deletion review keys) in all five locales.
+- Feature head before this sync: `dfc0ac9e5d67e66821390453b2464475eda5b756`; GitHub had reported 1 commit behind due the adaptive-density rollout. This two-parent sync records both development and feature history.
+- The previous exact-head validation found 649/651 frontend contracts passing. The two failures were formatter-sensitive assertions: one around the new notification listener cleanup and one around the account-deletion cancel request. Both assertions have been changed to accept Oxfmt-wrapped calls without weakening behavior checks.
+- Known unrelated issue: public Docs Browser test observed a PATCH to `/settings/preferences/onboarding` while browsing docs. Its test file and app layout are not part of Identity; keep tracked as a development/browser issue.
+- At the last exact-head result on `7fe6d16`, MySQL passed and the full SQLite run failed (details to be checked on the current candidate); Settings Browser and security passed; Assistant 2 SQLite contracts were 649/651, with the two failures described above.
+- Next: verify current PR head is 0 behind, run all exact-head checks, inspect full-suite failures for identity-owned regressions, and merge PR #177 into development when checks are acceptable.
+- Linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved data-retention policy. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
