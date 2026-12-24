@@ -214,7 +214,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای کاری رزرو'],
-            ['name' => 'سازمان رزرو', 'business_type' => 'retail'],
+            ['name' => 'سازمان رزرو', 'business_type' => 'hotel'],
         );
         app(CurrentTenant::class)->set($tenant);
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
