@@ -2384,6 +2384,28 @@ class ChequeManagementTest extends TestCase
             'برگشت تسویه چندسندی چک ارزی',
         );
         $this->assertGreaterThan(0, $reversalEventId);
+        $this->assertSame(
+            $reversalEventId,
+            $cheques->reverseSettlement(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                'برگشت تسویه چندسندی چک ارزی',
+            ),
+        );
+
+        try {
+            $cheques->reverseSettlement(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                'دلیل متفاوت برای همان برگشت چک',
+            );
+            $this->fail('A cheque settlement reversal replay must reject a changed reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
         $reversalRows = DB::table('financial_cheque_settlement_reversals')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
