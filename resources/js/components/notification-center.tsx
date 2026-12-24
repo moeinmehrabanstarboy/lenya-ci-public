@@ -95,9 +95,24 @@ export function NotificationCenter() {
             }
         };
 
+        let pollingInFlight = false;
+
         const pollNotifications = () => {
-            if (document.visibilityState === 'visible') {
-                router.reload({ only: ['announcements'] });
+            if (document.visibilityState !== 'visible' || pollingInFlight) {
+                return;
+            }
+
+            pollingInFlight = true;
+
+            try {
+                router.reload({
+                    only: ['announcements'],
+                    onFinish: () => {
+                        pollingInFlight = false;
+                    },
+                });
+            } catch {
+                pollingInFlight = false;
             }
         };
 

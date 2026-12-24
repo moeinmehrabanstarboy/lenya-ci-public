@@ -331,3 +331,15 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - Exact-head CI on candidate `67feb2b6b850a369ccd225c4583100f4fbc47246`: Pint and Oxlint passed (39 PHP files, 395 JS/TS files); Oxfmt failed only for `resources/js/lib/locale.ts`, `resources/js/pages/admin/account-deletion-requests/index.tsx`, and `resources/js/pages/settings/profile.tsx`. Security audit, Assistant 4 validation, payment validation, WAMP setup and non-Moadian suites passed. Full PHP/MySQL and settings-browser results on that candidate were still pending; do not treat as final validation.
 - Next: use a short-lived push-only formatter workflow scoped to this feature branch and those three files; remove the workflow immediately after its formatter commit; rerun exact-head static, SQLite, MySQL, browser, and security checks; then merge PR #177 into development when checks are acceptable.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Assistant 3 identity integration sync with latest development — 2026-12-24
+
+- Latest development head integrated into the feature branch: `a61201f266f6b789fb130e1bf7ed32789a4a1ecd`. This includes notification polling refinements and the new account-scoped dashboard-density preference (controller, request, service allow-list, route and tests).
+- `routes/settings.php` was reconciled: development notification/density/preferences routes are retained, and Identity's password-confirmed, throttled account-deletion request/cancel routes are appended.
+- The latest notification-center component, its contract test, Assistant 2 roadmap and current root checkpoint are kept from development.
+- Previous exact-head candidate `7fe6d16a486318eef356c94c20030ca9e9e1c43a`: AI Core Static and SQLite, Assistant 1 core, Settings Browser, security audit, payment tests and non-Moadian SQLite suites passed. Docs Browser failed because public docs browsing caused a PATCH to `/settings/preferences/onboarding`; test source was unchanged by Identity. Full MySQL and SQLite were still running when last inspected.
+- Assistant 2 frontend contracts on that candidate: 649/651 passed. The two failures were (1) notification cleanup regex not accepting the Oxfmt-wrapped development component and (2) Identity cancel-route regex not accepting the Oxfmt-wrapped Inertia call. Both are test-contract formatting mismatches; update the assertions to accept canonical multiline formatting, not the application behavior.
+- PR #177 remains open and authorized for integration. This sync only merges development history into the feature branch; it does not merge the PR. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: repair the two whitespace-tolerant frontend contract expressions, rerun exact-head SQLite/MySQL/Static/Security/Browser checks, then merge into `development` when required checks are green or known unrelated failures are clearly isolated.
+- Linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved retention policy.

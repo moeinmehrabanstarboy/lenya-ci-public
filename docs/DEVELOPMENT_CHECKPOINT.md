@@ -8095,12 +8095,46 @@ Six tests were added for:
 - No migration, PR, merge, rebase or change to `main`.
 
 
-## Assistant 3 identity integration — development sync 2026-12-24
+## CI reconciliation — notification polling and formatter follow-up — 2026-12-24
 
-- Synced the latest `development` head `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b` after its two follow-up UX commits (hidden-tab notification polling and localized notification-center updates); preserved the updated notification-center component and contract test, Assistant 2 roadmap, and current development checkpoint.
-- Removed the temporary PR formatter-gate edit by restoring `.github/workflows/assistant2-frontend-format.yml` from `development`; no lasting change to shared workflow policy is intended.
-- Identity candidate before this sync: `3401b3a7bf5e8c3cc1ed8ff30c950024a139b2d9`; source feature still retains the previous development history through the two-parent integration commit.
-- Current locale file has been reconstructed from the healthy `development` dictionary, then the 110 identity-specific keys were appended *inside each locale block* (10 account-deletion review + 100 Workspace RBAC keys per locale; five locales).
-- Exact-head CI on candidate `67feb2b6b850a369ccd225c4583100f4fbc47246`: Pint and Oxlint passed (39 PHP files, 395 JS/TS files); Oxfmt failed only for `resources/js/lib/locale.ts`, `resources/js/pages/admin/account-deletion-requests/index.tsx`, and `resources/js/pages/settings/profile.tsx`. Security audit, Assistant 4 validation, payment validation, WAMP setup and non-Moadian suites passed. Full PHP/MySQL and settings-browser results on that candidate were still pending; do not treat as final validation.
-- Next: use a short-lived push-only formatter workflow scoped to this feature branch and those three files; remove the workflow immediately after its formatter commit; rerun exact-head static, SQLite, MySQL, browser, and security checks; then merge PR #177 into development when checks are acceptable.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Current code base: `75c02bfdfb8fa90d30cc9a60952d2c3bd8daf07b` on `development`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Tests workflow `51614125444` ran against parent `ea7ad70`, not the formatter descendant. SQLite full PHPUnit, purchase receipt, workflow regression and migration rollback/reapply all passed.
+- Static Quality on `ea7ad70` failed only at `format:check:changed` for `resources/js/components/notification-center.tsx`; PHP static analysis had no warnings/errors in 393 files. The frontend formatter workflow succeeded and produced child `75c02bf`, whose diff contains only Oxfmt formatting changes to that component.
+- Security Audit on `ea7ad70` passed. The Operations/MySQL workflow `51614125519` was cancelled before container initialization/migration execution; this is not a MySQL test failure. Earlier backend-identical revision `ec5be7c` passed the full MySQL 8.4 suite and migration rollback/reapply.
+- The current exact HEAD `75c02bf` still needs its own complete Tests, Security and MySQL acceptance. Do not infer success from the parent run.
+- Next: trigger and verify exact-head CI after this checkpoint update; fix any real failure without weakening assertions.
+- No migration, PR, merge, rebase or change to `main`.
+
+
+## Notification polling — prevent overlapping refresh requests — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `9fd4fe441f03fe96304ff5b2cdf95bdfb1724433`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Notification refresh now has a single in-flight guard. Hidden-tab intervals return without network activity; a visible poll starts only when no previous Inertia refresh is active.
+- Inertia `onFinish` releases the guard, and a synchronous router exception also resets it so polling cannot become permanently stuck.
+- Preserved immediate refresh on tab visibility restoration, 30-second visible-only cadence, and unmount cleanup.
+- Extended the registered notification frontend contract to verify visibility gating and non-overlapping refresh behavior.
+- Predecessor `8baa900`: Security Audit and frontend formatter succeeded; full Tests workflow succeeded (SQLite suite, frontend contracts/build, live Qwen Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E). MySQL workflow for that commit was cancelled before a completed suite. The later notification change `ea7ad70` had Security/formatter success, but Tests/MySQL workflows were cancelled; `75c02bf` contains only the formatter output and `9fd4fe4` only its checkpoint. Exact-head tests for the present change remain pending.
+- No migration, PR, merge, rebase or change to `main`.
+
+
+## Adaptive Experience — account density persistence — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `9f2eb90332c20962999b9bf1fa46fa6005c39805`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Added server-side `comfortable|compact` density values to the UserPreferenceService allow-list. `comfortable` is the backwards-compatible default, so existing dashboards retain their current layout.
+- Added authenticated, throttled `PATCH /settings/preferences/density` with strict FormRequest validation; data remains per-user in the existing `user_preferences` table. No migration or browser-global storage is introduced.
+- Added backend coverage for persisted value, Inertia preference sharing, per-account isolation, default value, invalid input and guest denial.
+- The appearance selector, dashboard styling, five-locale copy and frontend contract are the next implementation slice; this backend-only slice is not yet a user-visible completed Adaptive Experience feature.
+- Exact-head formatting, SQLite/MySQL tests, security, frontend and browser acceptance are pending for this commit.
+- No PR, merge, rebase or change to `main`.
+
+
+## Assistant 3 identity integration sync with latest development — 2026-12-24
+
+- Latest development head integrated into the feature branch: `a61201f266f6b789fb130e1bf7ed32789a4a1ecd`. This includes notification polling refinements and the new account-scoped dashboard-density preference (controller, request, service allow-list, route and tests).
+- `routes/settings.php` was reconciled: development notification/density/preferences routes are retained, and Identity's password-confirmed, throttled account-deletion request/cancel routes are appended.
+- The latest notification-center component, its contract test, Assistant 2 roadmap and current root checkpoint are kept from development.
+- Previous exact-head candidate `7fe6d16a486318eef356c94c20030ca9e9e1c43a`: AI Core Static and SQLite, Assistant 1 core, Settings Browser, security audit, payment tests and non-Moadian SQLite suites passed. Docs Browser failed because public docs browsing caused a PATCH to `/settings/preferences/onboarding`; test source was unchanged by Identity. Full MySQL and SQLite were still running when last inspected.
+- Assistant 2 frontend contracts on that candidate: 649/651 passed. The two failures were (1) notification cleanup regex not accepting the Oxfmt-wrapped development component and (2) Identity cancel-route regex not accepting the Oxfmt-wrapped Inertia call. Both are test-contract formatting mismatches; update the assertions to accept canonical multiline formatting, not the application behavior.
+- PR #177 remains open and authorized for integration. This sync only merges development history into the feature branch; it does not merge the PR. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: repair the two whitespace-tolerant frontend contract expressions, rerun exact-head SQLite/MySQL/Static/Security/Browser checks, then merge into `development` when required checks are green or known unrelated failures are clearly isolated.
+- Linked-account erasure/anonymization and permanent Workspace deletion remain disabled pending approved retention policy.

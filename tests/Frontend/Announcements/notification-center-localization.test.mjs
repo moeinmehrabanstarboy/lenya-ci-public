@@ -49,7 +49,12 @@ void test('notification polling pauses in hidden tabs and refreshes when the tab
 void test('notification polling and read-all action remain connected', () => {
     assert.match(
         component,
-        /router\.reload\(\{ only: \['announcements'\] \}\)/,
+        /router\.reload\(\{[\s\S]*only: \['announcements'\],[\s\S]*onFinish: \(\) => \{[\s\S]*pollingInFlight = false/,
+    );
+    assert.match(component, /pollingInFlight = true/);
+    assert.match(
+        component,
+        /document\.visibilityState !== 'visible'[\s\S]*pollingInFlight/,
     );
     assert.match(component, /setInterval\(pollNotifications, 30000\)/);
     assert.match(component, /router\.patch\(\s*'\/announcements\/read-all'/);

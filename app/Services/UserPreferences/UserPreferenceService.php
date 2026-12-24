@@ -12,6 +12,8 @@ final class UserPreferenceService
 {
     public const LOCALES = ['fa', 'en', 'zh', 'fr', 'ru'];
 
+    public const DENSITIES = ['comfortable', 'compact'];
+
     public const PALETTES = [
         'default',
         'orange',
@@ -70,6 +72,7 @@ final class UserPreferenceService
     private const DEFAULTS = [
         'palette' => 'default',
         'locale' => 'fa',
+        'density' => 'comfortable',
         'contextualHelpDismissed' => [],
         'onboardingChecklist' => [],
         'dashboardLayout' => [
@@ -123,7 +126,7 @@ final class UserPreferenceService
                 continue;
             }
 
-            if (in_array($key, ['palette', 'locale'], true) && $this->isValidPreference($key, $value)) {
+            if (in_array($key, ['palette', 'locale', 'density'], true) && $this->isValidPreference($key, $value)) {
                 $preferences[$key] = $value;
 
                 continue;
@@ -605,6 +608,8 @@ final class UserPreferenceService
                 && in_array($value, self::PALETTES, true),
             'locale' => is_string($value)
                 && in_array($value, self::LOCALES, true),
+            'density' => is_string($value)
+                && in_array($value, self::DENSITIES, true),
             'dashboard_layout' => $this->isValidDashboardLayout($value),
             'navigation' => $this->isValidNavigationPreference($value),
             'notification_preferences' => $this->isValidNotificationPreferences($value),
