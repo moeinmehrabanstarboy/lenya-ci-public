@@ -20,10 +20,13 @@ final class ProcessCommerceChannelOperation implements ShouldBeUnique, ShouldQue
 
     public function uniqueId(): string
     {
-        return 'commerce-channel-operation:'.$this->operationId;
+        return 'commerce-channel-operation:'.$this->operationId.':attempt:'.$this->queueAttempt;
     }
 
-    public function __construct(public readonly int $operationId) {}
+    public function __construct(
+        public readonly int $operationId,
+        public readonly int $queueAttempt = 0,
+    ) {}
 
     public function handle(CommerceChannelOperationService $operations): void
     {

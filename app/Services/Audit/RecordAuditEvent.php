@@ -1721,13 +1721,14 @@ class RecordAuditEvent
         ], true)) {
             $expectedStatus = $eventKey === 'subscription.canceled' ? 'canceled' : 'expired';
 
-            if (($metadata['from_status'] ?? null) !== 'active'
+            $fromStatus = $metadata['from_status'] ?? null;
+            if (! in_array($fromStatus, ['active', 'past_due'], true)
                 || ($metadata['to_status'] ?? null) !== $expectedStatus) {
                 throw new InvalidArgumentException('Invalid subscription lifecycle audit metadata.');
             }
 
             return [
-                'from_status' => 'active',
+                'from_status' => $fromStatus,
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
             ];

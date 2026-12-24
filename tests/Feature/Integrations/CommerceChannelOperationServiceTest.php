@@ -67,7 +67,11 @@ final class CommerceChannelOperationServiceTest extends TestCase
         $this->assertStringNotContainsString('PRIVATE-SKU-01', (string) $record->payload_ciphertext);
         $this->assertSame($payload, json_decode(Crypt::decryptString((string) $record->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR));
 
-        Queue::assertNothingPushed();
+        Queue::assertPushed(
+            ProcessCommerceChannelOperation::class,
+            static fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $operationId
+                && $job->queueAttempt === 0,
+        );
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -787,7 +791,12 @@ final class CommerceChannelOperationServiceTest extends TestCase
         $this->assertNotNull($record->available_at);
         $this->assertGreaterThan(now()->timestamp, strtotime((string) $record->available_at));
         $this->assertNull($record->processing_token);
-        Queue::assertNothingPushed();
+        Queue::assertPushed(ProcessCommerceChannelOperation::class, 2);
+        Queue::assertPushed(
+            ProcessCommerceChannelOperation::class,
+            static fn (ProcessCommerceChannelOperation $job): bool => $job->operationId === $operationId
+                && $job->queueAttempt === 1,
+        );
     }
 
     public function test_worker_fences_a_late_provider_result_after_a_newer_lease_is_claimed(): void

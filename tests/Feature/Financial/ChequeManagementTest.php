@@ -276,15 +276,15 @@ class ChequeManagementTest extends TestCase
 
         $cheques = app(ChequeManagementService::class);
         $reversalReason = 'برگشت تسویه تک‌سندی چک';
-        $reversalId = $cheques->reverseSettlement(
+        $reversalEvidenceId = $cheques->reverseSettlement(
             (int) $workspace->getKey(),
             $chequeId,
             $owner,
             $reversalReason,
         );
-        $this->assertGreaterThan(0, $reversalId);
+        $this->assertGreaterThan(0, $reversalEvidenceId);
         $this->assertSame(
-            $reversalId,
+            $reversalEvidenceId,
             $cheques->reverseSettlement(
                 (int) $workspace->getKey(),
                 $chequeId,
@@ -317,8 +317,9 @@ class ChequeManagementTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'cheque_id' => $chequeId,
             'settlement_sequence' => 1,
+            'id' => $reversalEvidenceId,
             'payment_id' => $paymentId,
-            'reversal_journal_entry_id' => $reversalId,
+            'reversal_journal_entry_id' => (int) $payment->reversal_journal_entry_id,
         ]);
         $this->assertDatabaseHas('financial_cheques', [
             'id' => $chequeId,

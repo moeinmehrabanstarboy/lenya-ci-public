@@ -358,13 +358,22 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
     public function test_growth_retention_overview_marks_stale_running_jobs_without_mutating_them(): void
     {
-        $recorder = app(\App\Services\PlatformAdmin\RecordRetentionRunStatus::class);
-        $staleRun = $recorder->start('growth_tracking_events', false, 365, 1000);
+        $recorder = app(\\App\\Services\\PlatformAdmin\\RecordRetentionRunStatus::class);
+        $staleRunToken = $recorder->start('growth_tracking_events', false, 365, 1000);
+        $staleRun = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_tracking_events')
+            ->firstOrFail();
+        $this->assertSame($staleRunToken, $staleRun->run_token);
+
         DB::table('platform_retention_status')
-            ->where('id', $staleRun)
+            ->where('id', $staleRun->id)
             ->update(['last_run_started_at' => now()->subMinutes(31)]);
 
-        $freshRun = $recorder->start('growth_media_assets', true, null, 100);
+        $freshRunToken = $recorder->start('growth_media_assets', true, null, 100);
+        $freshRun = DB::table('platform_retention_status')
+            ->where('job_key', 'growth_media_assets')
+            ->firstOrFail();
+        $this->assertSame($freshRunToken, $freshRun->run_token);
 
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
         $this->assertSame('running', $metrics['retention_runs']['tracking']['last_run_status']);
@@ -373,15 +382,14 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertFalse($metrics['retention_runs']['media']['is_stale']);
 
         $this->assertDatabaseHas('platform_retention_status', [
-            'id' => $staleRun,
+            'id' => $staleRun->id,
             'last_run_status' => 'running',
         ]);
         $this->assertDatabaseHas('platform_retention_status', [
-            'id' => $freshRun,
+            'id' => $freshRun->id,
             'last_run_status' => 'running',
         ]);
     }
-
     public function test_platform_capacity_metrics_include_stored_and_reserved_tenant_storage(): void
     {
         $owner = User::factory()->create();
