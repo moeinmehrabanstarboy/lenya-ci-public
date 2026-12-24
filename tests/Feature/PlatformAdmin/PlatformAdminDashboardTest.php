@@ -88,4 +88,40 @@ class PlatformAdminDashboardTest extends TestCase
             ->get('/admin')
             ->assertForbidden();
     }
+
+    public function test_platform_dashboard_counts_archived_workspaces_without_freeing_capacity(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $creator = app(CreateBusinessWorkspace::class);
+        $first = $creator->execute(
+            $owner,
+            ['name' => 'Platform active workspace'],
+            ['name' => 'Platform active organization', 'business_type' => 'retail'],
+        );
+        $second = $creator->execute(
+            $owner,
+            ['name' => 'Platform archived workspace'],
+            ['name' => 'Platform archived organization', 'business_type' => 'retail'],
+        );
+        DB::table('workspaces')->where('id', $second->getKey())->update(['archived_at' => now()]);
+
+        config(['growth.platform_admin_ids' => [(int) $owner->getKey()]]);
+
+        $this->actingAs($owner)
+            ->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.workspaces.total', 3)
+                ->where('overview.workspaces.active', 2)
+                ->where('overview.workspaces.archived', 1)
+                ->where('overview.workspaces.business', 2)
+                ->where('overview.workspaces.personal', 1));
+    }
+
+
 }
