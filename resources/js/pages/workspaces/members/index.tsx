@@ -14,7 +14,6 @@ import { useRef, useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Dialog,
     DialogContent,
@@ -33,7 +32,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { formatLocaleDateTime, normalizeLocale, translate } from '@/lib/locale';
 
 type Member = {
     id: number;
@@ -51,6 +50,9 @@ type Member = {
 type CustomRole = { key: string; name: string; permissions: string[] };
 type PermissionDefinition = { id: number; code: string; permissionKey: string; name: string; description: string | null };
 type PermissionGroup = { label: string; permissions: Record<string, string> };
+type PendingRoleConfirmation =
+    | { kind: 'delete-role'; role: CustomRole }
+    | { kind: 'delete-permission'; definition: PermissionDefinition };
 
 type OwnershipTransfer = {
     id: number;
@@ -158,6 +160,10 @@ export default function WorkspaceMembers({
     const roleForm = useForm({ name: '', permissions: [] as string[] });
     const permissionDefinitionForm = useForm({ code: '', name: '', description: '' });
     const [editingRoleKey, setEditingRoleKey] = useState<string | null>(null);
+    const [copyingRole, setCopyingRole] = useState<CustomRole | null>(null);
+    const [copyRoleName, setCopyRoleName] = useState('');
+    const [copyRoleError, setCopyRoleError] = useState<string | null>(null);
+    const [pendingRoleConfirmation, setPendingRoleConfirmation] = useState<PendingRoleConfirmation | null>(null);
     const invitationValidation = useSmartFormValidation(
         form.data,
         {
@@ -187,7 +193,6 @@ export default function WorkspaceMembers({
                 label: translate(locale, 'forms.field.rolePermissions'),
                 required: true,
                 minItems: 1,
-                maxItems: 40,
             },
         },
         locale,
@@ -196,17 +201,17 @@ export default function WorkspaceMembers({
         permissionDefinitionForm.data,
         {
             code: {
-                label: 'شناسه انگلیسی مجوز',
+                label: translate(locale, 'workspace.rbac.definitionCodeLabel'),
                 required: true,
                 maxLength: 40,
             },
             name: {
-                label: 'نام مجوز',
+                label: translate(locale, 'workspace.rbac.definitionNameLabel'),
                 required: true,
                 maxLength: 100,
             },
             description: {
-                label: 'توضیحات مجوز',
+                label: translate(locale, 'workspace.rbac.definitionDescriptionLabel'),
                 required: false,
                 maxLength: 500,
             },
@@ -346,7 +351,7 @@ export default function WorkspaceMembers({
 
         mutationRef.current = true;
         setPendingMutation(key);
-        setFeedback({ type: 'status', message: 'در حال ثبت تغییر دسترسی...' });
+        setFeedback({ type: 'status', message: translate(locale, 'workspace.rbac.roleCreating') });
 
         action({
             preserveScroll: true,
@@ -386,13 +391,26 @@ export default function WorkspaceMembers({
     }
 
     function roleLabel(role: string) {
-        if (role === 'owner') return 'مالک';
-        if (role === 'admin') return 'مدیر ارشد';
-        if (role === 'manager') return 'مدیر';
-        if (role === 'member') return 'عضو';
+        if (['owner', 'admin', 'manager', 'member'].includes(role)) {
+            return translate(locale, 'workspace.rbac.role.' + role);
+        }
+
         return (
-            customRoles.find((item) => item.key === role)?.name ?? 'نقش سفارشی'
+            customRoles.find((item) => item.key === role)?.name ??
+            translate(locale, 'workspace.rbac.role.custom')
         );
+    }
+
+    function permissionGroupLabel(groupKey: string, fallback: string) {
+        const key = 'workspace.rbac.group.' + groupKey;
+        const translated = translate(locale, key);
+        return translated === key ? fallback : translated;
+    }
+
+    function permissionDisplayLabel(permission: string, fallback: string) {
+        const key = 'workspace.rbac.permission.' + permission;
+        const translated = translate(locale, key);
+        return translated === key ? fallback : translated;
     }
 
     function submitRole(event: FormEvent) {
@@ -444,28 +462,14 @@ export default function WorkspaceMembers({
                 recordPlatformFeatureUse('workspace', 'workspace.permission.create');
                 permissionDefinitionForm.reset();
                 permissionDefinitionValidation.clearErrors();
-                setFeedback({ type: 'status', message: 'تعریف مجوز اختصاصی ثبت شد.' });
+                setFeedback({ type: 'status', message: translate(locale, 'workspace.rbac.definitionCreated') });
             },
         });
     }
 
     function deletePermissionDefinition(definition: PermissionDefinition) {
-        if (
-            pendingMutation !== null ||
-            !window.confirm(
-                'تعریف مجوز «' + definition.name + '» حذف شود؟ حذف فقط زمانی ممکن است که هیچ نقش سفارشی از آن استفاده نکند.',
-            )
-        ) return;
-
-        runMutation(
-            'permission-definition:' + definition.id,
-            'تعریف مجوز «' + definition.name + '» حذف شد.',
-            'حذف انجام نشد؛ ممکن است این مجوز هنوز در یک نقش سفارشی استفاده شود.',
-            (options) => router.delete(
-                '/workspaces/' + workspace.id + '/permissions/' + definition.id,
-                options,
-            ),
-        );
+        if (pendingMutation !== null) return;
+        setPendingRoleConfirmation({ kind: 'delete-permission', definition });
     }
 
     function editRole(role: CustomRole) {
@@ -484,22 +488,44 @@ export default function WorkspaceMembers({
 
     function copyRole(role: CustomRole) {
         if (pendingMutation !== null) return;
-        const name = window.prompt(
-            'برای نسخه کپی‌شده نام جدید وارد کنید:',
-            role.name + ' - کپی',
-        );
-        if (name === null || name.trim() === '') return;
+        setCopyingRole(role);
+        setCopyRoleName(role.name + ' - ' + translate(locale, 'workspace.rbac.roleCopySuffix'));
+        setCopyRoleError(null);
+    }
 
+    function closeRoleCopyDialog(open: boolean) {
+        if (open || pendingMutation !== null) return;
+        setCopyingRole(null);
+        setCopyRoleName('');
+        setCopyRoleError(null);
+    }
+
+    function submitRoleCopy(event: FormEvent) {
+        event.preventDefault();
+        if (!copyingRole || pendingMutation !== null) return;
+
+        const name = copyRoleName.trim();
+        if (name.length === 0 || name.length > 100) {
+            setCopyRoleError(translate(locale, 'workspace.rbac.roleCopyFailed'));
+            return;
+        }
+
+        const role = copyingRole;
         runMutation(
             'role-copy:' + role.key,
-            'یک نسخه مستقل از نقش «' + role.name + '» ساخته شد.',
-            'کپی نقش انجام نشد؛ نام یا مجوزهای نقش را بررسی کنید.',
+            translate(locale, 'workspace.rbac.roleCopied', { name: role.name }),
+            translate(locale, 'workspace.rbac.roleCopyFailed'),
             (options) =>
                 router.post(
                     '/workspaces/' + workspace.id + '/roles/' + role.key + '/copy',
                     { name },
                     options,
                 ),
+            () => {
+                setCopyingRole(null);
+                setCopyRoleName('');
+                setCopyRoleError(null);
+            },
         );
     }
 
@@ -516,24 +542,41 @@ export default function WorkspaceMembers({
     }
 
     function deleteRole(role: CustomRole) {
-        if (
-            pendingMutation !== null ||
-            !window.confirm(
-                'نقش «' +
-                    role.name +
-                    '» حذف شود؟ نقش‌های استفاده‌شده تا زمان تغییر اعضا و دعوت‌نامه‌های مربوط قابل حذف نیستند.',
-            )
-        )
+        if (pendingMutation !== null) return;
+        setPendingRoleConfirmation({ kind: 'delete-role', role });
+    }
+
+    function confirmPendingRoleAction() {
+        const action = pendingRoleConfirmation;
+        if (!action || pendingMutation !== null) return;
+
+        if (action.kind === 'delete-role') {
+            const { role } = action;
+            runMutation(
+                'role:' + role.key,
+                translate(locale, 'workspace.rbac.roleDeleted', { name: role.name }),
+                translate(locale, 'workspace.rbac.roleDeleteFailed'),
+                (options) =>
+                    router.delete(
+                        '/workspaces/' + workspace.id + '/roles/' + role.key,
+                        options,
+                    ),
+                () => setPendingRoleConfirmation(null),
+            );
             return;
+        }
+
+        const { definition } = action;
         runMutation(
-            'role:' + role.key,
-            'نقش «' + role.name + '» حذف شد.',
-            'حذف نقش انجام نشد؛ ممکن است هنوز برای عضو یا دعوت‌نامه‌ای استفاده شده باشد.',
+            'permission-definition:' + definition.id,
+            translate(locale, 'workspace.rbac.definitionDeleted', { name: definition.name }),
+            translate(locale, 'workspace.rbac.definitionDeleteFailed'),
             (options) =>
                 router.delete(
-                    '/workspaces/' + workspace.id + '/roles/' + role.key,
+                    '/workspaces/' + workspace.id + '/permissions/' + definition.id,
                     options,
                 ),
+            () => setPendingRoleConfirmation(null),
         );
     }
 
