@@ -135,7 +135,13 @@ void test('Customer 360 cohort filters are bounded, consent-aware and expose agg
     assert.ok(page.includes('type CohortTrendPoint'));
     assert.ok(page.includes('CohortTrendChart'));
     assert.ok(page.includes('data.cohort_trend'));
-    assert.ok(page.includes('adminIntelligence.index.customers.cohortTrendTitle'));
-    assert.ok(metrics.includes("'cohort_trend' => $this->dailyCohortTrend($from, $to)"));
+    assert.ok(
+        page.includes('adminIntelligence.index.customers.cohortTrendTitle'),
+    );
+    assert.ok(
+        metrics.includes(
+            "'cohort_trend' => $this->dailyCohortTrend($from, $to)",
+        ),
+    );
     assert.ok(css.includes('.intelligence-cohort-trend-bar--active'));
 });

@@ -52,7 +52,11 @@ type Section =
 
 type NavigationItem = { key: Section; label: string };
 type TrendPoint = { date: string; count: number };
-type CohortTrendPoint = { date: string; new_users: number; active_users: number };
+type CohortTrendPoint = {
+    date: string;
+    new_users: number;
+    active_users: number;
+};
 type ModuleMetric = { module: string; views: number; users: number };
 type FeatureUsageMetric = { feature_key: string; uses: number; users: number };
 type EventMetric = { event_name: string; total: number };
@@ -396,7 +400,6 @@ function TrendChart({
     );
 }
 
-
 function CohortTrendChart({
     points,
     locale = 'fa',
@@ -438,11 +441,17 @@ function CohortTrendChart({
                         title={
                             dayLabel +
                             ' · ' +
-                            translate(locale, 'adminIntelligence.index.customers.cohortCounts.new') +
+                            translate(
+                                locale,
+                                'adminIntelligence.index.customers.cohortCounts.new',
+                            ) +
                             ': ' +
                             newUsers +
                             ' · ' +
-                            translate(locale, 'adminIntelligence.index.customers.cohortCounts.active') +
+                            translate(
+                                locale,
+                                'adminIntelligence.index.customers.cohortCounts.active',
+                            ) +
                             ': ' +
                             activeUsers
                         }
@@ -450,17 +459,25 @@ function CohortTrendChart({
                         <span
                             className="intelligence-cohort-trend-bar intelligence-cohort-trend-bar--new"
                             style={{
-                                height: point.new_users > 0
-                                    ? Math.max(2, (point.new_users / max) * 100) + '%'
-                                    : '0%',
+                                height:
+                                    point.new_users > 0
+                                        ? Math.max(
+                                              2,
+                                              (point.new_users / max) * 100,
+                                          ) + '%'
+                                        : '0%',
                             }}
                         />
                         <span
                             className="intelligence-cohort-trend-bar intelligence-cohort-trend-bar--active"
                             style={{
-                                height: point.active_users > 0
-                                    ? Math.max(2, (point.active_users / max) * 100) + '%'
-                                    : '0%',
+                                height:
+                                    point.active_users > 0
+                                        ? Math.max(
+                                              2,
+                                              (point.active_users / max) * 100,
+                                          ) + '%'
+                                        : '0%',
                             }}
                         />
                     </div>
