@@ -8472,3 +8472,19 @@ Six tests were added for:
 - Browser/WAMP and full responsive/RTL/accessibility acceptance have not been performed in this repository-only environment.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no change, merge, PR or rebase was made by this UX slice.
 - Next: complete exact-head CI for the latest branch SHA; resolve only evidence-backed failures, then implement the mobile card fallback for the localized project list and continue route-wide responsive/accessibility acceptance. Keep all work on `development`.
+
+
+## Assistant 2 UX — Oxfmt and exact-head test contract corrections — 2026-12-24
+
+- Active branch remains `development`. Code/test head at this validation point: `d68242942a18980810de8c019abfbb1b4dbd5eb9` (`style(tests): align branch rename contract with Oxfmt`); the checkpoint-only commit follows it.
+- Oxfmt correction: the branch inline-rename contract assertion was reduced to the repository formatter's single-line form; project-date contract assertions now tolerate Oxfmt's multiline calls and optional trailing argument commas.
+- The Russian locale dictionary boundary in the new project-directory test now uses the actual newline terminator; whitespace normalization uses the normal JavaScript whitespace regex.
+- Static source checks against the current files passed: all 25 new project-directory keys occur exactly once in each of fa/en/zh/fr/ru; the project list contains no hard-coded Persian copy; date-start/date-end and status formatter calls are present; branch rename hint has a real described-by target and localized copy; the corresponding contract assertions are formatter-tolerant.
+- Exact-head security audit on `d68242942a18980810de8c019abfbb1b4dbd5eb9`: workflow #51674275668 — PASS.
+- Exact-head Oxfmt on `d68242942a18980810de8c019abfbb1b4dbd5eb9`: workflow #51674275649 — PASS; all five changed frontend files reported correctly formatted.
+- Exact-head tests workflow #51674275702 was pending without an assigned job at the last poll; no PHPUnit/frontend/build pass is claimed yet.
+- Exact-head Operations/MySQL workflow #51674275664 was still initializing its containers; migrations and full MySQL suite results are not yet available for `d68242942a18980810de8c019abfbb1b4dbd5eb9`.
+- The earlier quality run on `0a83a6f` was still running SQLite regression tests but is not an exact-head acceptance for this final test-contract revision. Intermediate test/MySQL workflows were cancelled as later commits superseded them.
+- No application route, permission, finance visibility rule, database schema, migration or business data changed in these test/format corrections.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR or rebase was performed.
+- Next: finish tests and MySQL validation for `d68242942a18980810de8c019abfbb1b4dbd5eb9`; repair only reproducible failures, then continue the mobile project-list card fallback and route-wide accessibility/responsive QA.
