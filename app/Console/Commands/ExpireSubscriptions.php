@@ -27,7 +27,7 @@ class ExpireSubscriptions extends Command
         $now = now();
 
         DB::table('subscriptions')
-            ->where('status', 'active')
+            ->whereIn('status', [Subscription::STATUS_ACTIVE, Subscription::STATUS_PAST_DUE])
             ->whereNotNull('ends_at')
             ->where('ends_at', '<=', $now)
             ->orderBy('id')
@@ -36,7 +36,7 @@ class ExpireSubscriptions extends Command
                     $changed = DB::transaction(function () use ($candidate, $auditEvents, $transitions): bool {
                         $subscription = Subscription::withoutGlobalScopes()
                             ->whereKey($candidate->id)
-                            ->where('status', Subscription::STATUS_ACTIVE)
+                            ->whereIn('status', [Subscription::STATUS_ACTIVE, Subscription::STATUS_PAST_DUE])
                             ->whereNotNull('ends_at')
                             ->where('ends_at', '<=', now())
                             ->lockForUpdate()
@@ -46,6 +46,7 @@ class ExpireSubscriptions extends Command
                             return false;
                         }
 
+                        $fromStatus = (string) $subscription->status;
                         $scheduledCancellation = (bool) $subscription->cancel_at_period_end;
                         $targetStatus = $scheduledCancellation
                             ? Subscription::STATUS_CANCELED
@@ -83,7 +84,7 @@ class ExpireSubscriptions extends Command
                             $scheduledCancellation ? 'subscription.canceled' : 'subscription.expired',
                             (int) $subscription->getKey(),
                             [
-                                'from_status' => Subscription::STATUS_ACTIVE,
+                                'from_status' => $fromStatus,
                                 'to_status' => $targetStatus,
                                 'effective_at' => $effectiveAt,
                             ],
