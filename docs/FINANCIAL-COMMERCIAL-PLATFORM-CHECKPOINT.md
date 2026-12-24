@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`
-- Latest branch HEAD before this checkpoint update: `bbeaad6f0d3dd37d9394d2ea016c44821ad0a79a`
-- Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
+- Latest implementation commit before this checkpoint update: `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`
+- Latest branch HEAD before this checkpoint update: `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`
+- Current observed `development` HEAD: `cd16f6cd6a979ca620505314d51f70470cf9f15e`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1197 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1201 / behind 1010; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2601,3 +2601,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest code-validation candidate remains `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`: Security Audit success; MySQL 8.4 migrations passed and full Laravel suite was in progress; the full SQLite run was queued behind an earlier full-suite job. Backup/restore rehearsal passed on the isolated MySQL 8.4 workflow. No complete test matrix pass is claimed.
 - Current branch HEAD including documentation: `bbeaad6f0d3dd37d9394d2ea016c44821ad0a79a`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1197 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed.
+
+
+## Regression suite corrections after full-suite discovery — 2026-12-24
+
+- Full SQLite run `51657066870` on intermediate candidate `4205205` completed 2,067 tests and exposed 1 error + 6 failures:
+  - reservation recovery test referenced undefined `$id`;
+  - reservation adapter test helper ignored the supplied adapter instance, so worker success/retry/fencing/membership tests exercised a fresh default adapter;
+  - membership-revocation test dispatched synchronously before revocation because the queue was not faked;
+  - canonical encrypted payload keys are sorted, so the assertion now compares canonical key order;
+  - commerce and reservation retry tests were asserting two queue pushes although the test fake observed only the initial push; durable retry state, retry deadline, and recovery scheduling remain the assertions.
+- Corrected these issues in `tests/Feature/Integrations/ReservationChannelOperationServiceTest.php` and `tests/Feature/Integrations/CommerceChannelOperationServiceTest.php`. Commits: `40b3cf64af9e2f3f3193c0b88f74333c903cdcc5`, `6202a89b9c0cf93545e48200090f273da422d53f`, `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`.
+- MySQL 8.4 run `51657419975` on `27be9e0`: all migrations succeeded and full migration rollback/reapply succeeded after the foreign-key/index order fix; the full Laravel suite was cancelled by subsequent commits before completion.
+- Exact latest test candidate `e4b51a6` has fresh CI queued/pending; prior 2,067-test SQLite result is **not green** and must not be presented as such. Security Audit on `27be9e0` passed. Backup/restore rehearsal passed.
+- Current observed refs: feature `e4b51a6a7dc3f2bd186923a8c0c7791dd2a99479`; development `cd16f6cd6a979ca620505314d51f70470cf9f15e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1201 / behind 1010; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development has advanced independently; no changes were made to it. No merge/rebase/cherry-pick/PR was performed.
