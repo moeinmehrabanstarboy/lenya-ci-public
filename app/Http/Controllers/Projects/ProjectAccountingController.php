@@ -269,6 +269,23 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'تغییرات مرحله در نسخه پیش‌نویس ثبت شد.');
     }
 
+    public function assignStage(Request $request, int $workspace, int $project, int $stage): RedirectResponse
+    {
+        $data = $request->validate([
+            'assignee_user_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $this->projects->assignStage(
+            $workspace,
+            $project,
+            $stage,
+            $this->actor($request),
+            isset($data['assignee_user_id']) ? (int) $data['assignee_user_id'] : null,
+        );
+
+        return back()->with('success', 'مسئول مرحله به‌روزرسانی شد.');
+    }
+
     public function approveStageWeights(Request $request, int $workspace, int $project): RedirectResponse
     {
         $data = $request->validate([

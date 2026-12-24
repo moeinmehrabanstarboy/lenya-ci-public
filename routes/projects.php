@@ -27,6 +27,7 @@ Route::middleware(['auth', 'tenant.current', 'workspace.profile:contracting,proj
         Route::post('/{project}/stages', [ProjectAccountingController::class, 'createStage'])->whereNumber('project')->name('stages.store');
         Route::post('/{project}/stages/approve-weights', [ProjectAccountingController::class, 'approveStageWeights'])->whereNumber('project')->name('stages.approve-weights');
         Route::patch('/{project}/stages/{stage}', [ProjectAccountingController::class, 'updateStage'])->whereNumber('project')->whereNumber('stage')->name('stages.update');
+        Route::patch('/{project}/stages/{stage}/assignee', [ProjectAccountingController::class, 'assignStage'])->whereNumber('project')->whereNumber('stage')->name('stages.assignee.update');
         Route::post('/{project}/progress', [ProjectAccountingController::class, 'submitProgress'])->whereNumber('project')->name('progress.store');
         Route::post('/progress-reports/{report}/approve', [ProjectAccountingController::class, 'approveProgress'])->whereNumber('report')->name('progress.approve');
         Route::post('/progress-reports/{report}/reject', [ProjectAccountingController::class, 'rejectProgress'])->whereNumber('report')->name('progress.reject');

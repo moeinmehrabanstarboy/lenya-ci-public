@@ -8346,3 +8346,18 @@ Six tests were added for:
 - Roadmap rows 11 and 23 remain in progress pending exact-head CI and browser/RTL/LTR acceptance. No overall UX domain is marked complete.
 - Next: run exact-head frontend contracts/build, SQLite and MySQL suites, security and formatter; then localize the remaining project reference dialog and continue route-wide responsive/accessibility acceptance.
 - No PR, merge, rebase or change to `main`.
+
+
+## Collaboration — project stage assignment — 2026-12-24
+
+- Verified starting branch: `development`, exact HEAD `a67af80fd26f6f8326dfa406ce3992a69d970399`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Prior exact-head CI for `a67af80fd26f6f8326dfa406ce3992a69d970399`: Security Audit #51661657296 — PASS; repository Oxfmt formatter #51661598579 — PASS. Tests #51661650671 remained queued and Operations/MySQL #51661654085 remained in progress at the time this checkpoint was prepared.
+- Added a focused Collaboration capability for WBS project stages: an authorized project manager can assign or unassign one active workspace member with `projects.view`; branch-bound projects require target membership in that branch or the same organization, and disabled/inactive/cross-tenant users are rejected.
+- Assignment persistence is separate from WBS stage fields and financial data. Composite tenant/workspace/project/stage foreign keys protect the relation; assignment changes have a strict audit event; assignments are carried to cloned stages when a new WBS revision is created.
+- The project page exposes candidate names only from active, permission-bearing members within the authorized branch scope. The assignment control is permission-gated, localized in fa/en/zh/fr/ru, and announces saving/success/failure accessibly.
+- Added feature coverage for assign, unassign, WBS clone preservation, missing project-view permission, and cross-branch rejection, plus a registered frontend contract.
+- New files: `database/migrations/2026_12_24_200000_create_project_accounting_stage_assignments_table.php`; `tests/Feature/Projects/ProjectStageAssignmentTest.php`; `tests/Frontend/Workspaces/project-stage-assignment.test.mjs`.
+- Modified files: `routes/projects.php`; `app/Http/Controllers/Projects/ProjectAccountingController.php`; `app/Services/Projects/ProjectAccountingService.php`; `app/Services/Audit/RecordAuditEvent.php`; `resources/js/pages/workspaces/projects/show.tsx`; `resources/js/lib/locale.ts`; `package.json`; `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`.
+- Exact-head tests for the assignment implementation are pending. Do not mark Collaboration, Inline Editing, or global UX acceptance complete based on this slice alone.
+- The concurrent project-creation localization work committed on `baaff781` and formatted on `a67af80` was preserved; no files from that work were reverted or overwritten.
+- No changes to `main`, no PR, merge, or rebase.

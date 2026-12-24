@@ -117,6 +117,7 @@ type WbsRevision = {
     created_at: string;
     approved_at: string | null;
 };
+type StageAssignee = { id: number; name: string };
 type Stage = {
     id: number;
     wbs_revision_id: number;
@@ -129,6 +130,8 @@ type Stage = {
     planned_start_on: string | null;
     planned_finish_on: string | null;
     sort_order: number;
+    assignee_user_id?: number | null;
+    assignee_name?: string | null;
 };
 type ProgressReportItem = {
     stage_id: number;
@@ -255,6 +258,7 @@ type Props = {
     valuationPayments: ValuationPayment[];
     stages: Stage[];
     wbsStages: Stage[];
+    stageAssignees: StageAssignee[];
     wbsRevisions: WbsRevision[];
     wbsStageChanges: WbsStageChange[];
     progressReports: ProgressReport[];
@@ -598,6 +602,11 @@ export default function ProjectShow() {
         idempotency_key: key('project-wbs-revision'),
     });
     const [editingStageId, setEditingStageId] = useState<number | null>(null);
+    const [savingStageAssignmentId, setSavingStageAssignmentId] = useState<number | null>(null);
+    const [stageAssignmentFeedback, setStageAssignmentFeedback] = useState<{
+        stageId: number;
+        state: 'saved' | 'failed';
+    } | null>(null);
     const stageEditForm = useForm<StageEditForm>({
         parent_stage_id: '',
         title: '',
@@ -861,6 +870,30 @@ export default function ProjectShow() {
                 );
             },
         });
+    }
+    function updateStageAssignee(stage: Stage, value: string) {
+        if (savingStageAssignmentId !== null) return;
+
+        setSavingStageAssignmentId(stage.id);
+        setStageAssignmentFeedback(null);
+        router.patch(
+            projectBase + '/stages/' + stage.id + '/assignee',
+            { assignee_user_id: value === '' ? null : Number(value) },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setStageAssignmentFeedback({
+                        stageId: stage.id,
+                        state: 'saved',
+                    }),
+                onError: () =>
+                    setStageAssignmentFeedback({
+                        stageId: stage.id,
+                        state: 'failed',
+                    }),
+                onFinish: () => setSavingStageAssignmentId(null),
+            },
+        );
     }
     function submitStage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -2866,6 +2899,49 @@ export default function ProjectShow() {
                                                         </Button>
                                                     )}
                                             </div>
+                                            {stage.assignee_name && (
+                                                <p className="w-full text-xs text-muted-foreground">
+                                                    {translate(locale, 'workspace.project.stageAssignment.label')}: {stage.assignee_name}
+                                                </p>
+                                            )}
+                                            {props.canManage && props.stageAssignees.length > 0 && (
+                                                <div className="w-full max-w-sm space-y-1">
+                                                    <label className="grid gap-1.5 text-sm">
+                                                        <span className="font-medium">
+                                                            {translate(locale, 'workspace.project.stageAssignment.label')}
+                                                        </span>
+                                                        <select
+                                                            dir={direction}
+                                                            aria-label={translate(locale, 'workspace.project.stageAssignment.selectAria') + ': ' + stage.title}
+                                                            value={stage.assignee_user_id == null ? '' : String(stage.assignee_user_id)}
+                                                            disabled={savingStageAssignmentId !== null}
+                                                            onChange={(event) => updateStageAssignee(stage, event.target.value)}
+                                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        >
+                                                            <option value="">
+                                                                {translate(locale, 'workspace.project.stageAssignment.unassigned')}
+                                                            </option>
+                                                            {props.stageAssignees.map((assignee) => (
+                                                                <option key={assignee.id} value={String(assignee.id)}>
+                                                                    {assignee.name}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </label>
+                                                    {savingStageAssignmentId === stage.id && (
+                                                        <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                                                            {translate(locale, 'workspace.project.stageAssignment.saving')}
+                                                        </p>
+                                                    )}
+                                                    {stageAssignmentFeedback?.stageId === stage.id && (
+                                                        <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                                                            {translate(locale, stageAssignmentFeedback.state === 'saved'
+                                                                ? 'workspace.project.stageAssignment.saved'
+                                                                : 'workspace.project.stageAssignment.failed')}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
                                             {editingStageId === stage.id && (
                                                 <form
                                                     onSubmit={submitStageEdit}

@@ -181,6 +181,7 @@ class RecordAuditEvent
         'projects.contract.revision.cancelled' => 'project_accounting_contract_revision',
         'projects.stage.created' => 'project_accounting_stage',
         'projects.stage.updated' => 'project_accounting_stage',
+        'projects.stage.assignment_changed' => 'project_accounting_stage',
         'projects.stage.approved' => 'project_accounting_stage',
         'projects.wbs.revision.created' => 'project_accounting_wbs_revision',
         'projects.wbs.revision.approved' => 'project_accounting_wbs_revision',
@@ -377,6 +378,7 @@ class RecordAuditEvent
         'projects.contract.revision.cancelled' => ['contract_id', 'revision_number', 'change_summary', 'role'],
         'projects.stage.created' => ['wbs_revision_id', 'parent_stage_id', 'weight_percent', 'role'],
         'projects.stage.updated' => ['revision_id', 'before', 'after', 'role'],
+        'projects.stage.assignment_changed' => ['from_user_id', 'to_user_id', 'role'],
         'projects.stage.approved' => ['revision_id', 'weight_percent', 'role'],
         'projects.wbs.revision.created' => ['revision_number', 'based_on_revision_id', 'cloned_stage_count', 'has_reason', 'role'],
         'projects.wbs.revision.approved' => ['revision_number', 'based_on_revision_id', 'leaf_count', 'total_weight_percent', 'role'],
@@ -2453,6 +2455,21 @@ class RecordAuditEvent
                 'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
                 'before' => $this->wbsStageState($metadata['before'] ?? null),
                 'after' => $this->wbsStageState($metadata['after'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.stage.assignment_changed') {
+            $fromUserId = $metadata['from_user_id'] ?? null;
+            $toUserId = $metadata['to_user_id'] ?? null;
+
+            if ($fromUserId === null && $toUserId === null) {
+                throw new InvalidArgumentException('A stage assignment audit event must identify a previous or new assignee.');
+            }
+
+            return [
+                'from_user_id' => $fromUserId === null ? null : $this->positiveIdentifier($fromUserId),
+                'to_user_id' => $toUserId === null ? null : $this->positiveIdentifier($toUserId),
                 'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
             ];
         }
