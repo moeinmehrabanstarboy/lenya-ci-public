@@ -33,6 +33,37 @@ const keys = [
     'projects.create.empty.costCenter',
     'projects.create.submit',
     'projects.create.submitting',
+    'projects.guide.eyebrow',
+    'projects.guide.title',
+    'projects.guide.steps',
+    'projects.guide.step1',
+    'projects.guide.step1Description',
+    'projects.guide.step2',
+    'projects.guide.step3',
+    'projects.guide.step3Description',
+    'projects.guide.privacy',
+    'projects.guide.back',
+    'projects.guide.refresh',
+    'projects.guide.refreshing',
+    'projects.guide.refreshFailed',
+    'projects.guide.clientTitle',
+    'projects.guide.contractorTitle',
+    'projects.guide.costCenterTitle',
+    'projects.guide.partiesDestination',
+    'projects.guide.partiesAction',
+    'projects.guide.ledgerDestination',
+    'projects.guide.ledgerAction',
+    'projects.guide.clientIntro',
+    'projects.guide.contractorIntro',
+    'projects.guide.costCenterIntro',
+    'projects.guide.clientCreate',
+    'projects.guide.contractorCreate',
+    'projects.guide.costCenterCreate',
+    'projects.guide.partnerPermission',
+    'projects.guide.financePermission',
+    'projects.guide.number1',
+    'projects.guide.number2',
+    'projects.guide.number3',
 ];
 
 void test('project creation copy is translated and follows the selected locale direction', () => {
@@ -79,4 +110,23 @@ void test('project creation strings exist exactly once in all five dictionaries'
                 language + ' must define ' + key + ' exactly once',
             );
     }
+});
+
+void test('project reference guide is localized and preserves workspace permission boundaries', () => {
+    const source = page.replace(/\\s+/g, ' ');
+    assert.ok(source.includes("translate(locale, 'projects.guide.refreshFailed')"));
+    assert.ok(source.includes("translate(locale, 'projects.guide.title'"));
+    assert.ok(source.includes("translate(locale, 'projects.guide.step1Description'"));
+    assert.ok(source.includes("translate(locale, 'projects.guide.privacy')"));
+    assert.ok(source.includes("translate(locale, 'projects.guide.partnerPermission')"));
+    assert.ok(source.includes("translate(locale, 'projects.guide.financePermission')"));
+    assert.ok(source.includes("only: ['parties', 'costCenters']"));
+    assert.ok(source.includes('target="_blank"'));
+    assert.ok(source.includes('rel="noopener noreferrer"'));
+    assert.ok(source.includes('!props.canViewPartnerDirectory'));
+    assert.ok(source.includes('!props.canManageFinance || !props.canViewFinance'));
+    assert.ok(!source.includes('راهنمای تکمیل اطلاعات پروژه'));
+    assert.ok(!source.includes('ثبت کارفرما'));
+    assert.ok(!source.includes('ثبت پیمانکار اصلی'));
+    assert.ok(!source.includes('ثبت مرکز هزینه'));
 });

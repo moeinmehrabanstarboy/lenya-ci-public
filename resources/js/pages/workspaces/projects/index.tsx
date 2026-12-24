@@ -388,7 +388,7 @@ export default function ProjectsIndex() {
                     setRefreshFeedback('');
                 } else {
                     setRefreshFeedback(
-                        'هنوز گزینه فعالی برای این فیلد پیدا نشد. ثبت اطلاعات را در برگه مقصد کامل کنید و دوباره فهرست را بررسی کنید.',
+                        translate(locale, 'projects.guide.refreshFailed'),
                     );
                 }
             },
@@ -399,37 +399,37 @@ export default function ProjectsIndex() {
     const setupGuide = setupDialog
         ? {
               client: {
-                  title: 'ثبت کارفرما',
-                  destination: 'دفتر طرف‌حساب‌های فضای کاری',
+                  title: translate(locale, 'projects.guide.clientTitle'),
+                  destination: translate(locale, 'projects.guide.partiesDestination'),
                   href: '/workspaces/' + workspace.id + '/operations/parties',
-                  action: 'باز کردن دفتر طرف‌حساب‌ها',
-                  intro: 'کارفرما باید به‌عنوان یک طرف تجاری در همین فضای کاری ثبت شده باشد.',
-                  create: 'در فرم «ثبت طرف تجاری»، نوع «مشتری» یا «هر دو» را انتخاب و اطلاعات کارفرما را ذخیره کنید.',
+                  action: translate(locale, 'projects.guide.partiesAction'),
+                  intro: translate(locale, 'projects.guide.clientIntro'),
+                  create: translate(locale, 'projects.guide.clientCreate'),
                   permission: !props.canViewPartnerDirectory
-                      ? 'فهرست طرف‌حساب‌ها در سطح کل فضای کاری است و برای نقش فعلی قابل مشاهده نیست. از مالک یا مدیر فضای کاری بخواهید کارفرما را ثبت کند یا دسترسی مناسب را فراهم کند.'
+                      ? translate(locale, 'projects.guide.partnerPermission')
                       : '',
               },
               contractor: {
-                  title: 'ثبت پیمانکار اصلی',
-                  destination: 'دفتر طرف‌حساب‌های فضای کاری',
+                  title: translate(locale, 'projects.guide.contractorTitle'),
+                  destination: translate(locale, 'projects.guide.partiesDestination'),
                   href: '/workspaces/' + workspace.id + '/operations/parties',
-                  action: 'باز کردن دفتر طرف‌حساب‌ها',
-                  intro: 'پیمانکار اصلی باید به‌عنوان تأمین‌کننده یا طرف تجاری دو‌نقشی ثبت شده باشد.',
-                  create: 'در فرم «ثبت طرف تجاری»، نوع «تأمین‌کننده» یا «هر دو» را انتخاب و اطلاعات پیمانکار را ذخیره کنید.',
+                  action: translate(locale, 'projects.guide.partiesAction'),
+                  intro: translate(locale, 'projects.guide.contractorIntro'),
+                  create: translate(locale, 'projects.guide.contractorCreate'),
                   permission: !props.canViewPartnerDirectory
-                      ? 'فهرست طرف‌حساب‌ها در سطح کل فضای کاری است و برای نقش فعلی قابل مشاهده نیست. از مالک یا مدیر فضای کاری بخواهید پیمانکار را ثبت کند یا دسترسی مناسب را فراهم کند.'
+                      ? translate(locale, 'projects.guide.partnerPermission')
                       : '',
               },
               cost_center: {
-                  title: 'ثبت مرکز هزینه',
-                  destination: 'دفترکل و مراکز هزینه',
+                  title: translate(locale, 'projects.guide.costCenterTitle'),
+                  destination: translate(locale, 'projects.guide.ledgerDestination'),
                   href: '/workspaces/' + workspace.id + '/ledger#cost-centers',
-                  action: 'رفتن به بخش مراکز هزینه',
-                  intro: 'مرکز هزینه باید در همین فضای کاری فعال باشد و با شعبه انتخاب‌شده در پروژه سازگار باشد.',
-                  create: 'نام مرکز هزینه را ثبت کنید و در صورت شعبه‌ای بودن، همان شعبه پروژه را انتخاب کنید.',
+                  action: translate(locale, 'projects.guide.ledgerAction'),
+                  intro: translate(locale, 'projects.guide.costCenterIntro'),
+                  create: translate(locale, 'projects.guide.costCenterCreate'),
                   permission:
                       !props.canManageFinance || !props.canViewFinance
-                          ? 'برای ورود به دفترکل و ثبت مرکز هزینه، مجوز مشاهده و مدیریت مالی لازم است. از مالک یا مدیر مالی فضای کاری بخواهید این مرکز را ثبت کند یا مجوزهای لازم را بدهد.'
+                          ? translate(locale, 'projects.guide.financePermission')
                           : '',
               },
           }[setupDialog]
@@ -884,17 +884,16 @@ export default function ProjectsIndex() {
                                         </div>
                                         <div className="space-y-1">
                                             <p className="text-xs font-semibold tracking-wide text-primary">
-                                                راهنمای تکمیل اطلاعات پروژه
+                                                {translate(locale, 'projects.guide.eyebrow')}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {workspace.name}
                                             </p>
                                         </div>
                                     </div>
-                                    <DialogHeader className="mt-5 gap-3 text-right">
+                                    <DialogHeader className="mt-5 gap-3 text-start">
                                         <DialogTitle className="text-xl leading-8 font-bold sm:text-2xl">
-                                            برای انتخاب {setupGuide.title}،
-                                            ابتدا آن را ثبت کنید
+                                            {translate(locale, 'projects.guide.title', { name: setupGuide.title })}
                                         </DialogTitle>
                                         <DialogDescription className="text-sm leading-7">
                                             {setupGuide.intro}
@@ -917,33 +916,29 @@ export default function ProjectsIndex() {
                                         <div className="rounded-xl border bg-muted/25 p-4 sm:p-5">
                                             <div className="mb-4 flex items-center gap-2 font-semibold">
                                                 <ClipboardList className="size-4 text-primary" />
-                                                <span>مراحل انجام کار</span>
+                                                <span>{translate(locale, 'projects.guide.steps')}</span>
                                             </div>
                                             <ol className="space-y-4">
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        ۱
+                                                        {translate(locale, 'projects.guide.number1')}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            ورود به بخش مربوط
+                                                            {translate(locale, 'projects.guide.step1')}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            {
-                                                                setupGuide.destination
-                                                            }{' '}
-                                                            را در برگه جدید باز
-                                                            کنید.
+                                                            {translate(locale, 'projects.guide.step1Description', { destination: setupGuide.destination })}
                                                         </p>
                                                     </div>
                                                 </li>
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        ۲
+                                                        {translate(locale, 'projects.guide.number2')}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            ثبت اطلاعات
+                                                            {translate(locale, 'projects.guide.step2')}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
                                                             {setupGuide.create}
@@ -952,19 +947,14 @@ export default function ProjectsIndex() {
                                                 </li>
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        ۳
+                                                        {translate(locale, 'projects.guide.number3')}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            بازگشت به فرم پروژه
+                                                            {translate(locale, 'projects.guide.step3')}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            برگه پروژه باز
-                                                            می‌ماند؛ پس از ثبت،
-                                                            به همین‌جا برگردید و
-                                                            فهرست را تازه‌سازی
-                                                            کنید تا گزینه جدید
-                                                            قابل انتخاب شود.
+                                                            {translate(locale, 'projects.guide.step3Description')}
                                                         </p>
                                                     </div>
                                                 </li>
@@ -973,11 +963,7 @@ export default function ProjectsIndex() {
                                         <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
                                             <Building2 className="mt-0.5 size-5 shrink-0 text-primary" />
                                             <p>
-                                                اطلاعات فقط در محدوده همین فضای
-                                                کاری ثبت و نمایش داده می‌شود.
-                                                برای حفظ اطلاعاتی که در فرم پروژه
-                                                وارد کرده‌اید، بخش ثبت در برگه
-                                                جداگانه باز می‌شود.
+                                                {translate(locale, 'projects.guide.privacy')}
                                             </p>
                                         </div>
                                     </>
@@ -1002,7 +988,7 @@ export default function ProjectsIndex() {
                                             setRefreshFeedback('');
                                         }}
                                     >
-                                        بازگشت به فرم پروژه
+                                        {translate(locale, 'projects.guide.back')}
                                     </Button>
                                     {setupGuide.permission ? null : (
                                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -1017,13 +1003,13 @@ export default function ProjectsIndex() {
                                                 <RefreshCw
                                                     className={
                                                         refreshingReferences
-                                                            ? 'ml-2 size-4 animate-spin'
-                                                            : 'ml-2 size-4'
+                                                            ? 'me-2 size-4 animate-spin'
+                                                            : 'me-2 size-4'
                                                     }
                                                 />
                                                 {refreshingReferences
-                                                    ? 'در حال بررسی…'
-                                                    : 'به‌روزرسانی فهرست'}
+                                                    ? translate(locale, 'projects.guide.refreshing')
+                                                    : translate(locale, 'projects.guide.refresh')}
                                             </Button>
                                             <Button asChild>
                                                 <a
@@ -1032,7 +1018,7 @@ export default function ProjectsIndex() {
                                                     rel="noopener noreferrer"
                                                 >
                                                     {setupGuide.action}
-                                                    <ArrowUpRight className="mr-2 size-4" />
+                                                    <ArrowUpRight className="ms-2 size-4" />
                                                 </a>
                                             </Button>
                                         </div>

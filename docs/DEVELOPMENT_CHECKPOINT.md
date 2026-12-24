@@ -8361,3 +8361,16 @@ Six tests were added for:
 - Exact-head tests for the assignment implementation are pending. Do not mark Collaboration, Inline Editing, or global UX acceptance complete based on this slice alone.
 - The concurrent project-creation localization work committed on `baaff781` and formatted on `a67af80` was preserved; no files from that work were reverted or overwritten.
 - No changes to `main`, no PR, merge, or rebase.
+
+
+## Assistant 2 UX — Project reference setup guide localization — 2026-12-24
+
+- Active branch: `development`; implementation base SHA: `0c62891cf6f879466b762089ffbb9c999024641c`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Localized the full project reference setup dialog for client, contractor and cost center in fa/en/zh/fr/ru, including destination labels/actions, prerequisites, creation steps, privacy/form-preservation copy, permission explanations, refresh status and step numbers.
+- The guide continues to gate partner-directory and finance destinations using the existing server-projected permissions. It retains same-workspace destinations and opens them in a separate tab so unsaved project form values remain available.
+- Added guide coverage to the existing `project-creation-localization.test.mjs`: dictionary uniqueness across all five locales, absence of the old hard-coded guide copy, permission guards, partial reload scope and safe external-link attributes.
+- No routes, server authorization, finance logic, partner visibility logic, persistence, migrations or business data were changed.
+- Parent exact-head state at `0c62891cf6f879466b762089ffbb9c999024641c`: Security Audit #51663266812 — PASS; SQLite and MySQL runs #51663260621 / #51663263561 were in progress at the last poll. Exact completion for this new guide slice is pending.
+- Roadmap rows 3, 11 and 23 remain in progress pending exact-head CI and browser/RTL/LTR acceptance.
+- Next: run exact-head frontend contracts/build, SQLite and MySQL suites, security and formatter; then continue operation-level guidance and route-wide accessibility/responsive acceptance.
+- No PR, merge, rebase or change to `main`.
