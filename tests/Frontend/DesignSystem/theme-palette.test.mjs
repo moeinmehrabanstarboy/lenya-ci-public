@@ -31,11 +31,15 @@ const densityService = readFileSync(
     'utf8',
 );
 const densityRequest = readFileSync(
-    fromRoot('../../../app/Http/Requests/Settings/UpdateDensityPreferenceRequest.php'),
+    fromRoot(
+        '../../../app/Http/Requests/Settings/UpdateDensityPreferenceRequest.php',
+    ),
     'utf8',
 );
 const densityController = readFileSync(
-    fromRoot('../../../app/Http/Controllers/Settings/UpdateDensityPreferenceController.php'),
+    fromRoot(
+        '../../../app/Http/Controllers/Settings/UpdateDensityPreferenceController.php',
+    ),
     'utf8',
 );
 const densityRoutes = readFileSync(
@@ -119,20 +123,29 @@ void test('settings palette controls are keyboard-operable and announce the sele
     assert.match(paletteComponent, /selectPalette\(option\.value\)/);
 });
 
-
 void test('account-scoped dashboard density is accessible, localized and spacing-only', () => {
     assert.ok(appearance.includes('<AppearanceDensity />'));
     assert.ok(
-        densityService.includes("public const DENSITIES = ['comfortable', 'compact']"),
+        densityService.includes(
+            "public const DENSITIES = ['comfortable', 'compact']",
+        ),
     );
     assert.ok(densityService.includes("'density' => 'comfortable'"));
     assert.ok(densityService.includes("['palette', 'locale', 'density']"));
-    assert.ok(densityRequest.includes('Rule::in(UserPreferenceService::DENSITIES)'));
     assert.ok(
-        densityController.includes('$preferences->update($user, $request->validated())'),
+        densityRequest.includes('Rule::in(UserPreferenceService::DENSITIES)'),
     );
-    assert.ok(densityRoutes.includes("settings.preferences.density.update"));
-    assert.ok(densityDashboard.includes("data-density={uxPreferences?.density === 'compact'"));
+    assert.ok(
+        densityController.includes(
+            '$preferences->update($user, $request->validated())',
+        ),
+    );
+    assert.ok(densityRoutes.includes('settings.preferences.density.update'));
+    assert.ok(
+        densityDashboard.includes(
+            "data-density={uxPreferences?.density === 'compact'",
+        ),
+    );
     assert.match(appearanceDensity, /role="group"/);
     assert.match(appearanceDensity, /aria-pressed=\\{selected\\}/);
     assert.match(appearanceDensity, /aria-busy=\\{isSaving\\}/);
@@ -141,11 +154,15 @@ void test('account-scoped dashboard density is accessible, localized and spacing
     assert.match(appearanceDensity, /credentials:\\s*'same-origin'/);
     assert.match(appearanceDensity, /setDensity\\(value\\)/);
     assert.doesNotMatch(appearanceDensity, /localStorage|document\\.cookie/);
-    assert.match(densityCss, /\\.dashboard-experience\\[data-density='compact'\\]/);
+    assert.match(
+        densityCss,
+        /\\.dashboard-experience\\[data-density='compact'\\]/,
+    );
 
-    const compactRules = densityCss.split(
-        '/* Compact mode reduces dashboard whitespace without removing content or shrinking controls. */',
-    )[1] ?? '';
+    const compactRules =
+        densityCss.split(
+            '/* Compact mode reduces dashboard whitespace without removing content or shrinking controls. */',
+        )[1] ?? '';
     assert.notEqual(compactRules, '');
     assert.doesNotMatch(
         compactRules,
@@ -174,8 +191,10 @@ void test('account-scoped dashboard density is accessible, localized and spacing
             'appearance.densitySaved',
             'appearance.densityFailed',
         ]) {
-            assert.ok(dictionary.includes("'" + key + "':"), language + ' is missing ' + key);
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
         }
     }
 });
-

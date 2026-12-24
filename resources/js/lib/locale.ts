@@ -31,14 +31,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'روشن',
         'appearance.dark': 'تاریک',
         'appearance.densityTitle': 'تراکم داشبورد',
-        'appearance.densityDescription': 'فاصله کارت‌ها و بخش‌های داشبورد را برای این حساب تنظیم کنید.',
+        'appearance.densityDescription':
+            'فاصله کارت‌ها و بخش‌های داشبورد را برای این حساب تنظیم کنید.',
         'appearance.densityLabel': 'انتخاب تراکم داشبورد',
         'appearance.densityComfortable': 'راحت',
-        'appearance.densityComfortableDescription': 'فاصله‌های بیشتر برای نمایش آرام‌تر و خواناتر.',
+        'appearance.densityComfortableDescription':
+            'فاصله‌های بیشتر برای نمایش آرام‌تر و خواناتر.',
         'appearance.densityCompact': 'فشرده',
-        'appearance.densityCompactDescription': 'فاصله‌های کمتر، بدون حذف محتوا یا کوچک‌کردن متن و کنترل‌ها.',
+        'appearance.densityCompactDescription':
+            'فاصله‌های کمتر، بدون حذف محتوا یا کوچک‌کردن متن و کنترل‌ها.',
         'appearance.densitySaved': 'تراکم داشبورد در حساب کاربری ذخیره شد.',
-        'appearance.densityFailed': 'ذخیره تنظیم تراکم ناموفق بود. دوباره تلاش کنید.',
+        'appearance.densityFailed':
+            'ذخیره تنظیم تراکم ناموفق بود. دوباره تلاش کنید.',
         'appearance.system': 'پیروی از سیستم',
         'palette.title': 'رنگ‌بندی لنیا',
         'palette.description':
@@ -3153,14 +3157,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'Light',
         'appearance.dark': 'Dark',
         'appearance.densityTitle': 'Dashboard density',
-        'appearance.densityDescription': 'Adjust dashboard card and section spacing for this account.',
+        'appearance.densityDescription':
+            'Adjust dashboard card and section spacing for this account.',
         'appearance.densityLabel': 'Choose dashboard density',
         'appearance.densityComfortable': 'Comfortable',
-        'appearance.densityComfortableDescription': 'More spacing for a calmer, more open layout.',
+        'appearance.densityComfortableDescription':
+            'More spacing for a calmer, more open layout.',
         'appearance.densityCompact': 'Compact',
-        'appearance.densityCompactDescription': 'Less spacing without hiding content or shrinking text and controls.',
+        'appearance.densityCompactDescription':
+            'Less spacing without hiding content or shrinking text and controls.',
         'appearance.densitySaved': 'Dashboard density saved to your account.',
-        'appearance.densityFailed': 'The density preference could not be saved. Try again.',
+        'appearance.densityFailed':
+            'The density preference could not be saved. Try again.',
         'appearance.system': 'System',
         'palette.title': 'Lenya color palette',
         'palette.description':
@@ -6422,9 +6430,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.densityDescription': '为此账户调整仪表盘卡片和区块的间距。',
         'appearance.densityLabel': '选择仪表盘密度',
         'appearance.densityComfortable': '舒适',
-        'appearance.densityComfortableDescription': '更宽松的间距，让布局更清晰。',
+        'appearance.densityComfortableDescription':
+            '更宽松的间距，让布局更清晰。',
         'appearance.densityCompact': '紧凑',
-        'appearance.densityCompactDescription': '减少间距，不隐藏内容，也不缩小文字或控件。',
+        'appearance.densityCompactDescription':
+            '减少间距，不隐藏内容，也不缩小文字或控件。',
         'appearance.densitySaved': '仪表盘密度已保存到账户。',
         'appearance.densityFailed': '无法保存密度设置，请重试。',
         'appearance.system': '跟随系统',
@@ -9305,14 +9315,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'Clair',
         'appearance.dark': 'Sombre',
         'appearance.densityTitle': 'Densité du tableau de bord',
-        'appearance.densityDescription': 'Réglez l’espacement des cartes et sections pour ce compte.',
+        'appearance.densityDescription':
+            'Réglez l’espacement des cartes et sections pour ce compte.',
         'appearance.densityLabel': 'Choisir la densité du tableau de bord',
         'appearance.densityComfortable': 'Aérée',
-        'appearance.densityComfortableDescription': 'Plus d’espace pour une présentation plus ouverte.',
+        'appearance.densityComfortableDescription':
+            'Plus d’espace pour une présentation plus ouverte.',
         'appearance.densityCompact': 'Compacte',
-        'appearance.densityCompactDescription': 'Moins d’espace sans masquer le contenu ni réduire les textes et contrôles.',
-        'appearance.densitySaved': 'La densité du tableau de bord a été enregistrée.',
-        'appearance.densityFailed': 'Impossible d’enregistrer la densité. Réessayez.',
+        'appearance.densityCompactDescription':
+            'Moins d’espace sans masquer le contenu ni réduire les textes et contrôles.',
+        'appearance.densitySaved':
+            'La densité du tableau de bord a été enregistrée.',
+        'appearance.densityFailed':
+            'Impossible d’enregistrer la densité. Réessayez.',
         'appearance.system': 'Système',
         'palette.title': 'Palette de couleurs Lenya',
         'palette.description':
@@ -9340,7 +9355,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.activeWorkspace': 'Espace actif',
         'navigation.primary': 'Navigation principale',
         'navigation.adminClubManagement': 'Gérer Lenya Club',
-        'navigation.adminMissionManagement': 'Gérer les missions et récompenses',
+        'navigation.adminMissionManagement':
+            'Gérer les missions et récompenses',
         'navigation.industryPackManagement': 'Gestion du pack métier',
         'navigation.brandIdentity': 'Identité de marque',
         'navigation.selectedWorkspace': 'Espace de travail sélectionné',
@@ -12726,14 +12742,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'Светлый',
         'appearance.dark': 'Тёмный',
         'appearance.densityTitle': 'Плотность панели',
-        'appearance.densityDescription': 'Настройте расстояния между карточками и разделами для этой учётной записи.',
+        'appearance.densityDescription':
+            'Настройте расстояния между карточками и разделами для этой учётной записи.',
         'appearance.densityLabel': 'Выберите плотность панели',
         'appearance.densityComfortable': 'Свободная',
-        'appearance.densityComfortableDescription': 'Больше пространства и более открытая компоновка.',
+        'appearance.densityComfortableDescription':
+            'Больше пространства и более открытая компоновка.',
         'appearance.densityCompact': 'Компактная',
-        'appearance.densityCompactDescription': 'Меньше отступов без скрытия содержимого и уменьшения текста или элементов управления.',
+        'appearance.densityCompactDescription':
+            'Меньше отступов без скрытия содержимого и уменьшения текста или элементов управления.',
         'appearance.densitySaved': 'Плотность панели сохранена в аккаунте.',
-        'appearance.densityFailed': 'Не удалось сохранить настройку плотности. Повторите попытку.',
+        'appearance.densityFailed':
+            'Не удалось сохранить настройку плотности. Повторите попытку.',
         'appearance.system': 'Системный',
         'palette.title': 'Цветовая палитра Lenya',
         'palette.description':
