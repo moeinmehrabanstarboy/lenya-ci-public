@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `10adf69c9f363715bb1a0625aac9dacdc6d81c2d` (tenant-scoped integration credential resolution and regression test).
-- Latest branch HEAD before this checkpoint update: `10adf69c9f363715bb1a0625aac9dacdc6d81c2d`.
-- Current observed `development` HEAD: `b62582a7baebb0ec8376f5d0a2a8f0fe5d4d78b1`.
+- Latest implementation commit before this checkpoint update: `ace69003b0b8cd3c412a22a9a30689f553f9027c` (bank reconciliation for immediate customer-credit refunds and their immutable reversals).
+- Latest branch HEAD before this checkpoint update: `ace69003b0b8cd3c412a22a9a30689f553f9027c`.
+- Current observed `development` HEAD: `34743a1820dfcaf9cda623914abf5006773f776e`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1366 / behind 1060; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1371 / behind 1062; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,9 +19,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 94% | Core AP/AR, bank reconciliation, immutable period close, foreign-currency snapshots and reversal-aware bank matches are implemented; multi-document bank allocation now recognizes payment/refund/reversal evidence, and account-currency ledger snapshots include supplier/customer refund reversals. Statutory/local accounting policy and a few legacy conversion/reporting cases remain |
+| Financial platform | 95% | Core AP/AR, bank reconciliation, immutable period close, foreign-currency snapshots and reversal-aware bank matches are implemented; direct and multi-document matching now recognize payment/refund/reversal evidence, including immediate customer-credit refund reversals, with account-currency ledger snapshots. Statutory/local policy and legacy conversion/reporting cases remain |
 | Commercial operations | 52% | Approval, pricing, reservations, purchase/sale returns, WAC cost snapshots and idempotent settlement flows are implemented; multi-document banking allocations now reconcile multiple supplier cash refunds to one statement row. The wider cross-module sales/purchase/cash/settlement matrix and some concurrency edge cases remain |
-| External integrations | 84% | Webhook/SMS recovery and health, import/export adapters, commerce/reservation durable queues, payload integrity checks, retry/recovery monitoring, and encrypted Workspace credential vault with rotation/revocation/Audit are implemented. Concrete provider-specific adapters, live credentials, sandbox validation and actual OTA/marketplace delivery remain unverified |
+| External integrations | 85% | Webhook/SMS recovery and health, import/export adapters, commerce/reservation durable queues, payload integrity checks, retry/recovery monitoring, and a tenant-bound encrypted Workspace credential vault with rotation/revocation/Audit are implemented. Concrete provider adapters, live credentials, sandbox validation and OTA/marketplace delivery remain unverified |
 | Platform management | 38% | Subscription expiry and fail-closed past-due entitlements, quota/Workspace administration, privacy-safe capacity and retention telemetry, run fencing, and synthetic MySQL backup/restore rehearsal are covered. Owner-controlled retention/legal decisions, production restore/RPO/RTO evidence and support/SLA policy remain |
 
 ## Implemented
@@ -3114,48 +3114,44 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 
 
-## Financial, commercial and integration hardening — 2026-12-24 (latest refresh)
+## Financial, commercial and integration hardening — 2026-12-24 (current branch state)
 
 ### Latest implementation state
 - Active branch: `feature/lenya-financial-commercial-platform`.
-- Last code commit before this checkpoint refresh: `10adf69c9f363715bb1a0625aac9dacdc6d81c2d`.
-- Previous code commits in this work batch:
-  - `ca906cb3ba8e953126ca6d4dcc49b2cca7efa148` — extend multi-document bank reconciliation to refunds and reversals.
-  - `77bd2a676cb9511042c2b88c26b78b7d58402e3f` — add exact per-document supplier cash-refund allocation coverage.
-  - `4fc62efbc5613f9abd8742c1665c6404a53b1d97` — reject unreadable or altered persisted reservation payloads before Provider execution.
-  - `0b6b4271ed98af11f0116f9ec1f0b276eec799e0` — add reservation queue metrics and recovery status to the Workspace integration health dashboard.
-  - `f182fca56c415a1f8cef1bfa014dbd8f2117b49e` — make historical bank ledger balances include account-currency-aware customer/supplier cash-refund reversals.
-  - `df3954deeff3f3d4904b82da879c7068801780b3` — add encrypted Workspace integration credential vault, rotation/revocation and safe metadata page.
-  - `b93475011f38ca65cd6194359fd771079c1ec609` — correct role grants and use a password-only, non-flashed secret input.
-  - `10adf69c9f363715bb1a0625aac9dacdc6d81c2d` — bind internal credential resolution to the active Tenant and business Workspace; add a cross-tenant negative regression.
-- Files changed in the latest implementation batch:
-  - Financial: `app/Services/Financial/FinancialDocumentService.php`; `tests/Feature/Financial/BankReconciliationTest.php`.
-  - Reservation operations: `app/Services/Integrations/ReservationChannelOperationService.php`; `tests/Feature/Integrations/ReservationChannelOperationServiceTest.php`.
-  - Integration health: `app/Services/Integrations/WorkspaceIntegrationHealthService.php`; `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php`; `resources/js/pages/workspaces/integrations/health.tsx`.
-  - Credential vault: `app/Services/Integrations/WorkspaceIntegrationCredentialService.php`; `app/Http/Controllers/Workspaces/WorkspaceIntegrationCredentialsController.php`; `resources/js/pages/workspaces/integrations/credentials.tsx`; `tests/Feature/Integrations/WorkspaceIntegrationCredentialServiceTest.php`; `app/Support/Workspaces/WorkspacePermission.php`; `app/Support/Workspaces/WorkspacePermissionCatalog.php`; `routes/integration-health.php`.
-- New schema change in this batch: `database/migrations/2026_12_24_001000_create_workspace_integration_credentials.php`. It stores ciphertext, keyed fingerprint, version/status and actor references, scoped by tenant/workspace. Rollback refuses to drop non-empty credential evidence.
+- Latest code commit: `ace69003b0b8cd3c412a22a9a30689f553f9027c`.
+- Latest changes since the prior checkpoint refresh:
+  - `acab9e18fc3db7e42d6df53ebbd93ce665659290` — scope credential HMAC fingerprints to Tenant, Workspace, Provider and credential key; identical secrets across workspaces no longer yield correlatable fingerprints.
+  - `b3fc973fe1be7f00abdb4ace52e24fce6233a83f` — correct the multi-tenant test context for fingerprint-isolation coverage.
+  - `d1e7852c9dd720857e394da9cf90e006279bde20` — remove the duplicate CurrentTenant import discovered by MySQL PHPUnit startup.
+  - `ace69003b0b8cd3c412a22a9a30689f553f9027c` — recognize immediate customer-credit refund reversals in direct and multi-document bank matching, and include the reversal cash movement in account-currency ledger-period snapshots.
+- Financial change files: `app/Services/Financial/FinancialDocumentService.php`; `tests/Feature/Financial/BankReconciliationTest.php`.
+- Credential vault files: `app/Services/Integrations/WorkspaceIntegrationCredentialService.php`; `app/Http/Controllers/Workspaces/WorkspaceIntegrationCredentialsController.php`; `database/migrations/2026_12_24_001000_create_workspace_integration_credentials.php`; `resources/js/pages/workspaces/integrations/credentials.tsx`; `tests/Feature/Integrations/WorkspaceIntegrationCredentialServiceTest.php`; `app/Support/Workspaces/WorkspacePermission.php`; `app/Support/Workspaces/WorkspacePermissionCatalog.php`; `routes/integration-health.php`.
+- Reservation channel changes: `app/Services/Integrations/ReservationChannelOperationService.php`; `tests/Feature/Integrations/ReservationChannelOperationServiceTest.php`; `app/Services/Integrations/WorkspaceIntegrationHealthService.php`; `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php`; `resources/js/pages/workspaces/integrations/health.tsx`.
 - No new production credentials, live provider requests, production data changes or external side effects were performed.
 
-### Regression coverage added (not yet a passing-test claim)
-- `BankReconciliationTest::test_multiple_supplier_cash_refunds_can_be_allocated_to_one_bank_transaction`: an invalid per-document allocation is rejected atomically; the exact two-refund total is then allocated and matched.
-- Existing supplier cash-refund reversal scenario now matches the original bank refund, reverses it, matches the negative bank movement, and closes the period in a foreign-currency account at an exact zero balance/ledger balance.
-- Reservation worker corruption regressions cover unreadable ciphertext/JSON and SHA-256 payload mismatch; in each case Provider execution is skipped, the failure is permanent, the attempt is bounded and audit evidence is retained.
-- Reservation operation health regression covers queued/retrying/stale/failed counts while ensuring payload ciphertext and private Provider references are excluded from the projection.
-- Credential-vault regressions cover encryption-at-rest, write-only metadata projection, internal-only secret resolution, idempotent rotation, audited revocation, manager read-only authorization and rejection of a mismatched active Tenant context.
+### Regression coverage added
+- Multi-document supplier cash-refund matching: invalid per-document allocations are rejected atomically; an exact two-refund total is then allocated and matched.
+- Supplier cash-refund reversal: original and reversed bank movements are individually matched; a foreign-currency bank period closes with exact zero statement and ledger balances.
+- Immediate customer-credit refund reversal: a customer-credit note containing an immediate EUR refund is reversed; the original negative bank movement and reversal positive bank movement are matched; the EUR account period closes at an exact zero balance despite the USD workspace base currency.
+- Reservation worker persisted-payload regressions: unreadable ciphertext/JSON and SHA-256 mismatch fail permanently before Adapter execution; no unbounded retry or provider call is made and Audit evidence is preserved.
+- Reservation integration health regression: queued/retrying/stale/failed counts are exposed without payload ciphertext or private Provider references.
+- Credential-vault regressions: encryption at rest, write-only metadata projection, idempotent rotation, audited revocation, manager read-only authorization, active-Tenant resolver enforcement and non-correlatable per-Workspace HMAC fingerprints.
 
 ### Validation at this checkpoint
-- Exact current code HEAD `10adf69c9f363715bb1a0625aac9dacdc6d81c2d` triggered:
-  - Tests workflow `51682981079`: pending; no job result was available at last poll.
-  - MySQL 8.4 workflow `51682981227`: queued; no migration or suite result was available at last poll.
-  - Security Audit workflow `51682981096`: in progress; no final result was available at last poll.
-- The previous exact-head Security Audit on `b934750` completed successfully, but it does not validate the later tenant-context change in `10adf69`; it is not reported as current-head success.
-- No local PHP/PHPUnit/MySQL/frontend test execution is available from this runtime. No current-head test, migration or build pass is claimed.
-- Earlier isolated synthetic MySQL 8.4 backup/restore rehearsal `51656949487` passed as documented above; it is not production backup/restore evidence.
+- Exact code HEAD `ace69003b0b8cd3c412a22a9a30689f553f9027c` triggered:
+  - Tests workflow `51683969391`: in progress/queued; no final result yet.
+  - MySQL 8.4 workflow `51683969339`: in progress during container initialization; migration and suite results not yet available.
+  - Security Audit workflow `51683969421`: **success**.
+- Previous exact-head MySQL run on `d1e7852` completed all migrations successfully; the full suite was cancelled after the new code commit started a fresh candidate. It is not a full MySQL suite pass.
+- A previous MySQL run failed at PHPUnit startup because the new credential test had a duplicate `CurrentTenant` import. The duplicate was removed in `d1e7852`; the migration phase had succeeded and its rollback/reapply step was still pending when superseded.
+- No local PHP/PHPUnit/MySQL/Node/browser runtime is available in this session. No current-head application suite, frontend build or browser pass is claimed.
+- The isolated synthetic MySQL 8.4 backup/restore rehearsal documented above is successful CI evidence only; it is not production backup/restore evidence.
 
 ### Current risks, external gates and next actions
-- Branch comparison against current `development`: 1366 ahead / 1060 behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch is **not merge-ready**. Do not rebase, merge, cherry-pick or retarget against the newer base without explicit owner approval; no PR has been opened.
-- Current observed `development` is `b62582a7baebb0ec8376f5d0a2a8f0fe5d4d78b1`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was changed by this mission.
-- The credential vault is ready for provider adapters to resolve secrets within the active tenant scope, but no concrete OTA/marketplace provider is registered by default and no live service connection is claimed.
-- Still open: exact-head CI and any resulting fixes; wider cross-module commercial settlement reconciliation; statutory/local accounting and FX source policy; concrete Provider selection plus official API/Sandbox verification; legal/owner retention decisions; production backup/restore rehearsal and approved RPO/RTO; support/SLA commitments.
-- Next action: collect exact-head tests, MySQL and security results for `10adf69`; resolve evidence-backed failures, then continue remaining commercial reconciliation and platform readiness without rewriting shared history.
-- Updated estimates: Financial **94%**, Commercial **52%**, Integrations **84%**, Platform **38%**, overall **67%**. These are implementation estimates only, not test coverage or merge/production readiness.
+- Current observed refs before this checkpoint commit: feature `ace69003b0b8cd3c412a22a9a30689f553f9027c`; development `34743a1820dfcaf9cda623914abf5006773f776e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison against current `development`: ahead **1371** / behind **1062**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The branch is **not merge-ready**. Do not rebase, merge, cherry-pick or retarget this history without explicit owner approval; no PR has been opened.
+- Neither `development` nor `main` was changed by this mission. `main` remains at `0339f608ea3055254128e7008210a1311838a14d`.
+- The credential vault is tenant/workspace-bound and available to internal adapters, but no concrete OTA/marketplace Provider currently consumes it. No external service is represented as live-connected.
+- Still open: exact-head PHPUnit/MySQL/static/frontend results and any fixes; broader sales/POS/COGS, purchase/AP, supplier refund, cash shift and channel-settlement cross-module reconciliation; statutory/local accounting approval and source-backed FX policy; provider selection plus official API/Sandbox verification; legal/owner retention decisions; production backup/restore and approved RPO/RTO evidence; support/SLA ownership.
+- Next action: finish exact-head CI for `ace69003`, repair any evidence-backed failures, then continue remaining commercial settlement and platform readiness without rewriting shared history.
+- Updated implementation estimates: Financial **95%**, Commercial **52%**, Integrations **85%**, Platform **38%**, overall **68%**. These percentages are implementation estimates only, not test coverage, production readiness or permission to merge.
