@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `d560c1622de83e853a2321f686b8191be31c4f47`
-- Latest branch HEAD before this checkpoint update: `d560c1622de83e853a2321f686b8191be31c4f47`
+- Latest implementation commit before this checkpoint update: `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`
+- Latest branch HEAD before this checkpoint update: `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`
 - Current observed `development` HEAD: `6e157ec2fe81d6390f86ddb4af2203e501b68054`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1192 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 1194 / behind 1009; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -2579,3 +2579,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Backup/restore rehearsal remains green: run `51656949487` succeeded on the isolated MySQL 8.4 fixture workflow.
 - Current observed refs: feature `d560c1622de83e853a2321f686b8191be31c4f47`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature compare: ahead 1192 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changes or history integration were performed.
+
+
+## MySQL rollback defect found and corrected — 2026-12-24
+
+- MySQL 8.4 CI exposed a pre-existing rollback-order defect in `2026_12_01_230000_create_restaurant_reservation_waitlist_tables.php`: its `down()` attempted to drop `restaurant_orders_reservation_unique` while the composite foreign key still depended on that index (MySQL error 1553).
+- Corrected rollback order to drop `restaurant_orders_reservation_fk` first, then its supporting unique index, then the added column. This preserves the schema on rollback and fixes the dependency order rather than suppressing the error.
+- Changed file: `database/migrations/2026_12_01_230000_create_restaurant_reservation_waitlist_tables.php`. Commit: `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`.
+- On the previous MySQL candidate, all migrations applied successfully; the full Laravel suite was cancelled when a newer commit arrived, and rollback/reapply failed at this migration. The exact fix candidate now has fresh Tests `51657420012`, MySQL `51657419975`, and Security Audit `51657420009` queued/in progress. The security run result is pending.
+- The previous exact-head `d560c16` security audit passed. Its test and MySQL runs were superseded/cancelled before full completion. The earlier full SQLite run on `4205205` remains in progress, not a pass/fail.
+- Current observed refs: feature `27be9e03c246a3e0a32eef49a78a5f1fe0fc4f4b`; development `6e157ec2fe81d6390f86ddb4af2203e501b68054`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature compare: ahead 1194 / behind 1009; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR was performed.
