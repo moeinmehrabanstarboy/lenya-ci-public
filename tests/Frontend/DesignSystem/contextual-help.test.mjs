@@ -88,6 +88,10 @@ const workspacePage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
     'utf8',
 );
+const tenantMembersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/tenancy/members/index.tsx'),
+    'utf8',
+);
 const adminDashboard = readFileSync(
     fromRoot('../../../resources/js/pages/admin/dashboard.tsx'),
     'utf8',
@@ -116,6 +120,7 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
 
     assert.match(guide, /function resolveGuide\(url: string\)/);
     assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
+    assert.match(guide, /path\.startsWith\('\/tenant'\)/);
 });
 
 void test('every contextual guide and control is translated in all supported locales', () => {
@@ -172,6 +177,16 @@ void test('every contextual guide and control is translated in all supported loc
                 'Expected ' + key + ' in every supported locale',
             );
         }
+    }
+
+    for (const suffix of ['title', 'description']) {
+        const key = 'contextualHelp.workspace.step.4.' + suffix;
+        const occurrences = localeMessages.split("'" + key + "':").length - 1;
+        assert.equal(
+            occurrences,
+            supportedLocales.length,
+            'Expected ' + key + ' in every supported locale',
+        );
     }
 
     assert.match(guide, /normalizeLocale\(props\.locale\)/);
@@ -271,6 +286,7 @@ void test('every contextual tour step resolves to a real page element', () => {
         ['workspace-overview', workspacePage],
         ['workspace-list', workspacePage],
         ['workspace-actions', workspacePage],
+        ['workspace-members', tenantMembersPage],
         ['admin-overview', adminDashboard],
         ['admin-users', adminDashboard],
         ['admin-shortcuts', adminDashboard],
@@ -293,7 +309,7 @@ void test('every contextual tour step resolves to a real page element', () => {
         );
     }
 
-    assert.equal(targets.length, 21);
+    assert.equal(targets.length, 22);
 });
 
 void test('guided steps provide a keyboard-safe spotlight with reduced-motion behavior', () => {
@@ -329,6 +345,8 @@ void test('contextual help links supported operations to their published public 
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
         ['/workspaces/12/operations/inventory', 'business-operations'],
+        ['/tenant/members', 'members-and-access'],
+        ['/tenant/members/12', 'members-and-access'],
         ['/workspaces', 'workspaces-and-branches'],
     ];
 
@@ -344,6 +362,8 @@ void test('contextual help links supported operations to their published public 
     }
 
     assert.ok(guide.includes('function resolveContextualArticle(url: string)'));
+    assert.match(guide, /guideId === 'workspace' \? \[1, 2, 3, 4\] : \[1, 2, 3\]/);
+    assert.match(tenantMembersPage, /data-lenya-tour-target="workspace-members"/);
     assert.ok(guide.includes('contextualArticleSlug ? ('));
     assert.ok(guide.includes("href={'/docs/' + contextualArticleSlug}"));
     assert.ok(guide.includes('href="/docs"'));
