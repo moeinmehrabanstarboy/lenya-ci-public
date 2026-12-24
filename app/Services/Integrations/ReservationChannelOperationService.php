@@ -44,13 +44,13 @@ final class ReservationChannelOperationService
     ): int {
         if (preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $provider) !== 1) {
             throw ValidationException::withMessages([
-                'provider' => 'شناسه کانال فروش معتبر نیست.',
+                'provider' => 'شناسه کانال رزرو معتبر نیست.',
             ]);
         }
 
         if (! in_array($type, ReservationChannelOperation::supportedTypes(), true)) {
             throw ValidationException::withMessages([
-                'operation' => 'نوع عملیات کانال فروش پشتیبانی نمی‌شود.',
+                'operation' => 'نوع عملیات کانال رزرو پشتیبانی نمی‌شود.',
             ]);
         }
 
@@ -65,7 +65,7 @@ final class ReservationChannelOperationService
         $adapter = $this->channels->get($provider);
         if (! in_array($type, $adapter->capabilities(), true)) {
             throw ValidationException::withMessages([
-                'operation' => 'این کانال فروش قابلیت درخواستی را اعلام نکرده است.',
+                'operation' => 'این کانال رزرو قابلیت درخواستی را اعلام نکرده است.',
             ]);
         }
         $operation = new ReservationChannelOperation(
@@ -84,7 +84,7 @@ final class ReservationChannelOperationService
         );
         if (strlen($encodedPayload) > self::MAX_PAYLOAD_BYTES) {
             throw ValidationException::withMessages([
-                'payload' => 'حجم اطلاعات ارسال به کانال فروش از سقف مجاز بیشتر است.',
+                'payload' => 'حجم اطلاعات ارسال به کانال رزرو از سقف مجاز بیشتر است.',
             ]);
         }
 
@@ -477,7 +477,7 @@ final class ReservationChannelOperationService
             ->where('workspace_id', $workspace->getKey())
             ->first(['status', 'business_type']);
         if (! $organization || $organization->status !== 'active') {
-            throw new AuthorizationException('عملیات کانال فروش در سازمان غیرفعال مجاز نیست.');
+            throw new AuthorizationException('عملیات کانال رزرو در سازمان غیرفعال مجاز نیست.');
         }
 
         $profile = $this->profileAccess->profile($workspace);
@@ -519,7 +519,7 @@ final class ReservationChannelOperationService
             $branchMembership = $branchMembershipQuery->first(['id']);
 
             if (! $branchMembership) {
-                throw new AuthorizationException('دسترسی به شعبه انتخاب‌شده برای عملیات کانال فروش مجاز نیست.');
+                throw new AuthorizationException('دسترسی به شعبه انتخاب‌شده برای عملیات کانال رزرو مجاز نیست.');
             }
         }
 
