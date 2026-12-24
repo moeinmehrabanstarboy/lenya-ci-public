@@ -143,6 +143,9 @@ final class RetentionRunStatusTest extends TestCase
             ->update(['updated_at' => now()->subMinutes(31)]);
 
         $recorder->heartbeat($runId);
+        // Same-second heartbeat may not change DATETIME on MySQL; ownership
+        // must remain valid even when the database reports zero changed rows.
+        $recorder->heartbeat($runId);
 
         $stored = DB::table('platform_retention_status')
             ->where('run_token', $runId)
