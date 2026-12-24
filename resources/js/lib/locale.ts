@@ -1263,6 +1263,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.3.title': 'تغییرات را بازبینی کن',
         'contextualHelp.workspace.step.3.description':
             'پیش از ثبت تغییر مهم، اطلاعات و سطح دسترسی را دوباره بررسی کن.',
+        'contextualHelp.workspace.step.4.title': 'اعضای حساب را مدیریت کن',
+        'contextualHelp.workspace.step.4.description':
+            'فهرست اعضا، نقش‌ها و دسترسی‌هایشان را بررسی کن؛ تغییر وضعیت حساب را فقط برای افراد مجاز انجام بده.',
         'contextualHelp.admin.title': 'مرکز مدیریت',
         'contextualHelp.admin.description':
             'گزارش‌ها و ابزارهای مدیریتی را در محدوده مجوز و دامنه انتخاب‌شده بررسی کن.',
@@ -4503,6 +4506,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.3.title': 'Review changes',
         'contextualHelp.workspace.step.3.description':
             'Verify the details and access level before saving important changes.',
+        'contextualHelp.workspace.step.4.title': 'Manage account members',
+        'contextualHelp.workspace.step.4.description':
+            'Review members, roles and access; change an account’s status only when authorized.',
         'contextualHelp.admin.title': 'Administration center',
         'contextualHelp.admin.description':
             'Review administrative tools and reports within your authorized scope.',
@@ -7771,6 +7777,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.3.title': '检查更改',
         'contextualHelp.workspace.step.3.description':
             '保存重要更改前再次核对信息和权限。',
+        'contextualHelp.workspace.step.4.title': '管理账户成员',
+        'contextualHelp.workspace.step.4.description':
+            '查看成员、角色和访问权限；仅在获得授权时更改账户状态。',
         'contextualHelp.admin.title': '管理中心',
         'contextualHelp.admin.description':
             '在授权范围内查看管理工具和平台报告。',
@@ -10894,6 +10903,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.3.title': 'Examiner les modifications',
         'contextualHelp.workspace.step.3.description':
             'Revérifiez les informations et autorisations avant d’enregistrer un changement important.',
+        'contextualHelp.workspace.step.4.title': 'Gérer les membres du compte',
+        'contextualHelp.workspace.step.4.description':
+            'Examinez les membres, les rôles et les accès ; ne modifiez le statut d’un compte qu’avec l’autorisation requise.',
         'contextualHelp.admin.title': 'Centre d’administration',
         'contextualHelp.admin.description':
             'Consultez les outils et rapports administratifs dans le périmètre autorisé.',
@@ -14388,6 +14400,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.3.title': 'Проверьте изменения',
         'contextualHelp.workspace.step.3.description':
             'Перед сохранением важного изменения ещё раз проверьте данные и права.',
+        'contextualHelp.workspace.step.4.title': 'Управление участниками аккаунта',
+        'contextualHelp.workspace.step.4.description':
+            'Проверяйте участников, роли и доступ; меняйте статус аккаунта только при наличии разрешения.',
         'contextualHelp.admin.title': 'Центр администрирования',
         'contextualHelp.admin.description':
             'Просматривайте административные инструменты и отчёты в пределах своих полномочий.',
