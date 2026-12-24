@@ -1093,7 +1093,7 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertDatabaseMissing('ledger_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'reversal_of_id' => $originalEntry->getKey(),
+            'reversal_of_id' => (int) $originalEntry->id,
         ]);
 
         $service = app(PayrollRunCorrectionService::class);
