@@ -255,7 +255,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
                 ['external_reservation_id' => 'reservation-42'],
             );
             $this->fail('Reservation cancellation must require finance.manage.');
-        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
             $this->assertDatabaseMissing('reservation_channel_operations', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
