@@ -8177,3 +8177,15 @@ Six tests were added for:
 - Extended the registered Settings localization contract to verify same-origin URL construction, shared clipboard use, feedback and all five locale keys.
 - The previous exact-head source correction `e0292fb` was followed by formatter commit `db522a2`; Security Audit succeeded on `f89d114`, while Tests/MySQL for that formatter descendant were cancelled by newer pushes before completion. Exact-head tests for the present change remain pending.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Financial reports — five-locale UX and sticky category table — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced all Persian-only copy on the Workspace Financial Report page with centralized fa/en/zh/fr/ru translations and locale-aware RTL/LTR direction, including back-navigation icon, filters, empty states, summary, category labels, CSV action and ledger methodology note.
+- Monetary totals now use `formatCurrencyAmountInLocale`; exact decimal-string precision is retained by the existing finance formatter. The shared date picker keeps the Solar Hijri calendar for Persian and native locale-aware Gregorian ISO date inputs for the other four languages.
+- The category table now has an independently scrollable viewport with a sticky header and retains its mobile card layout. The table is associated with its section heading for assistive technology; the report query, export URL, branch filter and ledger calculation are unchanged.
+- Added frontend source contracts for locale keys, RTL/LTR, locale currency, responsive fallback, sticky table behavior and existing report routes.
+- CI predecessor evidence: tests run `51619409699` on `c17182d` completed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply successfully; Static Quality passed the 394-file lint check but failed only changed-file formatting in three files. Formatter commit `4113fc5` applied Oxfmt. The predecessor MySQL and live AI/browser jobs were cancelled before completion; no MySQL or live AI/browser pass is claimed for this feature.
+- Exact-head tests, build, browser/Axe, MySQL and security validation remain pending after this report change.
+- No migration, PR, merge, rebase or change to `main`.
