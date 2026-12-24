@@ -8104,3 +8104,14 @@ Six tests were added for:
 - The current exact HEAD `75c02bf` still needs its own complete Tests, Security and MySQL acceptance. Do not infer success from the parent run.
 - Next: trigger and verify exact-head CI after this checkpoint update; fix any real failure without weakening assertions.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Notification polling — prevent overlapping refresh requests — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `9fd4fe441f03fe96304ff5b2cdf95bdfb1724433`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Notification refresh now has a single in-flight guard. Hidden-tab intervals return without network activity; a visible poll starts only when no previous Inertia refresh is active.
+- Inertia `onFinish` releases the guard, and a synchronous router exception also resets it so polling cannot become permanently stuck.
+- Preserved immediate refresh on tab visibility restoration, 30-second visible-only cadence, and unmount cleanup.
+- Extended the registered notification frontend contract to verify visibility gating and non-overlapping refresh behavior.
+- Predecessor `8baa900`: Security Audit and frontend formatter succeeded; full Tests workflow succeeded (SQLite suite, frontend contracts/build, live Qwen Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E). MySQL workflow for that commit was cancelled before a completed suite. The later notification change `ea7ad70` had Security/formatter success, but Tests/MySQL workflows were cancelled; `75c02bf` contains only the formatter output and `9fd4fe4` only its checkpoint. Exact-head tests for the present change remain pending.
+- No migration, PR, merge, rebase or change to `main`.
