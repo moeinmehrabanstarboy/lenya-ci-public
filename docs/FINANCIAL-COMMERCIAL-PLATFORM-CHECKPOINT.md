@@ -2812,3 +2812,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest observed branch tip: `45a3691b56dc17a750018036071b374fa37c6778`. Current comparison with `development`: 1242 ahead / 1020 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
 - `main` and `development` remain untouched. No merge, rebase, cherry-pick or PR merge was performed. No local PHP/PHPUnit/MySQL/frontend test execution is available in this runtime.
 - Next: collect the exact-head CI results; continue cross-module purchase return/refund/supplier-credit reconciliation and cheque/bank edge cases, then integration retry/recovery and platform retention/backup readiness.
+
+
+## Foreign-currency multi-document cheque reversal coverage — 2026-12-24
+
+- Extended the combined USD-cheque / EUR-base-currency-bank / USD-receivable multi-allocation regression to reverse the settlement as a single atomic workflow.
+- The test now verifies both allocation-level reversals are recorded, both receivable payment balances return to zero, each payment is marked reversed, the cheque transitions to `returned`, and the EUR bank-account credit side of the reversal journals totals exactly EUR 7.50 (not USD 5.00).
+- Test commit: `4454c7eb73d698ae3448de662835e6971b4e047b`.
+- Exact-head CI candidate `4454c7e`: Tests `51668110801` pending; MySQL `51668110872` pending; Security Audit `51668110818` queued. No results are claimed yet.
+- Preceding candidate `45a3691b56dc17a750018036071b374fa37c6778`: Security Audit passed; Tests `51667915387` and MySQL `51667915472` were still in progress at the last poll.
+- Latest observed feature tip: `4454c7eb73d698ae3448de662835e6971b4e047b`; the branch remains deliberately divergent from `development` and is not being rebased or merged.
+- `main` and `development` remain untouched; no PR or merge was created.
