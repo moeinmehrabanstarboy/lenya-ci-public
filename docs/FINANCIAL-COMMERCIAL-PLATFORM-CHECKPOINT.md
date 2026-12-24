@@ -2674,3 +2674,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No merge, rebase, cherry-pick or PR was performed. `development` and `main` were not modified.
 - Existing mission estimates remain Financial 86%, Commercial 48%, Integrations 70%, Platform 36%, overall approximately 60%; these are implementation estimates only and do not imply review readiness.
 - Next: verify CI for `3234c4f`; fix any exact-head failures without weakening assertions; then resume the cross-module sales/purchase/refund/settlement reconciliation and platform retention/backup/operational-readiness gaps. Provider-backed marketplace delivery, statutory/legal policy approval and owner-controlled production restore remain external gates.
+
+
+## Exact-head CI started after Personal Finance localization test repair — 2026-12-24
+
+- Validation candidate: `3234c4f2f93aa412688b68e4b71d99975fd1ea58`; documentation checkpoint follow-up is the current branch tip.
+- Tests workflow `51664108361`: quality job is in progress; the AI tooling prerequisite is still running and the full SQLite PHPUnit, SQLite migration, static-quality, frontend contract and build steps are pending.
+- Operations/MySQL workflow `51664108342`: MySQL 8.4 service initialization is in progress; migrations, full Laravel suite and rollback/reapply remain pending.
+- Security Audit workflow `51664108303`: **PASS**; Composer and npm dependency audits both succeeded.
+- Do not infer success for the unfinished test or MySQL workflows. Recheck the exact candidate before recording outcomes.
+- Next: collect the pending SQLite/static/frontend and MySQL results; correct any evidence-backed failure, then resume cross-module reconciliation and remaining platform operational-readiness implementation.
