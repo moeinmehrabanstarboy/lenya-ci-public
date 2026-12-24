@@ -638,7 +638,8 @@ final class CommerceChannelOperationServiceTest extends TestCase
         return new class implements CommerceChannelAdapter {
             public ?CommerceChannelOperation $receivedOperation = null;
             public ?CommerceChannelOperationResult $nextResult = null;
-            public bool $throwOnExecute = false;\n            public ?\\Closure $duringExecute = null;
+            public bool $throwOnExecute = false;
+            public ?\Closure $duringExecute = null;
 
             public function key(): string
             {
@@ -662,6 +663,9 @@ final class CommerceChannelOperationServiceTest extends TestCase
             public function execute(CommerceChannelOperation $operation): CommerceChannelOperationResult
             {
                 $this->receivedOperation = $operation;
+                if ($this->duringExecute !== null) {
+                    ($this->duringExecute)($operation);
+                }
                 if ($this->throwOnExecute) {
                     throw new RuntimeException('provider-private-response and token=private');
                 }
