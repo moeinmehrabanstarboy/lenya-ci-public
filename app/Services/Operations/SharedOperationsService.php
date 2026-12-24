@@ -6573,7 +6573,7 @@ class SharedOperationsService
 
         if ($hasRefundAmount !== $hasRefundAccount) {
             throw ValidationException::withMessages([
-                $hasRefundAmount ? 'financial_account_id' : 'refund_amount'
+                ($hasRefundAmount ? 'financial_account_id' : 'refund_amount')
                     => 'مبلغ و حساب بازپرداخت نقدی باید با هم ارائه شوند.',
             ]);
         }
