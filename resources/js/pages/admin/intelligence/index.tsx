@@ -270,7 +270,9 @@ const eventLabels: Record<string, string> = {
 };
 
 const formatNumber = (value: number | undefined, locale: string = 'fa') =>
-    new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(value ?? 0);
+    new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(
+        value ?? 0,
+    );
 const formatDate = (value: string | null | undefined, locale: string = 'fa') =>
     value ? formatLocaleDate(value, locale) : '—';
 const formatDateTime = (value: string, locale: string = 'fa') =>
@@ -292,11 +294,12 @@ function localizedCenterValue(
         if (catalogValue !== catalogKey) return catalogValue;
     }
 
-    const legacy = scope === 'module'
-        ? labels[value]
-        : scope === 'event'
-          ? eventLabels[value]
-          : undefined;
+    const legacy =
+        scope === 'module'
+            ? labels[value]
+            : scope === 'event'
+              ? eventLabels[value]
+              : undefined;
 
     return fallback ?? legacy ?? value;
 }
@@ -350,7 +353,10 @@ function TrendChart({
         <div
             className="intelligence-trend-chart"
             role="img"
-            aria-label={translate(locale, 'adminIntelligence.index.overview.trendAria')}
+            aria-label={translate(
+                locale,
+                'adminIntelligence.index.overview.trendAria',
+            )}
         >
             {points.map((point) => (
                 <div
@@ -386,7 +392,10 @@ function ModuleList({
     if (modules.length === 0) {
         return (
             <div className="intelligence-empty-inline">
-                {translate(locale, 'adminIntelligence.index.overview.noModuleData')}
+                {translate(
+                    locale,
+                    'adminIntelligence.index.overview.noModuleData',
+                )}
             </div>
         );
     }
@@ -396,15 +405,36 @@ function ModuleList({
             {modules.map((item) => (
                 <div className="intelligence-ranking-row" key={item.module}>
                     <div className="intelligence-ranking-label">
-                        <strong>{localizedCenterValue(locale, 'module', item.module)}</strong>
+                        <strong>
+                            {localizedCenterValue(
+                                locale,
+                                'module',
+                                item.module,
+                            )}
+                        </strong>
                         <span>
-                            {formatNumber(item.views, locale)} {translate(locale, 'adminIntelligence.index.overview.views')} ·{' '}
-                            {formatNumber(item.users, locale)} {translate(locale, 'adminIntelligence.index.overview.users')}
+                            {formatNumber(item.views, locale)}{' '}
+                            {translate(
+                                locale,
+                                'adminIntelligence.index.overview.views',
+                            )}{' '}
+                            · {formatNumber(item.users, locale)}{' '}
+                            {translate(
+                                locale,
+                                'adminIntelligence.index.overview.users',
+                            )}
                         </span>
                     </div>
                     <div
                         className="intelligence-ranking-track"
-                        aria-label={formatNumber(item.views, locale) + ' ' + translate(locale, 'adminIntelligence.index.overview.views')}
+                        aria-label={
+                            formatNumber(item.views, locale) +
+                            ' ' +
+                            translate(
+                                locale,
+                                'adminIntelligence.index.overview.views',
+                            )
+                        }
                     >
                         <span
                             style={{ width: (item.views / max) * 100 + '%' }}
@@ -436,7 +466,12 @@ function StatusLine({
             ) : (
                 <CircleAlert aria-hidden="true" />
             )}
-            {available ? translate(locale, 'adminIntelligence.index.status.available') : translate(locale, 'adminIntelligence.index.status.insufficient')}
+            {available
+                ? translate(locale, 'adminIntelligence.index.status.available')
+                : translate(
+                      locale,
+                      'adminIntelligence.index.status.insufficient',
+                  )}
         </span>
     );
 }
@@ -459,7 +494,10 @@ function EmptySection({
             <h2>{title}</h2>
             <p>{message}</p>
             <span className="intelligence-empty-footnote">
-                {translate(locale, 'adminIntelligence.index.empty.noSyntheticData')}
+                {translate(
+                    locale,
+                    'adminIntelligence.index.empty.noSyntheticData',
+                )}
             </span>
         </section>
     );
@@ -475,7 +513,9 @@ export default function LenyaIntelligenceCenter({
 }: Props) {
     const isOverview = section === 'overview' || section === 'reports';
     const isBehavior = section === 'behavior' || section === 'trends';
-    const selectedLocale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const selectedLocale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
     const localizedSection = isOverview || section === 'customers';
     const locale = localizedSection ? selectedLocale : 'fa';
     const localizedSectionLabel = localizedCenterValue(
@@ -514,16 +554,30 @@ export default function LenyaIntelligenceCenter({
                             <Sparkles aria-hidden="true" /> LENYA INTELLIGENCE
                             CENTER
                         </span>
-                        <h1>{translate(locale, 'adminIntelligence.index.title')}</h1>
+                        <h1>
+                            {translate(locale, 'adminIntelligence.index.title')}
+                        </h1>
                         <p>
-                            {translate(locale, 'adminIntelligence.index.description')}
+                            {translate(
+                                locale,
+                                'adminIntelligence.index.description',
+                            )}
                         </p>
                         <div className="intelligence-hero-meta">
                             <span>
-                                <ShieldCheck aria-hidden="true" /> {translate(locale, 'adminIntelligence.index.platformAccess')}
+                                <ShieldCheck aria-hidden="true" />{' '}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.platformAccess',
+                                )}
                             </span>
                             <span>
-                                <Clock3 aria-hidden="true" /> {translate(locale, 'adminIntelligence.index.updatedAt', { date: formatDate(generatedAt, locale) })}
+                                <Clock3 aria-hidden="true" />{' '}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.updatedAt',
+                                    { date: formatDate(generatedAt, locale) },
+                                )}
                             </span>
                         </div>
                     </div>
@@ -542,11 +596,19 @@ export default function LenyaIntelligenceCenter({
                 <div className="intelligence-layout">
                     <aside
                         className="intelligence-sidebar"
-                        aria-label={translate(locale, 'adminIntelligence.index.navigationLabel')}
+                        aria-label={translate(
+                            locale,
+                            'adminIntelligence.index.navigationLabel',
+                        )}
                     >
                         <div className="intelligence-sidebar-heading">
                             <span>INTELLIGENCE</span>
-                            <strong>{translate(locale, 'adminIntelligence.index.analyticsNavigation')}</strong>
+                            <strong>
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.analyticsNavigation',
+                                )}
+                            </strong>
                         </div>
                         <nav className="intelligence-nav">
                             {navigation.map((item) => (
@@ -569,7 +631,14 @@ export default function LenyaIntelligenceCenter({
                                             : undefined
                                     }
                                 >
-                                    <span>{localizedCenterValue(locale, 'section', item.key, item.label)}</span>
+                                    <span>
+                                        {localizedCenterValue(
+                                            locale,
+                                            'section',
+                                            item.key,
+                                            item.label,
+                                        )}
+                                    </span>
                                     <ArrowDownLeft aria-hidden="true" />
                                 </Link>
                             ))}
@@ -577,7 +646,10 @@ export default function LenyaIntelligenceCenter({
                         <div className="intelligence-privacy-note">
                             <LockKeyhole aria-hidden="true" />
                             <p>
-                                {translate(locale, 'adminIntelligence.index.privacyNotice')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.privacyNotice',
+                                )}
                             </p>
                         </div>
                     </aside>
@@ -605,13 +677,21 @@ export default function LenyaIntelligenceCenter({
                                         name="search"
                                         type="search"
                                         defaultValue={filters.search}
-                                        placeholder={translate(locale, 'adminIntelligence.index.customerSearch')}
+                                        placeholder={translate(
+                                            locale,
+                                            'adminIntelligence.index.customerSearch',
+                                        )}
                                     />
                                 </label>
                             ) : (
                                 <div className="intelligence-date-filters">
                                     <label>
-                                        <span>{translate(locale, 'adminIntelligence.index.fromDate')}</span>
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.fromDate',
+                                            )}
+                                        </span>
                                         <Input
                                             name="from"
                                             type="date"
@@ -619,7 +699,12 @@ export default function LenyaIntelligenceCenter({
                                         />
                                     </label>
                                     <label>
-                                        <span>{translate(locale, 'adminIntelligence.index.toDate')}</span>
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.toDate',
+                                            )}
+                                        </span>
                                         <Input
                                             name="to"
                                             type="date"
@@ -628,18 +713,32 @@ export default function LenyaIntelligenceCenter({
                                     </label>
                                 </div>
                             )}
-                            <button type="submit">{translate(locale, 'adminIntelligence.index.applyFilters')}</button>
+                            <button type="submit">
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.index.applyFilters',
+                                )}
+                            </button>
                             {section !== 'customers' &&
                                 section !== 'privacy' && (
                                     <a
                                         href={exportHref}
                                         download
                                         className="intelligence-export-button"
-                                        aria-label={translate(locale, 'adminIntelligence.index.downloadCsv')}
-                                        title={translate(locale, 'adminIntelligence.index.csvPrivacy')}
+                                        aria-label={translate(
+                                            locale,
+                                            'adminIntelligence.index.downloadCsv',
+                                        )}
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.csvPrivacy',
+                                        )}
                                     >
                                         <Download aria-hidden="true" />
-                                        {translate(locale, 'adminIntelligence.index.downloadCsv')}
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.index.downloadCsv',
+                                        )}
                                     </a>
                                 )}
                         </form>
