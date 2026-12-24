@@ -310,3 +310,13 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - Historical full SQLite/MySQL/security/identity frontend evidence remains tied to code SHA `fea39a911f37c4e3c8495d006a62bff993a5d514`; it is not a substitute for current exact-head CI. Previously observed 37 unrelated global frontend-contract failures remain owned by parallel workstreams and must not be silently counted as Identity failures or fixed in this workstream.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge has been performed yet; source branch and PR are retained for audit/review.
 - Next: inspect exact-head CI, fix only Identity-owned failures, re-run affected checks, and merge PR #177 into `development` only after required checks pass. Irreversible linked-account deletion/anonymization and permanent Workspace deletion remain disabled pending approved retention policy.
+
+
+## Identity integration sync with latest development — 2026-12-24
+
+- Latest development sync target: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33` (`fix(ux): preserve editable input during command shortcut`).
+- Identity source before this sync: `fd427131c0f7bca775ce48a25054aa72305daff1`; latest application changes include 12 PHP/Pint corrections and a rebuilt `resources/js/lib/locale.ts` based on the healthy `development` file, with 110 added identity translations in each of five locales (100 Workspace RBAC + 10 account-deletion review keys).
+- The previous exact-head static run on `6bd014c` still failed because the locale merge had duplicated the final object/function tail. That file was rebuilt from `development` plus only the 110 missing identity keys per locale. New exact-head CI for `fd427131c0f7bca775ce48a25054aa72305daff1` had not completed at the time of this sync; earlier failures must not be reported as passing.
+- This sync preserves the latest development changes to the Assistant 2 UX roadmap, app top navigation and LTR navigation contract test. The root checkpoint begins from the latest development version and retains all new Smart Navigation notes, then records this Identity integration.
+- PR #177 remains the authorized integration path. This commit merges the latest `development` history into the feature branch only; it does not merge into `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: verify no branch divergence/conflicts, run exact-head PHP/TypeScript/frontend/SQLite/MySQL/security/browser checks, then merge PR #177 into `development` if required checks pass.

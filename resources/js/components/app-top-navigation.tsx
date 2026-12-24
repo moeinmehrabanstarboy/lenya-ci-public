@@ -1682,18 +1682,36 @@ export function AppTopNavigation({
 
     useEffect(() => {
         const handleShortcut = (event: KeyboardEvent) => {
-            if (
+            const target = event.target;
+            const isEditableTarget =
+                target instanceof HTMLElement &&
+                (target.isContentEditable ||
+                    target.closest(
+                        'input, textarea, select, [contenteditable="true"], [role="textbox"]',
+                    ) !== null);
+            const isCommandShortcut =
                 (event.ctrlKey || event.metaKey) &&
-                event.key.toLocaleLowerCase() === 'k'
+                !event.altKey &&
+                !event.shiftKey &&
+                event.key.toLowerCase() === 'k';
+
+            if (
+                !isCommandShortcut ||
+                event.defaultPrevented ||
+                event.repeat ||
+                event.isComposing ||
+                isEditableTarget
             ) {
-                event.preventDefault();
-                setCommandOpen(true);
+                return;
             }
+
+            event.preventDefault();
+            setCommandOpen(true);
         };
 
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
-    }, []);
+    }, [setCommandOpen]);
 
     useEffect(() => {
         const query = search.trim();
@@ -1921,6 +1939,7 @@ export function AppTopNavigation({
                         onClick={() => setCommandOpen(true)}
                         aria-haspopup="dialog"
                         aria-expanded={commandOpen}
+                        aria-keyshortcuts="Control+K Meta+K"
                         className="lenya-command-trigger hidden h-11 gap-2 rounded-xl px-3 xl:inline-flex"
                     >
                         <Search className="size-4" />

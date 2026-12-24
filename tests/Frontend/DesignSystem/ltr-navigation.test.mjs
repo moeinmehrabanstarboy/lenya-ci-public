@@ -284,3 +284,20 @@ void test('command center announces filtered shortcut result counts to assistive
         );
     }
 });
+
+void test('command-center keyboard shortcut does not hijack editing, IME or other browser shortcuts', () => {
+    assert.match(topNavigation, /event\.isComposing/);
+    assert.match(topNavigation, /event\.repeat/);
+    assert.match(topNavigation, /event\.defaultPrevented/);
+    assert.match(topNavigation, /target\.isContentEditable/);
+    assert.match(
+        topNavigation,
+        /input, textarea, select, \[contenteditable="true"\], \[role="textbox"\]/,
+    );
+    assert.match(
+        topNavigation,
+        /!event\.altKey[\s\S]*!event\.shiftKey[\s\S]*event\.key\.toLowerCase\(\) === 'k'/,
+    );
+    assert.match(topNavigation, /aria-keyshortcuts="Control\+K Meta\+K"/);
+    assert.match(topNavigation, /\}, \[setCommandOpen\]\);/);
+});

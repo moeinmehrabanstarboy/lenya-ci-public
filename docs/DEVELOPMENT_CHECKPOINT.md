@@ -8073,15 +8073,22 @@ Six tests were added for:
 - Next: verify formatter and all exact-head SQLite/frontend contracts/build, MySQL 8.4 full suite and rollback/reapply, security, and Assistant 4 browser lifecycle.
 - No migration, PR, merge, rebase or change to `main`.
 
+ 
+## Smart Navigation — safe global command shortcut — 2026-12-24
 
-## Assistant 3 Identity / Workspace RBAC integration reconciliation — 2026-12-24
+- Active branch: `development`; exact base HEAD: `ec5be7c45d51b31f9507259f443c72db13dfd275`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Hardened `Ctrl/Cmd+K`: it now ignores editable inputs, textareas, selects, contenteditable/textbox surfaces, IME composition, repeated keydown events, already-handled events and Alt/Shift combinations.
+- The listener tracks the current `setCommandOpen` callback rather than retaining a stale mount-time closure.
+- Added `aria-keyshortcuts="Control+K Meta+K"` to the Command Center trigger and a frontend contract for the keyboard guards.
+- Exact-head formatting, frontend contracts/build, browser, security and database validation are pending for this commit.
+- No migration, PR, merge, rebase or change to `main`.
 
-- Owner explicitly authorized integration of `feature/lenya-identity-access-governance-v5` into `development`; PR #177 is the review vehicle. `main` is excluded.
-- Reconciliation uses a two-parent integration commit so both histories are retained: original feature parent `116825fef0af7f937320d327e382169de7cf027f`, current development parent `ec5be7c45d51b31f9507259f443c72db13dfd275`. Integration merge commit: `ba037f063c826ed5b21fdc0d6a97ce34bf60055a`.
-- Three-way conflict review resolved all 11 shared paths. Development's current `composer.lock`, privacy export UI and root checkpoint were preserved; development announcement/notification routes, tour targets and tests were kept while Identity permission/account-review routes, RBAC locale entries and UI contracts were added.
-- Follow-up formatting corrections: commits `a131770cad7cf8855d4d188d185ac011340007e2` and `ae358c50e138afbd35a8f7ac1d40fcd234b94560`. Twelve Pint findings across Identity-owned controller/service/route/test files were corrected; these were formatting/import/reference changes only.
-- Current feature candidate HEAD: `ae358c50e138afbd35a8f7ac1d40fcd234b94560`; current development base: `ec5be7c45d51b31f9507259f443c72db13dfd275`. GitHub comparison: 189 ahead / 0 behind, 54 changed files. PR #177 is open and GitHub reports mergeable, but its merge state remains `unstable` until exact-head required checks finish.
-- Exact candidate CI runs on this SHA: Tests #51611825139 (pending), MySQL #51611825165 (queued), Security #51611825216 (queued), Settings browser #51611825228 (pending), Assistant 1 core #51611825238 (pending), docs browser #51611825443 (pending), WAMP setup #51611825329 (pending), and payment validation #51611825309 (in progress). Previous candidate `8616b5d` had a passing AI Core SQLite regression job and security audit, but its static step failed on 12 Pint findings, now corrected. Do not treat those earlier checks as validation of the current SHA.
-- Historical full SQLite/MySQL/security/identity frontend evidence remains tied to code SHA `fea39a911f37c4e3c8495d006a62bff993a5d514`; it is not a substitute for current exact-head CI. Previously observed 37 unrelated global frontend-contract failures remain owned by parallel workstreams and must not be silently counted as Identity failures or fixed in this workstream.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge has been performed yet; source branch and PR are retained for audit/review.
-- Next: inspect exact-head CI, fix only Identity-owned failures, re-run affected checks, and merge PR #177 into `development` only after required checks pass. Irreversible linked-account deletion/anonymization and permanent Workspace deletion remain disabled pending approved retention policy.
+
+## Identity integration sync with latest development — 2026-12-24
+
+- Latest development sync target: `8baa9002d5d875c211b6001f7f8d715ef3ecbd33` (`fix(ux): preserve editable input during command shortcut`).
+- Identity source before this sync: `fd427131c0f7bca775ce48a25054aa72305daff1`; latest application changes include 12 PHP/Pint corrections and a rebuilt `resources/js/lib/locale.ts` based on the healthy `development` file, with 110 added identity translations in each of five locales (100 Workspace RBAC + 10 account-deletion review keys).
+- The previous exact-head static run on `6bd014c` still failed because the locale merge had duplicated the final object/function tail. That file was rebuilt from `development` plus only the 110 missing identity keys per locale. New exact-head CI for `fd427131c0f7bca775ce48a25054aa72305daff1` had not completed at the time of this sync; earlier failures must not be reported as passing.
+- This sync preserves the latest development changes to the Assistant 2 UX roadmap, app top navigation and LTR navigation contract test. The root checkpoint begins from the latest development version and retains all new Smart Navigation notes, then records this Identity integration.
+- PR #177 remains the authorized integration path. This commit merges the latest `development` history into the feature branch only; it does not merge into `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: verify no branch divergence/conflicts, run exact-head PHP/TypeScript/frontend/SQLite/MySQL/security/browser checks, then merge PR #177 into `development` if required checks pass.
