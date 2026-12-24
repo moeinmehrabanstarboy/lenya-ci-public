@@ -8244,3 +8244,16 @@ Six tests were added for:
 - Follow-up static review caught that the exact-token count was a number but the assertion still read its former array `.length` property.
 - Corrected the assertion to compare the numeric count directly with five. This is test-only; the previous patch is not treated as validation evidence.
 - CI must run against the resulting exact head before accepting the new localization slice.
+
+
+## Assistant 2 UX — Workspace Directory five-locale implementation candidate — 2026-12-24
+
+- Latest application + test commit: `40873eef13fc387eb194447d604a358eac9aeb4a` on `development`.
+- The current exact source check confirms each of the 13 new `workspace.directory.*` strings appears exactly five times (once in fa/en/zh/fr/ru); the page calls `localeDirection(locale)`, applies `dir={direction}`, contains no fixed `dir="rtl"`, and preserves a raw fallback for unknown role labels.
+- Changed application paths: `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/index.tsx`; test path: `tests/Frontend/DesignSystem/workspace-directory.test.mjs`; planning record: `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`.
+- Registered test: `tests/Frontend/DesignSystem/workspace-directory.test.mjs` is already included in `npm run test:frontend:contracts`.
+- Exact application-head workflows currently reported pending: Tests `51654194783`, Security Audit `51654194764`, frontend formatter `51654194776`, Operations/MySQL `51654194780`. These are not passing results. Local execution and real browser/RTL visual review were not available in this repository-only session.
+- Previous exact app base `dc21ac57` passed Tests, Operations/MySQL, Security Audit, Settings browser, Growth validation, WAMP AI setup and frontend formatter; this evidence does not replace the exact-head runs above.
+- Current branch at preparation: `development`, base SHA `40873eef13fc387eb194447d604a358eac9aeb4a`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- No migration, endpoint, permissions, workspace membership query, tenant isolation or switch behavior changed. No PR, merge or rebase.
+- Next: collect exact-head workflow results; fix only evidence-backed failures, then resume open items led by accessible Inline Editing/Quick Actions and the unfinished Learning Center/Feature Adoption/route-wide responsive and accessibility coverage.
