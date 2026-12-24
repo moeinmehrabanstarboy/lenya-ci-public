@@ -54,7 +54,7 @@ void test('the workspace directory localizes its content and follows the selecte
     for (const suffix of keys) {
         const key = 'workspace.directory.' + suffix;
         const occurrences = locale.split("'" + key + "':").length - 1;
-        assert.equal(occurrences.length, 5, key + ' must exist in all five locale dictionaries');
+        assert.equal(occurrences, 5, key + ' must exist in all five locale dictionaries');
         assert.ok(page.includes("'" + key + "'"), key + ' must be used by the page');
     }
 });

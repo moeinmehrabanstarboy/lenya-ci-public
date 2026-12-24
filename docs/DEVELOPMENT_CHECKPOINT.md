@@ -8237,3 +8237,10 @@ Six tests were added for:
 - Replaced it with a direct exact-key token count, preserving the requirement that each of the 13 new keys occurs once in each of the five locale dictionaries.
 - No production code changed in this follow-up. The original implementation commit's CI runs were queued when inspected; this correction is the new exact head and must be validated there.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase.
+
+
+## Workspace Directory i18n contract — count-value assertion correction — 2026-12-24
+
+- Follow-up static review caught that the exact-token count was a number but the assertion still read its former array `.length` property.
+- Corrected the assertion to compare the numeric count directly with five. This is test-only; the previous patch is not treated as validation evidence.
+- CI must run against the resulting exact head before accepting the new localization slice.
