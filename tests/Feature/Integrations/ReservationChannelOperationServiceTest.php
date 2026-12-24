@@ -136,6 +136,62 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $this->assertNull($row->processing_token);
     }
 
+
+    public function test_recovery_command_dispatches_due_and_stale_operations_only(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
+        Queue::fake();
+        $base = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'provider' => 'test_reservations',
+            'operation_type' => ReservationChannelOperation::PULL_RESERVATIONS,
+            'payload_hash' => hash('sha256', '{}'),
+            'payload_ciphertext' => Crypt::encryptString('{}'),
+            'requested_by' => $owner->getKey(),
+            'attempt_count' => 1,
+            'created_at' => now()->subMinutes(30),
+            'updated_at' => now()->subMinutes(30),
+        ];
+        $due = (int) DB::table('reservation_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'reservation-recovery-due-0001',
+            'status' => 'queued',
+            'available_at' => now()->subMinutes(1),
+        ]);
+        $future = (int) DB::table('reservation_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'reservation-recovery-future-001',
+            'status' => 'retrying',
+            'available_at' => now()->addMinutes(10),
+        ]);
+        $stale = (int) DB::table('reservation_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'reservation-recovery-stale-0001',
+            'status' => 'processing',
+            'available_at' => now()->subMinutes(30),
+            'processing_at' => now()->subMinutes(20),
+            'processing_token' => str_repeat('d', 48),
+        ]);
+        $fresh = (int) DB::table('reservation_channel_operations')->insertGetId([
+            ...$base,
+            'idempotency_key' => 'reservation-recovery-fresh-0001',
+            'status' => 'processing',
+            'available_at' => now()->subMinutes(2),
+            'processing_at' => now()->subMinutes(1),
+            'processing_token' => str_repeat('e', 48),
+        ]);
+
+        Artisan::call('reservation-channels:recover-operations', ['--limit' => 100]);
+
+        Queue::assertPushed(ProcessReservationChannelOperation::class, 2);
+        Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $due);
+        Queue::assertPushed(ProcessReservationChannelOperation::class, fn ($job): bool => $job->operationId === $stale);
+        $this->assertDatabaseHas('reservation_channel_operations', ['id' => $future, 'status' => 'retrying']);
+        $this->assertDatabaseHas('reservation_channel_operations', ['id' => $fresh, 'status' => 'processing']);
+    }
+
     private function createWorkspace(): array
     {
         $owner = User::factory()->create();
@@ -145,7 +201,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای کاری رزرو'],
-            ['name' => 'سازمان رزرو', 'business_type' => 'hospitality'],
+            ['name' => 'سازمان رزرو', 'business_type' => 'retail'],
         );
         app(CurrentTenant::class)->set($tenant);
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
