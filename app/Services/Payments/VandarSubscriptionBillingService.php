@@ -804,7 +804,7 @@ class VandarSubscriptionBillingService
                             if (is_string($requestedAt) && $requestedAt !== '') {
                                 try {
                                     $requestIsStale = Carbon::parse($requestedAt)->lessThanOrEqualTo(now()->subMinutes(30));
-                                } catch (\\Throwable) {
+                                } catch (\Throwable) {
                                     $requestIsStale = true;
                                 }
                             }
