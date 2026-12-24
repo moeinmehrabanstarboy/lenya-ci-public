@@ -1687,6 +1687,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'صفحه {current} از {last}',
         'branch.report.previous': 'صفحه قبل',
         'branch.report.next': 'صفحه بعد',
+        'branch.report.paginationNavigation': 'پیمایش صفحات گزارش شعب',
         'branch.report.financeDisclaimer':
             'مبالغ فقط برای نقش‌های دارای مجوز مالی نمایش داده می‌شوند؛ ارزهای متفاوت جدا نگه داشته شده‌اند. مبلغ اسناد فروش، ناخالص و پیش از مرجوعی است؛ مانده خالص مالی از دفترکل محاسبه می‌شود. سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها به‌عنوان هزینه قطعی تلقی نشده است.',
         'branch.management.pageTitle': 'مدیریت شعب',
@@ -5400,6 +5401,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Page {current} of {last}',
         'branch.report.previous': 'Previous page',
         'branch.report.next': 'Next page',
+        'branch.report.paginationNavigation': 'Branch report pages',
         'branch.report.financeDisclaimer':
             'Amounts are visible only to roles with financial permission. Currencies remain separate. Sales documents are gross and before returns; net financial balances come from the ledger. Purchase orders are reported by count and status and are not treated as finalized expenses.',
         'branch.management.pageTitle': 'Branch management',
@@ -9083,6 +9085,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': '第 {current} / {last} 页',
         'branch.report.previous': '上一页',
         'branch.report.next': '下一页',
+        'branch.report.paginationNavigation': '分支报表分页',
         'branch.report.financeDisclaimer':
             '仅具有财务权限的角色可以查看金额。不同币种分别列示。销售单据金额为退货前总额；财务净余额取自总账。采购订单按数量和状态报告，不视为已确认费用。',
         'branch.management.pageTitle': '分支管理',
@@ -12693,6 +12696,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Page {current} sur {last}',
         'branch.report.previous': 'Page précédente',
         'branch.report.next': 'Page suivante',
+        'branch.report.paginationNavigation': 'Pagination du rapport des succursales',
         'branch.report.financeDisclaimer':
             'Les montants sont visibles uniquement pour les rôles disposant des droits financiers. Les devises restent séparées. Les ventes sont brutes et avant retours ; les soldes nets proviennent du grand livre. Les commandes d’achat sont présentées par quantité et statut et ne sont pas considérées comme des dépenses définitives.',
         'branch.management.pageTitle': 'Gestion des succursales',
@@ -16654,6 +16658,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Страница {current} из {last}',
         'branch.report.previous': 'Предыдущая страница',
         'branch.report.next': 'Next page',
+        'branch.report.paginationNavigation': 'Страницы отчёта по филиалам',
         'branch.report.financeDisclaimer':
             'Суммы доступны только ролям с финансовыми правами. Разные валюты показываются отдельно. Продажи указаны до возвратов; чистые финансовые остатки берутся из главной книги. Заказы на закупку отображаются по количеству и статусу и не считаются подтверждёнными расходами.',
         'branch.management.pageTitle': 'Управление филиалами',
