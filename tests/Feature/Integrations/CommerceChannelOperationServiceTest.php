@@ -246,6 +246,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
     public function test_worker_rejects_a_persisted_payload_hash_mismatch_before_provider_execution(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        Queue::fake();
         $adapter = $this->adapter();
         $this->registerAdapter($adapter);
 
@@ -290,6 +291,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
     public function test_worker_fails_permanently_on_unreadable_persisted_payloads_without_provider_call(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        Queue::fake();
         $adapter = $this->adapter();
         $this->registerAdapter($adapter);
         $service = app(CommerceChannelOperationService::class);
