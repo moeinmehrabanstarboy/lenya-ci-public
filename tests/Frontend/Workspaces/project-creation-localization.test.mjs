@@ -170,11 +170,23 @@ void test('project directory is localized across five languages and uses locale-
     assert.ok(source.includes("'projects.directory.column.' + column"));
 
     const columnListStart = page.indexOf("'code',");
-    const columnListEnd = page.indexOf("].map((column) =>", columnListStart);
+    const columnListEnd = page.indexOf('].map((column) =>', columnListStart);
     assert.ok(columnListStart >= 0 && columnListEnd > columnListStart);
     const columnList = page.slice(columnListStart, columnListEnd);
-    for (const column of ['code', 'title', 'client', 'contractor', 'dateRange', 'budget', 'status', 'actions']) {
-        assert.ok(columnList.includes("'" + column + "'"), 'missing directory column: ' + column);
+    for (const column of [
+        'code',
+        'title',
+        'client',
+        'contractor',
+        'dateRange',
+        'budget',
+        'status',
+        'actions',
+    ]) {
+        assert.ok(
+            columnList.includes("'" + column + "'"),
+            'missing directory column: ' + column,
+        );
     }
 
     assert.ok(source.includes('const numberLocale = locale ==='));

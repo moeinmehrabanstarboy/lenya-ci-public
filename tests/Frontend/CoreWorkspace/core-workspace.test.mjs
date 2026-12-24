@@ -244,7 +244,6 @@ await test('branch deletion is single-flight and filtered empty states are recov
     ]) {
         assert.ok(localeCatalog.includes("'" + key + "': '" + copy));
     }
-
 });
 
 await test('business workspace cards expose the dedicated dashboard for every supported business type', () => {
@@ -1174,7 +1173,10 @@ await test('branch management panel, live capacity and success toast keep their 
     for (const [key, copy] of [
         ['branch.management.createdToast', 'شعبه جدید با موفقیت ثبت شد'],
         ['branch.management.capacityFull', 'تمام ظرفیت شعب استفاده شده است.'],
-        ['branch.management.capacityNear', 'در حال استفاده از آخرین ظرفیت شعب هستید.'],
+        [
+            'branch.management.capacityNear',
+            'در حال استفاده از آخرین ظرفیت شعب هستید.',
+        ],
         ['branch.management.activeBranches', 'شعب فعال'],
         ['branch.management.quotaUsed', 'سهمیه مصرف‌شده'],
     ]) {
