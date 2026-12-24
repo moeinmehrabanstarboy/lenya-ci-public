@@ -1199,11 +1199,14 @@ export default function OperationsLivePage({
         const financePolicyWrite = path === '/sales/discount-policy';
         const discountApprovalWrite = /^\/sales\/\d+\/discount-approvals$/.test(path) &&
             (canManage || canManageFinancials);
+        const purchaseRefundReversalWrite = /^\/purchasing\/\d+\/returns\/\d+\/cash-refund\/reverse$/.test(path) &&
+            canManageFinancials;
         const allowed =
             canManage ||
             (inventoryWrite && canManageInventory) ||
             (financePolicyWrite && canManageFinancials) ||
-            discountApprovalWrite;
+            discountApprovalWrite ||
+            purchaseRefundReversalWrite;
         if (!allowed || processingRef.current) return;
 
         processingRef.current = true;
