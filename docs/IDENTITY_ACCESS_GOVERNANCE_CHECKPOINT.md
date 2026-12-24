@@ -268,3 +268,10 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 2. The 162-commit development divergence and 11 overlapping paths require coordinator reconciliation. The branch assignment forbids integration without a separate explicit authorization; do not rebase, merge or cherry-pick.
 3. Identity code validation remains tied to source `fea39a9`; the later `d266667` commit changed only checkpoints and removed temporary diagnostics. No local WAMP commands were executed in this session.
 4. Linked-account anonymization/erasure and permanent Workspace deletion remain blocked pending approved product/legal retention rules.
+
+
+## Custom-grant write boundary clarification — 2026-12-24
+
+- Custom permission keys use the neutral form `workspace.custom.{code}`; they do not encode read versus mutate semantics.
+- Every consumer must call `WorkspaceAuthorization::assertCanManage` with that exact key. For a mutating operation it must pass `forWrite: true`, which invokes the business Workspace write-entitlement gate even though the custom key does not end with `.manage`.
+- Do not use `WorkspacePermission::assert()` alone as the write boundary for a custom key: its automatic entitlement check is suffix-based and custom keys do not match `.manage`. No current business operation was found in the reviewed implementation that automatically consumes arbitrary custom keys; this clarification documents the required contract for future consumers.
