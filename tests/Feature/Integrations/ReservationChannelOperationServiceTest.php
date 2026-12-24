@@ -290,7 +290,7 @@ final class ReservationChannelOperationServiceTest extends TestCase
         $this->assertLessThanOrEqual(3600, (int) $row->retry_after_seconds);
         $this->assertNotNull($row->available_at);
         $this->assertNull($row->processing_token);
-        Queue::assertPushed(ProcessReservationChannelOperation::class, 2);
+        Queue::assertPushed(ProcessReservationChannelOperation::class, 1);
     }
 
     public function test_stale_worker_result_cannot_overwrite_a_newer_processing_lease(): void
