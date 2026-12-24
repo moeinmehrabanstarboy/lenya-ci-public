@@ -34,7 +34,8 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'reversal_journal_entry_id'], 'fin_payable_credit_rev_reversal_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
-            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('created_by', 'fin_payable_credit_rev_created_by_fk')
+                ->references('id')->on('users')->restrictOnDelete();
 
             $table->unique(['tenant_id', 'workspace_id', 'credit_note_id'], 'fin_payable_credit_rev_note_unique');
             $table->unique(['tenant_id', 'workspace_id', 'original_journal_entry_id'], 'fin_payable_credit_rev_original_unique');
