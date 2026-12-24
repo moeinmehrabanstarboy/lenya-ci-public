@@ -4025,12 +4025,22 @@ class FinancialDocumentService
                 ->unique()
                 ->values();
 
-        $creditNotes = DB::table('financial_receivable_credit_notes')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('receivable_id', $receivables->pluck('id'))
-            ->orderByDesc('created_at')
-            ->get()
+        $creditNotes = DB::table('financial_receivable_credit_notes as notes')
+            ->leftJoin('financial_receivable_credit_note_reversals as reversals', function ($join): void {
+                $join->on('reversals.credit_note_id', '=', 'notes.id')
+                    ->on('reversals.tenant_id', '=', 'notes.tenant_id')
+                    ->on('reversals.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->where('notes.tenant_id', $tenant->getKey())
+            ->where('notes.workspace_id', $workspace->getKey())
+            ->whereIn('notes.receivable_id', $receivables->pluck('id'))
+            ->orderByDesc('notes.created_at')
+            ->get([
+                'notes.*',
+                'reversals.reversal_journal_entry_id',
+                'reversals.reason as reversal_reason',
+                'reversals.created_at as reversed_at',
+            ])
             ->groupBy('receivable_id');
 
         $visibleCreditNoteIds = $creditNotes->flatten(1)->pluck('id');
@@ -4110,6 +4120,13 @@ class FinancialDocumentService
             ->where('notes.workspace_id', $workspace->getKey())
             ->whereNotNull('source_receivables.customer_party_id')
             ->where('notes.customer_credit_amount', '>', '0')
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('financial_receivable_credit_note_reversals as reversals')
+                    ->whereColumn('reversals.tenant_id', 'notes.tenant_id')
+                    ->whereColumn('reversals.workspace_id', 'notes.workspace_id')
+                    ->whereColumn('reversals.credit_note_id', 'notes.id');
+            })
             ->when($branchScope !== null, fn ($query) => $query->whereIn('notes.branch_id', $branchScope))
             ->orderByDesc('notes.id')
             ->limit(500)
@@ -4312,10 +4329,21 @@ class FinancialDocumentService
                                     : (string) $creditNote->refund_base_amount,
                             ),
                         'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
-                        'availableCustomerCreditAmount' => Decimal::subtract(
-                            Decimal::subtract((string) $creditNote->customer_credit_amount, $appliedToFutureInvoices),
-                            $paidOutToCustomer,
-                        ),
+                        'availableCustomerCreditAmount' => $creditNote->reversed_at !== null
+                            ? '0.0000'
+                            : Decimal::subtract(
+                                Decimal::subtract((string) $creditNote->customer_credit_amount, $appliedToFutureInvoices),
+                                $paidOutToCustomer,
+                            ),
+                        'reversalJournalEntryId' => $creditNote->reversal_journal_entry_id === null
+                            ? null
+                            : (int) $creditNote->reversal_journal_entry_id,
+                        'reversalReason' => $creditNote->reversal_reason,
+                        'reversedAt' => $creditNote->reversed_at === null
+                            ? null
+                            : CarbonImmutable::parse($creditNote->reversed_at, 'UTC')
+                                ->setTimezone($organization->timezone)
+                                ->format('Y-m-d H:i'),
                         'currency' => (string) $creditNote->currency,
                         'reason' => (string) $creditNote->reason,
                         'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
@@ -4526,6 +4554,16 @@ class FinancialDocumentService
                 }
 
                 return (int) $existingApplication->id;
+            }
+
+            if (DB::table('financial_receivable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'این سند اعتبار برگشت داده شده و دیگر قابل استفاده نیست.',
+                ]);
             }
 
             if (! in_array((string) $targetReceivable->status, ['open', 'partially_paid'], true)
@@ -4853,6 +4891,16 @@ class FinancialDocumentService
                 }
 
                 return (int) $existingRefund->id;
+            }
+
+            if (DB::table('financial_receivable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'این سند اعتبار برگشت داده شده و دیگر قابل بازپرداخت نیست.',
+                ]);
             }
 
             $account = DB::table('financial_accounts')
