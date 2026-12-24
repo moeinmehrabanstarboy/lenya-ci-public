@@ -795,6 +795,30 @@ class EntitlementTest extends TestCase
         $this->assertSame($eventCount, $subscription->events()->count());
     }
 
+    public function test_past_due_subscription_fails_closed_for_workspace_creation_and_snapshot_entitlements(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $tenant->subscription()->firstOrFail()->update([
+            'status' => 'past_due',
+        ]);
+
+        try {
+            $this->createBusinessWorkspace($user, 'فضای اشتراک معوق');
+            $this->fail('A past-due subscription must not grant write entitlements before its renewal succeeds.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $snapshot = app(\App\Services\Subscriptions\EntitlementService::class)
+            ->snapshotForTenant($tenant);
+
+        $this->assertSame('past_due', $snapshot['subscription']['status']);
+        $this->assertFalse($snapshot['subscription']['is_effective']);
+        $this->assertSame([], $snapshot['writable_business_workspace_ids']);
+        $this->assertDatabaseCount('workspaces', 1);
+    }
+
     public function test_suspended_subscription_cannot_create_a_business_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('growth');
