@@ -1,8 +1,4 @@
-import {
-    AlertTriangle,
-    CheckCircle2,
-    X,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { normalizeLocale, translate } from '@/lib/locale';
@@ -82,7 +78,10 @@ export default function BulkActionConfirmDialog({
                 <div className="bulk-action-preview-summary">
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">
-                            {translate(locale, 'bulkAction.preview.selectedCount')}
+                            {translate(
+                                locale,
+                                'bulkAction.preview.selectedCount',
+                            )}
                         </span>
                         <strong className="tabular-nums">
                             {items.length.toLocaleString(resolvedNumberLocale)}
@@ -111,7 +110,9 @@ export default function BulkActionConfirmDialog({
                     {remaining > 0 ? (
                         <p className="text-xs text-muted-foreground">
                             {translate(locale, 'bulkAction.preview.moreItems', {
-                                count: remaining.toLocaleString(resolvedNumberLocale),
+                                count: remaining.toLocaleString(
+                                    resolvedNumberLocale,
+                                ),
                             })}
                         </p>
                     ) : null}
@@ -119,7 +120,10 @@ export default function BulkActionConfirmDialog({
 
                 {warning ? (
                     <p className="bulk-action-preview-warning" role="note">
-                        <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+                        <AlertTriangle
+                            aria-hidden="true"
+                            className="size-4 shrink-0"
+                        />
                         {warning}
                     </p>
                 ) : null}
