@@ -136,3 +136,71 @@ void test('project reference guide is localized and preserves workspace permissi
     assert.ok(!source.includes('ثبت پیمانکار اصلی'));
     assert.ok(!source.includes('ثبت مرکز هزینه'));
 });
+
+
+const directoryKeys = [
+    'projects.directory.title',
+    'projects.directory.backToWorkspaces',
+    'projects.directory.heading',
+    'projects.directory.manageAccess',
+    'projects.directory.viewOnly',
+    'projects.directory.summary',
+    'projects.directory.periodReport',
+    'projects.directory.listTitle',
+    'projects.directory.listDescription',
+    'projects.directory.empty',
+    'projects.directory.column.code',
+    'projects.directory.column.title',
+    'projects.directory.column.client',
+    'projects.directory.column.contractor',
+    'projects.directory.column.dateRange',
+    'projects.directory.column.budget',
+    'projects.directory.column.status',
+    'projects.directory.column.actions',
+    'projects.directory.details',
+    'projects.directory.dateRange',
+    'projects.directory.pagination',
+    'projects.directory.status.active',
+    'projects.directory.status.completed',
+    'projects.directory.status.paused',
+    'projects.directory.status.cancelled',
+];
+
+void test('project directory is localized across five languages and uses locale-aware dates', () => {
+    const source = page.replace(/\\s+/g, ' ');
+
+    for (const key of directoryKeys) {
+        assert.ok(source.includes("'" + key + "'"), 'directory must use ' + key);
+    }
+
+    assert.ok(source.includes('const numberLocale = locale ==='));
+    assert.ok(source.includes('formatLocaleDate(project.starts_on, locale)'));
+    assert.ok(source.includes('formatLocaleDate(project.ends_on, locale)'));
+    assert.ok(source.includes('projectStatusLabel(project.status, locale)'));
+    assert.ok(source.includes('text-start text-sm'));
+    assert.doesNotMatch(page, /formatPersianDate/);
+});
+
+void test('project directory locale keys exist exactly once in fa/en/zh/fr/ru', () => {
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        assert.notEqual(start, -1, 'missing locale dictionary: ' + language);
+        const later = languages
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .filter((index) => index > start);
+        const end = later.length
+            ? Math.min(...later)
+            : locale.indexOf('\\n};', start);
+        const dictionary = locale.slice(start, end);
+
+        for (const key of directoryKeys) {
+            assert.equal(
+                dictionary.split("'" + key + "':").length - 1,
+                1,
+                language + ' must define ' + key + ' exactly once',
+            );
+        }
+    }
+});

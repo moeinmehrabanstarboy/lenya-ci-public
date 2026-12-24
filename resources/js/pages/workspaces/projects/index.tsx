@@ -37,8 +37,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { formatPersianDate } from '@/lib/persian-calendar';
-import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    formatLocaleDate,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
@@ -99,11 +103,17 @@ const key = () =>
     globalThis.crypto?.randomUUID?.() ??
     'project-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const statusLabels: Record<string, string> = {
-    active: 'فعال',
-    completed: 'تکمیل‌شده',
-    paused: 'متوقف',
-    cancelled: 'لغوشده',
+    active: 'projects.directory.status.active',
+    completed: 'projects.directory.status.completed',
+    paused: 'projects.directory.status.paused',
+    cancelled: 'projects.directory.status.cancelled',
 };
+
+function projectStatusLabel(status: string, locale: string): string {
+    const key = statusLabels[status];
+
+    return key ? translate(locale, key) : status;
+}
 
 function Field({
     id,
@@ -234,6 +244,7 @@ export default function ProjectsIndex() {
     const { workspace } = props;
     const locale = normalizeLocale(props.locale);
     const direction = localeDirection(locale);
+    const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
     const base = '/workspaces/' + workspace.id + '/projects';
     const projectIds = useMemo(
         () => props.projects.data.map((project) => project.id),
@@ -247,7 +258,7 @@ export default function ProjectsIndex() {
         .map((project) => ({
             id: project.id,
             label: project.code + ' — ' + project.title,
-            description: statusLabels[project.status] ?? project.status,
+            description: projectStatusLabel(project.status, locale),
         }));
     const exportQuery = projectSelection.validSelectedIds
         .map((id) => 'ids[]=' + encodeURIComponent(String(id)))
@@ -492,7 +503,9 @@ export default function ProjectsIndex() {
 
     return (
         <>
-            <Head title={'پروژه و پیمانکاری · ' + workspace.name} />
+            <Head
+                title={translate(locale, 'projects.directory.title') + ' · ' + workspace.name}
+            />
             <div
                 dir={direction}
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
@@ -504,12 +517,12 @@ export default function ProjectsIndex() {
                             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                         >
                             <ArrowRight className="size-4" />
-                            بازگشت به فضاهای کاری
+                            {translate(locale, 'projects.directory.backToWorkspaces')}
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
                             <BriefcaseBusiness className="size-6 text-primary" />
                             <h1 className="text-2xl font-bold tracking-tight">
-                                پروژه و پیمانکاری
+                                {translate(locale, 'projects.directory.heading')}
                             </h1>
                             <Badge
                                 variant={
@@ -517,20 +530,21 @@ export default function ProjectsIndex() {
                                 }
                             >
                                 {props.canManage
-                                    ? 'دسترسی مدیریت'
-                                    : 'فقط مشاهده'}
+                                    ? translate(locale, 'projects.directory.manageAccess')
+                                    : translate(locale, 'projects.directory.viewOnly')}
                             </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            {workspace.name} · قراردادها، مراحل اجرایی،
-                            صورت‌وضعیت و سودآوری پروژه
+                            {translate(locale, 'projects.directory.summary', {
+                                workspace: workspace.name,
+                            })}
                         </p>
                     </div>
                     {props.canViewFinance && (
                         <Button asChild variant="outline">
                             <Link href={base + '/reports/period'}>
-                                <ReceiptText className="ml-2 size-4" />
-                                گزارش دوره‌ای پروژه‌ها
+                                <ReceiptText className="me-2 size-4" />
+                                {translate(locale, 'projects.directory.periodReport')}
                             </Link>
                         </Button>
                     )}
@@ -1117,10 +1131,11 @@ export default function ProjectsIndex() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>پروژه‌های ثبت‌شده</CardTitle>
+                        <CardTitle>
+                            {translate(locale, 'projects.directory.listTitle')}
+                        </CardTitle>
                         <CardDescription>
-                            نمای هر پروژه، قراردادها، پیشرفت وزنی و اسناد مالی
-                            در صفحه جزئیات قرار دارد.
+                            {translate(locale, 'projects.directory.listDescription')}
                         </CardDescription>
                     </CardHeader>
                     <BulkActionToolbar
@@ -1176,7 +1191,7 @@ export default function ProjectsIndex() {
                     <CardContent>
                         {props.projects.data.length === 0 ? (
                             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                پروژه‌ای ثبت نشده است.
+                                {translate(locale, 'projects.directory.empty')}
                             </div>
                         ) : (
                             <div className="overflow-x-auto rounded-lg border">
@@ -1185,7 +1200,7 @@ export default function ProjectsIndex() {
                                         locale,
                                         'projects.bulk.tableAria',
                                     )}
-                                    className="w-full min-w-[860px] text-right text-sm"
+                                    className="w-full min-w-[860px] text-start text-sm"
                                 >
                                     <thead className="bg-muted/50">
                                         <tr>
@@ -1201,23 +1216,21 @@ export default function ProjectsIndex() {
                                                 </span>
                                             </th>
                                             {[
-                                                'کد',
-                                                'عنوان پروژه',
-                                                'کارفرما',
-                                                'پیمانکار',
-                                                'بازه زمانی',
-                                                ...(props.canViewFinance
-                                                    ? ['بودجه']
-                                                    : []),
-                                                'وضعیت',
-                                                '',
-                                            ].map((head) => (
+                                                'code',
+                                                'title',
+                                                'client',
+                                                'contractor',
+                                                'dateRange',
+                                                ...(props.canViewFinance ? ['budget'] : []),
+                                                'status',
+                                                'actions',
+                                            ].map((column) => (
                                                 <th
-                                                    key={head}
+                                                    key={column}
                                                     scope="col"
-                                                    className="px-3 py-3 font-medium text-muted-foreground"
+                                                    className="px-3 py-3 text-start font-medium text-muted-foreground"
                                                 >
-                                                    {head}
+                                                    {translate(locale, 'projects.directory.column.' + column)}
                                                 </th>
                                             ))}
                                         </tr>
@@ -1253,7 +1266,7 @@ export default function ProjectsIndex() {
                                                 </td>
                                                 <th
                                                     scope="row"
-                                                    className="px-3 py-3 text-right font-medium"
+                                                    className="px-3 py-3 text-start font-medium"
                                                 >
                                                     {project.code}
                                                 </th>
@@ -1268,17 +1281,14 @@ export default function ProjectsIndex() {
                                                         '—'}
                                                 </td>
                                                 <td className="px-3 py-3 text-xs">
-                                                    {project.starts_on
-                                                        ? formatPersianDate(
-                                                              project.starts_on,
-                                                          )
-                                                        : '—'}{' '}
-                                                    تا{' '}
-                                                    {project.ends_on
-                                                        ? formatPersianDate(
-                                                              project.ends_on,
-                                                          )
-                                                        : '—'}
+                                                    {translate(locale, 'projects.directory.dateRange', {
+                                                        start: project.starts_on
+                                                            ? formatLocaleDate(project.starts_on, locale)
+                                                            : '—',
+                                                        end: project.ends_on
+                                                            ? formatLocaleDate(project.ends_on, locale)
+                                                            : '—',
+                                                    })}
                                                 </td>
                                                 {props.canViewFinance && (
                                                     <td className="px-3 py-3 tabular-nums">
@@ -1296,9 +1306,7 @@ export default function ProjectsIndex() {
                                                                 : 'secondary'
                                                         }
                                                     >
-                                                        {statusLabels[
-                                                            project.status
-                                                        ] ?? project.status}
+                                                        {projectStatusLabel(project.status, locale)}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-3 py-3">
@@ -1314,7 +1322,7 @@ export default function ProjectsIndex() {
                                                                 project.id
                                                             }
                                                         >
-                                                            جزئیات
+                                                            {translate(locale, 'projects.directory.details')}
                                                         </Link>
                                                     </Button>
                                                 </td>
@@ -1325,13 +1333,11 @@ export default function ProjectsIndex() {
                             </div>
                         )}
                         <p className="mt-3 text-xs text-muted-foreground">
-                            مجموع {props.projects.total.toLocaleString('fa-IR')}{' '}
-                            پروژه · صفحه{' '}
-                            {props.projects.current_page.toLocaleString(
-                                'fa-IR',
-                            )}{' '}
-                            از{' '}
-                            {props.projects.last_page.toLocaleString('fa-IR')}
+                            {translate(locale, 'projects.directory.pagination', {
+                                total: props.projects.total.toLocaleString(numberLocale),
+                                current: props.projects.current_page.toLocaleString(numberLocale),
+                                last: props.projects.last_page.toLocaleString(numberLocale),
+                            })}
                         </p>
                     </CardContent>
                 </Card>
