@@ -1,0 +1,410 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\WorkspaceCommerceSettlementService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+final class CommerceSettlementReconciliationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_settlement_import_is_idempotent_and_rejects_changed_or_unbalanced_payloads(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createWorkspace();
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            $account->id,
+            $date,
+            [
+                [
+                    'line_type' => 'fee',
+                    'line_reference' => 'FEE-LINE-001',
+                    'fee_amount' => '1.0000',
+                ],
+            ],
+            [
+                'gross_total' => '0.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '1.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '-1.0000',
+            ],
+            'settlement-idempotency-0001',
+        );
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $first = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $replay = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+
+        $this->assertSame($first['id'], $replay['id']);
+        $this->assertFalse($first['replayed']);
+        $this->assertTrue($replay['replayed']);
+        $this->assertDatabaseCount('financial_commerce_settlement_batches', 1);
+        $this->assertDatabaseCount('financial_commerce_settlement_lines', 1);
+
+        $changed = $payload;
+        $changed['lines'][0]['fee_amount'] = '2.0000';
+        $changed['fee_total'] = '2.0000';
+        $changed['net_payout'] = '-2.0000';
+
+        try {
+            $service->ingest((int) $workspace->getKey(), $owner, $changed);
+            $this->fail('A changed settlement payload must not reuse the original idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $unbalanced = $payload;
+        $unbalanced['net_payout'] = '-0.5000';
+        try {
+            $service->ingest((int) $workspace->getKey(), $owner, $unbalanced);
+            $this->fail('A provider batch whose net does not equal its line arithmetic must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('net_payout', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_commerce_settlement_batches', [
+            'id' => $first['id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'provider' => 'test_marketplace',
+            'settlement_reference' => 'SETTLEMENT-TEST-0001',
+            'net_payout' => '-1.0000',
+        ]);
+    }
+
+    public function test_sale_line_matches_by_source_reference_and_bank_payout_requires_exact_account_currency_amount(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account, $warehouse, $product, $customer] = $this->createWorkspace();
+        $saleId = $this->createPostedSale(
+            $owner,
+            $workspace,
+            $warehouse,
+            $product,
+            $customer,
+            'EXT-ORDER-SETTLEMENT-0001',
+            'commerce-settlement-sale-0001',
+        );
+
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            $account->id,
+            $date,
+            [
+                [
+                    'line_type' => 'sale',
+                    'line_reference' => 'SALE-LINE-001',
+                    'external_order_reference' => 'EXT-ORDER-SETTLEMENT-0001',
+                    'gross_amount' => '10.0000',
+                    'discount_amount' => '0.0000',
+                ],
+                [
+                    'line_type' => 'fee',
+                    'line_reference' => 'FEE-LINE-002',
+                    'fee_amount' => '1.0000',
+                ],
+            ],
+            [
+                'gross_total' => '10.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '1.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '9.0000',
+            ],
+            'settlement-idempotency-0002',
+            'PAYOUT-SETTLEMENT-0002',
+        );
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $batch = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $lineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->where('line_reference', 'SALE-LINE-001')
+            ->value('id');
+
+        $matchId = $service->matchSaleLine(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            $lineId,
+            $saleId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_commerce_settlement_line_matches', [
+            'id' => $matchId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'settlement_line_id' => $lineId,
+            'source_type' => 'sale',
+            'sale_order_id' => $saleId,
+            'source_reference' => 'EXT-ORDER-SETTLEMENT-0001',
+            'matched_amount' => '10.0000',
+        ]);
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',8.9900,USD,مبلغ واریز اشتباه,PAYOUT-WRONG-0002',
+            $date.',9.0000,USD,واریز خالص کانال فروش,PAYOUT-SETTLEMENT-0002',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('commerce-settlement-payout.csv', $csv),
+            (int) $account->id,
+        );
+        $bankRows = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->get()
+            ->keyBy('external_reference');
+
+        try {
+            $service->linkBankPayout(
+                (int) $workspace->getKey(),
+                $batch['id'],
+                (int) $bankRows['PAYOUT-WRONG-0002']->id,
+                $owner,
+            );
+            $this->fail('A payout with a different amount must not be linked to the settlement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('bank_transaction_id', $exception->errors());
+        }
+
+        $ledgerCountBeforePayoutLink = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $bankMatchId = $service->linkBankPayout(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            (int) $bankRows['PAYOUT-SETTLEMENT-0002']->id,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_commerce_settlement_bank_matches', [
+            'id' => $bankMatchId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'batch_id' => $batch['id'],
+            'bank_transaction_id' => $bankRows['PAYOUT-SETTLEMENT-0002']->id,
+            'matched_amount' => '9.0000',
+            'currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankRows['PAYOUT-SETTLEMENT-0002']->id,
+            'status' => 'unmatched',
+            'matched_ledger_entry_id' => null,
+        ]);
+        $this->assertSame(
+            $ledgerCountBeforePayoutLink,
+            DB::table('ledger_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+        );
+    }
+
+    public function test_refund_settlement_line_matches_the_exact_immutable_credit_note(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account, $warehouse, $product, $customer] = $this->createWorkspace();
+        $saleId = $this->createPostedSale(
+            $owner,
+            $workspace,
+            $warehouse,
+            $product,
+            $customer,
+            'EXT-ORDER-REFUND-0001',
+            'commerce-settlement-refund-sale-001',
+        );
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        app(SharedOperationsService::class)->returnSale(
+            (int) $workspace->getKey(),
+            $saleId,
+            $owner,
+            [
+                'idempotency_key' => 'commerce-settlement-refund-return-001',
+                'reason' => 'بازپرداخت آزمون تطبیق تسویه کانال',
+                'refund_amount' => '3.0000',
+                'financial_account_id' => $account->id,
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ],
+        );
+
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_return_id', function ($query) use ($tenant, $workspace, $saleId): void {
+                $query->select('id')
+                    ->from('operations_sales_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $saleId)
+                    ->limit(1);
+            })
+            ->firstOrFail();
+
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            $account->id,
+            $date,
+            [[
+                'line_type' => 'refund',
+                'line_reference' => 'REFUND-LINE-001',
+                'external_order_reference' => 'EXT-ORDER-REFUND-0001',
+                'refund_amount' => '3.0000',
+            ]],
+            [
+                'gross_total' => '0.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '3.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '-3.0000',
+            ],
+            'settlement-idempotency-refund-0001',
+        );
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $batch = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $lineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->value('id');
+
+        $matchId = $service->matchCreditNoteRefundLine(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            $lineId,
+            (int) $creditNote->id,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_commerce_settlement_line_matches', [
+            'id' => $matchId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'settlement_line_id' => $lineId,
+            'source_type' => 'credit_note',
+            'credit_note_id' => $creditNote->id,
+            'source_reference' => 'EXT-ORDER-REFUND-0001',
+            'matched_amount' => '3.0000',
+        ]);
+    }
+
+    private function batchPayload(
+        int $financialAccountId,
+        string $date,
+        array $lines,
+        array $totals,
+        string $idempotencyKey,
+        ?string $payoutReference = null,
+    ): array {
+        return [
+            'provider' => 'test_marketplace',
+            'provider_account_reference' => 'TEST-ACCOUNT-01',
+            'settlement_reference' => 'SETTLEMENT-TEST-0001',
+            'payout_reference' => $payoutReference,
+            'financial_account_id' => $financialAccountId,
+            'period_start' => $date,
+            'period_end' => $date,
+            'currency' => 'USD',
+            ...$totals,
+            'idempotency_key' => $idempotencyKey,
+            'lines' => $lines,
+        ];
+    }
+
+    private function createWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey());
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای تسویه کانال فروش'],
+            ['name' => 'سازمان تسویه کانال فروش', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه تسویه',
+            'code' => 'SETTLEMENT-01',
+            'is_main' => true,
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب تسویه کانال فروش',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'SETTLEMENT-WH',
+            'name' => 'انبار تسویه کانال فروش',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'commerce-settlement-product-0001',
+            'sku' => 'SETTLEMENT-SKU',
+            'name' => 'کالای قابل فروش برای تسویه',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری کانال تسویه',
+            'type' => 'customer',
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch, $account, (object) ['id' => $warehouseId], $productId, $customerId];
+    }
+
+    private function createPostedSale(
+        User $owner,
+        object $workspace,
+        object $warehouse,
+        int $productId,
+        int $customerId,
+        string $sourceReference,
+        string $idempotencyKey,
+    ): int {
+        $operations = app(SharedOperationsService::class);
+        $saleId = $operations->createSale((int) $workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouse->id,
+            'currency' => 'USD',
+            'source_reference' => $sourceReference,
+            'idempotency_key' => $idempotencyKey,
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale((int) $workspace->getKey(), $saleId, $owner, []);
+
+        return $saleId;
+    }
+}
