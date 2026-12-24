@@ -31,11 +31,15 @@ const branchReport = readFileSync(
     'utf8',
 );
 const branchTransfers = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/branches/transfers/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/branches/transfers/index.tsx',
+    ),
     'utf8',
 );
 const branchMembers = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/branches/members/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/branches/members/index.tsx',
+    ),
     'utf8',
 );
 const locale = readFileSync(
@@ -325,7 +329,6 @@ void test('branch report retains the existing financial and staff permission gat
     assert.match(branchReport, /canManageStaff &&/);
 });
 
-
 void test('branch transfers page localizes workflow actions, inventory form, history and dates in five locales', () => {
     const keys = [
         'branchTransferPage.pageTitle',
@@ -387,7 +390,7 @@ void test('branch transfers page localizes workflow actions, inventory form, his
         'branchTransferPage.tableQuantity',
         'branchTransferPage.pagination',
         'branchTransferPage.previous',
-        'branchTransferPage.next'
+        'branchTransferPage.next',
     ];
 
     assert.match(branchTransfers, /localeDirection\(locale\)/);
@@ -398,7 +401,10 @@ void test('branch transfers page localizes workflow actions, inventory form, his
     assert.doesNotMatch(branchTransfers, /[\u0600-\u06FF]/);
 
     for (const key of keys) {
-        assert.ok(branchTransfers.includes("'" + key + "'"), 'transfers page must use ' + key);
+        assert.ok(
+            branchTransfers.includes("'" + key + "'"),
+            'transfers page must use ' + key,
+        );
     }
 
     assert.match(branchTransfers, /crypto\.randomUUID\(\)/);
@@ -413,17 +419,24 @@ void test('branch transfers page localizes workflow actions, inventory form, his
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
         const later = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .filter((index) => index > start);
-        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const end = later.length
+            ? Math.min(...later)
+            : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of keys) {
-            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+            assert.equal(
+                dictionary.split("'" + key + "':").length - 1,
+                1,
+                language + ' defines ' + key,
+            );
         }
     }
 });
-
 
 void test('branch members page localizes roles, membership operations and bulk controls in five locales', () => {
     const keys = [
@@ -505,14 +518,17 @@ void test('branch members page localizes roles, membership operations and bulk c
         'branchMembers.bulkRoleDefault',
         'branchMembers.bulkRoleRegular',
         'branchMembers.bulkWarningDeactivate',
-        'branchMembers.bulkWarningActivate'
+        'branchMembers.bulkWarningActivate',
     ];
 
     assert.match(branchMembers, /localeDirection\(locale\)/);
     assert.match(branchMembers, /dir=\{direction\}/);
     assert.match(branchMembers, /numberFormatter\.format\(value\)/);
     assert.doesNotMatch(branchMembers, /branchMembers\.addMember'\}\}\}/);
-    assert.match(branchMembers, /selectionLabel=\{translate\(locale, 'branchMembers\.selectionLabel'/);
+    assert.match(
+        branchMembers,
+        /selectionLabel=\{translate\(locale, 'branchMembers\.selectionLabel'/,
+    );
     assert.doesNotMatch(branchMembers, /[\u0600-\u06FF]/);
     assert.match(branchMembers, /canManageMember/);
     assert.match(branchMembers, /canAssignElevatedRoles/);
@@ -523,19 +539,30 @@ void test('branch members page localizes roles, membership operations and bulk c
     assert.match(branchMembers, /recordPlatformFeatureUse/);
 
     for (const key of keys) {
-        assert.ok(branchMembers.includes("'" + key + "'"), 'members page must use ' + key);
+        assert.ok(
+            branchMembers.includes("'" + key + "'"),
+            'members page must use ' + key,
+        );
     }
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
         const later = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .filter((index) => index > start);
-        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const end = later.length
+            ? Math.min(...later)
+            : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of keys) {
-            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+            assert.equal(
+                dictionary.split("'" + key + "':").length - 1,
+                1,
+                language + ' defines ' + key,
+            );
         }
     }
 });

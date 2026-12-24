@@ -79,7 +79,10 @@ type Props = {
 };
 
 const roles: { value: Role; labelKey: string }[] = [
-    { value: 'organization_manager', labelKey: 'branchMembers.roleOrganizationManager' },
+    {
+        value: 'organization_manager',
+        labelKey: 'branchMembers.roleOrganizationManager',
+    },
     { value: 'branch_manager', labelKey: 'branchMembers.roleBranchManager' },
     { value: 'supervisor', labelKey: 'branchMembers.roleSupervisor' },
     { value: 'employee', labelKey: 'branchMembers.roleEmployee' },
@@ -257,7 +260,10 @@ export default function BranchMembersPage({
             },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeRoleUpdated')),
+                onSuccess: () =>
+                    setNotice(
+                        translate(locale, 'branchMembers.noticeRoleUpdated'),
+                    ),
                 onError: () =>
                     setNotice(
                         translate(locale, 'branchMembers.noticeRoleFailed'),
@@ -282,9 +288,15 @@ export default function BranchMembersPage({
                     setNotice(
                         nextStatus === 'active'
                             ? translate(locale, 'branchMembers.noticeActivated')
-                            : translate(locale, 'branchMembers.noticeDeactivated'),
+                            : translate(
+                                  locale,
+                                  'branchMembers.noticeDeactivated',
+                              ),
                     ),
-                onError: () => setNotice(translate(locale, 'branchMembers.noticeStatusFailed')),
+                onError: () =>
+                    setNotice(
+                        translate(locale, 'branchMembers.noticeStatusFailed'),
+                    ),
             },
         );
     }
@@ -299,8 +311,14 @@ export default function BranchMembersPage({
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeDefaultChanged')),
-                onError: () => setNotice(translate(locale, 'branchMembers.noticeDefaultFailed')),
+                onSuccess: () =>
+                    setNotice(
+                        translate(locale, 'branchMembers.noticeDefaultChanged'),
+                    ),
+                onError: () =>
+                    setNotice(
+                        translate(locale, 'branchMembers.noticeDefaultFailed'),
+                    ),
             },
         );
     }
@@ -308,14 +326,22 @@ export default function BranchMembersPage({
     function deactivateMember(member: Member) {
         if (
             !window.confirm(
-                translate(locale, 'branchMembers.confirmDeactivate', { name: member.name }),
+                translate(locale, 'branchMembers.confirmDeactivate', {
+                    name: member.name,
+                }),
             )
         )
             return;
         router.delete('/branches/' + branch.id + '/members/' + member.user_id, {
             preserveScroll: true,
-            onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeDeactivateSuccess')),
-            onError: () => setNotice(translate(locale, 'branchMembers.noticeDeactivateFailed')),
+            onSuccess: () =>
+                setNotice(
+                    translate(locale, 'branchMembers.noticeDeactivateSuccess'),
+                ),
+            onError: () =>
+                setNotice(
+                    translate(locale, 'branchMembers.noticeDeactivateFailed'),
+                ),
         });
     }
 
@@ -347,7 +373,13 @@ export default function BranchMembersPage({
             },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice(translate(locale, 'branchMembers.noticeTransferSuccess')),
+                onSuccess: () =>
+                    setNotice(
+                        translate(
+                            locale,
+                            'branchMembers.noticeTransferSuccess',
+                        ),
+                    ),
                 onError: () =>
                     setNotice(
                         translate(locale, 'branchMembers.noticeTransferFailed'),
@@ -358,7 +390,11 @@ export default function BranchMembersPage({
 
     return (
         <>
-            <Head title={translate(locale, 'branchMembers.pageTitle', { branch: branch.name })} />
+            <Head
+                title={translate(locale, 'branchMembers.pageTitle', {
+                    branch: branch.name,
+                })}
+            />
             <div
                 dir={direction}
                 className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
@@ -373,10 +409,14 @@ export default function BranchMembersPage({
                             {translate(locale, 'branchMembers.backDashboard')}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                            {translate(locale, 'branchMembers.branchCode', { code: branch.code })}
+                            {translate(locale, 'branchMembers.branchCode', {
+                                code: branch.code,
+                            })}
                         </p>
                         <h1 className="text-2xl font-bold">
-                            {translate(locale, 'branchMembers.heading', { branch: branch.name })}
+                            {translate(locale, 'branchMembers.heading', {
+                                branch: branch.name,
+                            })}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {translate(locale, 'branchMembers.description')}
@@ -400,7 +440,10 @@ export default function BranchMembersPage({
                     <BusinessTaskSection
                         className="workspace-branch-members-panel"
                         title={translate(locale, 'branchMembers.addTitle')}
-                        description={translate(locale, 'branchMembers.addDescription')}
+                        description={translate(
+                            locale,
+                            'branchMembers.addDescription',
+                        )}
                     >
                         <form
                             onSubmit={addMember}
@@ -408,7 +451,10 @@ export default function BranchMembersPage({
                         >
                             <div className="space-y-2">
                                 <Label htmlFor="branch-member-user">
-                                    {translate(locale, 'branchMembers.workspaceUser')}
+                                    {translate(
+                                        locale,
+                                        'branchMembers.workspaceUser',
+                                    )}
                                 </Label>
                                 <select
                                     id="branch-member-user"
@@ -438,7 +484,12 @@ export default function BranchMembersPage({
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     required
                                 >
-                                    <option value="">{translate(locale, 'branchMembers.selectUser')}</option>
+                                    <option value="">
+                                        {translate(
+                                            locale,
+                                            'branchMembers.selectUser',
+                                        )}
+                                    </option>
                                     {availableMembers.map((user) => (
                                         <option key={user.id} value={user.id}>
                                             {user.name} — {user.email}
@@ -454,13 +505,19 @@ export default function BranchMembersPage({
                                 />
                                 {availableMembers.length === 0 && (
                                     <p className="text-xs text-muted-foreground">
-                                        {translate(locale, 'branchMembers.noEligibleUsers')}
+                                        {translate(
+                                            locale,
+                                            'branchMembers.noEligibleUsers',
+                                        )}
                                     </p>
                                 )}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="branch-member-role">
-                                    {translate(locale, 'branchMembers.branchRole')}
+                                    {translate(
+                                        locale,
+                                        'branchMembers.branchRole',
+                                    )}
                                 </Label>
                                 <select
                                     id="branch-member-role"
@@ -517,7 +574,10 @@ export default function BranchMembersPage({
                                 />
                                 {addForm.processing
                                     ? translate(locale, 'branchMembers.adding')
-                                    : translate(locale, 'branchMembers.addMember')}
+                                    : translate(
+                                          locale,
+                                          'branchMembers.addMember',
+                                      )}
                             </Button>
                         </form>
                         {notice && (
@@ -550,18 +610,27 @@ export default function BranchMembersPage({
                                 })}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branchMembers.listDescription')}
+                                {translate(
+                                    locale,
+                                    'branchMembers.listDescription',
+                                )}
                             </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
                                 <Search
                                     aria-hidden="true"
-                                    className="absolute top-1/2 end-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
-                                    aria-label={translate(locale, 'branchMembers.searchLabel')}
-                                    placeholder={translate(locale, 'branchMembers.searchPlaceholder')}
+                                    aria-label={translate(
+                                        locale,
+                                        'branchMembers.searchLabel',
+                                    )}
+                                    placeholder={translate(
+                                        locale,
+                                        'branchMembers.searchPlaceholder',
+                                    )}
                                     value={search}
                                     onChange={(event) =>
                                         setSearch(event.target.value)
@@ -570,7 +639,10 @@ export default function BranchMembersPage({
                                 />
                             </div>
                             <select
-                                aria-label={translate(locale, 'branchMembers.statusLabel')}
+                                aria-label={translate(
+                                    locale,
+                                    'branchMembers.statusLabel',
+                                )}
                                 value={status}
                                 onChange={(event) =>
                                     setStatus(
@@ -579,9 +651,18 @@ export default function BranchMembersPage({
                                 }
                                 className="h-10 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="active">{translate(locale, 'branchMembers.active')}</option>
-                                <option value="inactive">{translate(locale, 'branchMembers.inactive')}</option>
-                                <option value="all">{translate(locale, 'branchMembers.all')}</option>
+                                <option value="active">
+                                    {translate(locale, 'branchMembers.active')}
+                                </option>
+                                <option value="inactive">
+                                    {translate(
+                                        locale,
+                                        'branchMembers.inactive',
+                                    )}
+                                </option>
+                                <option value="all">
+                                    {translate(locale, 'branchMembers.all')}
+                                </option>
                             </select>
                             <Button
                                 type="button"
@@ -596,7 +677,10 @@ export default function BranchMembersPage({
                     {canManage && availableBranches.length > 0 && (
                         <div className="rounded-xl border bg-card p-4 sm:p-5">
                             <Label htmlFor="staff-transfer-destination">
-                                {translate(locale, 'branchMembers.transferDestinationLabel')}
+                                {translate(
+                                    locale,
+                                    'branchMembers.transferDestinationLabel',
+                                )}
                             </Label>
                             <select
                                 id="staff-transfer-destination"
@@ -606,7 +690,12 @@ export default function BranchMembersPage({
                                 }
                                 className="mt-2 h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="">{translate(locale, 'branchMembers.selectDestination')}</option>
+                                <option value="">
+                                    {translate(
+                                        locale,
+                                        'branchMembers.selectDestination',
+                                    )}
+                                </option>
                                 {availableBranches.map((item) => (
                                     <option key={item.id} value={item.id}>
                                         {item.name}
@@ -636,16 +725,27 @@ export default function BranchMembersPage({
                                     ),
                                 },
                             )}
-                            selectionLabel={translate(locale, 'branchMembers.selectionLabel', {
-                                count: formatNumber(selectedCount),
-                            })}
-                            totalLabel={
-                                translate(locale, 'branchMembers.selectionTotal', {
-                                    count: formatNumber(selectableMemberIds.length),
+                            selectionLabel={translate(
+                                locale,
+                                'branchMembers.selectionLabel',
+                                {
+                                    count: formatNumber(selectedCount),
+                                },
+                            )}
+                            totalLabel={translate(
+                                locale,
+                                'branchMembers.selectionTotal',
+                                {
+                                    count: formatNumber(
+                                        selectableMemberIds.length,
+                                    ),
                                     limit: formatNumber(branchMaxSelection),
-                                })
-                            }
-                            clearLabel={translate(locale, 'branchMembers.clearSelection')}
+                                },
+                            )}
+                            clearLabel={translate(
+                                locale,
+                                'branchMembers.clearSelection',
+                            )}
                         >
                             <Button
                                 type="button"
@@ -661,7 +761,10 @@ export default function BranchMembersPage({
                                     aria-hidden="true"
                                     className="me-1 size-4"
                                 />
-                                {translate(locale, 'branchMembers.bulkActivate')}
+                                {translate(
+                                    locale,
+                                    'branchMembers.bulkActivate',
+                                )}
                             </Button>
                             <Button
                                 type="button"
@@ -677,7 +780,10 @@ export default function BranchMembersPage({
                                     aria-hidden="true"
                                     className="me-1 size-4"
                                 />
-                                {translate(locale, 'branchMembers.bulkDeactivate')}
+                                {translate(
+                                    locale,
+                                    'branchMembers.bulkDeactivate',
+                                )}
                             </Button>
                         </BulkActionToolbar>
                     ) : null}
@@ -694,22 +800,34 @@ export default function BranchMembersPage({
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="font-semibold">
-                                    {translate(locale, 'branchMembers.bulkResultTitle')}
+                                    {translate(
+                                        locale,
+                                        'branchMembers.bulkResultTitle',
+                                    )}
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {translate(locale, 'branchMembers.reviewedCount', {
-                                        count: formatNumber(bulkResult.requested),
-                                    })}
+                                    {translate(
+                                        locale,
+                                        'branchMembers.reviewedCount',
+                                        {
+                                            count: formatNumber(
+                                                bulkResult.requested,
+                                            ),
+                                        },
+                                    )}
                                 </span>
                             </div>
                             <div className="mt-2 flex flex-wrap gap-3 text-sm">
                                 <span>
-                                    {translate(locale, 'branchMembers.success')}:{' '}
-                                    {formatNumber(bulkResult.updated)}
+                                    {translate(locale, 'branchMembers.success')}
+                                    : {formatNumber(bulkResult.updated)}
                                 </span>
                                 <span>
-                                    {translate(locale, 'branchMembers.unchanged')}:{' '}
-                                    {formatNumber(bulkResult.unchanged)}
+                                    {translate(
+                                        locale,
+                                        'branchMembers.unchanged',
+                                    )}
+                                    : {formatNumber(bulkResult.unchanged)}
                                 </span>
                                 <span>
                                     {translate(locale, 'branchMembers.failed')}:{' '}
@@ -744,7 +862,10 @@ export default function BranchMembersPage({
                                 {translate(locale, 'branchMembers.emptyTitle')}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branchMembers.emptyDescription')}
+                                {translate(
+                                    locale,
+                                    'branchMembers.emptyDescription',
+                                )}
                             </p>
                         </div>
                     ) : (
@@ -776,9 +897,11 @@ export default function BranchMembersPage({
                                                         checked === true,
                                                     )
                                                 }
-                                                aria-label={
-                                                    translate(locale, 'branchMembers.selectMember', { name: member.name })
-                                                }
+                                                aria-label={translate(
+                                                    locale,
+                                                    'branchMembers.selectMember',
+                                                    { name: member.name },
+                                                )}
                                                 className="mt-1"
                                             />
                                             <div className="min-w-0">
@@ -788,13 +911,23 @@ export default function BranchMembersPage({
                                                     </h3>
                                                     {member.is_default && (
                                                         <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
-                                                            {translate(locale, 'branchMembers.defaultBranch')}
+                                                            {translate(
+                                                                locale,
+                                                                'branchMembers.defaultBranch',
+                                                            )}
                                                         </span>
                                                     )}
                                                     <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-                                                        {member.status === 'active'
-                                                            ? translate(locale, 'branchMembers.active')
-                                                            : translate(locale, 'branchMembers.inactive')}
+                                                        {member.status ===
+                                                        'active'
+                                                            ? translate(
+                                                                  locale,
+                                                                  'branchMembers.active',
+                                                              )
+                                                            : translate(
+                                                                  locale,
+                                                                  'branchMembers.inactive',
+                                                              )}
                                                     </span>
                                                 </div>
                                                 <p
@@ -815,7 +948,10 @@ export default function BranchMembersPage({
                                                                 member.user_id
                                                             }
                                                         >
-                                                            {translate(locale, 'branchMembers.memberRole')}
+                                                            {translate(
+                                                                locale,
+                                                                'branchMembers.memberRole',
+                                                            )}
                                                         </Label>
                                                         <select
                                                             id={
@@ -842,9 +978,10 @@ export default function BranchMembersPage({
                                                                             item.value
                                                                         }
                                                                     >
-                                                                        {
-                                                                            translate(locale, item.labelKey)
-                                                                        }
+                                                                        {translate(
+                                                                            locale,
+                                                                            item.labelKey,
+                                                                        )}
                                                                     </option>
                                                                 ),
                                                             )}
@@ -868,7 +1005,10 @@ export default function BranchMembersPage({
                                                                         aria-hidden="true"
                                                                         className="me-2 size-4"
                                                                     />
-                                                                    {translate(locale, 'branchMembers.defaultBranch')}
+                                                                    {translate(
+                                                                        locale,
+                                                                        'branchMembers.defaultBranch',
+                                                                    )}
                                                                 </Button>
                                                             )}
                                                             <Button
@@ -888,7 +1028,10 @@ export default function BranchMembersPage({
                                                                     aria-hidden="true"
                                                                     className="me-2 size-4"
                                                                 />
-                                                                {translate(locale, 'branchMembers.actionTransfer')}
+                                                                {translate(
+                                                                    locale,
+                                                                    'branchMembers.actionTransfer',
+                                                                )}
                                                             </Button>
                                                             <Button
                                                                 type="button"
@@ -903,7 +1046,10 @@ export default function BranchMembersPage({
                                                                     aria-hidden="true"
                                                                     className="me-2 size-4"
                                                                 />
-                                                                {translate(locale, 'branchMembers.actionDeactivate')}
+                                                                {translate(
+                                                                    locale,
+                                                                    'branchMembers.actionDeactivate',
+                                                                )}
                                                             </Button>
                                                         </>
                                                     ) : (
@@ -917,13 +1063,19 @@ export default function BranchMembersPage({
                                                                 )
                                                             }
                                                         >
-                                                            {translate(locale, 'branchMembers.actionActivate')}
+                                                            {translate(
+                                                                locale,
+                                                                'branchMembers.actionActivate',
+                                                            )}
                                                         </Button>
                                                     )}
                                                 </>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">
-                                                    {translate(locale, 'branchMembers.permissionRequired')}
+                                                    {translate(
+                                                        locale,
+                                                        'branchMembers.permissionRequired',
+                                                    )}
                                                 </span>
                                             )}
                                         </div>
@@ -948,7 +1100,10 @@ export default function BranchMembersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        {translate(locale, 'branchMembers.previous')}
+                                        {translate(
+                                            locale,
+                                            'branchMembers.previous',
+                                        )}
                                     </Link>
                                 )}
                                 {members.next_page_url && (
@@ -957,7 +1112,10 @@ export default function BranchMembersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        {translate(locale, 'branchMembers.next')}
+                                        {translate(
+                                            locale,
+                                            'branchMembers.next',
+                                        )}
                                     </Link>
                                 )}
                             </div>
@@ -972,16 +1130,34 @@ export default function BranchMembersPage({
                 }}
                 title={
                     bulkActionPreview?.status === 'active'
-                        ? translate(locale, 'branchMembers.bulkConfirmActivateTitle')
-                        : translate(locale, 'branchMembers.bulkConfirmDeactivateTitle')
+                        ? translate(
+                              locale,
+                              'branchMembers.bulkConfirmActivateTitle',
+                          )
+                        : translate(
+                              locale,
+                              'branchMembers.bulkConfirmDeactivateTitle',
+                          )
                 }
-                description={translate(locale, 'branchMembers.bulkConfirmDescription')}
+                description={translate(
+                    locale,
+                    'branchMembers.bulkConfirmDescription',
+                )}
                 confirmLabel={
                     bulkActionPreview?.status === 'active'
-                        ? translate(locale, 'branchMembers.bulkConfirmActivateLabel')
-                        : translate(locale, 'branchMembers.bulkConfirmDeactivateLabel')
+                        ? translate(
+                              locale,
+                              'branchMembers.bulkConfirmActivateLabel',
+                          )
+                        : translate(
+                              locale,
+                              'branchMembers.bulkConfirmDeactivateLabel',
+                          )
                 }
-                cancelLabel={translate(locale, 'branchMembers.bulkConfirmCancel')}
+                cancelLabel={translate(
+                    locale,
+                    'branchMembers.bulkConfirmCancel',
+                )}
                 items={
                     bulkActionPreview
                         ? members.data
@@ -997,14 +1173,23 @@ export default function BranchMembersPage({
                                       roleLabel(member.role) +
                                       ' · ' +
                                       (member.is_default
-                                          ? translate(locale, 'branchMembers.bulkRoleDefault')
-                                          : translate(locale, 'branchMembers.bulkRoleRegular')),
+                                          ? translate(
+                                                locale,
+                                                'branchMembers.bulkRoleDefault',
+                                            )
+                                          : translate(
+                                                locale,
+                                                'branchMembers.bulkRoleRegular',
+                                            )),
                               }))
                         : []
                 }
                 warning={
                     bulkActionPreview?.status === 'inactive'
-                        ? translate(locale, 'branchMembers.bulkWarningDeactivate')
+                        ? translate(
+                              locale,
+                              'branchMembers.bulkWarningDeactivate',
+                          )
                         : translate(locale, 'branchMembers.bulkWarningActivate')
                 }
                 pending={bulkProcessing}
