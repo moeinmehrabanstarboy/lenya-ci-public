@@ -7884,3 +7884,27 @@ Six tests were added for:
 - On predecessor `278b4236`, SQLite PHPUnit, purchase integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite, frontend build and Loyalty regression steps all completed successfully before that workflow was cancelled by the subsequent application push. This is predecessor evidence, not a pass on `67bad140`.
 - Formatter run `51538409218` passed on `c66042b` and generated `67bad140`.
 - Next: wait for exact-candidate tests/build/contracts, MySQL suite and rollback/reapply; repair only evidence-backed regressions and keep the security advisory visible.
+
+
+## Assistant 2 — Customer 360 localization, PKI advisory remediation and exact-head acceptance — 2026-12-24
+
+- Active development branch exact application/test candidate: `3456db9c3dd765bb7214e738277e99251878041b` (Oxfmt-only descendant of `54f21bf6`). Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Customer 360 localization:
+  - Account/profile/activity/adoption page copy, status labels, role/event/module/subscription labels and locale-specific direction, numbers, dates and date-times are wired to the central fa/en/zh/fr/ru dictionary.
+  - All 66 tracked platform feature keys, 73 named workspace-profile IDs and 15 workspace profile module keys have translated labels in all five locales.
+  - Backend Intelligence metrics expose stable `profile_id`, `profile_name_en`, `profile_module_keys`, and `licensed_module_keys` while retaining the former Persian display fields for compatibility.
+  - Customer 360 uses stable profile/module identifiers for locale-aware display; unrecognized catalog identifiers keep their source value instead of inventing a translation.
+  - Tests assert the real PHP catalogs against all five locale dictionaries and verify backend stable keys.
+- Security:
+  - Replaced the affected transitive `spomky-labs/pki-framework 1.6.4` with stable patched `1.6.5` via Composer update, not by manually editing the lock file.
+  - The refresh workflow checks that exact version is locked before commit. `composer.lock` pins 1.6.5; Composer and npm dependency audits both pass on exact candidate `3456db9`.
+- Exact-head CI for `3456db9`:
+  - Tests workflow `51541849397`: success. Full SQLite PHPUnit: 1,941 tests, 23,466 assertions, 13 skipped. SQLite purchase-receipt integrity, workflow regression and migration rollback/reapply: success. Static quality and OpenAPI lint: success. Frontend contracts: 638 passed, 0 failed, 0 skipped. Frontend production build: success. Separate Loyalty regression: 9 passed, 58 assertions.
+  - MySQL 8.4 workflow `51541853168`: success. Full Laravel suite: 1,939 passed, 22,802 assertions, 2 skipped. Latest migrations roll back and reapply: success.
+  - Security Audit `51541857939`: success, including Composer and npm audit.
+  - Development frontend formatter run `51541732778` on parent `54f21bf6`: success; produced Oxfmt-only candidate `3456db9`.
+  - AI browser/live Qwen/Piper gated jobs were skipped in the exact-head Tests workflow. Separate AI browser, Persian voice and live inference workflows on predecessor `5a9ab5e` passed, but are not claimed as exact-head acceptance.
+- Regression fixes included the 73-profile top-level catalog parser (rather than counting nested IDs), correct scope for profile/module locale assertions, and alphabetical import order in `routes/web.php`.
+- The assistant-2 mission remains in progress: root Admin Intelligence overview/localization, cohort/aggregate analytics, wider telemetry event coverage, full Learning Center, broader inline/bulk editing coverage, final mobile/keyboard/screen-reader/contrast/browser acceptance and the 131-page HIG inventory are still open. No full-mission completion is claimed.
+- No PR, merge, rebase or change to `main`.
+- Next action: continue on `development` with the root Admin Intelligence overview/customer list locale and RTL/LTR integration, add focused source contracts, then re-run exact-head CI before advancing to broader dashboard and route acceptance.
