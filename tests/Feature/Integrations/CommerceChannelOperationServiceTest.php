@@ -243,6 +243,50 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
+    public function test_worker_rejects_a_persisted_payload_hash_mismatch_before_provider_execution(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $this->registerAdapter($adapter);
+
+        $service = app(CommerceChannelOperationService::class);
+        $operationId = $service->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PUBLISH_CATALOG,
+            'catalog-integrity-check-0001',
+            ['sku' => 'SKU-INTEGRITY-01'],
+        );
+
+        DB::table('commerce_channel_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $operationId)
+            ->update(['payload_hash' => str_repeat('0', 64)]);
+
+        $service->process($operationId);
+
+        $this->assertNull($adapter->receivedOperation);
+        $record = DB::table('commerce_channel_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $operationId)
+            ->firstOrFail();
+        $this->assertSame('failed', $record->status);
+        $this->assertSame('stored_payload_integrity_mismatch', $record->error_code);
+        $this->assertNotNull($record->processed_at);
+        $this->assertNull($record->processing_token);
+        $this->assertSame(1, (int) $record->attempt_count);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_failed',
+            'subject_id' => $operationId,
+        ]);
+    }
+
     public function test_provider_exception_is_reduced_to_a_safe_retry_code_without_logging_raw_error(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
