@@ -197,7 +197,7 @@ void test('branch management page is localized across all five supported locales
         const later = ['fa', 'en', 'zh', 'fr', 'ru']
             .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
             .filter((index) => index > start);
-        const end = later.length ? Math.min(...later) : locale.indexOf('\\n};', start);
+        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of managementKeys) {
