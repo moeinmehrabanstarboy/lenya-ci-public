@@ -87,4 +87,37 @@ final class ReservationChannelRegistryTest extends TestCase
         $this->assertSame(29, $operation->branchId);
         $this->assertSame('availability-sync-0001', $operation->idempotencyKey);
     }
+
+    public function test_registry_rejects_associative_capability_maps(): void
+    {
+        $adapter = new class implements ReservationChannelAdapter {
+            public function key(): string
+            {
+                return 'malformed_channel';
+            }
+
+            public function capabilities(): array
+            {
+                return ['reservations.pull' => ReservationChannelOperation::PULL_RESERVATIONS];
+            }
+
+            public function checkConnection(IntegrationConnectionScope $scope): IntegrationConnectionHealth
+            {
+                return new IntegrationConnectionHealth(IntegrationConnectionHealth::UNKNOWN);
+            }
+
+            public function execute(ReservationChannelOperation $operation): ReservationChannelOperationResult
+            {
+                return new ReservationChannelOperationResult(ReservationChannelOperationResult::UNSUPPORTED);
+            }
+        };
+
+        app()->instance($adapter::class, $adapter);
+        config(['reservation_channels.providers' => ['malformed_channel' => $adapter::class]]);
+
+        $this->expectException(\\LogicException::class);
+        app(ReservationChannelRegistry::class)->all();
+    }
+
+
 }
