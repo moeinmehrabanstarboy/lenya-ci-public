@@ -6,6 +6,9 @@ on:
       - feature/lenya-identity-access-governance-v5
     paths:
       - .github/workflows/identity-v5-static-diagnostics.yml
+      - resources/js/lib/locale.ts
+      - resources/js/pages/workspaces/members/index.tsx
+      - tests/Frontend/Workspaces/workspace-members-roles-localization.test.mjs
 
 permissions:
   contents: read
