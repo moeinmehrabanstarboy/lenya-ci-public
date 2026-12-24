@@ -183,3 +183,18 @@ void test('bulk toolbar select-all and clear controls meet 44px touch targets', 
     assert.match(clearButton, /size="sm"/);
     assert.match(clearButton, /className="min-h-11"/);
 });
+
+void test('bulk confirmation footer actions meet 44px touch targets', () => {
+    const footerStart = component.indexOf('<DialogFooter>');
+    const footerEnd = component.indexOf('</DialogFooter>', footerStart);
+    const footer = component.slice(footerStart, footerEnd);
+
+    assert.ok(footerStart >= 0 && footerEnd > footerStart);
+    const buttons = [...footer.matchAll(/<Button\b[\s\S]*?<\/Button>/g)].map(
+        (match) => match[0],
+    );
+    assert.equal(buttons.length, 2);
+    for (const button of buttons) {
+        assert.match(button, /className="min-h-11"/);
+    }
+});

@@ -128,6 +128,7 @@ export default function BulkActionConfirmDialog({
                     <Button
                         type="button"
                         variant="outline"
+                        className="min-h-11"
                         disabled={pending}
                         onClick={() => onOpenChange(false)}
                     >
@@ -136,6 +137,7 @@ export default function BulkActionConfirmDialog({
                     </Button>
                     <Button
                         type="button"
+                        className="min-h-11"
                         disabled={pending || items.length === 0}
                         aria-busy={pending}
                         onClick={onConfirm}
