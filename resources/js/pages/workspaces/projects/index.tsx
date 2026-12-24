@@ -541,13 +541,19 @@ export default function ProjectsIndex() {
                                 {translate(locale, 'projects.create.cardTitle')}
                             </CardTitle>
                             <CardDescription>
-                                {translate(locale, 'projects.create.description')}
+                                {translate(
+                                    locale,
+                                    'projects.create.description',
+                                )}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             {!props.canViewPartnerDirectory && (
                                 <p className="mb-3 text-sm text-muted-foreground">
-                                    {translate(locale, 'projects.create.directoryRestricted')}
+                                    {translate(
+                                        locale,
+                                        'projects.create.directoryRestricted',
+                                    )}
                                 </p>
                             )}
                             <form
@@ -556,7 +562,10 @@ export default function ProjectsIndex() {
                             >
                                 <Field
                                     id="project-title"
-                                    label={translate(locale, 'projects.create.field.title')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.title',
+                                    )}
                                     value={form.data.title}
                                     onChange={(v) =>
                                         setProjectField('title', v)
@@ -572,8 +581,14 @@ export default function ProjectsIndex() {
                                 />
                                 <SelectField
                                     id="project-branch"
-                                    label={translate(locale, 'projects.create.field.branch')}
-                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.branch',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     required={!props.canViewPartnerDirectory}
                                     value={form.data.branch_id}
                                     onChange={(v) =>
@@ -596,8 +611,14 @@ export default function ProjectsIndex() {
                                 />
                                 <SelectField
                                     id="project-client"
-                                    label={translate(locale, 'projects.create.field.client')}
-                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.client',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     value={form.data.client_party_id}
                                     onChange={(v) =>
                                         setProjectField('client_party_id', v)
@@ -613,16 +634,28 @@ export default function ProjectsIndex() {
                                         form.errors.client_party_id
                                     }
                                     options={clientOptions}
-                                    guideLabel={translate(locale, 'projects.create.guideLabel')}
-                                    emptyLabel={translate(locale, 'projects.create.empty.client')}
+                                    guideLabel={translate(
+                                        locale,
+                                        'projects.create.guideLabel',
+                                    )}
+                                    emptyLabel={translate(
+                                        locale,
+                                        'projects.create.empty.client',
+                                    )}
                                     onEmptyClick={() =>
                                         setSetupDialog('client')
                                     }
                                 />
                                 <SelectField
                                     id="project-contractor"
-                                    label={translate(locale, 'projects.create.field.contractor')}
-                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.contractor',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     value={form.data.contractor_party_id}
                                     onChange={(v) =>
                                         setProjectField(
@@ -641,16 +674,28 @@ export default function ProjectsIndex() {
                                         form.errors.contractor_party_id
                                     }
                                     options={contractorOptions}
-                                    guideLabel={translate(locale, 'projects.create.guideLabel')}
-                                    emptyLabel={translate(locale, 'projects.create.empty.contractor')}
+                                    guideLabel={translate(
+                                        locale,
+                                        'projects.create.guideLabel',
+                                    )}
+                                    emptyLabel={translate(
+                                        locale,
+                                        'projects.create.empty.contractor',
+                                    )}
                                     onEmptyClick={() =>
                                         setSetupDialog('contractor')
                                     }
                                 />
                                 <SelectField
                                     id="project-cost-center"
-                                    label={translate(locale, 'projects.create.field.costCenter')}
-                                    unselectedLabel={translate(locale, 'projects.create.unselected')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.costCenter',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     value={form.data.cost_center_id}
                                     onChange={(v) =>
                                         setProjectField('cost_center_id', v)
@@ -673,15 +718,24 @@ export default function ProjectsIndex() {
                                                 center.name,
                                         }),
                                     )}
-                                    guideLabel={translate(locale, 'projects.create.guideLabel')}
-                                    emptyLabel={translate(locale, 'projects.create.empty.costCenter')}
+                                    guideLabel={translate(
+                                        locale,
+                                        'projects.create.guideLabel',
+                                    )}
+                                    emptyLabel={translate(
+                                        locale,
+                                        'projects.create.empty.costCenter',
+                                    )}
                                     onEmptyClick={() =>
                                         setSetupDialog('cost_center')
                                     }
                                 />
                                 <Field
                                     id="project-location"
-                                    label={translate(locale, 'projects.create.field.location')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.location',
+                                    )}
                                     value={form.data.location}
                                     onChange={(v) =>
                                         setProjectField('location', v)
@@ -698,7 +752,10 @@ export default function ProjectsIndex() {
                                 />
                                 <Field
                                     id="project-starts-on"
-                                    label={translate(locale, 'projects.create.field.startsOn')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.startsOn',
+                                    )}
                                     type="date"
                                     value={form.data.starts_on}
                                     onChange={(v) => {
@@ -719,7 +776,10 @@ export default function ProjectsIndex() {
                                 />
                                 <Field
                                     id="project-ends-on"
-                                    label={translate(locale, 'projects.create.field.endsOn')}
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.endsOn',
+                                    )}
                                     type="date"
                                     value={form.data.ends_on}
                                     onChange={(v) =>
@@ -736,9 +796,11 @@ export default function ProjectsIndex() {
                                 {props.canManageFinance && (
                                     <Field
                                         id="project-budget"
-                                        label={
-                                            translate(locale, 'projects.create.field.budget', { currency: workspace.currency })
-                                        }
+                                        label={translate(
+                                            locale,
+                                            'projects.create.field.budget',
+                                            { currency: workspace.currency },
+                                        )}
                                         type="number"
                                         min="0"
                                         step="0.0001"
@@ -761,7 +823,10 @@ export default function ProjectsIndex() {
                                 )}
                                 {!props.canManageFinance && (
                                     <p className="self-end text-xs text-muted-foreground">
-                                        {translate(locale, 'projects.create.budgetPermission')}
+                                        {translate(
+                                            locale,
+                                            'projects.create.budgetPermission',
+                                        )}
                                     </p>
                                 )}
                                 <InputError
@@ -777,8 +842,14 @@ export default function ProjectsIndex() {
                                 <div className="sm:col-span-2 lg:col-span-3">
                                     <Button disabled={form.processing}>
                                         {form.processing
-                                            ? translate(locale, 'projects.create.submitting')
-                                            : translate(locale, 'projects.create.submit')}
+                                            ? translate(
+                                                  locale,
+                                                  'projects.create.submitting',
+                                              )
+                                            : translate(
+                                                  locale,
+                                                  'projects.create.submit',
+                                              )}
                                     </Button>
                                 </div>
                             </form>
