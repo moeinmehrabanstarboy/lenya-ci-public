@@ -383,7 +383,6 @@ void test('business workspace settings are localized and direction-aware without
     }
 });
 
-
 void test('workspace quick actions copy only a same-origin workspace URL and announce the result', () => {
     assert.match(workspaceSettings, /useClipboard\(\)/);
     assert.match(
@@ -391,8 +390,13 @@ void test('workspace quick actions copy only a same-origin workspace URL and ann
         /new URL\(\s*'\/workspaces\/' \+ workspace\.id,\s*window\.location\.origin/,
     );
     assert.match(workspaceSettings, /copyText\(internalUrl\.toString\(\)\)/);
-    assert.match(workspaceSettings, /toast\.success\([\s\S]*workspace\.settings\.linkCopied/);
-    assert.match(workspaceSettings, /toast\.error\([\s\S]*workspace\.settings\.linkCopyFailed/);
+    assert.match(
+        workspaceSettings,
+        /toast\.success\([\s\S]*workspace\.settings\.linkCopied/,
+    );
+    assert.match(
+        workspaceSettings,
+        /toast\.error\([\s\S]*workspace\.settings\.linkCopyFailed/,
+    );
     assert.match(workspaceSettings, /type="button"[\s\S]*copyWorkspaceLink/);
 });
-

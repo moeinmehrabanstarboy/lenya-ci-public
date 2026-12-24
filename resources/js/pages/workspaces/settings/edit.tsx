@@ -79,15 +79,11 @@ export default function EditWorkspaceSettings({
         const copied = await copyText(internalUrl.toString());
 
         if (copied) {
-            toast.success(
-                translate(locale, 'workspace.settings.linkCopied'),
-            );
+            toast.success(translate(locale, 'workspace.settings.linkCopied'));
             return;
         }
 
-        toast.error(
-            translate(locale, 'workspace.settings.linkCopyFailed'),
-        );
+        toast.error(translate(locale, 'workspace.settings.linkCopyFailed'));
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {

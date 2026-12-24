@@ -71,7 +71,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.confirm': 'تأیید بایگانی',
         'workspace.settings.copyLink': 'کپی لینک فضای کاری',
         'workspace.settings.linkCopied': 'لینک داخلی فضای کاری کپی شد.',
-        'workspace.settings.linkCopyFailed': 'کپی لینک ممکن نشد. مجوز Clipboard مرورگر را بررسی کنید.',
+        'workspace.settings.linkCopyFailed':
+            'کپی لینک ممکن نشد. مجوز Clipboard مرورگر را بررسی کنید.',
         'appearance.system': 'پیروی از سیستم',
         'palette.title': 'رنگ‌بندی لنیا',
         'palette.description':
@@ -3085,7 +3086,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.confirm': 'Confirm archive',
         'workspace.settings.copyLink': 'Copy workspace link',
         'workspace.settings.linkCopied': 'Workspace link copied.',
-        'workspace.settings.linkCopyFailed': 'Could not copy the link. Check the browser clipboard permission.',
+        'workspace.settings.linkCopyFailed':
+            'Could not copy the link. Check the browser clipboard permission.',
         'appearance.system': 'System',
         'palette.title': 'Lenya color palette',
         'palette.description':
@@ -6223,7 +6225,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.confirm': '确认归档',
         'workspace.settings.copyLink': '复制工作区链接',
         'workspace.settings.linkCopied': '工作区链接已复制。',
-        'workspace.settings.linkCopyFailed': '无法复制链接，请检查浏览器剪贴板权限。',
+        'workspace.settings.linkCopyFailed':
+            '无法复制链接，请检查浏览器剪贴板权限。',
         'appearance.system': '跟随系统',
         'palette.title': 'Lenya 配色',
         'palette.description': '选择按钮、状态指示和交互元素使用的主题颜色。',
@@ -9017,7 +9020,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.confirm': 'Confirmer l’archivage',
         'workspace.settings.copyLink': 'Copier le lien de l’espace',
         'workspace.settings.linkCopied': 'Lien de l’espace de travail copié.',
-        'workspace.settings.linkCopyFailed': 'Impossible de copier le lien. Vérifiez l’autorisation du presse-papiers.',
+        'workspace.settings.linkCopyFailed':
+            'Impossible de copier le lien. Vérifiez l’autorisation du presse-papiers.',
         'appearance.system': 'Système',
         'palette.title': 'Palette de couleurs Lenya',
         'palette.description':
@@ -12309,8 +12313,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Создание и изменение записей в «{name}» будет остановлено, но финансовые данные, сведения об организации, филиалы и история не будут удалены. Владелец сможет восстановить пространство при наличии квоты.',
         'workspace.settings.archive.confirm': 'Подтвердить архивацию',
         'workspace.settings.copyLink': 'Скопировать ссылку на пространство',
-        'workspace.settings.linkCopied': 'Ссылка на рабочее пространство скопирована.',
-        'workspace.settings.linkCopyFailed': 'Не удалось скопировать ссылку. Проверьте разрешение буфера обмена.',
+        'workspace.settings.linkCopied':
+            'Ссылка на рабочее пространство скопирована.',
+        'workspace.settings.linkCopyFailed':
+            'Не удалось скопировать ссылку. Проверьте разрешение буфера обмена.',
         'appearance.system': 'Системный',
         'palette.title': 'Цветовая палитра Lenya',
         'palette.description':
