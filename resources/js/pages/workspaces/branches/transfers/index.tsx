@@ -97,7 +97,7 @@ type DraftItem = {
     quantity: string;
 };
 
-const transferStatuses: Status[] = ['draft', 'requested', 'approved', 'in_transit', 'received', 'completed', 'rejected', 'cancelled'];
+
 
 const emptyItem = (): DraftItem => ({
     product_id: '',
@@ -1191,7 +1191,7 @@ export default function BranchTransfersPage({
                                 >
                                     {form.processing
                                         ? translate(locale, 'branchTransferPage.submitting')
-                                        : translate(locale, 'branchTransferPage.submitDraft')}}
+                                        : translate(locale, 'branchTransferPage.submitDraft')}
                                 </Button>
                             </div>
                         </form>
