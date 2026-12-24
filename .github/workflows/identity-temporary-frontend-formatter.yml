@@ -36,16 +36,13 @@ jobs:
             - name: Install frontend dependencies
               run: npm ci
 
-            - name: Format and verify identity frontend files
+            - name: Format and verify exact files
               shell: bash
               run: |
                   set -euo pipefail
 
                   target_branch="feature/lenya-identity-access-governance-v5"
-                  if [[ "${GITHUB_REF}" != "refs/heads/${target_branch}" ]]; then
-                      echo "Refusing to write outside the identity feature branch." >&2
-                      exit 1
-                  fi
+                  [[ "${GITHUB_REF}" == "refs/heads/${target_branch}" ]]
 
                   files=(
                       resources/js/lib/locale.ts
@@ -57,7 +54,7 @@ jobs:
                   git diff --check
 
                   if git diff --quiet -- "${files[@]}"; then
-                      echo "Identity frontend files already match Oxfmt."
+                      echo "Selected files already formatted."
                       exit 0
                   fi
 
